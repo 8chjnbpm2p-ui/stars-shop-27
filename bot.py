@@ -2550,6 +2550,7 @@ async def cancel_command(
     update: Update,
     context: ContextTypes.DEFAULT_TYPE,
 ):
+    was_support = context.user_data.pop("support_mode", False)
     context.user_data.pop(
         "package_id",
         None,
@@ -2561,7 +2562,7 @@ async def cancel_command(
     )
 
     await update.effective_message.reply_text(
-        "Заказ отменён."
+        "Режим поддержки закрыт." if was_support else "Заказ отменён."
     )
 
     return ConversationHandler.END
@@ -2666,6 +2667,10 @@ async def main():
 
     telegram_app.add_handler(
         conversation
+    )
+
+    telegram_app.add_handler(
+        CommandHandler("cancel", cancel_command)
     )
 
     telegram_app.add_handler(

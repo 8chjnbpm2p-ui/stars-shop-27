@@ -422,6 +422,15 @@ a { color: #55aaff; text-decoration: none; }
   font-size: 16px;
   text-align: right;
 }
+
+/* Карточка Block World — обложка и подпись в стиле библиотеки */
+.block-world-card{cursor:pointer;text-align:left;padding:0;background:linear-gradient(145deg,#1b2d4c,#121c31);border-color:#4c6390}
+.block-world-card .game-library-art{display:block;width:100%;aspect-ratio:16/9;background:#17243e}
+.block-world-card .game-library-art img{display:block;width:100%;height:100%;object-fit:cover}
+.block-world-card .game-library-copy{align-items:flex-start;text-align:left;padding:14px 16px 16px;gap:7px}
+.block-world-card .game-library-copy strong{font-size:22px}
+.block-world-card .game-library-copy small{color:#aab8d2}
+.block-world-card .game-library-copy b{margin-top:2px;color:#8caee8}
 </style>
 </head>
 
@@ -520,7 +529,8 @@ a { color: #55aaff; text-decoration: none; }
     <button class="game-library-card game-library-card-main" type="button" onclick="openLibraryGame()" aria-label="Играть">
       <span class="game-library-art"><img src="https://i.postimg.cc/9XB6yqdN/F4B1DA8C-65AC-42F4-850B-9A851BEA25FF.webp?v=202611141925" alt=""></span>
     </button>
-    <button class="game-library-card game-library-card-soon" type="button" onclick="openLibraryGame2()" aria-label="Играть в Block World">
+    <button class="game-library-card block-world-card" type="button" onclick="openLibraryGame2()" aria-label="Играть в Block World">
+      <span class="game-library-art"><img src="./game2/cover.svg?v=1" alt="Обложка игры Block World"></span>
       <span class="game-library-copy">
         <strong>Block World</strong>
         <small>Исследуй кубический мир, добывай ресурсы и строй свои сооружения.</small>

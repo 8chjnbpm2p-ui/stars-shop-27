@@ -980,6 +980,16 @@ function createInitialState() {
   };
 }
 
+function normalizeQuestProgress(values) {
+  if (!Array.isArray(values)) return [];
+  return [...new Set(values.map(value => {
+    if (typeof value !== "string") return null;
+    if (value.includes(":")) return value;
+    const quest = questData.find(item => item.id === value);
+    return quest ? String(Number(quest.world || 1)) + ":" + quest.id : null;
+  }).filter(Boolean))];
+}
+
 function loadState() {
   try {
     const saved = localStorage.getItem(SAVE_KEY);
@@ -1061,13 +1071,8 @@ function loadState() {
       board,
       boardValues,
 
-      completedQuests: Array.isArray(parsed.completedQuests)
-        ? parsed.completedQuests
-        : [],
-
-      acceptedQuests: Array.isArray(parsed.acceptedQuests)
-        ? parsed.acceptedQuests
-        : [],
+      completedQuests: normalizeQuestProgress(parsed.completedQuests),
+      acceptedQuests: normalizeQuestProgress(parsed.acceptedQuests),
       nickname: typeof parsed.nickname === "string"
         ? (parsed.nickname === "Nami_993" ? "Nami" : parsed.nickname)
         : "",
@@ -1096,6 +1101,24 @@ function loadState() {
 }
 
 let state = loadState();
+
+function questProgressKey(questOrId) {
+  const quest = typeof questOrId === "string"
+    ? questData.find(item => item.id === questOrId)
+    : questOrId;
+  return quest ? String(Number(quest.world || 1)) + ":" + quest.id : "";
+}
+function isQuestCompleted(questOrId) {
+  const key = questProgressKey(questOrId);
+  return !!key && state.completedQuests.includes(key);
+}
+function isQuestAccepted(questOrId) {
+  const key = questProgressKey(questOrId);
+  return !!key && state.acceptedQuests.includes(key);
+}
+function isQuestIdCompleted(id) {
+  return isQuestCompleted(id);
+}
 
 // Прямая ссылка для просмотра мира без прохождения предыдущих заданий.
 // Параметр действует только в этой вкладке и не перезаписывает сохранение.
@@ -1916,16 +1939,16 @@ function renderQuests() {
     Number(quest.world || 1) === Number(state.currentWorld || 1)
   );
   const visibleQuests = [
-    ...worldQuests.filter(quest => !state.completedQuests.includes(quest.id)),
-    ...worldQuests.filter(quest => state.completedQuests.includes(quest.id))
+    ...worldQuests.filter(quest => !isQuestCompleted(quest)),
+    ...worldQuests.filter(quest => isQuestCompleted(quest))
   ];
 
   visibleQuests.forEach(quest => {
-    const completed = state.completedQuests.includes(quest.id);
-    const accepted = state.acceptedQuests.includes(quest.id);
+    const completed = isQuestCompleted(quest);
+    const accepted = isQuestAccepted(quest);
     const hasTarget = state.board.includes(quest.target);
     const locked = Boolean(
-      quest.requires && !state.completedQuests.includes(quest.requires)
+      quest.requires && !isQuestIdCompleted(quest.requires)
     );
 
     const card = document.createElement("article");
@@ -2047,7 +2070,7 @@ function renderQuests() {
     } else if (!accepted) {
       button.textContent = "Принять задание";
       button.addEventListener("click", () => {
-        state.acceptedQuests.push(quest.id);
+        state.acceptedQuests.push(questProgressKey(quest));
         saveState();
         renderQuests();
       });
@@ -2190,8 +2213,8 @@ function createQuestGuide(quest) {
 
 function completeQuest(quest) {
   if (
-    state.completedQuests.includes(quest.id) ||
-    !state.acceptedQuests.includes(quest.id)
+    isQuestCompleted(quest) ||
+    !isQuestAccepted(quest)
   ) return;
 
   const index = state.board.indexOf(quest.target);
@@ -2204,7 +2227,7 @@ function completeQuest(quest) {
   // Сдаём один точный предмет, начисляем награду один раз.
   state.board[index] = null;
   state.boardValues[index] = 0;
-  state.completedQuests.push(quest.id);
+  state.completedQuests.push(questProgressKey(quest));
   if (areCurrentWorldQuestsComplete() && state.currentWorld < 9) {
     state.unlockedWorld = Math.max(state.unlockedWorld, state.currentWorld + 1);
   }
@@ -2234,7 +2257,7 @@ function updateUnlockedWorldProgress() {
     const quests = getWorldQuests(worldNumber);
     if (!quests.length) break;
     const allComplete = quests.every(quest =>
-      state.completedQuests.includes(quest.id)
+      isQuestCompleted(quest)
     );
     if (!allComplete) break;
     highestUnlocked = Math.max(highestUnlocked, Math.min(9, worldNumber + 1));
@@ -2272,7 +2295,7 @@ function renderWorlds() {
 function areCurrentWorldQuestsComplete() {
   const currentQuests = getWorldQuests(state.currentWorld);
   return currentQuests.length === 0 ||
-    currentQuests.every(quest => state.completedQuests.includes(quest.id));
+    currentQuests.every(quest => isQuestCompleted(quest));
 }
 
 document.querySelectorAll(".world-card").forEach(card => {
@@ -2295,7 +2318,7 @@ document.querySelectorAll(".world-card").forEach(card => {
 
     if (!areCurrentWorldQuestsComplete()) {
       const remaining = getWorldQuests(state.currentWorld)
-        .filter(quest => !state.completedQuests.includes(quest.id)).length;
+        .filter(quest => !isQuestCompleted(quest)).length;
       showMessage("Сначала выполни все задания текущего мира. Осталось: " + remaining + ".");
       openPage("questsPage");
       return;

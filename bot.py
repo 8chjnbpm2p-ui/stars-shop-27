@@ -214,6 +214,14 @@ def init_db():
         """)
 
         conn.execute("""
+            CREATE TABLE IF NOT EXISTS support_inbox (
+                admin_message_id INTEGER PRIMARY KEY,
+                user_id INTEGER NOT NULL,
+                created_at TEXT NOT NULL
+            )
+        """)
+
+        conn.execute("""
             CREATE INDEX IF NOT EXISTS idx_orders_buyer_created
             ON orders (buyer_id, created_at)
         """)
@@ -1447,6 +1455,7 @@ async def start(
     update: Update,
     context: ContextTypes.DEFAULT_TYPE,
 ):
+    context.user_data.pop("support_mode", None)
     keyboard = [
         [
             KeyboardButton(
@@ -1524,6 +1533,16 @@ async def support(
     update: Update,
     context: ContextTypes.DEFAULT_TYPE,
 ):
+    if admin_id():
+        context.user_data["support_mode"] = True
+        await update.effective_message.reply_text(
+            "🆘 Поддержка Stars Shop 27\n\n"
+            "Напиши одним сообщением, что случилось или какой у тебя вопрос. "
+            "Я передам его администратору. Он ответит здесь же.\n\n"
+            "Чтобы выйти из режима поддержки, отправь /cancel."
+        )
+        return
+
     if SUPPORT_USERNAME:
         keyboard = InlineKeyboardMarkup([[
             InlineKeyboardButton(
@@ -1531,20 +1550,105 @@ async def support(
                 url=f"https://t.me/{SUPPORT_USERNAME}",
             )
         ]])
-
         text = (
             "🆘 Поддержка Stars Shop 27\n\n"
-            f"@{SUPPORT_USERNAME}"
+            f"Связаться напрямую: @{SUPPORT_USERNAME}"
         )
-
     else:
         keyboard = None
-        text = "Контакт поддержки пока не настроен."
+        text = "Поддержка временно недоступна. Попробуй позже."
 
     await update.effective_message.reply_text(
         text,
         reply_markup=keyboard,
     )
+
+
+async def support_router(
+    update: Update,
+    context: ContextTypes.DEFAULT_TYPE,
+):
+    message = update.effective_message
+    if not message:
+        return
+
+    # Ответ администратора на сообщение поддержки доставляется автору.
+    target_admin = admin_id()
+    if target_admin and message.chat_id == target_admin:
+        replied = message.reply_to_message
+        if not replied:
+            return
+
+        with db() as conn:
+            ticket = conn.execute(
+                "SELECT user_id FROM support_inbox WHERE admin_message_id = ?",
+                (replied.message_id,),
+            ).fetchone()
+
+        if not ticket:
+            return
+
+        user_id = int(ticket["user_id"])
+        try:
+            await telegram_app.bot.send_message(
+                chat_id=user_id,
+                text=(
+                    "💬 Ответ поддержки Stars Shop 27:\\n\\n"
+                    + (message.text or message.caption or "[Сообщение без текста]")
+                ),
+            )
+            await message.reply_text("✅ Ответ отправлен клиенту.")
+        except Exception:
+            logger.exception("Не удалось отправить ответ поддержки пользователю %s", user_id)
+            await message.reply_text("❌ Не удалось доставить ответ клиенту.")
+        return
+
+    # Обычные сообщения пользователей пересылаются администратору
+    # только после явного входа в режим /support.
+    if not context.user_data.get("support_mode"):
+        return
+
+    if message.text and message.text.startswith("/"):
+        return
+
+    user = update.effective_user
+    display_name = " ".join(
+        part for part in [user.first_name, user.last_name] if part
+    ) or "Без имени"
+    username = f"@{user.username}" if user.username else "не указан"
+    body = message.text or message.caption or "[Пользователь отправил вложение]"
+
+    try:
+        admin_message = await telegram_app.bot.send_message(
+            chat_id=target_admin,
+            text=(
+                "🆘 Новое обращение в поддержку Stars Shop 27\\n"
+                f"👤 {display_name} ({username})\\n"
+                f"🆔 ID: {user.id}\\n\\n"
+                f"{body}\\n\\n"
+                "↩️ Ответь на это сообщение через Reply, "
+                "и бот доставит ответ пользователю."
+            ),
+        )
+        with db() as conn:
+            conn.execute(
+                "INSERT OR REPLACE INTO support_inbox "
+                "(admin_message_id, user_id, created_at) VALUES (?, ?, ?)",
+                (
+                    admin_message.message_id,
+                    user.id,
+                    datetime.now(timezone.utc).isoformat(),
+                ),
+            )
+        await message.reply_text(
+            "✅ Сообщение передано поддержке. Ответ придёт сюда."
+        )
+        context.user_data.pop("support_mode", None)
+    except Exception:
+        logger.exception("Не удалось передать обращение в поддержку")
+        await message.reply_text(
+            "❌ Не получилось отправить сообщение. Попробуй ещё раз позже."
+        )
 
 
 # =========================================================
@@ -2590,6 +2694,16 @@ async def main():
             filters.Regex(r"^🆘 Поддержка$"),
             support,
         )
+    )
+
+    # Режим поддержки и ответы администратора обрабатываются отдельно
+    # от покупки, чтобы не вмешиваться в существующий заказный сценарий.
+    telegram_app.add_handler(
+        MessageHandler(
+            filters.TEXT & ~filters.COMMAND,
+            support_router,
+        ),
+        group=1,
     )
 
     await telegram_app.initialize()

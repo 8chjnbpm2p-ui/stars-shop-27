@@ -1537,8 +1537,8 @@ async def support(
         context.user_data["support_mode"] = True
         await update.effective_message.reply_text(
             "🆘 Поддержка Stars Shop 27\n\n"
-            "Напиши одним сообщением, что случилось или какой у тебя вопрос. "
-            "Я передам его администратору. Он ответит здесь же.\n\n"
+            "Напиши, что случилось или какой у тебя вопрос. "
+            "Я передам сообщения администратору, а его ответы доставлю сюда.\n\n"
             "Чтобы выйти из режима поддержки, отправь /cancel."
         )
         return
@@ -1647,7 +1647,6 @@ async def support_router(
         await message.reply_text(
             "✅ Сообщение передано поддержке. Ответ придёт сюда."
         )
-        context.user_data.pop("support_mode", None)
     except Exception:
         logger.exception("Не удалось передать обращение в поддержку")
         await message.reply_text(

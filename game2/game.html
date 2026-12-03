@@ -641,7 +641,7 @@ const dropGeometry=new THREE.BoxGeometry(.28,.28,.28),dropMaterialCache=new Map(
 function dropItem(type,count=1,pos=camera.position){
  if(count<=0||!pos)return;let material=mats[type];if(!material){material=dropMaterialCache.get(type);if(!material){material=new THREE.MeshLambertMaterial({color:dropColors[type]??0xd7bd8a});dropMaterialCache.set(type,material)}}
  const mesh=new THREE.Mesh(dropGeometry,material);mesh.position.copy(pos).add(new THREE.Vector3((Math.random()-.5)*.22,.35,(Math.random()-.5)*.22));
- const u={type,count,age:0,pickupDelay:.45,vx:(Math.random()-.5)*.35,vy:.55+Math.random()*.2,vz:(Math.random()-.5)*.35,grounded:false,surfaceCellX:NaN,surfaceCellZ:NaN,surfaceY:worldMinY+.66};mesh.userData=u;mesh.visible=false;drops.push(mesh);
+ const u={type,count,age:0,pickupDelay:.45,vx:(Math.random()-.5)*.35,vy:.55+Math.random()*.2,vz:(Math.random()-.5)*.35,grounded:false,surfaceCellX:NaN,surfaceCellZ:NaN,surfaceTimer:0,surfaceY:worldMinY+.66};mesh.userData=u;mesh.visible=false;drops.push(mesh);
 }
 function dropSurfaceAt(x,z,itemY){
  const half=.14,minX=x-half,maxX=x+half,minZ=z-half,maxZ=z+half,maxY=Math.min(worldMaxY,Math.ceil(itemY+.25));let top=-Infinity;
@@ -661,7 +661,9 @@ function updateDroppedItems(dt){
   if(!u.grounded){
    const oldY=d.position.y;u.vy-=12*dt;d.position.x+=u.vx*dt;d.position.y+=u.vy*dt;d.position.z+=u.vz*dt;
    u.vx*=Math.pow(.94,dt*60);u.vz*=Math.pow(.94,dt*60);
-   const surface=dropSurfaceAt(d.position.x,d.position.z,oldY+.2)+.16;
+   const cellX=Math.floor(d.position.x+.5),cellZ=Math.floor(d.position.z+.5);u.surfaceTimer-=dt;
+   if(cellX!==u.surfaceCellX||cellZ!==u.surfaceCellZ||u.surfaceTimer<=0){u.surfaceCellX=cellX;u.surfaceCellZ=cellZ;u.surfaceTimer=.12;u.surfaceY=dropSurfaceAt(d.position.x,d.position.z,oldY+.2)+.16}
+   const surface=u.surfaceY;
    if(oldY>=surface-.02&&d.position.y<=surface){
     d.position.y=surface;
     if(u.vy< -2){u.vy*=-.12;u.grounded=false}else{u.vy=0;u.grounded=true;u.vx*=.12;u.vz*=.12}

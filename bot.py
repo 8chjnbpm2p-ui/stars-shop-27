@@ -1593,7 +1593,7 @@ async def support_router(
             await telegram_app.bot.send_message(
                 chat_id=user_id,
                 text=(
-                    "💬 Ответ поддержки Stars Shop 27:\\n\\n"
+                    "💬 Ответ поддержки Stars Shop 27:\n\n"
                     + (message.text or message.caption or "[Сообщение без текста]")
                 ),
             )
@@ -1622,10 +1622,10 @@ async def support_router(
         admin_message = await telegram_app.bot.send_message(
             chat_id=target_admin,
             text=(
-                "🆘 Новое обращение в поддержку Stars Shop 27\\n"
-                f"👤 {display_name} ({username})\\n"
-                f"🆔 ID: {user.id}\\n\\n"
-                f"{body}\\n\\n"
+                "🆘 Новое обращение в поддержку Stars Shop 27\n"
+                f"👤 {display_name} ({username})\n"
+                f"🆔 ID: {user.id}\n\n"
+                f"{body}\n\n"
                 "↩️ Ответь на это сообщение через Reply, "
                 "и бот доставит ответ пользователю."
             ),

@@ -650,40 +650,51 @@ function updateBlockParticles(dt){
 const dropGeometry=new THREE.BoxGeometry(.28,.28,.28),dropMaterialCache=new Map(),dropColors={raw_pork:0xd98583,raw_beef:0x9b4744,raw_mutton:0xc77b78,cooked_pork:0x9a5836,cooked_beef:0x75432c,cooked_mutton:0x87503a,leather:0x8a5b35,wool:0xe8e5dc,bone:0xe5dfc9,rotten_flesh:0x687c43,coal:0x292929,apple:0xc92e27,stick:0x9c7446,wooden_pickaxe:0x9c7446,stone_pickaxe:0x858b91,knife:0x9aa4ad};
 function dropItem(type,count=1,pos=camera.position){
  if(count<=0||!pos)return;let material=mats[type];if(!material){material=dropMaterialCache.get(type);if(!material){material=new THREE.MeshLambertMaterial({color:dropColors[type]??0xd7bd8a});dropMaterialCache.set(type,material)}}
- const mesh=new THREE.Mesh(dropGeometry,material);mesh.position.copy(pos).add(new THREE.Vector3((Math.random()-.5)*.22,.35,(Math.random()-.5)*.22));
- const u={type,count,age:0,pickupDelay:.45,vx:(Math.random()-.5)*.35,vy:.55+Math.random()*.2,vz:(Math.random()-.5)*.35,grounded:false,surfaceCellX:NaN,surfaceCellZ:NaN,surfaceTimer:0,surfaceY:worldMinY+.66};mesh.userData=u;mesh.visible=false;drops.push(mesh);
+ const mesh=new THREE.Mesh(dropGeometry,material);
+ // Центр предмета появляется над верхней гранью сломанного блока, а не внутри него.
+ mesh.position.copy(pos).add(new THREE.Vector3((Math.random()-.5)*.16,.72,(Math.random()-.5)*.16));
+ const u={type,count,age:0,pickupDelay:.45,vx:(Math.random()-.5)*.22,vy:.35+Math.random()*.15,vz:(Math.random()-.5)*.22,grounded:false};
+ mesh.userData=u;mesh.visible=false;drops.push(mesh);
 }
 function dropSurfaceAt(x,z,itemY){
- const half=.14,minX=x-half,maxX=x+half,minZ=z-half,maxZ=z+half,maxY=Math.min(worldMaxY,Math.ceil(itemY+.25));let top=-Infinity;
+ const half=.14,minX=x-half,maxX=x+half,minZ=z-half,maxZ=z+half;
+ const maxY=Math.min(worldMaxY,Math.floor(itemY+.5));let top=-Infinity;
  for(let bx=Math.floor(minX-.5);bx<=Math.ceil(maxX+.5);bx++)for(let bz=Math.floor(minZ-.5);bz<=Math.ceil(maxZ+.5);bz++){
   if(maxX<=bx-.5||minX>=bx+.5||maxZ<=bz-.5||minZ>=bz+.5)continue;
-  for(let by=maxY;by>=worldMinY;by--)if(blocks.has(key(bx,by,bz))){top=Math.max(top,by+.5);break}
+  for(let by=maxY;by>=worldMinY;by--){
+   if(blocks.has(key(bx,by,bz))){top=Math.max(top,by+.5);break}
+  }
  }
  return Number.isFinite(top)?top:worldMinY+.5;
 }
 function updateDroppedItems(dt){
- const px=camera.position.x,pz=camera.position.z,limit2=renderDistance*renderDistance;
+ const px=camera.position.x,pz=camera.position.z,limit2=renderDistance*renderDistance,itemHalf=.14;
  for(let i=drops.length-1;i>=0;i--){
   const d=drops[i],u=d.userData,dx=d.position.x-px,dz=d.position.z-pz,near=dx*dx+dz*dz<=limit2;
   if(d.visible!==near){d.visible=near;if(near)scene.add(d);else scene.remove(d)}
-  if(!near)continue;
+  // Физика продолжает работать и вдали от игрока; скрывается только сам меш.
   u.age+=dt;d.rotation.y+=dt*1.8;
   if(!u.grounded){
-   const oldY=d.position.y;u.vy-=12*dt;d.position.x+=u.vx*dt;d.position.y+=u.vy*dt;d.position.z+=u.vz*dt;
+   const oldY=d.position.y,oldBottom=oldY-itemHalf;
+   u.vy-=12*dt;
+   d.position.x+=u.vx*dt;d.position.y+=u.vy*dt;d.position.z+=u.vz*dt;
    u.vx*=Math.pow(.94,dt*60);u.vz*=Math.pow(.94,dt*60);
-   const cellX=Math.floor(d.position.x+.5),cellZ=Math.floor(d.position.z+.5);u.surfaceTimer-=dt;
-   if(cellX!==u.surfaceCellX||cellZ!==u.surfaceCellZ||u.surfaceTimer<=0){u.surfaceCellX=cellX;u.surfaceCellZ=cellZ;u.surfaceTimer=.12;u.surfaceY=dropSurfaceAt(d.position.x,d.position.z,oldY+.2)+.16}
-   const surface=u.surfaceY;
-   if(oldY>=surface-.02&&d.position.y<=surface){
-    d.position.y=surface;
-    if(u.vy< -2){u.vy*=-.12;u.grounded=false}else{u.vy=0;u.grounded=true;u.vx*=.12;u.vz*=.12}
-   }else if(d.position.y<surface&&u.vy<=0){d.position.y=surface;u.vy=0;u.grounded=true;u.vx*=.12;u.vz*=.12}
+   const surfaceTop=dropSurfaceAt(d.position.x,d.position.z,oldY+.05);
+   const surfaceCenter=surfaceTop+itemHalf;
+   // Проверяем пересечение нижней грани предмета с верхней гранью блока.
+   if(u.vy<=0&&oldBottom>=surfaceTop-.025&&d.position.y-itemHalf<=surfaceTop){
+    d.position.y=surfaceCenter;u.vy=0;u.grounded=true;u.vx=0;u.vz=0;
+   }else if(d.position.y-itemHalf<worldMinY+.5){
+    d.position.y=worldMinY+.5+itemHalf;u.vy=0;u.grounded=true;u.vx=0;u.vz=0;
+   }
   }
-  const px2=d.position.x-px,pz2=d.position.z-pz,dy=Math.abs(d.position.y-(camera.position.y-EYE_HEIGHT));
-  if(u.age>=u.pickupDelay&&px2*px2+pz2*pz2<1.0&&dy<1.25){
-   const accepted=addItem(u.type,u.count||1);
-   if(accepted>0){playGameSound('pickup');u.count-=accepted;if(u.count<=0){scene.remove(d);drops.splice(i,1)}toast(accepted>1?'Предметы подобраны':'Предмет подобран')}
-   else if(!u.fullToast){toast('Инвентарь заполнен');u.fullToast=true}
+  if(near){
+   const px2=d.position.x-px,pz2=d.position.z-pz,dy=Math.abs(d.position.y-(camera.position.y-EYE_HEIGHT));
+   if(u.age>=u.pickupDelay&&px2*px2+pz2*pz2<1.0&&dy<1.25){
+    const accepted=addItem(u.type,u.count||1);
+    if(accepted>0){playGameSound('pickup');u.count-=accepted;if(u.count<=0){scene.remove(d);drops.splice(i,1)}toast(accepted>1?'Предметы подобраны':'Предмет подобран')}
+    else if(!u.fullToast){toast('Инвентарь заполнен');u.fullToast=true}
+   }
   }
  }
 }

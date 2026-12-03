@@ -1608,6 +1608,10 @@ async def support_router(
     if not context.user_data.get("support_mode"):
         return
 
+    # Не отправляем саму кнопку открытия поддержки как обращение.
+    if message.text in ("🆘 Поддержка",):
+        return
+
     if message.text and message.text.startswith("/"):
         return
 

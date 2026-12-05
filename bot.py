@@ -1234,16 +1234,26 @@ async def api_create_order(request):
 # =========================================================
 
 async def notify_admin_payment(order):
-    keyboard = InlineKeyboardMarkup([[
-        InlineKeyboardButton(
-            "✅ Оплата получена — выполнить заказ",
-            callback_data=f"paid_{order['id']}",
-        ),
-        InlineKeyboardButton(
-            "❌ Отклонить",
-            callback_data=f"reject_{order['id']}",
-        ),
-    ]])
+    keyboard = InlineKeyboardMarkup([
+        [
+            InlineKeyboardButton(
+                "✅ Подтвердить заказ",
+                callback_data=f"paid_{order['id']}",
+            ),
+        ],
+        [
+            InlineKeyboardButton(
+                "🧑 Я сам",
+                callback_data=f"manual_{order['id']}",
+            ),
+        ],
+        [
+            InlineKeyboardButton(
+                "❌ Отклонить",
+                callback_data=f"reject_{order['id']}",
+            ),
+        ],
+    ])
 
     await send_admin_message(
         "💳 Покупатель сообщил об оплате!\n\n"
@@ -2168,7 +2178,7 @@ async def admin_order_action(
 
         return
 
-    action, order_id = query.data.split(
+    action, order_id = query.data.rsplit(
         "_",
         1,
     )
@@ -2182,11 +2192,15 @@ async def admin_order_action(
 
         return
 
-    if order["status"] != "PAYMENT_REPORTED":
+    expected_status = (
+        "MANUAL_PROCESSING"
+        if action == "manual_done"
+        else "PAYMENT_REPORTED"
+    )
+    if order["status"] != expected_status:
         await query.message.reply_text(
-            "Этот заказ уже обработан или не ожидает подтверждения оплаты."
+            "Этот заказ уже обработан или не ожидает выбранного действия."
         )
-
         return
 
     if action == "reject":
@@ -2207,6 +2221,60 @@ async def admin_order_action(
             ),
         )
 
+        return
+
+    if action == "manual":
+        with db() as conn:
+            result = conn.execute(
+                """
+                UPDATE orders
+                SET status = 'MANUAL_PROCESSING'
+                WHERE id = ?
+                  AND status = 'PAYMENT_REPORTED'
+                """,
+                (order_id,),
+            )
+            if result.rowcount != 1:
+                await query.edit_message_text("Заказ уже обрабатывается.")
+                return
+
+        manual_keyboard = InlineKeyboardMarkup([[
+            InlineKeyboardButton(
+                "🎉 Я выполнил заказ",
+                callback_data=f"manual_done_{order_id}",
+            )
+        ]])
+        await query.edit_message_text(
+            f"🧑 Заказ {order_id} выполняется вручную.\n"
+            f"Получатель: {order['username']}\n"
+            f"Товар: {product_text(order)}\n\n"
+            "Бот НЕ отправлял заказ в iFragment. "
+            "После покупки на сайте нажми кнопку ниже.",
+            reply_markup=manual_keyboard,
+        )
+        await telegram_app.bot.send_message(
+            chat_id=order["buyer_id"],
+            text=(
+                f"✅ Оплата заказа {order_id} подтверждена!\n"
+                f"Товар: {product_text(order)}\n"
+                "Заказ принят и сейчас выполняется вручную. "
+                "Мы сообщим отдельным сообщением, когда покупка будет завершена."
+            ),
+        )
+        return
+
+    if action == "manual_done":
+        update_order(order_id, "SUCCEEDED")
+        await query.edit_message_text(
+            f"🎉 Заказ {order_id} отмечен как выполненный вручную."
+        )
+        await telegram_app.bot.send_message(
+            chat_id=order["buyer_id"],
+            text=(
+                f"🎉 Всё отлично! Заказ {order_id} выполнен.\n"
+                f"{product_text(order)} отправлен(о) на {order['username']}."
+            ),
+        )
         return
 
     if action == "paid":
@@ -2686,7 +2754,7 @@ async def main():
     telegram_app.add_handler(
         CallbackQueryHandler(
             admin_order_action,
-            pattern=r"^(paid|reject)_[a-f0-9]{32}$",
+            pattern=r"^(paid|manual|manual_done|reject)_[a-f0-9]{32}$",
         )
     )
 

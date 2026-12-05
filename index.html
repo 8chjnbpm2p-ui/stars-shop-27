@@ -579,10 +579,28 @@ a { color: #55aaff; text-decoration: none; }
     </div>
   </div>
 
+  <div class="profile-menu-card">
+    <button class="profile-menu-row" type="button"
+            onclick="openVpnPage()"
+            style="width:100%;border:0;background:transparent;color:inherit;text-align:left">
+      <span class="menu-icon" style="background:#3866b5" aria-hidden="true">⌁</span>
+      <span class="menu-copy">
+        <span class="menu-title" style="display:block">VPN</span>
+        <span class="menu-subtitle" style="display:block">Собственный VPN-сервис</span>
+      </span>
+      <span class="menu-arrow" aria-hidden="true">›</span>
+    </button>
+  </div>
+
   <footer class="profile-footer">
     <div>© 2026 Stars Shop</div>
     <div class="app-version">v3.2.0</div>
   </footer>
+</section>
+
+<section id="vpnPage" class="profile-page hidden">
+  <button class="back-button" type="button" onclick="showPage('profile')">← Назад в профиль</button>
+  <h1>VPN</h1>
 </section>
 
 <!-- Форма заказа -->
@@ -777,6 +795,7 @@ function showPage(page) {
   document.getElementById("shopPage").classList.toggle("hidden", page !== "shop");
   document.getElementById("gamePage").classList.toggle("hidden", page !== "game");
   document.getElementById("profilePage").classList.toggle("hidden", page !== "profile");
+  document.getElementById("vpnPage").classList.toggle("hidden", page !== "vpn");
 
   document.getElementById("purchasePanel").classList.add("hidden");
   document.getElementById("paymentPanel").classList.add("hidden");
@@ -784,11 +803,15 @@ function showPage(page) {
 
   document.getElementById("navShop").classList.toggle("active", page === "shop");
   document.getElementById("navGame").classList.toggle("active", page === "game");
-  document.getElementById("navProfile").classList.toggle("active", page === "profile");
+  document.getElementById("navProfile").classList.toggle("active", page === "profile" || page === "vpn");
 
   if (page === "profile") {
     loadTelegramProfile();
   }
+}
+
+function openVpnPage() {
+  showPage("vpn");
 }
 
 function openLibraryGame() {

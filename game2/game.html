@@ -308,6 +308,7 @@ window.BlockWorldUtilities=MinecraftUtilities;
 
 let THREE,lastEngineError;
 const engineSources=[
+ './three.module.js',
  'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js',
  'https://unpkg.com/three@0.160.0/build/three.module.js',
  'https://esm.sh/three@0.160.0?bundle',
@@ -326,7 +327,7 @@ for(let attempt=0;attempt<engineSources.length;attempt++){
 }
 if(!THREE){
  const reason=lastEngineError?.message||'неизвестная ошибка';
- if(engineStatus)engineStatus.textContent='Не удалось загрузить игровой движок ('+reason+'). Проверь интернет и нажми «Создать» ещё раз.';
+ if(engineStatus)engineStatus.textContent='Не удалось загрузить игровой движок ('+reason+'). Проверь подключение и обнови игру.';
  throw lastEngineError||new Error('Three.js unavailable');
 }
 const root=document.querySelector('#game');const menu=document.querySelector('#mainMenu');document.body.classList.add('menu-open');

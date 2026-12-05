@@ -310,7 +310,7 @@ document.addEventListener('blockworld:start',()=>{
   saveInventory();
   renderInventory();
   savedWorldMeta={id:'world_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,7),name:worldName,gameMode,worldRadius,createdAt:Date.now()};activeWorldId=savedWorldMeta.id;
-  localStorage.setItem(worldMetaKey,JSON.stringify(savedWorldMeta));localStorage.setItem('stars_blockworld_achievements_v1','[]');localStorage.setItem('stars_blockworld_xp_v1','0');for(const k of ['blocks_mined','placed_blocks','picked_items','crafted_items','wood_mined','stone_mined','ores_mined','diamonds_mined','kills','walked','jumps','eaten'])localStorage.setItem('stars_blockworld_stat_'+k,'0');unlockedAchievements=[];experience=0;renderAchievements();
+  localStorage.setItem(worldMetaKey,JSON.stringify(savedWorldMeta));localStorage.setItem('stars_blockworld_achievements_v1','[]');localStorage.setItem('stars_blockworld_xp_v1','0');for(const k of ['blocks_mined','placed_blocks','picked_items','crafted_items','wood_mined','stone_mined','ores_mined','diamonds_mined','kills','walked','jumps','eaten'])localStorage.setItem('stars_blockworld_stat_'+k,'0');unlockedAchievements=[];experience=0;playerHealth=20;playerHunger=20;renderAchievements();updateSurvivalHud();
   rebuildWorld();saveWorldState();
   if(blocks.size<1000)throw new Error('Сгенерировано слишком мало блоков: '+blocks.size);
   menu.classList.remove('subpage');menu.classList.add('hidden');

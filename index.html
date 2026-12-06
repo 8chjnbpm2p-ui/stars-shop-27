@@ -547,7 +547,7 @@ a { color: #55aaff; text-decoration: none; }
   </div>
   <div id="libraryGameFrame2" class="library-game-frame hidden">
     <iframe
-      src="./game2/game.html?v=6"
+      src="./game2/game.html?v=7"
       title="Block World"
       loading="lazy"
       allow="fullscreen"
@@ -805,6 +805,43 @@ window.fetchBlockWorldTurn = async function () {
   return data.iceServers;
 };
 
+let bwInviteBot="";
+let bwInviteBotPromise=null;
+function fetchBlockWorldInviteBot(){
+  if(bwInviteBot)return Promise.resolve(bwInviteBot);
+  if(!bwInviteBotPromise)bwInviteBotPromise=fetch(`${API_BASE}/api/game/blockworld/invite-info`,{headers:apiHeaders(),cache:"no-store"})
+    .then(r=>{if(!r.ok)throw Error("Bot unavailable");return r.json()})
+    .then(d=>{if(!/^[A-Za-z0-9_]{5,32}$/.test(d.botUsername||""))throw Error("Invalid bot");return bwInviteBot=d.botUsername})
+    .catch(()=> "").finally(()=>{bwInviteBotPromise=null});
+  return bwInviteBotPromise;
+}
+window.getBlockWorldInviteLink=function(room){
+  if(!/^BW[A-Z0-9]{4,20}$/.test(room))return "";
+  if(bwInviteBot)return "https://t.me/"+bwInviteBot+"?start=bw_"+room;
+  const url=new URL(location.pathname,location.origin);url.searchParams.set("bw_room",room);return url.href;
+};
+window.shareBlockWorldInvite=function(room){
+  const link=window.getBlockWorldInviteLink(room);if(!link)return false;
+  const text="🎮 Присоединяйся ко мне в Block World! Код комнаты: "+room;
+  const share="https://t.me/share/url?url="+encodeURIComponent(link)+"&text="+encodeURIComponent(text);
+  try{if(tg?.initData&&typeof tg.openTelegramLink==="function"){tg.openTelegramLink(share);return true}}catch{}
+  window.open(share,"_blank","noopener");return true;
+};
+window.prepareBlockWorldInvite=fetchBlockWorldInviteBot;
+function openBlockWorldInvitation(){
+  const query=new URLSearchParams(location.search).get("bw_room")||"";
+  const start=String(tg?.initDataUnsafe?.start_param||"");
+  const room=(query||start.replace(/^bw_/i,"")).toUpperCase();
+  if(!/^BW[A-Z0-9]{4,20}$/.test(room))return;
+  const frame=document.querySelector("#libraryGameFrame2 iframe");
+  if(!frame)return;
+  const url=new URL(frame.getAttribute("src"),location.href);
+  url.searchParams.set("bw_room",room);
+  frame.src=url.href;
+  showPage("game");openLibraryGame2();
+  try{const clean=new URL(location.href);clean.searchParams.delete("bw_room");history.replaceState(history.state,"",clean.href)}catch{}
+}
+
 function showRecipientAvatar(username) {
   const avatar = document.getElementById("recipientAvatar");
   const user = tg?.initDataUnsafe?.user;
@@ -972,6 +1009,7 @@ function openLibraryGame2() {
   document.getElementById("libraryGameFrame2").classList.remove("hidden");
   syncBlockWorldFrame();
   enterBlockWorldFullscreen();
+  fetchBlockWorldInviteBot();
 }
 function closeLibraryGame2() {
   closeBlockWorldComposer();
@@ -1586,6 +1624,7 @@ if (tg) {
   tg.MainButton.hide();
   tg.BackButton.hide();
 }
+openBlockWorldInvitation();
 </script>
 </body>
 </html>

@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#87c9ed">
 <title>Block World — Stars Shop</title>
 <style>
@@ -387,6 +387,77 @@ body.menu-open #chatToggle,body.menu-open #top{display:none!important}
  #hotbar,#inventoryBtn{bottom:max(calc(8px + env(safe-area-inset-bottom)),calc(var(--bw-safe-bottom,0px) + 4px))!important}
  #survivalHud{bottom:calc(54px + max(env(safe-area-inset-bottom),var(--bw-safe-bottom,0px)))!important}
 }
+</style>
+<style id="responsiveControlsV4">
+/* Full-bleed world; only interactive controls respect safe areas. */
+html,body{width:100%;height:100%;margin:0!important;padding:0!important;overflow:hidden}
+#game{position:fixed;inset:0!important;width:100%;height:100%;overflow:hidden}
+#game>canvas{display:block;width:100%!important;height:100%!important;margin:0;border:0}
+:root{
+ --safe-l:max(env(safe-area-inset-left,0px),var(--bw-device-left,var(--bw-safe-left,0px)));
+ --safe-r:max(env(safe-area-inset-right,0px),var(--bw-device-right,var(--bw-safe-right,0px)));
+ --safe-b:max(env(safe-area-inset-bottom,0px),var(--bw-device-bottom,var(--bw-safe-bottom,0px)));
+ --safe-t:max(env(safe-area-inset-top,0px),var(--bw-device-top,var(--bw-safe-top,0px)));
+ --usable-w:calc(100vw - var(--safe-l) - var(--safe-r));
+ --usable-h:calc(100vh - var(--safe-t) - var(--safe-b));
+ --hud-center:calc(50% + (var(--safe-l) - var(--safe-r))/2);
+ --hud-gap:clamp(5px,1.2vmin,9px);
+ --edge:clamp(5px,1.7vmin,12px);
+ --top-size:clamp(32px,10vmin,48px);
+ --top-y:calc(max(var(--safe-t),var(--bw-content-top,0px)) + var(--edge));
+ --move-size:clamp(32px,min(13vmin,calc(var(--usable-h)/6)),56px);
+ --action-h:clamp(32px,12vmin,54px);
+ --action-w:clamp(54px,19vmin,92px);
+ --slot-size:clamp(19px,min(8vmin,calc((var(--usable-w) - 54px)/10)),42px);
+ --bar-gap:2px;
+ --bar-w:calc(9 * var(--slot-size) + 8 * var(--bar-gap) + 10px);
+ --bar-y:calc(var(--safe-b) + var(--edge));
+ --bar-h:calc(var(--slot-size) + 10px);
+ --side-y:calc(var(--bar-y) + var(--bar-h) + 30px);
+ --bar-group-w:var(--bar-w);
+}
+#top{position:fixed!important;left:calc(var(--hud-center) + var(--hud-gap)/2)!important;right:auto!important;top:var(--top-y)!important;transform:none!important;width:var(--top-size)!important;height:var(--top-size)!important;padding:0!important;margin:0!important;gap:0!important;z-index:45!important}
+#top #gameMenuBtn,#chatToggle{width:var(--top-size)!important;height:var(--top-size)!important;min-width:0!important;padding:0!important;margin:0!important;display:grid;place-items:center;border-radius:clamp(7px,2.6vmin,12px);font-size:clamp(19px,6vmin,26px)!important;line-height:1}
+#chatToggle{left:calc(var(--hud-center) - var(--hud-gap)/2 - var(--top-size))!important;right:auto!important;top:var(--top-y)!important;transform:none!important}
+#chatToggle svg{width:58%;height:58%;pointer-events:none}
+#onlineRoomHud{top:calc(var(--top-y) + var(--top-size) + 5px)!important;left:var(--hud-center)!important;max-width:calc(var(--usable-w) - 2 * var(--edge))}
+#hotbar{left:var(--hud-center)!important;bottom:var(--bar-y)!important;transform:translateX(-50%)!important;gap:var(--bar-gap)!important;padding:2px!important;border-width:3px!important;width:var(--bar-w)!important;height:var(--bar-h)!important;display:flex;z-index:31}
+#hotbar .slot{flex:0 0 var(--slot-size);width:var(--slot-size)!important;height:var(--slot-size)!important;min-width:0!important;padding:1px!important}
+#hotbar .slot .emoji{font-size:calc(var(--slot-size)*.56)!important;line-height:1!important;width:100%;height:100%}
+#hotbar .slot small{font-size:clamp(8px,calc(var(--slot-size)*.28),12px)!important;line-height:1!important;right:1px!important;bottom:1px!important;min-width:0}
+#survivalHud{left:var(--hud-center)!important;bottom:calc(var(--bar-y) + var(--bar-h) + 5px)!important;transform:translateX(-50%)!important;gap:4px!important;max-width:var(--bar-w)}
+#healthHud,#hungerHud{gap:1px!important}
+#survivalHud .hud-icon{width:clamp(8px,calc((var(--bar-w) - 24px)/20),15px)!important;height:clamp(8px,calc((var(--bar-w) - 24px)/20),15px)!important;flex:0 0 clamp(8px,calc((var(--bar-w) - 24px)/20),15px)!important}
+@media(pointer:coarse),(any-pointer:coarse) and (hover:none){
+ :root{--inv-size:clamp(28px,calc(var(--slot-size) + 6px),44px);--bar-group-w:calc(var(--bar-w) + var(--hud-gap) + var(--inv-size))}
+ #mobile{left:calc(var(--safe-l) + var(--edge))!important;bottom:var(--side-y)!important;width:calc(3 * var(--move-size) + 2 * var(--hud-gap))!important;height:calc(3 * var(--move-size) + 2 * var(--hud-gap))!important}
+ #mobile .move-key{width:var(--move-size)!important;height:var(--move-size)!important;font-size:clamp(18px,calc(var(--move-size)*.58),30px)!important;border-radius:clamp(7px,2.6vmin,12px)}
+ #moveForward{left:calc(var(--move-size) + var(--hud-gap))!important;top:0!important}
+ #moveLeft{left:0!important;top:calc(var(--move-size) + var(--hud-gap))!important}
+ #moveRight{right:0!important;top:calc(var(--move-size) + var(--hud-gap))!important}
+ #moveBack{left:calc(var(--move-size) + var(--hud-gap))!important;bottom:0!important}
+ #actions{right:calc(var(--safe-r) + var(--edge))!important;bottom:var(--side-y)!important;gap:var(--hud-gap)!important}
+ #actions .action{width:var(--action-w)!important;height:var(--action-h)!important;padding:2px 3px!important;font-size:clamp(10px,calc(var(--action-w)*.16),14px)!important;line-height:1.1!important;border-radius:clamp(7px,2.6vmin,12px)}
+ #hotbar,#survivalHud{left:calc(var(--hud-center) - (var(--inv-size) + var(--hud-gap))/2)!important}
+ #inventoryBtn{left:calc(var(--hud-center) + var(--bar-group-w)/2 - var(--inv-size))!important;right:auto!important;bottom:calc(var(--bar-y) + (var(--bar-h) - var(--inv-size))/2)!important;width:var(--inv-size)!important;height:var(--inv-size)!important;padding:0!important;z-index:32!important;font-size:clamp(17px,calc(var(--inv-size)*.6),25px)!important}
+}
+@media(orientation:landscape) and (min-width:560px){
+ :root{--top-y:calc(var(--safe-t) + var(--edge))}
+}
+@media(orientation:landscape) and (pointer:coarse){
+ :root{--slot-size:clamp(18px,min(9vmin,calc((var(--usable-w) - 110px)/10)),40px);--side-y:calc(var(--bar-y) + 2px)}
+}
+@media(orientation:landscape) and (pointer:coarse) and (max-width:650px){
+ :root{--side-y:calc(var(--bar-y) + var(--bar-h) + 26px);--move-size:clamp(28px,11vmin,40px);--action-h:clamp(28px,11vmin,40px)}
+}
+@media(orientation:portrait) and (pointer:coarse){
+ :root{--slot-size:clamp(17px,calc((var(--usable-w) - 48px)/10),37px);--move-size:clamp(32px,12vw,52px);--action-w:clamp(56px,20vw,86px);--action-h:clamp(36px,11vw,50px)}
+}
+@media(pointer:fine){
+ :root{--slot-size:clamp(27px,5vmin,48px);--top-y:calc(var(--safe-t) + 10px)}
+ #gameChat:not(.open){display:none}
+}
+body.menu-open #top,body.menu-open #chatToggle{display:none!important}
 </style>
 </head>
 <body>

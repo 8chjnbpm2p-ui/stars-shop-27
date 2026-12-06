@@ -253,6 +253,9 @@ body.game-mode.game-nav-open .game-nav-toggle {
 body.game-mode .game-library { padding:0; }
 body.game-mode .game-library-screen { min-height:100dvh; padding:20px 16px 100px; }
 body.game-mode .library-game-frame { height:100dvh; }
+body.block-world-mode #libraryGameFrame2,body.block-world-mode #gamePage{height:var(--bw-frame-height,100dvh)!important;min-height:0!important}
+body.game-mode.block-world-mode #libraryGameFrame2 iframe{height:var(--bw-frame-height,100dvh)!important;min-height:0!important;width:100vw!important}
+body.block-world-mode{overflow:hidden;overscroll-behavior:none}
 
 a { color: #55aaff; text-decoration: none; }
 
@@ -539,7 +542,7 @@ a { color: #55aaff; text-decoration: none; }
   </div>
   <div id="libraryGameFrame2" class="library-game-frame hidden">
     <iframe
-      src="./game2/game.html?v=2"
+      src="./game2/game.html?v=3"
       title="Block World"
       loading="lazy"
       allow="fullscreen"
@@ -823,13 +826,52 @@ function closeLibraryGame() {
   document.getElementById("libraryGameFrame").classList.add("hidden");
   document.getElementById("gameLibrary").classList.remove("hidden");
 }
+let blockWorldOwnFullscreen=false;
+let bwFrameWidth=0;
+function syncBlockWorldFrame(){
+  if(!document.body.classList.contains('block-world-mode'))return;
+  const frame=document.querySelector('#libraryGameFrame2 iframe');
+  let doc;try{doc=frame?.contentDocument}catch{}
+  const typing=doc?.activeElement?.matches?.('input,textarea,[contenteditable=true]');
+  const width=window.innerWidth;
+  if(!typing||!bwFrameWidth||Math.abs(width-bwFrameWidth)>80){
+    bwFrameWidth=width;
+    document.documentElement.style.setProperty('--bw-frame-height',Math.round(window.innerHeight)+'px');
+  }
+  if(doc?.documentElement){
+    const safe=tg?.isFullscreen?tg?.safeAreaInset:null,content=tg?.isFullscreen?tg?.contentSafeAreaInset:null;
+    for(const side of ['top','right','bottom','left']){
+      const inset=Math.max(Number(safe?.[side])||0,Number(content?.[side])||0);
+      doc.documentElement.style.setProperty('--bw-safe-'+side,inset+'px');
+    }
+  }
+}
+function enterBlockWorldFullscreen(){
+  if(!tg||tg.isFullscreen||!tg.isVersionAtLeast?.('8.0')||typeof tg.requestFullscreen!=='function')return;
+  try{blockWorldOwnFullscreen=true;tg.requestFullscreen()}catch{blockWorldOwnFullscreen=false}
+}
+function exitBlockWorldFullscreen(){
+  if(blockWorldOwnFullscreen&&tg?.isFullscreen){try{tg.exitFullscreen()}catch{}}
+  blockWorldOwnFullscreen=false;
+}
+window.addEventListener('resize',syncBlockWorldFrame);
+document.querySelector('#libraryGameFrame2 iframe')?.addEventListener('load',syncBlockWorldFrame);
+if(tg?.onEvent){
+  for(const name of ['fullscreenChanged','safeAreaChanged','contentSafeAreaChanged','viewportChanged'])tg.onEvent(name,syncBlockWorldFrame);
+  tg.onEvent('fullscreenFailed',()=>{blockWorldOwnFullscreen=false;syncBlockWorldFrame()});
+}
 function openLibraryGame2() {
   document.body.classList.add("block-world-mode");
   document.getElementById("gameLibrary").classList.add("hidden");
   document.getElementById("libraryGameFrame").classList.add("hidden");
   document.getElementById("libraryGameFrame2").classList.remove("hidden");
+  syncBlockWorldFrame();
+  enterBlockWorldFullscreen();
 }
 function closeLibraryGame2() {
+  exitBlockWorldFullscreen();
+  document.documentElement.style.removeProperty('--bw-frame-height');
+  bwFrameWidth=0;
   document.body.classList.remove("block-world-mode");
   document.getElementById("libraryGameFrame2").classList.add("hidden");
   document.getElementById("gameLibrary").classList.remove("hidden");

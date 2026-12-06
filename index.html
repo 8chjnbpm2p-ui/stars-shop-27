@@ -604,10 +604,18 @@ a { color: #55aaff; text-decoration: none; }
 <section id="vpnPage" class="profile-page hidden">
 <style>
 #vpnPage .vpn-shell{background:radial-gradient(ellipse at 50% 20%,#302a24,#101116 65%);border:1px solid #50452f;border-radius:24px;padding:18px;color:#faf5e9;min-height:550px}
+body.vpn-mode{background:#101116}
+body.vpn-mode .app{max-width:480px;width:100%;padding:0;margin:auto;min-height:100dvh}
+body.vpn-mode .header,body.vpn-mode .bottom-nav,body.vpn-mode .game-nav-toggle{display:none!important}
+body.vpn-mode #vpnPage{padding:0;min-height:100dvh;background:radial-gradient(ellipse at 50% 28%,#29251f,#101116 65%)}
+#vpnPage .vpn-shell{background:none;border:0;border-radius:0;min-height:0;padding:12px 20px calc(100px + env(safe-area-inset-bottom))}
+#vpnPage>.back-button{margin:8px 20px 0;color:#e8c77d;padding:8px 0}
+#vpnPage .vpn-tabs{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;background:#17171c;z-index:25;margin:0;padding:10px 12px calc(12px + env(safe-area-inset-bottom));border-top:1px solid #ffffff18}
+#vpnPage .vpn-tabs button{font-size:12px;line-height:1.8}
 #vpnPage .vpn-gold{color:#e8c77d}#vpnPage .vpn-muted{color:#a9a6ad;font-size:13px;line-height:1.5}
 #vpnPage .vpn-card{background:#ffffff08;border:1px solid #ffffff19;border-radius:16px;padding:15px;margin:12px 0}
 #vpnPage .vpn-row{display:flex;align-items:center;justify-content:space-between;gap:12px}
-#vpnPage .vpn-power{display:grid;place-items:center;width:132px;height:132px;margin:24px auto;border:1px solid #e8c77d;border-radius:50%;background:radial-gradient(circle,#453829,#19191e);color:#e8c77d;box-shadow:0 0 35px #e8c77d25}
+#vpnPage .vpn-power{display:grid;place-items:center;width:124px;height:124px;margin:18px auto;border:1px solid #e8c77d;border-radius:50%;background:radial-gradient(circle,#453829,#19191e);color:#e8c77d;box-shadow:0 0 35px #e8c77d25}
 #vpnPage .vpn-choice{display:block;width:100%;text-align:left;color:inherit;font:inherit;cursor:pointer}
 #vpnPage .vpn-tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;border-top:1px solid #ffffff20;padding-top:12px;margin-top:20px}
 #vpnPage .vpn-tabs button{border:0;background:transparent;color:#a9a6ad;padding:10px 2px;font-size:12px}
@@ -618,7 +626,7 @@ a { color: #55aaff; text-decoration: none; }
 <div class="vpn-shell">
 <div class="vpn-row"><div><small class="vpn-gold">STARS SHOP 27</small><h1>STARS <span class="vpn-gold">VPN</span></h1></div><span class="vpn-gold">✦ BETA</span></div>
 <div data-vpn-panel="home">
-<div style="text-align:center;padding:24px 0 12px"><div class="vpn-muted">● НЕ ПОДКЛЮЧЕНО</div><button type="button" class="vpn-power" id="starsVpnPower" aria-label="Информация о подключении"><svg width="52" height="52" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M24 5v19M13 12a17 17 0 1 0 22 0"/></svg></button><strong>Подключение пока недоступно</strong><p class="vpn-muted" id="starsVpnMessage" role="status">Сервер готовится к запуску.</p></div>
+<div style="text-align:center;padding:12px 0 4px"><div class="vpn-muted">● НЕ ПОДКЛЮЧЕНО</div><button type="button" class="vpn-power" id="starsVpnPower" aria-label="Информация о подключении"><svg width="52" height="52" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M24 5v19M13 12a17 17 0 1 0 22 0"/></svg></button><strong>Не подключено</strong><p class="vpn-muted" id="starsVpnMessage" role="status">Сервер готовится к запуску.</p></div>
 <button type="button" class="vpn-card vpn-choice" data-vpn-open="servers"><span class="vpn-muted">Выбранная локация</span><div class="vpn-row"><strong id="starsVpnLocation">🇺🇿 Узбекистан</strong><span class="vpn-gold">›</span></div></button>
 <div class="vpn-card vpn-row"><div>↓ Загрузка<br><strong>— Мбит/с</strong></div><div>↑ Отдача<br><strong>— Мбит/с</strong></div></div>
 <div class="vpn-card vpn-row"><span>Протокол</span><strong class="vpn-gold">WireGuard</strong></div>
@@ -825,6 +833,7 @@ function showPage(page) {
   }
 
   document.body.classList.toggle("game-mode", page === "game");
+  document.body.classList.toggle("vpn-mode", page === "vpn");
   document.body.classList.remove("game-nav-open");
   const gameNavToggle = document.getElementById("gameNavToggle");
   if (gameNavToggle) {
@@ -853,6 +862,9 @@ function showPage(page) {
 
 function openVpnPage() {
   showPage("vpn");
+  window.scrollTo(0,0);
+  const webapp=window.Telegram?.WebApp;
+  if(webapp){try{webapp.expand();}catch(e){}}
 }
 
 function openLibraryGame() {

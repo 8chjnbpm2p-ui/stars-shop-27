@@ -2,6 +2,8 @@
 import asyncio
 import logging
 import inspect
+import os
+import aiohttp
 import random
 import re
 import time
@@ -13,6 +15,8 @@ from telegram.ext import CommandHandler, CallbackQueryHandler, MessageHandler, A
 
 log = logging.getLogger(__name__)
 UZ = timezone(timedelta(hours=5))
+DEFAULT_CHANNEL = "@mirohodec_blog"
+BLOG_STYLE = "Личный русскоязычный блог: короткие наблюдения, повседневность, музыка, мысли, спокойный юмор и искренние вопросы. Без рекламного тона, выдуманных личных фактов и романтизации опасного поведения. Черновики для проверки владельцем."
 
 def install_channel_admin(app, db, admin_id):
     def owner(update):
@@ -28,14 +32,30 @@ def install_channel_admin(app, db, admin_id):
         # An interrupted send is deliberately not retried automatically to avoid duplicate posts.
         c.execute("UPDATE channel_admin_jobs SET status='uncertain' WHERE status='sending'")
 
+    verified_channel_id = None
+    bind_lock = asyncio.Lock()
+
     def channel():
+        if verified_channel_id is None:
+            return None
         with closing(db()) as c:
-            return c.execute("SELECT chat_id,title FROM channel_admin_config WHERE id=1").fetchone()
+            return c.execute("SELECT chat_id,title FROM channel_admin_config WHERE id=1 AND chat_id=?", (verified_channel_id,)).fetchone()
+
+    async def ensure_channel(bot, refresh=False):
+        nonlocal verified_channel_id
+        async with bind_lock:
+            if channel() and not refresh:
+                return channel()
+            chat, _ = await checked(bot, DEFAULT_CHANNEL)
+            with closing(db()) as c, c:
+                c.execute("INSERT OR REPLACE INTO channel_admin_config(id,chat_id,title) VALUES (1,?,?)", (chat.id, chat.title or DEFAULT_CHANNEL))
+            verified_channel_id = chat.id
+            return channel()
 
     async def checked(bot, chat_id):
         chat = await bot.get_chat(chat_id)
-        if chat.type != "channel":
-            raise ValueError("Это не канал.")
+        if chat.type != "channel" or (chat.username or "").lower() != DEFAULT_CHANNEL.lstrip("@").lower():
+            raise ValueError("Разрешён только канал " + DEFAULT_CHANNEL + ".")
         who = await bot.get_chat_member(chat.id, admin_id())
         me = await bot.get_chat_member(chat.id, bot.id)
         if who.status not in ("creator", "administrator") or me.status != "administrator":
@@ -50,8 +70,8 @@ def install_channel_admin(app, db, admin_id):
                   [B("📋 Запланированные", callback_data="ca:jobs")]])
 
     async def menu(m):
-        ch = channel()
-        await m.reply_text("👑 Панель владельца Stars Shop 27\nКанал: " + (ch["title"] if ch else "не привязан") + "\nВыбери действие:", reply_markup=keyboard())
+        ch = await ensure_channel(app.bot)
+        await m.reply_text("👑 Панель владельца Stars Shop 27\nКанал: " + ch["title"] + " · " + DEFAULT_CHANNEL + "\nВыбери действие:", reply_markup=keyboard())
 
     async def ask(m, context, action, text):
         prompt = await m.reply_text(text, reply_markup=ForceReply(selective=True, input_field_placeholder="Ответь на это сообщение"))
@@ -67,19 +87,50 @@ def install_channel_admin(app, db, admin_id):
         return await bot.send_message(chat_id, body)
 
     ideas = [
-        ("🎮 Выбор игроков", "Каким должно быть следующее обновление Block World?\n\n🏠 Строительство\n⚔️ Приключения\n🌍 Новые биомы\n🤝 Игра с друзьями\n\nНапиши свой вариант в комментариях."),
-        ("🧩 Задание дня", "Задание дня: придумай необычное название для своего мира в Block World.\n\nКак бы назывался твой мир?"),
-        ("💬 Обратная связь", "Что тебе нравится в Stars Shop 27 и чего пока не хватает?\n\nПоделись своей идеей — это поможет выбрать направление следующего обновления."),
-        ("🚀 Анонс обновления", "Что нового в Stars Shop 27?\n\nРасскажем о следующем обновлении, когда оно будет готово. А пока поделись, какую функцию ты ждёшь больше всего."),
-        ("🌙 Вопрос вечера", "Вопрос вечера: если бы ты мог добавить одну любую возможность в Block World, что бы это было?")
+        ("Мысль дня", "Иногда день запоминается не тем, что случилось, а какой-нибудь мелочью.\n\nА у тебя что сегодня запомнилось?"),
+        ("Музыка", "Интересно, у каждого есть песня, с которой связаны определённые воспоминания?\n\nКакая у тебя?"),
+        ("Вопрос на вечер", "Что тебе сейчас больше хочется: немного тишины, прогулки или разговора с кем-нибудь?"),
+        ("Наблюдение", "Бывает, обычная прогулка помогает заметить то, мимо чего проходишь каждый день.\n\nЧто ты заметил сегодня?"),
+        ("Маленькая радость", "Давайте сегодня без больших вопросов. Что хоть немного порадовало тебя за этот день?"),
+        ("Случайный вопрос", "Если бы сегодняшний день был кадром из фильма, как бы он выглядел?"),
+        ("Новый день", "Какую одну маленькую вещь ты хотел бы попробовать на этой неделе?"),
+        ("Атмосфера", "Ночь, дождь, музыка в наушниках или тихое утро?\n\nКакая атмосфера тебе ближе?")
     ]
     quizzes = [
-        ("Из чего делают верстак в Minecraft?", ["Камень", "Доски", "Железо"], 1),
-        ("Какой инструмент удобнее всего для добычи камня?", ["Кирка", "Лопата", "Ножницы"], 0),
-        ("Сколько ячеек в классическом хотбаре Minecraft?", ["6", "9", "12"], 1),
-        ("Как называется режим игры с неограниченными ресурсами?", ["Выживание", "Творческий", "Приключение"], 1),
-        ("Что чаще всего используют для освещения шахты?", ["Факел", "Песок", "Ведро"], 0)
+        ("Как называется способность понимать чувства другого человека?", ["Эмпатия", "Память", "Внимание"], 0),
+        ("Что означает слово «ностальгия»?", ["Предвкушение будущего", "Тоска по прошлому", "Удивление"], 1),
+        ("Как называется повторяющаяся часть песни с одинаковыми словами?", ["Припев", "Обложка", "Название"], 0),
+        ("Что можно увидеть с закрытыми глазами?", ["Сон", "Зеркало", "Горизонт"], 0),
+        ("Как называется короткое высказывание с законченной мыслью?", ["Афоризм", "Роман", "Словарь"], 0),
+        ("Когда в фотографии обычно бывает золотой час?", ["Около восхода или заката", "В полночь", "В полдень"], 0),
+        ("Что означает выражение «читать между строк»?", ["Читать вслух", "Понимать скрытый смысл", "Пропускать слова"], 1),
+        ("Что увеличивается, когда из него убирают землю?", ["Камень", "Яма", "Дерево"], 1)
     ]
+    mood_polls = [
+        ("Как прошёл твой день?", ["Спокойно", "Насыщенно", "Устал", "По-разному"]),
+        ("Что сейчас ближе?", ["Музыка", "Прогулка", "Тишина", "Разговор"]),
+        ("Какой контент хочется видеть здесь чаще?", ["Мысли", "Фото", "Музыка", "Вопросы"]),
+        ("Какое время суток тебе нравится?", ["Утро", "День", "Вечер", "Ночь"])
+    ]
+
+    async def generate_blog_draft(topic):
+        key = os.getenv("OPENAI_API_KEY", "").strip()
+        if not key:
+            return None
+        # Only the owner's explicitly submitted topic is transmitted. No chat history.
+        async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=25)) as session:
+            async with session.post("https://api.openai.com/v1/chat/completions",
+                headers={"Authorization":"Bearer "+key},
+                json={"model":os.getenv("BLOG_AI_MODEL","gpt-4.1-mini"),
+                      "messages":[{"role":"system","content":BLOG_STYLE+" Напиши один короткий черновик до 1000 символов. Не добавляй утверждения о личной жизни автора без основания."},
+                                  {"role":"user","content":topic[:1500]}]}) as response:
+                if response.status != 200:
+                    raise ValueError("ИИ временно недоступен. Проверь API-ключ, модель и баланс.")
+                data = await response.json()
+                body = (data["choices"][0]["message"]["content"] or "").strip()
+                if not body:
+                    raise ValueError("ИИ не вернул черновик.")
+                return body[:2000]
 
     def lab_state(chat_id):
         with closing(db()) as c, c:
@@ -87,14 +138,15 @@ def install_channel_admin(app, db, admin_id):
             return c.execute("SELECT * FROM channel_lab WHERE chat_id=?", (chat_id,)).fetchone()
 
     async def lab_menu(m):
-        ch = channel()
+        ch = await ensure_channel(app.bot)
         if not ch:
             await m.reply_text("Сначала привяжи канал: /channel")
             return
         state = lab_state(ch["chat_id"])
-        await m.reply_text("🎮 Лаборатория Stars Shop 27\nИнтерактивный контент, идеи и развитие канала.\n\nПубликации только после подтверждения.", reply_markup=K([
+        await m.reply_text("🌙 Лаборатория @mirohodec_blog\nМысли, настроение, музыка, вопросы и личный блог.\n\nПубликации только после подтверждения.", reply_markup=K([
             [B("🧩 Случайная викторина", callback_data="ca:quickquiz"), B("✏️ Своя викторина", callback_data="ca:quiz")],
-            [B("📊 Опрос", callback_data="ca:poll"), B("💡 Идея поста", callback_data="ca:idea")],
+            [B("📊 Опрос настроения", callback_data="ca:mood"), B("✏️ Свой опрос", callback_data="ca:poll")],
+            [B("💡 Идея поста", callback_data="ca:idea"), B("✨ ИИ-редактор", callback_data="ca:ai")],
             [B("📈 Отчёт: " + ("ВКЛ" if state["daily"] else "ВЫКЛ"), callback_data="ca:daily")],
             [B("🏆 Опыт в обсуждениях: " + ("ВКЛ" if state["xp_group"] else "ВЫКЛ"), callback_data="ca:xp")],
             [B("← Панель владельца", callback_data="ca:home")]
@@ -115,13 +167,22 @@ def install_channel_admin(app, db, admin_id):
             await lab_menu(m)
             return
         if key == "channel":
-            await ask(m, context, "channel", "Перешли пост из своего канала ответом на это сообщение. Или отправь @username канала / его ID (-100…).")
+            ch = await ensure_channel(context.bot, refresh=True)
+            await m.reply_text("✅ Канал закреплён в коде: "+DEFAULT_CHANNEL+"\n"+ch["title"]+"\nПовторная ручная привязка не нужна.")
             return
-        ch = channel()
+        ch = await ensure_channel(context.bot)
         if not ch:
             await m.reply_text("Сначала привяжи канал: /channel")
             return
-        if key == "idea":
+        if key == "ai":
+            if not os.getenv("OPENAI_API_KEY", "").strip():
+                await m.reply_text("ИИ-редактор подготовлен, но API-ключ пока не подключён. /idea — бесплатные тематические шаблоны, /lab — опросы и викторины.")
+                return
+            await ask(m, context, "ai", "Напиши тему или короткий черновик поста. Только этот текст будет передан в API для создания нового черновика. Не отправляй личные данные.")
+        elif key == "mood":
+            question, options = random.choice(mood_polls)
+            await poll_preview(m, context, ch, question, options)
+        elif key == "idea":
             title, body = random.choice(ideas)
             d = {"chat_id":ch["chat_id"],"body":body,"photo":None,"action":"publish"}
             await confirm(m, context, d, "💡 "+title+"\n\n"+body+"\n\nЭто готовый черновик, не опубликованный пост.", "✅ Опубликовать")
@@ -298,6 +359,17 @@ def install_channel_admin(app, db, admin_id):
                     c.execute("INSERT OR REPLACE INTO channel_admin_config(id,chat_id,title) VALUES (1,?,?)", (chat.id, chat.title or str(chat.id)))
                 context.user_data.pop("ca_prompt", None)
                 await m.reply_text("✅ Канал привязан: " + (chat.title or str(chat.id)), reply_markup=keyboard())
+            elif key == "ai":
+                ch = await ensure_channel(context.bot)
+                topic = (m.text or "").strip()
+                if not topic:
+                    raise ValueError("Напиши тему текстом.")
+                body = await generate_blog_draft(topic)
+                if not body:
+                    raise ValueError("API-ключ ИИ пока не настроен.")
+                context.user_data.pop("ca_prompt", None)
+                d = {"chat_id":ch["chat_id"],"body":body,"photo":None,"action":"publish"}
+                await confirm(m, context, d, "✨ Черновик ИИ:\n\n"+body+"\n\nПроверь перед публикацией.", "✅ Опубликовать")
             elif key in ("poll","quiz"):
                 ch = channel()
                 if not ch:
@@ -355,7 +427,7 @@ def install_channel_admin(app, db, admin_id):
             await m.reply_text("⚠️ " + str(e)[:350] + "\nПовтори ответ на исходный запрос или открой /admin.")
         raise ApplicationHandlerStop
 
-    app.add_handler(CommandHandler(["admin","channel","post","schedule","stats","pin","delete","jobs","lab","quiz","poll","idea"], command), group=-10)
+    app.add_handler(CommandHandler(["admin","channel","post","schedule","stats","pin","delete","jobs","lab","quiz","poll","idea","ai","mood"], command), group=-10)
     app.add_handler(CallbackQueryHandler(callback, pattern=r"^ca:"), group=-10)
     app.add_handler(MessageHandler(filters.ChatType.PRIVATE & (filters.REPLY | filters.FORWARDED) & ~filters.COMMAND, reply), group=-10)
 
@@ -427,11 +499,12 @@ def install_channel_admin(app, db, admin_id):
                 if time.monotonic() >= next_report_check:
                     next_report_check = time.monotonic()+60
                     try:
+                        await ensure_channel(app.bot)
                         await daily_report()
                     except Exception as e:
                         log.warning("Channel daily report unavailable: %s", type(e).__name__)
                 with closing(db()) as c, c:
-                    row = c.execute("SELECT * FROM channel_admin_jobs WHERE status='pending' AND due<=? ORDER BY due LIMIT 1", (int(time.time()),)).fetchone()
+                    row = c.execute("SELECT * FROM channel_admin_jobs WHERE chat_id=? AND status='pending' AND due<=? ORDER BY due LIMIT 1", (verified_channel_id,int(time.time()))).fetchone()
                     if row:
                         c.execute("UPDATE channel_admin_jobs SET status='sending' WHERE id=?", (row["id"],))
                 if row:

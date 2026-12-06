@@ -576,8 +576,21 @@ async def api_blockworld_turn(request):
     app_name = os.getenv("BLOCKWORLD_METERED_APP", "").strip()
     api_key = os.getenv("BLOCKWORLD_METERED_API_KEY", "").strip()
     headers = {"Cache-Control": "no-store"}
-    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9-]{0,62}", app_name) or not api_key:
+    if not app_name or not api_key:
+        # Alternative for an existing TURN account, configured privately in Render.
+        turn_urls = [
+            value for value in re.split(r"[\s,;]+", os.getenv("BLOCKWORLD_TURN_URLS", "").strip())
+            if value.startswith(("turn:", "turns:"))
+        ]
+        turn_username = os.getenv("BLOCKWORLD_TURN_USERNAME", "").strip()
+        turn_password = os.getenv("BLOCKWORLD_TURN_PASSWORD", "")
+        if turn_urls and turn_username and turn_password:
+            return web.json_response({
+                "iceServers": [{"urls": turn_urls, "username": turn_username, "credential": turn_password}]
+            }, headers=headers)
         return web.json_response({"error": "TURN not configured"}, status=503, headers=headers)
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9-]{0,62}", app_name):
+        return web.json_response({"error": "TURN app name invalid"}, status=503, headers=headers)
 
     global _blockworld_turn_cache, _blockworld_turn_cache_until
     async with _blockworld_turn_lock:

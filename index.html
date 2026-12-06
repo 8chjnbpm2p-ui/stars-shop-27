@@ -257,6 +257,9 @@ body.block-world-mode #libraryGameFrame2,body.block-world-mode #gamePage{height:
 body.game-mode.block-world-mode #libraryGameFrame2 iframe{height:var(--bw-frame-height,100dvh)!important;min-height:0!important;width:100vw!important}
 body.block-world-mode{overflow:hidden;overscroll-behavior:none;margin:0!important;padding:0!important;background:#87c9ed}
 body.block-world-mode .app,body.block-world-mode #gamePage:not(.hidden),body.block-world-mode #libraryGameFrame2:not(.hidden){position:fixed!important;inset:0 auto auto 0!important;width:100%!important;max-width:none!important;height:var(--bw-frame-height,100dvh)!important;min-height:0!important;max-height:none!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;overflow:hidden!important;background:#87c9ed}
+#bwNativeComposer{position:fixed;z-index:2147483000;display:flex;align-items:center;gap:6px;transform:translateX(-50%);padding:5px;border-radius:12px;border:1px solid #94b9dd88;background:#15283df5;box-shadow:0 4px 20px #0008;height:50px;max-width:calc(100vw - 12px)}
+#bwNativeComposer input{min-width:0;flex:1;height:38px;font:16px system-ui!important;color:#fff;-webkit-text-fill-color:#fff;caret-color:#fff;background:#293d55;border:1px solid #93bbdd55;border-radius:8px;padding:6px 9px;outline:none}
+#bwNativeComposer button{height:38px;min-width:38px;border:1px solid #81bbdf66;background:#305775;color:#fff;border-radius:8px;padding:4px 8px;font-size:14px}
 body.game-mode.block-world-mode #libraryGameFrame2 iframe{position:absolute!important;inset:0!important;display:block!important;width:100%!important;height:100%!important;min-height:0!important;max-width:none!important;max-height:none!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important}
 
 a { color: #55aaff; text-decoration: none; }
@@ -544,7 +547,7 @@ a { color: #55aaff; text-decoration: none; }
   </div>
   <div id="libraryGameFrame2" class="library-game-frame hidden">
     <iframe
-      src="./game2/game.html?v=4"
+      src="./game2/game.html?v=5"
       title="Block World"
       loading="lazy"
       allow="fullscreen"
@@ -880,11 +883,48 @@ function closeLibraryGame() {
 }
 let blockWorldOwnFullscreen=false;
 let bwFrameWidth=0;
+let bwComposer=null,bwComposerClosingUntil=0;
+function positionBlockWorldComposer(){
+ if(!bwComposer)return;
+ const v=window.visualViewport,top=v?.offsetTop||0,h=v?.height||innerHeight,w=v?.width||innerWidth,left=v?.offsetLeft||0;
+ const keyboardBottom=Math.max(0,innerHeight-(top+h));
+ const nativeViewport=Number(tg?.viewportHeight)||0;
+ const visibleBottom=nativeViewport>0&&nativeViewport<innerHeight?Math.min(top+h,nativeViewport):top+h;
+ const y=Math.max(top+4,visibleBottom-54);
+ bwComposer.form.style.top=y+'px';
+ bwComposer.form.style.left=(left+w/2)+'px';
+ bwComposer.form.style.width=Math.min(440,w-20)+'px';
+}
+function closeBlockWorldComposer(){
+ if(!bwComposer)return;
+ const current=bwComposer;bwComposer=null;bwComposerClosingUntil=Date.now()+450;
+ current.input.blur();current.form.remove();
+ setTimeout(syncBlockWorldFrame,500);
+}
+function openBlockWorldComposer(opts){
+ if(!document.body.classList.contains('block-world-mode')||!opts||!['chat','search'].includes(opts.kind))return false;
+ if(bwComposer){if(bwComposer.kind===opts.kind){bwComposer.input.focus({preventScroll:true});return true}closeBlockWorldComposer()}
+ const form=document.createElement('form');form.id='bwNativeComposer';form.autocomplete='off';
+ const input=document.createElement('input');input.type='text';input.autocomplete='off';input.autocapitalize=opts.kind==='search'?'none':'sentences';input.enterKeyHint=opts.kind==='chat'?'send':'done';input.maxLength=opts.kind==='chat'?180:100;input.placeholder=opts.kind==='chat'?'Сообщение…':'Поиск рецептов…';input.setAttribute('aria-label',input.placeholder);input.value=String(opts.value||'');
+ const submit=document.createElement('button');submit.type='submit';submit.textContent=opts.kind==='chat'?'➤':'Готово';submit.setAttribute('aria-label',opts.kind==='chat'?'Отправить':'Готово');
+ const close=document.createElement('button');close.type='button';close.textContent='×';close.setAttribute('aria-label','Закрыть клавиатуру');
+ form.append(input,submit,close);document.body.appendChild(form);bwComposer={form,input,kind:opts.kind};
+ input.addEventListener('input',()=>opts.onInput?.(input.value));
+ form.addEventListener('submit',e=>{e.preventDefault();opts.onInput?.(input.value);if(opts.kind==='chat'){if(input.value.trim())opts.onSend?.();input.value='';opts.onInput?.('');input.focus({preventScroll:true})}else closeBlockWorldComposer()});
+ close.addEventListener('click',closeBlockWorldComposer);
+ input.addEventListener('blur',()=>{setTimeout(()=>{if(bwComposer?.input===input&&!form.contains(document.activeElement))closeBlockWorldComposer()},100)});
+ positionBlockWorldComposer();
+ input.focus({preventScroll:true});
+ return true;
+}
+for(const event of ['resize','scroll'])window.visualViewport?.addEventListener(event,positionBlockWorldComposer);
+window.addEventListener('resize',positionBlockWorldComposer);
+tg?.onEvent?.('viewportChanged',positionBlockWorldComposer);
 function syncBlockWorldFrame(){
   if(!document.body.classList.contains('block-world-mode'))return;
   const frame=document.querySelector('#libraryGameFrame2 iframe');
   let doc;try{doc=frame?.contentDocument}catch{}
-  const typing=doc?.activeElement?.matches?.('input,textarea,[contenteditable=true]');
+  const typing=!!bwComposer||Date.now()<bwComposerClosingUntil||doc?.activeElement?.matches?.('input:not([readonly]),textarea,[contenteditable=true]');
   const width=window.innerWidth;
   if(!typing||!bwFrameWidth||Math.abs(width-bwFrameWidth)>80){
     bwFrameWidth=width;
@@ -923,6 +963,7 @@ function openLibraryGame2() {
   enterBlockWorldFullscreen();
 }
 function closeLibraryGame2() {
+  closeBlockWorldComposer();
   exitBlockWorldFullscreen();
   document.documentElement.style.removeProperty('--bw-frame-height');
   bwFrameWidth=0;

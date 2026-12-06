@@ -17,6 +17,7 @@ from urllib.parse import parse_qsl
 import aiohttp
 from aiohttp import web
 from channel_admin import install_channel_admin
+from blockworld_relay import make_blockworld_relay
 
 from telegram import (
     Update,
@@ -2901,6 +2902,11 @@ async def main():
     web_app.router.add_get(
         "/api/game/blockworld/invite-info",
         api_blockworld_invite_info,
+    )
+
+    web_app.router.add_get(
+        "/api/game/blockworld/relay",
+        make_blockworld_relay(verify_telegram_init_data, SHOP_ORIGIN),
     )
 
     web_app.router.add_get(

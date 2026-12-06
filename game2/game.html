@@ -39,10 +39,10 @@ button{font:inherit;color:#fff;border:1px solid var(--line);background:#17243ddd
 #avatar{position:relative;width:104px;height:206px;image-rendering:pixelated;filter:drop-shadow(4px 5px 0 #0003)}
 .avatar-head{position:absolute;top:0;left:34px;width:36px;height:36px;background:linear-gradient(90deg,#bd805c 0 22%,#dca27a 22% 78%,#a96e50 78%);border:4px solid #70452f;box-shadow:inset 0 7px #60402e}
 .avatar-head:after{content:"";position:absolute;left:5px;top:17px;width:5px;height:5px;background:#25364b;box-shadow:17px 0 #25364b,7px 10px #75412f}
-.avatar-body{position:absolute;top:40px;left:27px;width:50px;height:66px;background:linear-gradient(90deg,#244b80 0 20%,#3976b8 20% 80%,#244b80 80%);border:3px solid #19385f}
+.avatar-body{position:absolute;top:40px;left:27px;width:50px;height:66px;background:linear-gradient(90deg,#087e7c 0 20%,#16b7b0 20% 80%,#087e7c 80%);border:3px solid #075b59}
 .avatar-arm{position:absolute;top:42px;width:19px;height:64px;background:linear-gradient(90deg,#c18b68,#d9a17b);border:3px solid #855b43}
 .avatar-arm.left{left:5px}.avatar-arm.right{right:5px}
-.avatar-leg{position:absolute;top:109px;width:23px;height:88px;background:linear-gradient(90deg,#283e68,#4569a0,#263c64);border:3px solid #1d2d4d}
+.avatar-leg{position:absolute;top:109px;width:23px;height:88px;background:linear-gradient(90deg,#30258b,#5141c8,#282078);border:3px solid #20185f}
 .avatar-leg.left{left:28px}.avatar-leg.right{right:28px}
 #inventoryMain{min-width:0}
 #inventoryGrid{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:4px}.item-icon{display:grid;place-items:center;width:100%;height:100%;font-size:clamp(17px,3vw,25px);line-height:1;filter:drop-shadow(1px 2px 1px #2228)}.item-icon img{display:block;width:100%;height:100%;object-fit:contain;image-rendering:pixelated;filter:drop-shadow(1px 2px 1px #2228)}.item-icon.icon-fallback:after{content:'📦';font-size:22px}.slot .item-icon{font-size:22px}.craft-cell .item-icon,.craft-output .item-icon{font-size:24px}
@@ -239,6 +239,15 @@ button{font:inherit;color:#fff;border:1px solid var(--line);background:#17243ddd
 .hud-icon.food.half{background:linear-gradient(90deg,#b86a2c 50%,#49301f 50%)}
 @media(max-width:600px){#inventory{width:96vw;max-height:90vh;padding:7px}#inventoryLayout{grid-template-columns:minmax(105px,.78fr) minmax(0,1.22fr);gap:5px}#recipePanel{padding:5px;gap:5px}.recipe-tabs{margin:-5px -5px 0;padding:3px}.recipe-tab{height:31px;font-size:15px}#recipePanel h3{font-size:14px}#recipeSearch{height:30px;font-size:12px}#recipeBook{grid-template-columns:repeat(2,minmax(0,1fr));gap:2px;max-height:50vh}.recipeBookItem{min-height:45px;padding:2px}.recipeBookItem .item-icon{width:27px;height:27px;font-size:22px}.recipeBookItem small{font-size:7px}#inventoryUpper{grid-template-columns:25px minmax(55px,.9fr) minmax(0,1.1fr);min-height:110px;gap:2px}#playerPreview{min-height:110px}#avatar{transform:scale(.49)}.equip{font-size:16px}#craftLabel{font-size:11px}#craftArea{grid-template-columns:minmax(0,1fr) 14px 30px;gap:1px}#craftGrid{grid-template-rows:repeat(2,27px)}.craft-cell{height:27px}.craft-output{width:30px;height:34px}.craft-arrow{font-size:16px}#craftGrid.workbench{grid-template-rows:repeat(3,20px)}#craftGrid.workbench .craft-cell{height:20px}#inventoryGrid,#inventoryHotbar{gap:1px}.invslot{border-width:2px}#survivalHud{bottom:calc(51px + env(safe-area-inset-bottom))!important;gap:4px!important}.hud-icon{width:12px;height:12px;flex-basis:12px}}
 @media(orientation:landscape) and (max-height:520px){#inventory{max-height:96vh;width:min(96vw,1000px)}#recipeBook{max-height:35vh}#inventoryUpper{min-height:105px}#playerPreview{min-height:105px}#avatar{transform:scale(.48)}}
+
+
+/* Extra pixel polish: classic hotbar, Steve preview and sharp slot bevels */
+#hotbar{gap:3px;padding:4px;background:#333;border:3px solid;border-color:#aaa #171717 #171717 #aaa;border-radius:0;box-shadow:0 3px 0 #1118}
+#hotbar .slot{background:#383838;border:2px solid;border-color:#777 #171717 #171717 #777;border-radius:0}
+#hotbar .slot.active{outline:2px solid #f4f4f4;outline-offset:-4px;background:#555}
+#hotbar .slot .emoji{filter:drop-shadow(1px 2px 0 #111)}
+#inventory .item-icon{image-rendering:pixelated}
+#inventory .block-icon{transform:scale(1.04);transform-origin:center}
 
 </style>
 
@@ -490,9 +499,9 @@ function pixelTexture(base,variation,seed,pattern='noise'){
  const color=(delta)=>'rgb('+rgb.map(v=>Math.max(0,Math.min(255,Math.round(v+delta)))).join(',')+')';
  const tile=document.createElement('canvas');tile.width=16;tile.height=16;const p=tile.getContext('2d');
  for(let y=0;y<16;y++)for(let x=0;x<16;x++){p.fillStyle=color(Math.round((rand()*2-1)*variation));p.fillRect(x,y,1,1)}
- if(pattern==='grass'){for(let i=0;i<34;i++){p.fillStyle=i%3===0?'#4b9637':i%3===1?'#70bd4d':'#5ca943';p.fillRect(Math.floor(rand()*16),Math.floor(rand()*16),1,1)}for(let i=0;i<9;i++){const x=Math.floor(rand()*15),y=Math.floor(rand()*15);p.fillStyle=i%2?'#3f8435':'#8acb5b';p.fillRect(x,y,1,2)}}
- if(pattern==='dirt'){for(let i=0;i<28;i++){p.fillStyle=i%2?'#68472f':'#a4774c';p.fillRect(Math.floor(rand()*16),Math.floor(rand()*16),1,1)}for(let i=0;i<8;i++){p.fillStyle=i%2?'#543a2a':'#bd8b59';p.fillRect(Math.floor(rand()*15),Math.floor(rand()*15),2,1)}}
- if(pattern==='stone'){for(let i=0;i<34;i++){p.fillStyle=i%2?'#6d747b':'#b2b8bd';p.fillRect(Math.floor(rand()*16),Math.floor(rand()*16),1+Math.floor(rand()*2),1)}for(let i=0;i<5;i++){const x=Math.floor(rand()*13),y=Math.floor(rand()*13);p.fillStyle='#626a72';p.fillRect(x,y,3,1);p.fillRect(x+2,y,1,2)}}
+ if(pattern==='grass'){for(let i=0;i<48;i++){p.fillStyle=i%4===0?'#438d36':i%4===1?'#79c957':i%4===2?'#5ca943':'#347d32';p.fillRect(Math.floor(rand()*16),Math.floor(rand()*16),1+Math.floor(rand()*2),1)}for(let i=0;i<12;i++){const x=Math.floor(rand()*15),y=Math.floor(rand()*15);p.fillStyle=i%2?'#3f8435':'#8acb5b';p.fillRect(x,y,1,2)}for(let y=2;y<16;y+=5){p.fillStyle='#347a31';p.fillRect(0,y,16,1)}}
+ if(pattern==='dirt'){for(let i=0;i<42;i++){p.fillStyle=i%3?'#68472f':'#a4774c';p.fillRect(Math.floor(rand()*16),Math.floor(rand()*16),1,1)}for(let i=0;i<11;i++){const x=Math.floor(rand()*14),y=Math.floor(rand()*14);p.fillStyle=i%2?'#543a2a':'#bd8b59';p.fillRect(x,y,2,1);if(i%3===0)p.fillRect(x+1,y+1,1,1)}}
+ if(pattern==='stone'){for(let i=0;i<48;i++){p.fillStyle=i%3?'#737b82':'#b9c0c5';p.fillRect(Math.floor(rand()*16),Math.floor(rand()*16),1+Math.floor(rand()*2),1)}for(let i=0;i<7;i++){const x=Math.floor(rand()*13),y=Math.floor(rand()*13);p.fillStyle='#626a72';p.fillRect(x,y,3,1);p.fillRect(x+2,y,1,2);if(i%2===0){p.fillStyle='#aab1b6';p.fillRect(x+1,y+2,2,1)}}}
  if(pattern==='bark'){for(let x=1;x<16;x+=4){p.fillStyle='#704725';p.fillRect(x,0,1,16);p.fillStyle='#b17b45';p.fillRect(x+1,0,1,16)}for(let i=0;i<3;i++){const x=2+Math.floor(rand()*12),y=2+Math.floor(rand()*12);p.fillStyle='#704725';p.fillRect(x,y,2,1);p.fillRect(x+1,y+1,1,1)}}
  if(pattern==='cactus'){p.fillStyle='#267b35';p.fillRect(0,0,16,16);for(let x=1;x<16;x+=4){p.fillStyle='#49a94a';p.fillRect(x,0,1,16);p.fillStyle='#17652d';p.fillRect(x+2,0,1,16)}for(let y=1;y<16;y+=4){p.fillStyle='#328d3b';p.fillRect(0,y,16,1)}for(let i=0;i<25;i++){const x=Math.floor(rand()*16),y=Math.floor(rand()*16);p.fillStyle=i%2?'#d8e8b2':'#eff4d0';p.fillRect(x,y,1,1);if(i%3===0){p.fillStyle='#164f27';p.fillRect(Math.max(0,x-1),y,1,1)}}}
  if(pattern==='cactus_top'){p.fillStyle='#1e6b30';p.fillRect(0,0,16,16);p.fillStyle='#4eaa4e';p.fillRect(2,2,12,12);p.fillStyle='#2d8539';p.fillRect(4,4,8,8);p.fillStyle='#b9d98c';for(let i=0;i<12;i++)p.fillRect(Math.floor(rand()*16),Math.floor(rand()*16),1,1)}

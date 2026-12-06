@@ -602,8 +602,46 @@ a { color: #55aaff; text-decoration: none; }
 </section>
 
 <section id="vpnPage" class="profile-page hidden">
-  <button class="back-button" type="button" onclick="showPage('profile')">← Назад в профиль</button>
-  <h1>VPN</h1>
+<style>
+#vpnPage .vpn-shell{background:radial-gradient(ellipse at 50% 20%,#302a24,#101116 65%);border:1px solid #50452f;border-radius:24px;padding:18px;color:#faf5e9;min-height:550px}
+#vpnPage .vpn-gold{color:#e8c77d}#vpnPage .vpn-muted{color:#a9a6ad;font-size:13px;line-height:1.5}
+#vpnPage .vpn-card{background:#ffffff08;border:1px solid #ffffff19;border-radius:16px;padding:15px;margin:12px 0}
+#vpnPage .vpn-row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#vpnPage .vpn-power{display:grid;place-items:center;width:132px;height:132px;margin:24px auto;border:1px solid #e8c77d;border-radius:50%;background:radial-gradient(circle,#453829,#19191e);color:#e8c77d;box-shadow:0 0 35px #e8c77d25}
+#vpnPage .vpn-choice{display:block;width:100%;text-align:left;color:inherit;font:inherit;cursor:pointer}
+#vpnPage .vpn-tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;border-top:1px solid #ffffff20;padding-top:12px;margin-top:20px}
+#vpnPage .vpn-tabs button{border:0;background:transparent;color:#a9a6ad;padding:10px 2px;font-size:12px}
+#vpnPage .vpn-tabs button[aria-pressed=true]{color:#e8c77d;font-weight:bold}
+#vpnPage button:focus-visible{outline:2px solid #e8c77d;outline-offset:3px}
+</style>
+<button class="back-button" type="button" onclick="showPage('profile')">← Назад в профиль</button>
+<div class="vpn-shell">
+<div class="vpn-row"><div><small class="vpn-gold">STARS SHOP 27</small><h1>STARS <span class="vpn-gold">VPN</span></h1></div><span class="vpn-gold">✦ BETA</span></div>
+<div data-vpn-panel="home">
+<div style="text-align:center;padding:24px 0 12px"><div class="vpn-muted">● НЕ ПОДКЛЮЧЕНО</div><button type="button" class="vpn-power" id="starsVpnPower" aria-label="Информация о подключении"><svg width="52" height="52" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M24 5v19M13 12a17 17 0 1 0 22 0"/></svg></button><strong>Подключение пока недоступно</strong><p class="vpn-muted" id="starsVpnMessage" role="status">Сервер готовится к запуску.</p></div>
+<button type="button" class="vpn-card vpn-choice" data-vpn-open="servers"><span class="vpn-muted">Выбранная локация</span><div class="vpn-row"><strong id="starsVpnLocation">🇺🇿 Узбекистан</strong><span class="vpn-gold">›</span></div></button>
+<div class="vpn-card vpn-row"><div>↓ Загрузка<br><strong>— Мбит/с</strong></div><div>↑ Отдача<br><strong>— Мбит/с</strong></div></div>
+<div class="vpn-card vpn-row"><span>Протокол</span><strong class="vpn-gold">WireGuard</strong></div>
+</div>
+<div data-vpn-panel="servers" hidden><h2>Серверы</h2><p class="vpn-muted">Планируемые локации. Доступных серверов пока нет.</p>
+<button type="button" class="vpn-card vpn-choice" data-vpn-location="🇺🇿 Узбекистан">🇺🇿 Узбекистан · локальный тест</button>
+<button type="button" class="vpn-card vpn-choice" data-vpn-location="🇳🇱 Нидерланды">🇳🇱 Нидерланды · планируется</button>
+<button type="button" class="vpn-card vpn-choice" data-vpn-location="🇩🇪 Германия">🇩🇪 Германия · планируется</button>
+<button type="button" class="vpn-card vpn-choice" data-vpn-location="🇵🇱 Польша">🇵🇱 Польша · планируется</button></div>
+<div data-vpn-panel="plans" hidden><h2>✦ Подписка</h2><p class="vpn-muted">Продажи ещё не открыты. Цены не утверждены.</p><div class="vpn-card">7 дней · скоро</div><div class="vpn-card">30 дней · скоро</div><div class="vpn-card">90 дней · скоро</div><div class="vpn-card">365 дней · скоро</div></div>
+<div data-vpn-panel="account" hidden><h2>Мой VPN</h2><div class="vpn-card">Подписка не активирована</div><div class="vpn-card">Устройства: пока недоступно</div><div class="vpn-card"><strong>Как подключиться</strong><p class="vpn-muted">После запуска сервера потребуется конфигурация и приложение WireGuard. Telegram не включает системный VPN напрямую.</p></div><a class="vpn-gold" href="https://t.me/mr_mirohodec" target="_blank" rel="noopener noreferrer">Поддержка ›</a></div>
+<nav class="vpn-tabs" aria-label="Разделы VPN"><button type="button" data-vpn-open="home" aria-pressed="true">◉<br>Главная</button><button type="button" data-vpn-open="servers" aria-pressed="false">◎<br>Серверы</button><button type="button" data-vpn-open="plans" aria-pressed="false">✦<br>Подписка</button><button type="button" data-vpn-open="account" aria-pressed="false">☷<br>Профиль</button></nav>
+<p class="vpn-muted" style="text-align:center">Предварительная версия · VPN ещё не запущен</p>
+</div>
+<script>
+(function(){
+const root=document.getElementById('vpnPage');
+function open(name){root.querySelectorAll('[data-vpn-panel]').forEach(p=>{p.hidden=p.dataset.vpnPanel!==name});root.querySelectorAll('.vpn-tabs button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.vpnOpen===name)))}
+root.querySelectorAll('[data-vpn-open]').forEach(b=>b.addEventListener('click',()=>open(b.dataset.vpnOpen)));
+root.querySelectorAll('[data-vpn-location]').forEach(b=>b.addEventListener('click',()=>{root.querySelector('#starsVpnLocation').textContent=b.dataset.vpnLocation;open('home')}));
+root.querySelector('#starsVpnPower').addEventListener('click',()=>{root.querySelector('#starsVpnMessage').textContent='Подключение станет доступно после настройки сервера и WireGuard.'});
+})();
+</script>
 </section>
 
 <!-- Форма заказа -->

@@ -568,6 +568,16 @@ _blockworld_turn_cache_until = 0.0
 _blockworld_turn_lock = asyncio.Lock()
 
 
+async def api_blockworld_invite_info(request):
+    user, error = api_user_or_error(request)
+    if error is not None:
+        return error
+    username = telegram_app.bot.username if telegram_app is not None else ""
+    if not username or not re.fullmatch(r"[A-Za-z0-9_]{5,32}", username):
+        return web.json_response({"error": "Bot unavailable"}, status=503)
+    return web.json_response({"botUsername": username}, headers={"Cache-Control": "no-store"})
+
+
 async def api_blockworld_turn(request):
     user, error = api_user_or_error(request)
     if error is not None:
@@ -1532,6 +1542,20 @@ async def start(
     context: ContextTypes.DEFAULT_TYPE,
 ):
     context.user_data.pop("support_mode", None)
+    payload = context.args[0] if context.args else ""
+    match = re.fullmatch(r"bw_(BW[A-Z0-9]{4,20})", payload, re.IGNORECASE)
+    if match and update.effective_chat.type == "private":
+        room = match.group(1).upper()
+        await update.effective_message.reply_text(
+            f"🎮 Приглашение в Block World\nКомната: {room}\nНажми кнопку, чтобы подключиться к другу.",
+            reply_markup=InlineKeyboardMarkup([[
+                InlineKeyboardButton(
+                    "🎮 Войти в комнату",
+                    web_app=WebAppInfo(url=f"{SHOP_URL}?bw_room={room}"),
+                )
+            ]]),
+        )
+        return
     keyboard = [
         [
             KeyboardButton(
@@ -2871,6 +2895,11 @@ async def main():
     )
 
     # Game nickname/profile endpoint: the client saves profiles with POST.
+    web_app.router.add_get(
+        "/api/game/blockworld/invite-info",
+        api_blockworld_invite_info,
+    )
+
     web_app.router.add_get(
         "/api/game/blockworld/turn",
         api_blockworld_turn,

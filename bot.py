@@ -16,6 +16,7 @@ from urllib.parse import parse_qsl
 
 import aiohttp
 from aiohttp import web
+from channel_admin import install_channel_admin
 
 from telegram import (
     Update,
@@ -2749,6 +2750,8 @@ async def main():
         .build()
     )
 
+    channel_worker = install_channel_admin(telegram_app, db, admin_id)
+
     conversation = ConversationHandler(
         entry_points=[
             CommandHandler(
@@ -2983,10 +2986,13 @@ async def main():
         port,
     )
 
+    channel_task = asyncio.create_task(channel_worker())
     try:
         await asyncio.Event().wait()
 
     finally:
+        channel_task.cancel()
+        await asyncio.gather(channel_task, return_exceptions=True)
         await runner.cleanup()
 
         await telegram_app.updater.stop()

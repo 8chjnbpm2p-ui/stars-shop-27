@@ -547,7 +547,7 @@ a { color: #55aaff; text-decoration: none; }
   </div>
   <div id="libraryGameFrame2" class="library-game-frame hidden">
     <iframe
-      src="./game2/game.html?v=5"
+      src="./game2/game.html?v=6"
       title="Block World"
       loading="lazy"
       allow="fullscreen"
@@ -793,6 +793,17 @@ function apiHeaders() {
     "X-Telegram-Init-Data": getInitData()
   };
 }
+
+window.fetchBlockWorldTurn = async function () {
+  const response = await fetch(`${API_BASE}/api/game/blockworld/turn`, {
+    headers: apiHeaders(),
+    cache: "no-store"
+  });
+  if (!response.ok) throw new Error("Автоматический TURN недоступен (" + response.status + ")");
+  const data = await response.json();
+  if (!Array.isArray(data.iceServers)) throw new Error("Некорректная конфигурация TURN");
+  return data.iceServers;
+};
 
 function showRecipientAvatar(username) {
   const avatar = document.getElementById("recipientAvatar");

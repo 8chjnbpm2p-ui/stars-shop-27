@@ -563,6 +563,17 @@ const recipes=[
  {name:'Жареная говядина',kind:'shapeless',ingredients:{raw_beef:1,coal:1},out:{cooked_beef:1},station:'furnace'},
  {name:'Жареная баранина',kind:'shapeless',ingredients:{raw_mutton:1,coal:1},out:{cooked_mutton:1},station:'furnace'}
 ];
+function renderRecipeBook(){
+ const book=document.querySelector('#recipeBook');if(!book)return;
+ const query=(document.querySelector('#recipeSearch')?.value||'').trim().toLowerCase(),tab=document.querySelector('.recipe-tab.active')?.dataset.recipeTab||'all';
+ const groups={blocks:new Set(['planks','crafting_table','furnace']),tools:new Set(['knife','wooden_pickaxe','stone_pickaxe','wooden_axe','stone_axe','wooden_shovel','stone_shovel','wooden_sword','stone_sword']),food:new Set(['cooked_pork','cooked_beef','cooked_mutton'])};
+ const label=id=>items.find(v=>v?.[0]===id)?.[2]||id;
+ const visible=recipes.filter(r=>{const out=Object.keys(r.out)[0];return(!query||(r.name+' '+label(out)).toLowerCase().includes(query))&&(tab==='all'||groups[tab]?.has(out))});
+ book.innerHTML=visible.map(r=>'<button type="button" class="recipeBookItem" data-recipe-index="'+recipes.indexOf(r)+'">'+iconMarkup(Object.keys(r.out)[0])+'<small>'+r.name+'</small></button>').join('');
+ book.querySelectorAll('[data-recipe-index]').forEach(btn=>btn.addEventListener('click',()=>{const r=recipes[Number(btn.dataset.recipeIndex)];if(!r)return;if(r.station==='workbench'&&!workbenchOpen)return toast('Для этого рецепта нужен верстак');if(r.station==='furnace'&&!furnaceOpen)return toast('Этот рецепт делается в печи');const pattern=r.kind==='shapeless'?Object.keys(r.ingredients).flatMap(id=>Array(r.ingredients[id]).fill(id)):r.pattern.flat().filter(Boolean),size=workbenchOpen?3:2;if(r.kind==='shaped'&&(r.pattern.length>size||Math.max(...r.pattern.map(row=>row.length))>size))return toast('Нужен верстак');const counts={};pattern.forEach(id=>counts[id]=(counts[id]||0)+1);for(const[id,n]of Object.entries(counts))if((inventory[id]||0)<n)return toast('Не хватает: '+label(id));const next=Array(size*size).fill(null);if(r.kind==='shapeless')pattern.forEach((id,i)=>next[i]=id);else{const rows=r.pattern,ox=Math.floor((size-Math.max(...rows.map(row=>row.length)))/2),oy=Math.floor((size-rows.length)/2);rows.forEach((row,y)=>row.forEach((id,x)=>{if(id)next[(y+oy)*size+x+ox]=id}))}for(const[id,n]of Object.entries(counts))inventory[id]-=n;craftCells=workbenchOpen?workbenchCraftCells:playerCraftCells;craftCells.splice(0,craftCells.length,...next);saveInventory();renderInventory();toast('Ингредиенты добавлены: '+r.name)}));
+}
+document.querySelector('#recipeSearch')?.addEventListener('input',renderRecipeBook);
+document.querySelectorAll('.recipe-tab').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.recipe-tab').forEach(x=>x.classList.toggle('active',x===b));renderRecipeBook()}));
 const playerCraftCells=Array(4).fill(null),workbenchCraftCells=Array(9).fill(null);
 let workbenchOpen=false,furnaceOpen=false,craftCells=playerCraftCells,workbenchBlockKey=null,workbenchBlockPos=null;
 function normalizeCraftGrid(grid){
@@ -623,7 +634,7 @@ function renderInventory(){
   const grid=document.querySelector('#inventoryGrid'),bar=document.querySelector('#inventoryHotbar');if(!grid||!bar)return;grid.innerHTML='';bar.innerHTML='';
   for(let i=0;i<items.length-9;i++){const idx=i+9,item=items[idx],hasItem=!!item&&inventory[item[0]]>0;const b=document.createElement('button');b.className='invslot'+(idx===selected?' selected':'');b.dataset.itemIndex=String(idx);b.disabled=false;b.onclick=()=>{if(matchMedia('(pointer:coarse)').matches)handleInventorySlotTap(idx)};if(hasItem){b.innerHTML=iconMarkup(item[0])+'<small>'+itemCountLabel(item[0])+'</small>'}else{b.classList.add('empty');b.innerHTML=''}if(inventoryMoveFrom===idx)b.classList.add('move-source');if(inventorySelectedForCraft===idx)b.classList.add('selected-for-craft');grid.appendChild(b)}
   for(let i=0;i<9;i++){const item=items[i],hasItem=!!item&&inventory[item[0]]>0;const b=document.createElement('button');b.className='invslot'+(i===selected?' selected':'');b.dataset.itemIndex=String(i);b.disabled=false;b.onclick=()=>handleInventorySlotTap(i);if(hasItem){b.innerHTML=iconMarkup(item[0])+'<small>'+itemCountLabel(item[0])+'</small>'}else{b.classList.add('empty');b.innerHTML=''}if(inventoryMoveFrom===i)b.classList.add('move-source');if(inventorySelectedForCraft===i)b.classList.add('selected-for-craft');bar.appendChild(b)}
-  renderCraft();
+  renderCraft();renderRecipeBook();
 }
 const hotbar=document.querySelector('#hotbar');
 for(let i=0;i<9;i++){const it=items[i];const b=document.createElement('button');b.className='slot'+(i===0?' active':'');b.innerHTML='<span class="emoji">'+(it&&inventory[it[0]]>0?iconMarkup(it[0]):'')+'</span><small>'+(it&&inventory[it[0]]>0?inventory[it[0]]:'')+'</small>';b.title=it?it[2]:'Пустой слот';b.onclick=()=>select(i);hotbar.appendChild(b)}

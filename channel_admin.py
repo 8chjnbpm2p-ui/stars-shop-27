@@ -177,7 +177,11 @@ def install_channel_admin(app, db, admin_id):
             return
         m = update.effective_message
         prompt = context.user_data.get("ca_prompt")
-        if not prompt or not m.reply_to_message or m.reply_to_message.message_id != prompt[0]:
+        if not prompt:
+            return
+        forwarded_channel = getattr(getattr(m, "forward_origin", None), "chat", None)
+        matching_reply = m.reply_to_message and m.reply_to_message.message_id == prompt[0]
+        if not matching_reply and not (prompt[1] in ("channel", "pin", "delete") and forwarded_channel and forwarded_channel.type == "channel"):
             return
         key = prompt[1]
         try:
@@ -236,7 +240,7 @@ def install_channel_admin(app, db, admin_id):
 
     app.add_handler(CommandHandler(["admin","channel","post","schedule","stats","pin","delete","jobs"], command), group=-10)
     app.add_handler(CallbackQueryHandler(callback, pattern=r"^ca:"), group=-10)
-    app.add_handler(MessageHandler(filters.ChatType.PRIVATE & filters.REPLY & ~filters.COMMAND, reply), group=-10)
+    app.add_handler(MessageHandler(filters.ChatType.PRIVATE & (filters.REPLY | filters.FORWARDED) & ~filters.COMMAND, reply), group=-10)
 
     async def worker():
         while True:

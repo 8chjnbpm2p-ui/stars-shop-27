@@ -547,7 +547,7 @@ a { color: #55aaff; text-decoration: none; }
   </div>
   <div id="libraryGameFrame2" class="library-game-frame hidden">
     <iframe
-      src="./game2/game.html?v=8"
+      src="./game2/game.html?v=9"
       title="Block World"
       loading="lazy"
       allow="fullscreen"
@@ -950,15 +950,15 @@ function closeBlockWorldComposer(){
  setTimeout(syncBlockWorldFrame,500);
 }
 function openBlockWorldComposer(opts){
- if(!document.body.classList.contains('block-world-mode')||!opts||!['chat','search'].includes(opts.kind))return false;
+ if(!document.body.classList.contains('block-world-mode')||!opts||!['chat','search','nickname'].includes(opts.kind))return false;
  if(bwComposer){if(bwComposer.kind===opts.kind){bwComposer.input.focus({preventScroll:true});return true}closeBlockWorldComposer()}
  const form=document.createElement('form');form.id='bwNativeComposer';form.autocomplete='off';
- const input=document.createElement('input');input.type='text';input.autocomplete='off';input.autocapitalize=opts.kind==='search'?'none':'sentences';input.enterKeyHint=opts.kind==='chat'?'send':'done';input.maxLength=opts.kind==='chat'?180:100;input.placeholder=opts.kind==='chat'?'Сообщение…':'Поиск рецептов…';input.setAttribute('aria-label',input.placeholder);input.value=String(opts.value||'');
+ const input=document.createElement('input');input.type='text';input.autocomplete='off';input.autocapitalize=opts.kind==='chat'?'sentences':'none';input.enterKeyHint=opts.kind==='chat'?'send':'done';input.maxLength=opts.kind==='chat'?180:opts.kind==='nickname'?20:100;input.placeholder=opts.kind==='chat'?'Сообщение…':opts.kind==='nickname'?'Твой никнейм':'Поиск рецептов…';input.setAttribute('aria-label',input.placeholder);input.value=String(opts.value||'');
  const submit=document.createElement('button');submit.type='submit';submit.textContent=opts.kind==='chat'?'➤':'Готово';submit.setAttribute('aria-label',opts.kind==='chat'?'Отправить':'Готово');
  const close=document.createElement('button');close.type='button';close.textContent='×';close.setAttribute('aria-label','Закрыть клавиатуру');
  form.append(input,submit,close);document.body.appendChild(form);bwComposer={form,input,kind:opts.kind};
  input.addEventListener('input',()=>opts.onInput?.(input.value));
- form.addEventListener('submit',e=>{e.preventDefault();opts.onInput?.(input.value);if(opts.kind==='chat'){if(input.value.trim())opts.onSend?.();input.value='';opts.onInput?.('');input.focus({preventScroll:true})}else closeBlockWorldComposer()});
+ form.addEventListener('submit',e=>{e.preventDefault();opts.onInput?.(input.value);if(opts.kind==='chat'){if(input.value.trim())opts.onSend?.();input.value='';opts.onInput?.('');input.focus({preventScroll:true})}else{if(opts.kind==='nickname')opts.onSend?.();closeBlockWorldComposer()}});
  close.addEventListener('click',closeBlockWorldComposer);
  input.addEventListener('blur',()=>{setTimeout(()=>{if(bwComposer?.input===input&&!form.contains(document.activeElement))closeBlockWorldComposer()},100)});
  positionBlockWorldComposer();

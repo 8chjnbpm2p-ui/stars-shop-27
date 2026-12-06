@@ -1,6 +1,8 @@
 """Owner-only channel management for Stars Shop 27."""
 import asyncio
 import logging
+import inspect
+import random
 import re
 import time
 from datetime import datetime, timedelta, timezone
@@ -21,6 +23,8 @@ def install_channel_admin(app, db, admin_id):
     with closing(db()) as c, c:
         c.execute("CREATE TABLE IF NOT EXISTS channel_admin_config (id INTEGER PRIMARY KEY CHECK(id=1), chat_id INTEGER NOT NULL, title TEXT NOT NULL)")
         c.execute("CREATE TABLE IF NOT EXISTS channel_admin_jobs (id INTEGER PRIMARY KEY AUTOINCREMENT, chat_id INTEGER NOT NULL, due INTEGER NOT NULL, body TEXT NOT NULL, photo TEXT, status TEXT NOT NULL DEFAULT 'pending', message_id INTEGER)")
+        c.execute("CREATE TABLE IF NOT EXISTS channel_lab (chat_id INTEGER PRIMARY KEY, daily INTEGER NOT NULL DEFAULT 0, last_report TEXT, last_count INTEGER, xp_group INTEGER)")
+        c.execute("CREATE TABLE IF NOT EXISTS channel_xp (group_id INTEGER NOT NULL, user_id INTEGER NOT NULL, name TEXT NOT NULL, xp INTEGER NOT NULL DEFAULT 0, last_award INTEGER NOT NULL DEFAULT 0, award_day TEXT, daily_count INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(group_id,user_id))")
         # An interrupted send is deliberately not retried automatically to avoid duplicate posts.
         c.execute("UPDATE channel_admin_jobs SET status='uncertain' WHERE status='sending'")
 
@@ -42,6 +46,7 @@ def install_channel_admin(app, db, admin_id):
         return K([[B("📝 Создать пост", callback_data="ca:post"), B("⏰ Расписание", callback_data="ca:schedule")],
                   [B("📊 Статистика", callback_data="ca:stats"), B("📢 Канал", callback_data="ca:channel")],
                   [B("📌 Закрепить", callback_data="ca:pin"), B("🗑 Удалить", callback_data="ca:delete")],
+                  [B("🎮 Лаборатория канала", callback_data="ca:lab")],
                   [B("📋 Запланированные", callback_data="ca:jobs")]])
 
     async def menu(m):
@@ -61,7 +66,54 @@ def install_channel_admin(app, db, admin_id):
             return await bot.send_photo(chat_id, draft["photo"], caption=body)
         return await bot.send_message(chat_id, body)
 
+    ideas = [
+        ("🎮 Выбор игроков", "Каким должно быть следующее обновление Block World?\n\n🏠 Строительство\n⚔️ Приключения\n🌍 Новые биомы\n🤝 Игра с друзьями\n\nНапиши свой вариант в комментариях."),
+        ("🧩 Задание дня", "Задание дня: придумай необычное название для своего мира в Block World.\n\nКак бы назывался твой мир?"),
+        ("💬 Обратная связь", "Что тебе нравится в Stars Shop 27 и чего пока не хватает?\n\nПоделись своей идеей — это поможет выбрать направление следующего обновления."),
+        ("🚀 Анонс обновления", "Что нового в Stars Shop 27?\n\nРасскажем о следующем обновлении, когда оно будет готово. А пока поделись, какую функцию ты ждёшь больше всего."),
+        ("🌙 Вопрос вечера", "Вопрос вечера: если бы ты мог добавить одну любую возможность в Block World, что бы это было?")
+    ]
+    quizzes = [
+        ("Из чего делают верстак в Minecraft?", ["Камень", "Доски", "Железо"], 1),
+        ("Какой инструмент удобнее всего для добычи камня?", ["Кирка", "Лопата", "Ножницы"], 0),
+        ("Сколько ячеек в классическом хотбаре Minecraft?", ["6", "9", "12"], 1),
+        ("Как называется режим игры с неограниченными ресурсами?", ["Выживание", "Творческий", "Приключение"], 1),
+        ("Что чаще всего используют для освещения шахты?", ["Факел", "Песок", "Ведро"], 0)
+    ]
+
+    def lab_state(chat_id):
+        with closing(db()) as c, c:
+            c.execute("INSERT OR IGNORE INTO channel_lab(chat_id) VALUES (?)", (chat_id,))
+            return c.execute("SELECT * FROM channel_lab WHERE chat_id=?", (chat_id,)).fetchone()
+
+    async def lab_menu(m):
+        ch = channel()
+        if not ch:
+            await m.reply_text("Сначала привяжи канал: /channel")
+            return
+        state = lab_state(ch["chat_id"])
+        await m.reply_text("🎮 Лаборатория Stars Shop 27\nИнтерактивный контент, идеи и развитие канала.\n\nПубликации только после подтверждения.", reply_markup=K([
+            [B("🧩 Случайная викторина", callback_data="ca:quickquiz"), B("✏️ Своя викторина", callback_data="ca:quiz")],
+            [B("📊 Опрос", callback_data="ca:poll"), B("💡 Идея поста", callback_data="ca:idea")],
+            [B("📈 Отчёт: " + ("ВКЛ" if state["daily"] else "ВЫКЛ"), callback_data="ca:daily")],
+            [B("🏆 Опыт в обсуждениях: " + ("ВКЛ" if state["xp_group"] else "ВЫКЛ"), callback_data="ca:xp")],
+            [B("← Панель владельца", callback_data="ca:home")]
+        ]))
+
+    async def poll_preview(m, context, ch, question, options, correct=None):
+        d = {"chat_id":ch["chat_id"],"question":question,"options":options,"correct":correct,"action":"publishpoll"}
+        body = question + "\n\n" + "\n".join(f"{i+1}. {v}" for i,v in enumerate(options))
+        if correct is not None:
+            body += "\n\nПравильный ответ: " + options[correct]
+        await confirm(m, context, d, "Предпросмотр:\n"+body+"\n\nОпубликовать в канале?", "✅ Опубликовать")
+
     async def action(m, context, key):
+        if key == "home":
+            await menu(m)
+            return
+        if key == "lab":
+            await lab_menu(m)
+            return
         if key == "channel":
             await ask(m, context, "channel", "Перешли пост из своего канала ответом на это сообщение. Или отправь @username канала / его ID (-100…).")
             return
@@ -69,7 +121,43 @@ def install_channel_admin(app, db, admin_id):
         if not ch:
             await m.reply_text("Сначала привяжи канал: /channel")
             return
-        if key == "stats":
+        if key == "idea":
+            title, body = random.choice(ideas)
+            d = {"chat_id":ch["chat_id"],"body":body,"photo":None,"action":"publish"}
+            await confirm(m, context, d, "💡 "+title+"\n\n"+body+"\n\nЭто готовый черновик, не опубликованный пост.", "✅ Опубликовать")
+        elif key == "quickquiz":
+            question, options, correct = random.choice(quizzes)
+            await poll_preview(m, context, ch, question, options, correct)
+        elif key in ("poll","quiz"):
+            await ask(m, context, key, "Напиши вопрос на первой строке, затем от 2 до 10 вариантов, каждый с новой строки." + ("\nПоследней строкой укажи номер правильного ответа (например, 2)." if key=="quiz" else ""))
+        elif key == "daily":
+            chat, _ = await checked(context.bot, ch["chat_id"])
+            state = lab_state(chat.id)
+            enable = not state["daily"]
+            n = await context.bot.get_chat_member_count(chat.id) if enable else None
+            with closing(db()) as c, c:
+                c.execute("UPDATE channel_lab SET daily=?,last_count=?,last_report=? WHERE chat_id=?", (int(enable),n,datetime.now(UZ).date().isoformat(),chat.id))
+            await m.reply_text("✅ Отчёт включён: ежедневно после 20:00 по Узбекистану, в личный чат владельца." if enable else "Ежедневный отчёт отключён.")
+            await lab_menu(m)
+        elif key == "xp":
+            chat, _ = await checked(context.bot, ch["chat_id"])
+            state = lab_state(chat.id)
+            if state["xp_group"]:
+                with closing(db()) as c, c:
+                    c.execute("UPDATE channel_lab SET xp_group=NULL WHERE chat_id=?", (chat.id,))
+                await m.reply_text("Система опыта отключена.")
+            else:
+                gid = chat.linked_chat_id
+                if not gid:
+                    raise ValueError("Сначала привяжи группу обсуждений к каналу в Telegram.")
+                member = await context.bot.get_chat_member(gid, context.bot.id)
+                if member.status != "administrator":
+                    raise ValueError("Добавь бота администратором в группу обсуждений.")
+                with closing(db()) as c, c:
+                    c.execute("UPDATE channel_lab SET xp_group=? WHERE chat_id=?", (gid,chat.id))
+                await m.reply_text("🏆 Опыт включён. Участники добровольно подключаются через /rank в группе. /top — рейтинг, /leavexp — удалить свои очки. За сообщения начисляется 5 XP, не чаще раза в минуту, максимум 50 XP в день.")
+            await lab_menu(m)
+        elif key == "stats":
             chat, rights = await checked(context.bot, ch["chat_id"])
             n = await context.bot.get_chat_member_count(chat.id)
             await m.reply_text(f"📊 {chat.title}\nУчастников: {n}\nПубликация: {'✅' if rights.can_post_messages else '❌'}\nРедактирование: {'✅' if rights.can_edit_messages else '❌'}\nУдаление: {'✅' if rights.can_delete_messages else '❌'}\nПросмотры отдельных постов Bot API не предоставляет.")
@@ -126,7 +214,7 @@ def install_channel_admin(app, db, admin_id):
                 with closing(db()) as c, c:
                     count = c.execute("UPDATE channel_admin_jobs SET status='cancelled' WHERE id=? AND chat_id=? AND status='pending'", (int(key.split(":")[1]), ch["chat_id"] if ch else 0)).rowcount
                 await m.reply_text("Публикация отменена." if count else "Задание уже недоступно.")
-            elif key in ("publish", "queue", "confirmdelete", "confirmpin"):
+            elif key in ("publish", "queue", "confirmdelete", "confirmpin", "publishpoll"):
                 d = context.user_data.get("ca_draft")
                 if not d or d.get("confirm") != m.message_id or d.get("action") != key:
                     await m.reply_text("Это подтверждение устарело. Открой /admin.")
@@ -139,6 +227,19 @@ def install_channel_admin(app, db, admin_id):
                 if key == "publish":
                     sent = await publish(context.bot, ch["chat_id"], d)
                     await m.reply_text(f"✅ Пост опубликован. ID: {sent.message_id}")
+                elif key == "publishpoll":
+                    _, rights = await checked(context.bot, ch["chat_id"])
+                    if not rights.can_post_messages:
+                        raise ValueError("У бота нет права публиковать.")
+                    args = {"chat_id":ch["chat_id"],"question":d["question"],"options":d["options"],"is_anonymous":True}
+                    if d["correct"] is not None:
+                        args["type"] = "quiz"
+                        if "correct_option_ids" in inspect.signature(context.bot.send_poll).parameters:
+                            args["correct_option_ids"] = [d["correct"]]
+                        else:
+                            args["correct_option_id"] = d["correct"]
+                    sent = await context.bot.send_poll(**args)
+                    await m.reply_text(f"✅ Опубликовано. ID: {sent.message_id}")
                 elif key == "queue":
                     if d["due"] <= time.time():
                         raise ValueError("Время уже прошло.")
@@ -197,6 +298,22 @@ def install_channel_admin(app, db, admin_id):
                     c.execute("INSERT OR REPLACE INTO channel_admin_config(id,chat_id,title) VALUES (1,?,?)", (chat.id, chat.title or str(chat.id)))
                 context.user_data.pop("ca_prompt", None)
                 await m.reply_text("✅ Канал привязан: " + (chat.title or str(chat.id)), reply_markup=keyboard())
+            elif key in ("poll","quiz"):
+                ch = channel()
+                if not ch:
+                    raise ValueError("Привяжи канал.")
+                lines = [line.strip() for line in (m.text or "").splitlines() if line.strip()]
+                correct = None
+                if key == "quiz":
+                    if len(lines) < 4 or not lines[-1].isdigit():
+                        raise ValueError("Последняя строка — номер правильного ответа.")
+                    correct = int(lines.pop()) - 1
+                if len(lines) < 3 or len(lines) > 11 or len(lines[0]) > 300 or any(len(v)>100 for v in lines[1:]) or len(set(lines[1:])) != len(lines[1:]):
+                    raise ValueError("Вопрос до 300 символов и 2–10 разных вариантов до 100 символов.")
+                if correct is not None and not 0 <= correct < len(lines)-1:
+                    raise ValueError("Неверный номер ответа.")
+                context.user_data.pop("ca_prompt", None)
+                await poll_preview(m, context, ch, lines[0], lines[1:], correct)
             elif key in ("post", "schedule"):
                 ch = channel()
                 body = m.caption or m.text or ""
@@ -238,13 +355,81 @@ def install_channel_admin(app, db, admin_id):
             await m.reply_text("⚠️ " + str(e)[:350] + "\nПовтори ответ на исходный запрос или открой /admin.")
         raise ApplicationHandlerStop
 
-    app.add_handler(CommandHandler(["admin","channel","post","schedule","stats","pin","delete","jobs"], command), group=-10)
+    app.add_handler(CommandHandler(["admin","channel","post","schedule","stats","pin","delete","jobs","lab","quiz","poll","idea"], command), group=-10)
     app.add_handler(CallbackQueryHandler(callback, pattern=r"^ca:"), group=-10)
     app.add_handler(MessageHandler(filters.ChatType.PRIVATE & (filters.REPLY | filters.FORWARDED) & ~filters.COMMAND, reply), group=-10)
 
+    def xp_group_enabled(gid):
+        ch = channel()
+        return bool(ch and lab_state(ch["chat_id"])["xp_group"] == gid)
+
+    async def group_rank(update, context):
+        m = update.effective_message
+        u = update.effective_user
+        if not m or not u or u.is_bot or not xp_group_enabled(m.chat_id):
+            return
+        key = m.text.split()[0].split("@")[0].lower()
+        with closing(db()) as c, c:
+            if key == "/leavexp":
+                c.execute("DELETE FROM channel_xp WHERE group_id=? AND user_id=?", (m.chat_id,u.id))
+                text = "Твои очки удалены. Участие в рейтинге отключено."
+            elif key == "/top":
+                rows = c.execute("SELECT name,xp FROM channel_xp WHERE group_id=? ORDER BY xp DESC,user_id LIMIT 10", (m.chat_id,)).fetchall()
+                text = "🏆 Топ игроков\n" + ("\n".join(f"{i+1}. {r['name']} — {r['xp']} XP" for i,r in enumerate(rows)) if rows else "Пока никто не подключился. /rank — начать.")
+            else:
+                name = (u.first_name or "Игрок")[:50]
+                c.execute("INSERT OR IGNORE INTO channel_xp(group_id,user_id,name) VALUES (?,?,?)", (m.chat_id,u.id,name))
+                c.execute("UPDATE channel_xp SET name=? WHERE group_id=? AND user_id=?", (name,m.chat_id,u.id))
+                row = c.execute("SELECT xp FROM channel_xp WHERE group_id=? AND user_id=?", (m.chat_id,u.id)).fetchone()
+                xp = row["xp"]
+                text = f"🎮 Уровень {1+xp//100} · {xp} XP\nТеперь ты участвуешь в рейтинге. 100 XP = следующий уровень.\n/top — рейтинг, /leavexp — отключить участие и удалить очки."
+        await m.reply_text(text)
+        raise ApplicationHandlerStop
+
+    async def award_xp(update, context):
+        m = update.effective_message
+        u = update.effective_user
+        if not m or not u or u.is_bot or m.sender_chat or len((m.text or "").strip())<5 or not xp_group_enabled(m.chat_id):
+            return
+        now = int(time.time())
+        day = datetime.now(UZ).date().isoformat()
+        with closing(db()) as c, c:
+            c.execute("""UPDATE channel_xp SET xp=xp+5,last_award=?,award_day=?,daily_count=CASE WHEN award_day=? THEN daily_count+1 ELSE 1 END
+                         WHERE group_id=? AND user_id=? AND last_award<=? AND (award_day IS NULL OR award_day!=? OR daily_count<10)""",
+                      (now,day,day,m.chat_id,u.id,now-60,day))
+
+    app.add_handler(CommandHandler(["rank","top","leavexp"], group_rank, filters=filters.ChatType.GROUPS), group=-11)
+    app.add_handler(MessageHandler(filters.ChatType.GROUPS & filters.TEXT & ~filters.COMMAND, award_xp), group=-12)
+
+    async def daily_report():
+        ch = channel()
+        if not ch:
+            return
+        state = lab_state(ch["chat_id"])
+        now = datetime.now(UZ)
+        day = now.date().isoformat()
+        if not state["daily"] or state["last_report"] == day or now.hour < 20:
+            return
+        chat, _ = await checked(app.bot, ch["chat_id"])
+        count = await app.bot.get_chat_member_count(chat.id)
+        before = state["last_count"]
+        change = "Первый замер" if before is None else f"Изменение с прошлого отчёта: {count-before:+d}"
+        # Claim this date before sending; avoid duplicate daily messages on interrupted sends.
+        with closing(db()) as c, c:
+            updated = c.execute("UPDATE channel_lab SET last_report=?,last_count=? WHERE chat_id=? AND daily=1 AND (last_report IS NULL OR last_report!=?)", (day,count,chat.id,day)).rowcount
+        if updated:
+            await app.bot.send_message(admin_id(), f"📈 Отчёт канала · {now:%d.%m.%Y}\n{chat.title}\nУчастников: {count}\n{change}")
+
     async def worker():
+        next_report_check = 0
         while True:
             try:
+                if time.monotonic() >= next_report_check:
+                    next_report_check = time.monotonic()+60
+                    try:
+                        await daily_report()
+                    except Exception as e:
+                        log.warning("Channel daily report unavailable: %s", type(e).__name__)
                 with closing(db()) as c, c:
                     row = c.execute("SELECT * FROM channel_admin_jobs WHERE status='pending' AND due<=? ORDER BY due LIMIT 1", (int(time.time()),)).fetchone()
                     if row:

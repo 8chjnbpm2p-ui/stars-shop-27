@@ -255,7 +255,9 @@ body.game-mode .game-library-screen { min-height:100dvh; padding:20px 16px 100px
 body.game-mode .library-game-frame { height:100dvh; }
 body.block-world-mode #libraryGameFrame2,body.block-world-mode #gamePage{height:var(--bw-frame-height,100dvh)!important;min-height:0!important}
 body.game-mode.block-world-mode #libraryGameFrame2 iframe{height:var(--bw-frame-height,100dvh)!important;min-height:0!important;width:100vw!important}
-body.block-world-mode{overflow:hidden;overscroll-behavior:none}
+body.block-world-mode{overflow:hidden;overscroll-behavior:none;margin:0!important;padding:0!important;background:#87c9ed}
+body.block-world-mode .app,body.block-world-mode #gamePage:not(.hidden),body.block-world-mode #libraryGameFrame2:not(.hidden){position:fixed!important;inset:0 auto auto 0!important;width:100%!important;max-width:none!important;height:var(--bw-frame-height,100dvh)!important;min-height:0!important;max-height:none!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;overflow:hidden!important;background:#87c9ed}
+body.game-mode.block-world-mode #libraryGameFrame2 iframe{position:absolute!important;inset:0!important;display:block!important;width:100%!important;height:100%!important;min-height:0!important;max-width:none!important;max-height:none!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important}
 
 a { color: #55aaff; text-decoration: none; }
 
@@ -542,7 +544,7 @@ a { color: #55aaff; text-decoration: none; }
   </div>
   <div id="libraryGameFrame2" class="library-game-frame hidden">
     <iframe
-      src="./game2/game.html?v=3"
+      src="./game2/game.html?v=4"
       title="Block World"
       loading="lazy"
       allow="fullscreen"
@@ -886,13 +888,15 @@ function syncBlockWorldFrame(){
   const width=window.innerWidth;
   if(!typing||!bwFrameWidth||Math.abs(width-bwFrameWidth)>80){
     bwFrameWidth=width;
-    document.documentElement.style.setProperty('--bw-frame-height',Math.round(window.innerHeight)+'px');
+    document.documentElement.style.setProperty('--bw-frame-height',Math.ceil(window.innerHeight)+'px');
   }
   if(doc?.documentElement){
     const safe=tg?.isFullscreen?tg?.safeAreaInset:null,content=tg?.isFullscreen?tg?.contentSafeAreaInset:null;
     for(const side of ['top','right','bottom','left']){
-      const inset=Math.max(Number(safe?.[side])||0,Number(content?.[side])||0);
-      doc.documentElement.style.setProperty('--bw-safe-'+side,inset+'px');
+      const device=Math.max(0,Number(safe?.[side])||0),ui=Math.max(0,Number(content?.[side])||0);
+      doc.documentElement.style.setProperty('--bw-device-'+side,device+'px');
+      doc.documentElement.style.setProperty('--bw-content-'+side,ui+'px');
+      doc.documentElement.style.setProperty('--bw-safe-'+side,Math.max(device,ui)+'px');
     }
   }
 }

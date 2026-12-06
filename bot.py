@@ -562,6 +562,59 @@ def api_user_or_error(request):
     return user, None
 
 
+# Block World: the Metered credential API key stays on the server.
+_blockworld_turn_cache = None
+_blockworld_turn_cache_until = 0.0
+_blockworld_turn_lock = asyncio.Lock()
+
+
+async def api_blockworld_turn(request):
+    user, error = api_user_or_error(request)
+    if error is not None:
+        return error
+
+    app_name = os.getenv("BLOCKWORLD_METERED_APP", "").strip()
+    api_key = os.getenv("BLOCKWORLD_METERED_API_KEY", "").strip()
+    headers = {"Cache-Control": "no-store"}
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9-]{0,62}", app_name) or not api_key:
+        return web.json_response({"error": "TURN not configured"}, status=503, headers=headers)
+
+    global _blockworld_turn_cache, _blockworld_turn_cache_until
+    async with _blockworld_turn_lock:
+        if _blockworld_turn_cache is not None and time.monotonic() < _blockworld_turn_cache_until:
+            return web.json_response({"iceServers": _blockworld_turn_cache}, headers=headers)
+        try:
+            url = f"https://{app_name}.metered.live/api/v1/turn/credentials"
+            async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=8)) as session:
+                async with session.get(url, params={"apiKey": api_key}, allow_redirects=False) as response:
+                    if response.status != 200:
+                        return web.json_response({"error": "TURN provider unavailable"}, status=502, headers=headers)
+                    payload = await response.json()
+            servers = []
+            for entry in payload if isinstance(payload, list) else []:
+                if not isinstance(entry, dict):
+                    continue
+                urls = entry.get("urls", [])
+                urls = [urls] if isinstance(urls, str) else urls
+                if not isinstance(urls, list):
+                    continue
+                urls = [u for u in urls if isinstance(u, str) and u.startswith(("stun:", "stuns:", "turn:", "turns:"))]
+                stun_urls = [u for u in urls if u.startswith(("stun:", "stuns:"))]
+                turn_urls = [u for u in urls if u.startswith(("turn:", "turns:"))]
+                if stun_urls:
+                    servers.append({"urls": stun_urls})
+                if turn_urls and isinstance(entry.get("username"), str) and entry["username"] and isinstance(entry.get("credential"), str) and entry["credential"]:
+                    servers.append({"urls": turn_urls, "username": entry["username"], "credential": entry["credential"]})
+            if not any("credential" in entry for entry in servers):
+                return web.json_response({"error": "No TURN credentials available"}, status=502, headers=headers)
+            _blockworld_turn_cache = servers
+            _blockworld_turn_cache_until = time.monotonic() + 30
+            return web.json_response({"iceServers": servers}, headers=headers)
+        except (aiohttp.ClientError, asyncio.TimeoutError, ValueError):
+            # Do not log provider URLs, which contain the API key.
+            return web.json_response({"error": "TURN provider unavailable"}, status=502, headers=headers)
+
+
 async def read_json(request):
     try:
         data = await request.json()
@@ -2805,6 +2858,11 @@ async def main():
     )
 
     # Game nickname/profile endpoint: the client saves profiles with POST.
+    web_app.router.add_get(
+        "/api/game/blockworld/turn",
+        api_blockworld_turn,
+    )
+
     web_app.router.add_post(
         "/api/game/profile",
         api_game_profile,

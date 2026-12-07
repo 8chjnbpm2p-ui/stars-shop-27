@@ -1687,7 +1687,7 @@ class RenderGamePeer extends RelayEvents{
   this.socket.onopen=()=>this.sendPacket({type:'auth',initData,...(id?{host:id}:{})});
   this.socket.onmessage=e=>{let p;try{p=JSON.parse(e.data)}catch{return}if(this.destroyed)return;
    if(p.type==='ready'){this.id=p.id;this.emit('open',p.id)}
-   else if(p.type==='connection'){const c=new RelayConnection(this,p.peer);this.connections.set(p.peer,c);this.emit('connection',c);c.ready()}
+   else if(p.type==='connection'){const c=new RelayConnection(this,p.peer);if(typeof p.inviteToken==='string')c.metadata={inviteToken:p.inviteToken};this.connections.set(p.peer,c);this.emit('connection',c);c.ready()}
    else if(p.type==='joined'){this.connections.get(p.peer)?.ready()}
    else if(p.type==='data'){this.connections.get(p.peer)?.emit('data',p.data)}
    else if(p.type==='closed'){this.connections.get(p.peer)?.finish()}
@@ -1697,7 +1697,7 @@ class RenderGamePeer extends RelayEvents{
   this.socket.onclose=()=>{this.disconnected=true;for(const c of [...this.connections.values()])c.finish();if(!this.destroyed)this.emit('disconnected')};
  }
  sendPacket(packet){if(this.socket?.readyState!==WebSocket.OPEN)return;if(this.socket.bufferedAmount>256*1024&&(packet.data?.type==='player'||packet.data?.mobs||packet.data?.dropPositions||packet.data?.environment))return;if(this.socket.bufferedAmount>4*1024*1024){queueMicrotask(()=>{if(!this.destroyed)this.emit('error',{type:'network',message:'Сеть не успевает передавать игровой мир'})});return}try{this.socket.send(JSON.stringify(packet))}catch(e){queueMicrotask(()=>{if(!this.destroyed)this.emit('error',{type:'network',message:'Ошибка отправки данных'})})}}
- connect(peer){const c=new RelayConnection(this,peer);this.connections.set(peer,c);this.sendPacket({type:'join',room:peer});return c}
+ connect(peer,options){const c=new RelayConnection(this,peer),packet={type:'join',room:peer};const token=options?.metadata?.inviteToken;if(typeof token==='string')packet.inviteToken=token;this.connections.set(peer,c);this.sendPacket(packet);return c}
  destroy(){if(this.destroyed)return;this.destroyed=true;this.disconnected=true;for(const c of [...this.connections.values()])c.finish();try{this.socket?.close()}catch{}}
 }
 async function loadPeerLibrary(){

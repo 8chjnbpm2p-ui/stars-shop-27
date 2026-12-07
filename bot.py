@@ -638,10 +638,16 @@ async def bw_delete_exact_invites(key):
     return deleted, failed
 
 async def bw_business_invite_update(update, context):
-    msg = update.business_message
+    msg = update.business_message or update.edited_business_message
     if msg is None:
         return
     try:
+        if update.edited_business_message is not None and msg.business_connection_id:
+            async with _bw_invite_lock:
+                for key, record in list(_bw_invite_messages.items()):
+                    record[1].discard((msg.business_connection_id, msg.message_id))
+                    if not record[1]:
+                        _bw_invite_messages.pop(key, None)
         match = bw_invite_key(msg.text, context.bot.username)
         if not match or not msg.business_connection_id or not msg.from_user or msg.chat.type != "private":
             return

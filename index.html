@@ -547,7 +547,7 @@ a { color: #55aaff; text-decoration: none; }
   </div>
   <div id="libraryGameFrame2" class="library-game-frame hidden">
     <iframe
-      src="./game2/game.html?v=28"
+      src="./game2/game.html?v=29"
       title="Block World"
       loading="lazy"
       allow="fullscreen"
@@ -826,6 +826,12 @@ window.shareBlockWorldInvite=function(room,token){
   const share="https://t.me/share/url?url="+encodeURIComponent(link)+"&text="+encodeURIComponent(text);
   try{if(tg?.initData&&typeof tg.openTelegramLink==="function"){tg.openTelegramLink(share);return true}}catch{}
   window.open(share,"_blank","noopener");return true;
+};
+window.markBlockWorldInviteUsed=async function(room,ticket){
+  if(!/^BW[A-Z0-9]{4,20}$/.test(room)||!(/^[A-F0-9]{24}$/.test(ticket))||!tg?.initData)return null;
+  const response=await fetch(`${API_BASE}/api/game/blockworld/invite-used`,{method:"POST",headers:{...apiHeaders(),"Content-Type":"application/json"},body:JSON.stringify({room,ticket}),cache:"no-store"});
+  if(!response.ok)return null;
+  return response.json();
 };
 window.prepareBlockWorldInvite=fetchBlockWorldInviteBot;
 function openBlockWorldInvitation(){

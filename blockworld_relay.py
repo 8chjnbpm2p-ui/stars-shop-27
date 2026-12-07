@@ -11,6 +11,19 @@ ROOM = re.compile(r"BW[A-Z0-9]{4,20}")
 MAX_MESSAGE = 2 * 1024 * 1024
 MAX_SOCKETS = 96
 
+# Keep the relay fail-closed and reserve authoritative updates for the host.
+BASE_MESSAGES = frozenset({
+    "world-edits", "player", "player-hit", "chat", "drop-request",
+    "drop-spawn", "drop-remove", "leave",
+})
+HOST_MESSAGES = BASE_MESSAGES | {
+    "world-init", "full", "sleep-status", "chest-sync", "furnace-sync",
+    "arrow-spawn", "arrow-stop", "arrow-damage", "invite-invalid",
+}
+GUEST_MESSAGES = BASE_MESSAGES | {
+    "sleep-vote", "chest-request", "furnace-request", "bow-shot", "invite-joined",
+}
+
 def make_blockworld_relay(verify, allowed_origin):
     rooms = {}
     accounts = Counter()
@@ -113,12 +126,14 @@ def make_blockworld_relay(verify, allowed_origin):
                     if not isinstance(target, str) or not isinstance(data, dict):
                         continue
                     dtype = data.get("type")
-                    if dtype not in ("world-init", "world-edits", "player", "player-hit", "chat", "drop-request", "drop-spawn", "drop-remove", "leave", "full"):
+                    if not isinstance(dtype, str):
                         continue
                     if peer == room["code"]:
+                        if dtype not in HOST_MESSAGES:
+                            continue
                         dest = room["guests"].get(target)
                     else:
-                        if target != room["code"] or dtype in ("world-init", "full"):
+                        if target != room["code"] or dtype not in GUEST_MESSAGES:
                             continue
                         dest = room["host"]
                         if dtype == "player":

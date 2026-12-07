@@ -8,6 +8,7 @@ from collections import Counter
 from aiohttp import web, WSMsgType
 
 ROOM = re.compile(r"BW[A-Z0-9]{4,20}")
+INVITE_TOKEN = re.compile(r"[A-F0-9]{24}")
 MAX_MESSAGE = 2 * 1024 * 1024
 MAX_SOCKETS = 96
 
@@ -114,11 +115,18 @@ def make_blockworld_relay(verify, allowed_origin):
                     if len(candidate["guests"]) >= 7:
                         await send(ws, {"type": "error", "code": "full", "message": "Комната заполнена."})
                         break
+                    connection = {"type": "connection", "peer": peer}
+                    if "inviteToken" in p:
+                        token = p["inviteToken"]
+                        if not isinstance(token, str) or not INVITE_TOKEN.fullmatch(token):
+                            await send(ws, {"type": "error", "code": "invite-invalid", "message": "Некорректная ссылка приглашения."})
+                            break
+                        connection["inviteToken"] = token
                     room = candidate
                     room["guests"][peer] = ws
                     if not await send(ws, {"type": "joined", "peer": code}):
                         break
-                    if not await send(room["host"], {"type": "connection", "peer": peer}):
+                    if not await send(room["host"], connection):
                         break
                 elif kind == "data" and room is not None:
                     target = p.get("peer")

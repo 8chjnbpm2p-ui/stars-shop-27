@@ -35,6 +35,8 @@ from telegram.ext import (
     MessageHandler,
     ConversationHandler,
     ContextTypes,
+    TypeHandler,
+    ApplicationHandlerStop,
     filters,
 )
 
@@ -569,6 +571,122 @@ _blockworld_turn_cache = None
 _blockworld_turn_cache_until = 0.0
 _blockworld_turn_lock = asyncio.Lock()
 
+
+# Only exact outgoing one-time Block World invites are retained.
+# No chat contents or unrelated messages are stored. Records expire automatically.
+_bw_invite_messages = {}
+_bw_invite_completed = {}
+_bw_invite_lock = asyncio.Lock()
+_BW_INVITE_TTL = 30 * 60
+_BW_INVITE_TEXT = "🎮 Block World — одноразовое приглашение (15 минут)"
+
+def bw_invite_prune():
+    now = time.monotonic()
+    for key, value in list(_bw_invite_messages.items()):
+        if value[0] <= now:
+            _bw_invite_messages.pop(key, None)
+    for key, expires in list(_bw_invite_completed.items()):
+        if expires <= now:
+            _bw_invite_completed.pop(key, None)
+
+def bw_invite_key(text, username):
+    if not text or not username:
+        return None
+    link = r"https://t\.me/" + re.escape(username) + r"\?start=bw_(BW[A-Z0-9]{4,20})_([A-F0-9]{24})"
+    label = re.escape(_BW_INVITE_TEXT)
+    match = re.fullmatch(r"\s*" + link + r"\s+" + label + r"\s*", text, re.IGNORECASE)
+    if match is None:
+        match = re.fullmatch(r"\s*" + label + r"\s+" + link + r"\s*", text, re.IGNORECASE)
+    return (match.group(1).upper(), match.group(2).upper()) if match else None
+
+async def bw_delete_exact_invites(key):
+    # Caller holds the lock. IDs come exclusively from Telegram business updates,
+    # never from an API request. Scope is the authenticated sending account.
+    record = _bw_invite_messages.get(key)
+    if record is None:
+        return 0, 0
+    expires, messages = record
+    deleted = failed = 0
+    for connection_id, message_id in list(messages):
+        try:
+            connection = await telegram_app.bot.get_business_connection(connection_id)
+            if not connection.is_enabled or connection.user.id != key[0]:
+                failed += 1
+                continue
+            if hasattr(telegram_app.bot, "delete_business_messages"):
+                ok = await telegram_app.bot.delete_business_messages(
+                    business_connection_id=connection_id, message_ids=[message_id]
+                )
+            else:
+                async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=8)) as session:
+                    async with session.post(
+                        f"https://api.telegram.org/bot{BOT_TOKEN}/deleteBusinessMessages",
+                        json={"business_connection_id": connection_id, "message_ids": [message_id]},
+                    ) as response:
+                        result = await response.json()
+                        ok = response.status == 200 and result.get("ok") is True
+            if ok:
+                messages.discard((connection_id, message_id))
+                deleted += 1
+            else:
+                failed += 1
+        except Exception as exc:
+            logger.warning("Block World invite deletion unavailable: %s", type(exc).__name__)
+            failed += 1
+    if not messages:
+        _bw_invite_messages.pop(key, None)
+    return deleted, failed
+
+async def bw_business_invite_update(update, context):
+    msg = update.business_message
+    if msg is None:
+        return
+    try:
+        match = bw_invite_key(msg.text, context.bot.username)
+        if not match or not msg.business_connection_id or not msg.from_user or msg.chat.type != "private":
+            return
+        connection = await context.bot.get_business_connection(msg.business_connection_id)
+        if not connection.is_enabled or msg.from_user.id != connection.user.id:
+            return
+        key = (connection.user.id, *match)
+        async with _bw_invite_lock:
+            bw_invite_prune()
+            if key not in _bw_invite_messages:
+                if len(_bw_invite_messages) >= 2000:
+                    return
+                _bw_invite_messages[key] = (time.monotonic() + _BW_INVITE_TTL, set())
+            messages = _bw_invite_messages[key][1]
+            if len(messages) < 8:
+                messages.add((msg.business_connection_id, msg.message_id))
+            if key in _bw_invite_completed:
+                await bw_delete_exact_invites(key)
+    except Exception as exc:
+        logger.warning("Block World invite tracking unavailable: %s", type(exc).__name__)
+    finally:
+        # Business-chat messages must not enter the ordinary shop conversation.
+        raise ApplicationHandlerStop
+
+async def api_blockworld_invite_used(request):
+    user, error = api_user_or_error(request)
+    if error is not None:
+        return error
+    try:
+        data = await request.json()
+        room, ticket = data.get("room"), data.get("ticket")
+        if not isinstance(room, str) or not isinstance(ticket, str):
+            raise ValueError()
+        if not re.fullmatch(r"BW[A-Z0-9]{4,20}", room) or not re.fullmatch(r"[A-F0-9]{24}", ticket):
+            raise ValueError()
+    except (ValueError, TypeError, AttributeError):
+        return web.json_response({"error": "Invalid invite"}, status=400)
+    key = (user["id"], room, ticket)
+    async with _bw_invite_lock:
+        bw_invite_prune()
+        if key not in _bw_invite_completed and len(_bw_invite_completed) >= 2000:
+            return web.json_response({"error": "Invite cleanup busy"}, status=503)
+        _bw_invite_completed[key] = time.monotonic() + _BW_INVITE_TTL
+        deleted, failed = await bw_delete_exact_invites(key)
+    return web.json_response({"deleted": deleted, "failed": failed, "pending": not deleted and not failed})
 
 async def api_blockworld_invite_info(request):
     user, error = api_user_or_error(request)
@@ -2884,9 +3002,10 @@ async def main():
         group=1,
     )
 
+    telegram_app.add_handler(TypeHandler(Update, bw_business_invite_update), group=-10)
     await telegram_app.initialize()
     await telegram_app.start()
-    await telegram_app.updater.start_polling()
+    await telegram_app.updater.start_polling(allowed_updates=Update.ALL_TYPES)
 
     web_app = web.Application(
         middlewares=[
@@ -2907,6 +3026,11 @@ async def main():
     )
 
     # Game nickname/profile endpoint: the client saves profiles with POST.
+    web_app.router.add_post(
+        "/api/game/blockworld/invite-used",
+        api_blockworld_invite_used,
+    )
+
     web_app.router.add_get(
         "/api/game/blockworld/invite-info",
         api_blockworld_invite_info,

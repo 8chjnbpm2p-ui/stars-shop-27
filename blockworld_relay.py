@@ -30,7 +30,7 @@ def make_blockworld_relay(verify, allowed_origin):
             return web.json_response({"error": "Origin not allowed"}, status=403)
         if len(sockets) >= MAX_SOCKETS:
             return web.json_response({"error": "Game server busy"}, status=503)
-        ws = web.WebSocketResponse(heartbeat=25, max_msg_size=MAX_MESSAGE, compress=False)
+        ws = web.WebSocketResponse(heartbeat=40, max_msg_size=MAX_MESSAGE, compress=False)
         sockets.add(ws)
         uid = None
         room = None
@@ -82,7 +82,7 @@ def make_blockworld_relay(verify, allowed_origin):
                     window_start, messages, byte_count = now, 0, 0
                 messages += 1
                 byte_count += len(msg.data.encode("utf-8"))
-                if messages > 160 or byte_count > 4 * MAX_MESSAGE:
+                if messages > 240 or byte_count > 4 * MAX_MESSAGE:
                     await send(ws, {"type": "error", "code": "rate", "message": "Слишком много игровых данных."})
                     break
                 try:
@@ -126,7 +126,11 @@ def make_blockworld_relay(verify, allowed_origin):
                         if dtype == "leave":
                             data["id"] = peer
                     if dest:
-                        await send(dest, {"type": "data", "peer": peer, "data": data})
+                        delivered = await send(dest, {"type": "data", "peer": peer, "data": data})
+                        if not delivered:
+                            await dest.close(code=1011, message=b'Game connection lost')
+                            if peer != room["code"]:
+                                break
                 elif kind == "disconnect" and room is not None:
                     if peer == room["code"]:
                         target = p.get("peer")
@@ -144,9 +148,10 @@ def make_blockworld_relay(verify, allowed_origin):
                         rooms.pop(peer, None)
                     guests = list(room["guests"].values())
                     room["guests"].clear()
-                    for guest in guests:
+                    async def close_guest(guest):
                         await send(guest, {"type": "error", "code": "host-left", "message": "Хозяин закрыл комнату."})
-                        await guest.close()
+                        await guest.close(code=1000, message=b'Host left')
+                    await asyncio.gather(*(close_guest(guest) for guest in guests), return_exceptions=True)
                 else:
                     room["guests"].pop(peer, None)
                     await send(room["host"], {"type": "closed", "peer": peer})

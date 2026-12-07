@@ -259,7 +259,16 @@ body.block-world-mode{overflow:hidden;overscroll-behavior:none;margin:0!importan
 body.block-world-mode .app,body.block-world-mode #gamePage:not(.hidden),body.block-world-mode #libraryGameFrame2:not(.hidden){position:fixed!important;inset:0 auto auto 0!important;width:100%!important;max-width:none!important;height:var(--bw-frame-height,100dvh)!important;min-height:0!important;max-height:none!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;overflow:hidden!important;background:#87c9ed}
 #bwNativeComposer{position:fixed;z-index:2147483000;display:flex;align-items:center;gap:6px;transform:translateX(-50%);padding:5px;border-radius:12px;border:1px solid #94b9dd88;background:#15283df5;box-shadow:0 4px 20px #0008;height:50px;max-width:calc(100vw - 12px)}
 #bwNativeComposer input{min-width:0;flex:1;height:38px;font:16px system-ui!important;color:#fff;-webkit-text-fill-color:#fff;caret-color:#fff;background:#293d55;border:1px solid #93bbdd55;border-radius:8px;padding:6px 9px;outline:none}
-#bwNativeComposer button{height:38px;min-width:38px;border:1px solid #81bbdf66;background:#305775;color:#fff;border-radius:8px;padding:4px 8px;font-size:14px}
+
+#bwNativeComposer{height:auto;min-height:50px;flex-direction:column;align-items:stretch;box-sizing:border-box;max-height:calc(100dvh - 12px);overflow:auto;overscroll-behavior:contain}
+#bwNativeComposer .bw-composer-row{display:flex;align-items:center;gap:6px}
+#bwNativeComposer button{height:38px;min-width:38px;border:1px solid #81bbdf66;background:#305775;color:#fff;border-radius:8px;padding:4px 8px;font-size:14px;touch-action:manipulation}
+#bwNativeComposer .bw-keys{display:grid;gap:3px}
+#bwNativeComposer .bw-keys[hidden]{display:none}
+#bwNativeComposer .bw-key-row{display:flex;justify-content:center;gap:3px}
+#bwNativeComposer .bw-key-row button{box-sizing:border-box;min-width:0;flex:1 1 0;max-width:48px;height:clamp(27px,8dvh,40px);padding:2px;font-weight:700}
+#bwNativeComposer .bw-key-row button.bw-space{flex:4;max-width:190px}
+#bwNativeComposer .bw-key-row button.bw-key-wide{flex:1.55;max-width:64px}
 body.game-mode.block-world-mode #libraryGameFrame2 iframe{position:absolute!important;inset:0!important;display:block!important;width:100%!important;height:100%!important;min-height:0!important;max-width:none!important;max-height:none!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important}
 
 a { color: #55aaff; text-decoration: none; }
@@ -941,36 +950,82 @@ let blockWorldOwnFullscreen=false;
 let bwFrameWidth=0;
 let bwComposer=null,bwComposerClosingUntil=0;
 function positionBlockWorldComposer(){
- if(!bwComposer)return;
- const v=window.visualViewport,top=v?.offsetTop||0,h=v?.height||innerHeight,w=v?.width||innerWidth,left=v?.offsetLeft||0;
- const keyboardBottom=Math.max(0,innerHeight-(top+h));
- const nativeViewport=Number(tg?.viewportHeight)||0;
- const visibleBottom=nativeViewport>0&&nativeViewport<innerHeight?Math.min(top+h,nativeViewport):top+h;
- const y=Math.max(top+4,visibleBottom-54);
- bwComposer.form.style.top=y+'px';
- bwComposer.form.style.left=(left+w/2)+'px';
- bwComposer.form.style.width=Math.min(440,w-20)+'px';
+ const c=bwComposer;if(!c)return;
+ const v=window.visualViewport,top=Math.max(0,v?.offsetTop||0),h=v?.height||innerHeight,w=v?.width||innerWidth,left=v?.offsetLeft||0;
+ const safe=tg?.isFullscreen?tg?.safeAreaInset:null,ui=tg?.isFullscreen?tg?.contentSafeAreaInset:null,maxInset=side=>Math.max(Number(safe?.[side])||0,Number(ui?.[side])||0);
+ const nativeHeight=Number(tg?.viewportHeight)||0,stableHeight=Number(tg?.viewportStableHeight)||0,shrunk=c.baseHeight>h+72;
+ const nativeShort=nativeHeight>0&&nativeHeight<innerHeight-30&&(!stableHeight||stableHeight-nativeHeight>32);
+ const visibleBottom=nativeShort?Math.min(top+h,nativeHeight):top+h;
+ const horizontal=Math.max(0,maxInset('left'),maxInset('right'));
+ const width=Math.max(190,Math.min(c.virtual?490:440,w-2*horizontal-16));
+ c.form.style.width=width+'px';
+ c.form.style.maxHeight=Math.max(46,visibleBottom-top-10)+'px';
+ const actualHeight=c.form.getBoundingClientRect().height||50;
+ c.form.style.top=Math.max(top+5,visibleBottom-actualHeight-(shrunk?5:Math.max(10,maxInset('bottom')+6)))+'px';
+ c.form.style.left=(left+w/2)+'px';
 }
-function closeBlockWorldComposer(){
- if(!bwComposer)return;
+function closeBlockWorldComposer(kind){
+ if(!bwComposer||(typeof kind==='string'&&bwComposer.kind!==kind))return;
  const current=bwComposer;bwComposer=null;bwComposerClosingUntil=Date.now()+450;
- current.input.blur();current.form.remove();
+ current.input.blur();current.form.remove();current.onClose?.();
  setTimeout(syncBlockWorldFrame,500);
 }
 function openBlockWorldComposer(opts){
  if(!document.body.classList.contains('block-world-mode')||!opts||!['chat','search','nickname'].includes(opts.kind))return false;
- if(bwComposer){if(bwComposer.kind===opts.kind){bwComposer.input.focus({preventScroll:true});return true}closeBlockWorldComposer()}
- const form=document.createElement('form');form.id='bwNativeComposer';form.autocomplete='off';
- const input=document.createElement('input');input.type='text';input.autocomplete='off';input.autocapitalize=opts.kind==='chat'?'sentences':'none';input.enterKeyHint=opts.kind==='chat'?'send':'done';input.maxLength=opts.kind==='chat'?180:opts.kind==='nickname'?20:100;input.placeholder=opts.kind==='chat'?'Сообщение…':opts.kind==='nickname'?'Твой никнейм':'Поиск рецептов…';input.setAttribute('aria-label',input.placeholder);input.value=String(opts.value||'');
+ if(bwComposer){
+  if(bwComposer.kind===opts.kind){if(!bwComposer.virtual)bwComposer.input.focus({preventScroll:true});positionBlockWorldComposer();return true}
+  closeBlockWorldComposer();
+ }
+ const form=document.createElement('form');form.id='bwNativeComposer';form.autocomplete='off';form.setAttribute('aria-label',opts.kind==='chat'?'Чат':opts.kind==='nickname'?'Никнейм':'Поиск рецептов');
+ const row=document.createElement('div');row.className='bw-composer-row';
+ const input=document.createElement('input');input.type='text';input.autocomplete='off';input.autocapitalize=opts.kind==='chat'?'sentences':'none';input.enterKeyHint=opts.kind==='chat'?'send':'done';input.maxLength=opts.kind==='chat'?180:opts.kind==='nickname'?20:100;
+ input.placeholder=opts.kind==='chat'?'Сообщение…':opts.kind==='nickname'?'Твой никнейм':'Поиск рецептов…';input.setAttribute('aria-label',input.placeholder);input.value=String(opts.value||'');
+ const toggle=document.createElement('button');toggle.type='button';toggle.textContent='⌨';toggle.setAttribute('aria-label','Экранная клавиатура');toggle.title='Экранная клавиатура';
  const submit=document.createElement('button');submit.type='submit';submit.textContent=opts.kind==='chat'?'➤':'Готово';submit.setAttribute('aria-label',opts.kind==='chat'?'Отправить':'Готово');
  const close=document.createElement('button');close.type='button';close.textContent='×';close.setAttribute('aria-label','Закрыть клавиатуру');
- form.append(input,submit,close);document.body.appendChild(form);bwComposer={form,input,kind:opts.kind};
+ const keys=document.createElement('div');keys.className='bw-keys';keys.hidden=true;
+ row.append(input,toggle,submit,close);form.append(row,keys);document.body.appendChild(form);
+ const c=bwComposer={form,input,kind:opts.kind,onClose:opts.onClose,baseHeight:window.visualViewport?.height||innerHeight,virtual:false};
+ const layouts={ru:['йцукенгшщзх','фывапролджэ','ячсмитьбюъё'],en:['qwertyuiop','asdfghjkl','zxcvbnm'],num:['1234567890','-_.!?,:;','@#%+=()']};
+ let language='ru',mode=language,upper=false;
+ const reposition=()=>{positionBlockWorldComposer();for(const delay of [100,300])setTimeout(()=>{if(bwComposer===c)positionBlockWorldComposer()},delay)};
+ const put=key=>{
+  if(key==='⌫')input.value=Array.from(input.value).slice(0,-1).join('');
+  else if(input.value.length+key.length<=input.maxLength)input.value+=key;
+  opts.onInput?.(input.value);
+ };
+ const keyRow=items=>{
+  const div=document.createElement('div');div.className='bw-key-row';
+  for(const [label,fn,cls] of items){const key=document.createElement('button');key.type='button';key.textContent=label;if(cls)key.className=cls;key.addEventListener('click',fn);div.append(key)}
+  keys.append(div);
+ };
+ const renderKeys=()=>{
+  keys.replaceChildren();
+  for(const line of layouts[mode])keyRow(Array.from(line,ch=>{const k=upper?ch.toUpperCase():ch;return [k,()=>{put(k);if(upper){upper=false;renderKeys()}}]}));
+  keyRow([[language==='ru'?'EN':'РУ',()=>{language=language==='ru'?'en':'ru';mode=language;renderKeys()},'bw-key-wide'],[mode==='num'?'АБВ':'123',()=>{mode=mode==='num'?language:'num';renderKeys()},'bw-key-wide'],['⇧',()=>{upper=!upper;renderKeys()}],['Пробел',()=>put(' '),'bw-space'],['⌫',()=>put('⌫'),'bw-key-wide']]);
+ };
+ const setVirtual=enabled=>{
+  c.virtual=enabled;input.readOnly=enabled;input.inputMode=enabled?'none':'text';
+  toggle.setAttribute('aria-pressed',String(enabled));toggle.setAttribute('aria-label',enabled?'Системная клавиатура':'Экранная клавиатура');toggle.title=enabled?'Системная клавиатура':'Экранная клавиатура';keys.hidden=!enabled;
+  if(enabled){input.blur();renderKeys();reposition()}
+  else{positionBlockWorldComposer();input.focus({preventScroll:true});reposition()}
+ };
  input.addEventListener('input',()=>opts.onInput?.(input.value));
- form.addEventListener('submit',e=>{e.preventDefault();opts.onInput?.(input.value);if(opts.kind==='chat'){if(input.value.trim())opts.onSend?.();input.value='';opts.onInput?.('');input.focus({preventScroll:true})}else{if(opts.kind==='nickname')opts.onSend?.();closeBlockWorldComposer()}});
+ form.addEventListener('submit',e=>{
+  e.preventDefault();opts.onInput?.(input.value);
+  if(opts.kind==='chat'){if(input.value.trim())opts.onSend?.();input.value='';opts.onInput?.('');if(!c.virtual)input.focus({preventScroll:true})}
+  else{if(opts.kind==='nickname')opts.onSend?.();if(bwComposer===c)closeBlockWorldComposer()}
+ });
+ form.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();closeBlockWorldComposer()}});
  close.addEventListener('click',closeBlockWorldComposer);
- input.addEventListener('blur',()=>{setTimeout(()=>{if(bwComposer?.input===input&&!form.contains(document.activeElement))closeBlockWorldComposer()},100)});
- positionBlockWorldComposer();
- input.focus({preventScroll:true});
+ toggle.addEventListener('click',()=>setVirtual(!c.virtual));
+ const ios=/iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+ const landscape=innerWidth>innerHeight&&innerHeight<=540;
+ if(ios&&landscape&&tg){setVirtual(true)}
+ else{
+  setVirtual(false);
+  if(document.activeElement!==input){closeBlockWorldComposer();return false}
+ }
  return true;
 }
 for(const event of ['resize','scroll'])window.visualViewport?.addEventListener(event,positionBlockWorldComposer);

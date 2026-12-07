@@ -1545,15 +1545,23 @@ async def start(
 ):
     context.user_data.pop("support_mode", None)
     payload = context.args[0] if context.args else ""
-    match = re.fullmatch(r"bw_(BW[A-Z0-9]{4,20})", payload, re.IGNORECASE)
+    match = re.fullmatch(r"bw_(BW[A-Z0-9]{4,20})(?:_([A-F0-9]{24}))?", payload, re.IGNORECASE)
     if match and update.effective_chat.type == "private":
         room = match.group(1).upper()
+        ticket = (match.group(2) or "").upper()
+        invite_url = f"{SHOP_URL}?bw_room={room}"
+        if ticket:
+            invite_url += f"&bw_ticket={ticket}"
+        text = (
+            "🎮 Block World\nОдноразовое приглашение. Действует 15 минут."
+            if ticket else f"🎮 Block World\nКомната: {room}"
+        )
         await update.effective_message.reply_text(
-            f"🎮 Приглашение в Block World\nКомната: {room}\nНажми кнопку, чтобы подключиться к другу.",
+            text,
             reply_markup=InlineKeyboardMarkup([[
                 InlineKeyboardButton(
                     "🎮 Войти в комнату",
-                    web_app=WebAppInfo(url=f"{SHOP_URL}?bw_room={room}"),
+                    web_app=WebAppInfo(url=invite_url),
                 )
             ]]),
         )

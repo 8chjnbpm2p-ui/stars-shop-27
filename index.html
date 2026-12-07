@@ -547,7 +547,7 @@ a { color: #55aaff; text-decoration: none; }
   </div>
   <div id="libraryGameFrame2" class="library-game-frame hidden">
     <iframe
-      src="./game2/game.html?v=21"
+      src="./game2/game.html?v=22"
       title="Block World"
       loading="lazy"
       allow="fullscreen"
@@ -1012,6 +1012,7 @@ function openLibraryGame2() {
   fetchBlockWorldInviteBot();
 }
 function closeLibraryGame2() {
+  try { document.querySelector("#libraryGameFrame2 iframe")?.contentWindow?.closeBlockWorldSession?.(); } catch (err) { console.warn("Block World session close",err); }
   closeBlockWorldComposer();
   exitBlockWorldFullscreen();
   document.documentElement.style.removeProperty('--bw-frame-height');

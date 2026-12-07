@@ -547,7 +547,7 @@ a { color: #55aaff; text-decoration: none; }
   </div>
   <div id="libraryGameFrame2" class="library-game-frame hidden">
     <iframe
-      src="./game2/game.html?v=27"
+      src="./game2/game.html?v=28"
       title="Block World"
       loading="lazy"
       allow="fullscreen"
@@ -815,31 +815,33 @@ function fetchBlockWorldInviteBot(){
     .catch(()=> "").finally(()=>{bwInviteBotPromise=null});
   return bwInviteBotPromise;
 }
-window.getBlockWorldInviteLink=function(room){
-  if(!/^BW[A-Z0-9]{4,20}$/.test(room))return "";
-  if(bwInviteBot)return "https://t.me/"+bwInviteBot+"?start=bw_"+room;
-  const url=new URL(location.pathname,location.origin);url.searchParams.set("bw_room",room);return url.href;
+window.getBlockWorldInviteLink=function(room,token=""){
+  if(!/^BW[A-Z0-9]{4,20}$/.test(room)||!(/^[A-F0-9]{24}$/.test(token)))return "";
+  if(bwInviteBot)return "https://t.me/"+bwInviteBot+"?start=bw_"+room+"_"+token;
+  const url=new URL(location.pathname,location.origin);url.searchParams.set("bw_room",room);url.searchParams.set("bw_ticket",token);return url.href;
 };
-window.shareBlockWorldInvite=function(room){
-  const link=window.getBlockWorldInviteLink(room);if(!link)return false;
-  const text="🎮 Присоединяйся ко мне в Block World! Код комнаты: "+room;
+window.shareBlockWorldInvite=function(room,token){
+  const link=window.getBlockWorldInviteLink(room,token);if(!link)return false;
+  const text="🎮 Block World — одноразовое приглашение (15 минут)";
   const share="https://t.me/share/url?url="+encodeURIComponent(link)+"&text="+encodeURIComponent(text);
   try{if(tg?.initData&&typeof tg.openTelegramLink==="function"){tg.openTelegramLink(share);return true}}catch{}
   window.open(share,"_blank","noopener");return true;
 };
 window.prepareBlockWorldInvite=fetchBlockWorldInviteBot;
 function openBlockWorldInvitation(){
-  const query=new URLSearchParams(location.search).get("bw_room")||"";
+  const params=new URLSearchParams(location.search),query=params.get("bw_room")||"";
   const start=String(tg?.initDataUnsafe?.start_param||"");
-  const room=(query||start.replace(/^bw_/i,"")).toUpperCase();
-  if(!/^BW[A-Z0-9]{4,20}$/.test(room))return;
+  const match=/^bw_(BW[A-Z0-9]{4,20})(?:_([A-F0-9]{24}))?$/i.exec(start);
+  const room=(query||match?.[1]||"").toUpperCase(),token=(query?params.get("bw_ticket")||"":match?.[2]||"").toUpperCase();
+  if(!/^BW[A-Z0-9]{4,20}$/.test(room)||token&&!/^[A-F0-9]{24}$/.test(token))return;
   const frame=document.querySelector("#libraryGameFrame2 iframe");
   if(!frame)return;
   const url=new URL(frame.getAttribute("src"),location.href);
   url.searchParams.set("bw_room",room);
+  if(token)url.searchParams.set("bw_ticket",token);else url.searchParams.delete("bw_ticket");
   frame.src=url.href;
   showPage("game");openLibraryGame2();
-  try{const clean=new URL(location.href);clean.searchParams.delete("bw_room");history.replaceState(history.state,"",clean.href)}catch{}
+  try{const clean=new URL(location.href);clean.searchParams.delete("bw_room");clean.searchParams.delete("bw_ticket");history.replaceState(history.state,"",clean.href)}catch{}
 }
 
 function showRecipientAvatar(username) {

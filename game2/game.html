@@ -687,7 +687,7 @@ body.menu-open #mineProgress,body.inventory-open #mineProgress{display:none!impo
    case 'pauseSettings':open('settingsPanel');break;
    case 'openAchievements':open('achievementsPanel');break;
    case 'achievementsBack':open('pausePanel');break;
-   case 'pauseExit':window.saveBlockWorldNow?.();hide();menu.classList.remove('ingame');menu.classList.remove('subpage');menu.classList.add('hidden');document.body.classList.remove('menu-open');document.getElementById('gameMenuBtn')?.setAttribute('aria-expanded','false');if(window.parent!==window&&window.parent.closeLibraryGame2)window.parent.closeLibraryGame2();else history.back();break;
+   case 'pauseExit':if(window.closeBlockWorldSession)window.closeBlockWorldSession();else window.saveBlockWorldNow?.();window.location.reload();break;
    case 'settingsDone':document.dispatchEvent(new Event('blockworld:settings'));hide();if(menu.classList.contains('ingame')){document.getElementById('pausePanel')?.classList.add('open');menu.classList.add('subpage')}else menu.classList.remove('subpage');break;
    case 'startWorld':if(window.__blockWorldEngineReady){showStatus('');document.dispatchEvent(new Event('blockworld:start'))}else{window.__blockWorldPendingStart=true;showStatus('Подключаем игровой движок… Если это сообщение не исчезнет, игра не загрузилась.');}break;
    case 'menuBack':

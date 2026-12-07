@@ -17,6 +17,23 @@ art.stick=[['..........oo','.........obo','........obo','.......obo','......obo'
 art.torch=[['.........yyy','........yhhyo','.......oyhhyo','.......oyyyo','......obboo','.....obbo','....obbo','...obbo','..obbo','.obbo','obbo','ooo'],{o:'#6a4827',b:'#be8a4e',y:'#ec9b2f',h:'#fff6ac'}];
 art.knife=[['.........ooo','........ohmo','.......ohmmo','......ohmmo','.....ohmmo','....ohmmo','...obooo','..obbo','.obbo','obbo','ooo'],{o:'#50555a',h:'#eff4f4',m:'#b0b9c0',b:'#855a36'}];
 
+
+const armorShapes={
+ helmet:['..oooooooo','..ohhhhhmo','.ohmmmmmmmo','.ohmmmmmmmo','.ommoooommo','.omo....omo','.omo....omo','.ooo....ooo'],
+ chestplate:['.ooo....ooo','.ohmmoooohmo','ohmmmmmmmmmo','ommommmmommo','oooo hhhhoooo'.replaceAll(' ',''),'...ommmmo','...ommmmo','...ommmmo','...oooooo'],
+ leggings:['.oooooooooo','.ohhhhhhhmo','.ommmmmmmmo','.ommmoommmo','.ommo.ommo','.ommo.ommo','.ommo.ommo','.osso.osso','.oooo.oooo'],
+ boots:['..ooo..ooo','..ohmo.ohmo','..ommo.ommo','..ommo.ommo','.ohmmoohmmo','.ommmmommmmo','.ooooooooooo']
+};
+const armorPalettes={leather:{o:'#5b3724',h:'#d29a65',m:'#a16642',s:'#75482c'},iron:{o:'#59636b',h:'#f1f6fa',m:'#b9c5cd',s:'#85939e'},diamond:{o:'#1e7780',h:'#b2fff1',m:'#49cfc2',s:'#25969b'}};
+for(const [material,palette] of Object.entries(armorPalettes))for(const [type,rows] of Object.entries(armorShapes))art[material+'_'+type]=[rows,palette];
+Object.assign(art,{
+coal:[['.....oooo','...oohssso','..ohssmssso','.osmsmssmsso','.ossmsmssso','..osssssso','...oooooo'],{o:'#181c21',s:'#373d45',m:'#58636c',h:'#8c989f'}],
+iron_ingot:[['......ooooooo','....oohhhhhho','..oohhhhhhhho','.ohhhhhhhhhoo','.ommmmmmmmmo','..osssssssso','...oooooooo'],{o:'#515b67',h:'#dce3e8',m:'#aab5bf',s:'#7f8c99'}],
+leather:[['.oo......oo','.ohooooooho','..ohhhhhmo','..ohmmmmmo','.ohmmmmmmmo','ohmmmmmmmmmo','ommmmmmmmmmo','.ommmmmmmmo','..osssssso','...oooooo'],{o:'#553322',h:'#c18c5c',m:'#a46b43',s:'#76472d'}],
+bone:[['.........oo','........ohho','.......ohhho','......ohhoo','.....ohho','....ohho','...ohho','..ohho','.ohhho','ohho','.oo'],{o:'#8d8169',h:'#f0e6c8'}],
+oak_sapling:[['......o','....oogoo','...oghhggo','.oogggggggoo','.oghhggghggo','..ogggggggo','....ogogo','.....obo','.....obo','....obbo','....ooo'],{o:'#25532c',g:'#4e9a40',h:'#8bce55',b:'#9a6740'}]
+});
+
 const itemCache=new Map(),plantCache=new Map(),blockCache=new Map();
 export const itemIds=Object.freeze(Object.keys(art));
 export const plantIds=Object.freeze(Object.keys(plants));

@@ -11,6 +11,8 @@ ROOM = re.compile(r"BW[A-Z0-9]{4,20}")
 INVITE_TOKEN = re.compile(r"[A-F0-9]{24}")
 MAX_MESSAGE = 2 * 1024 * 1024
 MAX_SOCKETS = 96
+BROWSER_INVITE_TTL = 15 * 60
+MAX_BROWSER_INVITES = 24
 
 # Keep the relay fail-closed and reserve authoritative updates for the host.
 BASE_MESSAGES = frozenset({
@@ -50,6 +52,7 @@ def make_blockworld_relay(verify, allowed_origin):
         room = None
         peer = None
         counted = False
+        browser_grant = None
         try:
             await ws.prepare(request)
             msg = await ws.receive(timeout=10)
@@ -59,25 +62,43 @@ def make_blockworld_relay(verify, allowed_origin):
                 auth = json.loads(msg.data)
             except ValueError:
                 return ws
-            if not isinstance(auth, dict) or auth.get("type") != "auth" or not isinstance(auth.get("initData"), str):
+            if not isinstance(auth, dict) or auth.get("type") != "auth":
                 return ws
-            user = verify(auth["initData"])
-            if not user:
-                await send(ws, {"type": "error", "code": "auth", "message": "Открой игру через Telegram заново."})
-                return ws
-            uid = user["id"]
-            if accounts[uid] >= 3:
-                await send(ws, {"type": "error", "code": "busy", "message": "Закрой лишние окна игры."})
-                return ws
-            accounts[uid] += 1
-            counted = True
             host_code = auth.get("host")
+            if "browserInvite" in auth:
+                grant = auth["browserInvite"]
+                code = grant.get("room") if isinstance(grant, dict) else None
+                token = grant.get("token") if isinstance(grant, dict) else None
+                candidate = rooms.get(code) if isinstance(code, str) and ROOM.fullmatch(code) else None
+                if (
+                    host_code is not None
+                    or not candidate
+                    or candidate["host"].closed
+                    or not isinstance(token, str)
+                    or not INVITE_TOKEN.fullmatch(token)
+                    or candidate["browser_invites"].get(token, 0) <= time.monotonic()
+                ):
+                    await send(ws, {"type": "error", "code": "browser-invite-invalid", "message": "Ссылка для браузера недействительна, использована или просрочена. Попроси новую."})
+                    return ws
+                browser_grant = (candidate, token)
+            else:
+                init_data = auth.get("initData")
+                user = verify(init_data) if isinstance(init_data, str) else None
+                if not user:
+                    await send(ws, {"type": "error", "code": "auth", "message": "Открой игру через Telegram или попроси хозяина прислать ссылку для браузера."})
+                    return ws
+                uid = user["id"]
+                if accounts[uid] >= 3:
+                    await send(ws, {"type": "error", "code": "busy", "message": "Закрой лишние окна игры."})
+                    return ws
+                accounts[uid] += 1
+                counted = True
             if host_code is not None:
                 if not isinstance(host_code, str) or not ROOM.fullmatch(host_code) or host_code in rooms:
                     await send(ws, {"type": "error", "code": "room", "message": "Не удалось создать комнату."})
                     return ws
                 peer = host_code
-                room = {"code": host_code, "host": ws, "guests": {}}
+                room = {"code": host_code, "host": ws, "guests": {}, "browser_invites": {}}
                 rooms[host_code] = room
             else:
                 peer = "P" + secrets.token_hex(12)
@@ -106,9 +127,31 @@ def make_blockworld_relay(verify, allowed_origin):
                 if not isinstance(p, dict):
                     continue
                 kind = p.get("type")
-                if kind == "join" and room is None:
+                if kind == "browser-invite-create" and room is not None and room["host"] is ws:
+                    request_id = p.get("requestId")
+                    if not isinstance(request_id, str) or not INVITE_TOKEN.fullmatch(request_id):
+                        continue
+                    invites = room["browser_invites"]
+                    for key, expiry in list(invites.items()):
+                        if expiry <= now:
+                            invites.pop(key, None)
+                    if len(invites) >= MAX_BROWSER_INVITES:
+                        await send(ws, {"type": "browser-invite", "requestId": request_id, "message": "Слишком много активных ссылок. Подожди, пока одна будет использована или истечёт."})
+                        continue
+                    token = secrets.token_hex(12).upper()
+                    invites[token] = now + BROWSER_INVITE_TTL
+                    if not await send(ws, {"type": "browser-invite", "requestId": request_id, "token": token}):
+                        break
+                elif kind == "join" and room is None:
                     code = p.get("room")
                     candidate = rooms.get(code) if isinstance(code, str) else None
+                    if browser_grant is not None and (
+                        candidate is not browser_grant[0]
+                        or "inviteToken" in p
+                        or candidate["browser_invites"].get(browser_grant[1], 0) <= now
+                    ):
+                        await send(ws, {"type": "error", "code": "browser-invite-invalid", "message": "Эта ссылка больше не даёт доступ к комнате. Попроси новую."})
+                        break
                     if not candidate or candidate["host"].closed:
                         await send(ws, {"type": "error", "code": "peer-unavailable", "message": "Комната не найдена. Хозяин должен быть в игре."})
                         break
@@ -122,6 +165,8 @@ def make_blockworld_relay(verify, allowed_origin):
                             await send(ws, {"type": "error", "code": "invite-invalid", "message": "Некорректная ссылка приглашения."})
                             break
                         connection["inviteToken"] = token
+                    if browser_grant is not None:
+                        candidate["browser_invites"].pop(browser_grant[1], None)
                     room = candidate
                     room["guests"][peer] = ws
                     if not await send(ws, {"type": "joined", "peer": code}):

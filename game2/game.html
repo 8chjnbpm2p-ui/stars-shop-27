@@ -1943,7 +1943,7 @@ function spawnMob(x,z,type='cow',netId=null){
  g.position.set(x,heightAt(Math.round(x),Math.round(z))+.5,z);scene.add(g);const initialDir=Math.random()*6.28;const mob={id:netId||'m'+(++mobSerial),g,type,hostile,resident,radius:type==='spider'?.72:animal ? .52 : .42,dir:initialDir,targetDir:initialDir,turn:1+Math.random()*4,legs,arms,phase:Math.random()*6,health:type==='spider'?16:animal?10:20,maxHealth:type==='spider'?16:animal?10:20,hpCanvas,hpCtx,hpTexture,hpSprite,hitPush:0,fleeTimer:0,lastAttack:0,burnTick:0,fuse:0};mobs.push(mob);return mob;
 }
 function spawnAnimals(){if(isNetherWorld())return;const count=Math.max(3,Math.min(8,Math.floor(worldRadius/4)));for(let i=0;i<count;i++){for(let n=0;n<32;n++){const x=THREE.MathUtils.clamp(camera.position.x+(Math.random()*2-1)*11,-worldRadius+2,worldRadius-2),z=THREE.MathUtils.clamp(camera.position.z+(Math.random()*2-1)*11,-worldRadius+2,worldRadius-2),distance=Math.hypot(x-camera.position.x,z-camera.position.z);if(distance>3&&distance<Math.max(10,worldRadius)&&(!seededTerrain||heightAt(Math.round(x),Math.round(z))>SEA_LEVEL)&&!mobs.some(m=>Math.hypot(m.g.position.x-x,m.g.position.z-z)<2)){spawnMob(x,z,['pig','cow','sheep'][i%3]);break}}}}
-spawnAnimals();let mobNight=false,lastNetherHostileSpawn=-Infinity,lastCaveSpawn=-Infinity,caveShade=0,caveShadeTarget=0,lastCaveShade=-Infinity;
+spawnAnimals();let mobNight=false,lastNetherHostileSpawn=-Infinity,lastCaveCheck=-Infinity,nextCaveSpawnAt=null,caveShade=0,caveShadeTarget=0,lastCaveShade=-Infinity;
 function isLightOccluder(x,y,z){
  const t=residentCell(x,y,z);
  return !!t&&!liquidKind(t)&&!['glass','leaves','torch','lantern','fence','fence_x','fence_z','flower','flower_box','sugar_cane','oak_sapling','portal_x','portal_z'].includes(t)&&!t.endsWith('_crop')&&!t.endsWith('_sprout')&&!t.endsWith('_open')&&!t.startsWith('door_')&&!stairType(t)&&!trapdoorType(t);
@@ -1970,14 +1970,16 @@ function updateCaveLighting(dt,now){
  if(caveShade<.005&&caveShadeTarget===0){caveShade=0;return false}
  const exposure=1-.97*.70*caveShade;
  sun.intensity*=Math.max(.005,1-1.03*caveShade);
- moonLight.intensity*=exposure;hemi.intensity*=exposure;fillLight.intensity=.28*exposure;
+ moonLight.intensity*=exposure;
+ // An ambient floor keeps the near rock readable at night without lighting distant tunnels.
+ hemi.intensity=Math.max(hemi.intensity*exposure,.54*caveShade);fillLight.intensity=.28*exposure;
  scene.background.lerp(caveSky,caveShade);
- scene.fog.color.copy(scene.background);
- scene.fog.near=THREE.MathUtils.lerp(scene.fog.near,2.5,caveShade);
+ scene.fog.color.copy(scene.background).lerp(caveFog,caveShade);
+ scene.fog.near=THREE.MathUtils.lerp(scene.fog.near,3.5,caveShade);
  scene.fog.far=THREE.MathUtils.lerp(scene.fog.far,Math.min(renderDistance+3,17),caveShade);
  return caveShade>.85;
 }
-const caveSky=new THREE.Color(0x0b1018);
+const caveSky=new THREE.Color(0x0b1018),caveFog=new THREE.Color(0x101c28);
 function caveLightReaches(x,y,z,s){
  const dx=s.x-x,dy=s.y+.35-y,dz=s.z-z,n=Math.ceil(Math.hypot(dx,dy,dz)*2);
  if(n>15)return false;
@@ -1986,21 +1988,25 @@ function caveLightReaches(x,y,z,s){
 }
 function caveSpawnSpot(x,y,z,type,players,sources){
  if(!caveColumnAt(x,y+1.3,z)||!isLightOccluder(x,y-1,z)||(type==='spider'?[y,y+1]:[y,y+1,y+2]).some(h=>residentCell(x,h,z)))return false;
- if(players.some(p=>Math.hypot(p.x-x,p.y-(y-.5),p.z-z)<4.5))return false;
+ if(players.some(p=>Math.hypot(p.x-x,p.y-(y-.5),p.z-z)<7))return false;
  return !sources.some(s=>caveLightReaches(x,y+.65,z,s));
 }
+const CAVE_SPAWN_GAP=14000,CAVE_HOSTILE_CAP=2;
 function tickCaveSpawns(now){
- if(isNetherWorld()||gameMode!=='survival'||now-lastCaveSpawn<3300)return;
- lastCaveSpawn=now;
+ if(isNetherWorld()||gameMode!=='survival'||now-lastCaveCheck<1000)return;
+ lastCaveCheck=now;
  const players=[{x:camera.position.x,y:camera.position.y-EYE_HEIGHT,z:camera.position.z}];
  if(onlineRole==='host')for(const [id,g] of remotePlayers)if(!sleepingPlayers.has(id))players.push(g.position);
  for(const m of [...mobs])if(m.caveBorn&&now-m.caveBorn>15000&&!players.some(p=>Math.hypot(p.x-m.g.position.x,p.y-m.g.position.y,p.z-m.g.position.z)<28))removeMob(m);
- if(playerDead||mobs.length>=23||mobs.filter(m=>m.caveBorn).length>=5)return;
  const underground=players.filter(p=>caveColumnAt(p.x,p.y+1.3,p.z));
- if(!underground.length)return;
+ if(!underground.length||playerDead){nextCaveSpawnAt=null;return}
+ if(nextCaveSpawnAt===null){nextCaveSpawnAt=now+CAVE_SPAWN_GAP;return}
+ if(now<nextCaveSpawnAt)return;
+ nextCaveSpawnAt=now+CAVE_SPAWN_GAP;
+ if(mobs.length>=23||mobs.filter(m=>m.caveBorn).length>=CAVE_HOSTILE_CAP)return;
  const sources=[...torchBlocks,...[...furnaceStates.keys()].filter(furnaceIsLit)].map(k=>blocks.get(k)?.position).filter(Boolean);
  for(const p of underground)for(let n=0;n<35;n++){
-  const a=Math.random()*Math.PI*2,d=5+Math.random()*7,x=Math.round(p.x+Math.cos(a)*d),z=Math.round(p.z+Math.sin(a)*d);
+  const a=Math.random()*Math.PI*2,d=7.5+Math.random()*4.5,x=Math.round(p.x+Math.cos(a)*d),z=Math.round(p.z+Math.sin(a)*d);
   if(Math.abs(x)>=worldRadius-1||Math.abs(z)>=worldRadius-1||!isChunkLoadedAt(x,z))continue;
   const h=Math.round(p.y+.5),type=['zombie','skeleton','spider','creeper'][Math.floor(Math.random()*4)];
   for(const offset of [0,-1,1,-2,2,-3,3,-4,4,-5,5]){
@@ -2146,10 +2152,29 @@ function tickMobArrowBurn(m,now){
  damageMob(m,1,p,conn,null,{burnTick:true});
  return m.health<=0;
 }
+function spawnNightWave(infernal){
+ const limit=infernal?8:Math.max(0,3-mobs.filter(m=>m.hostile&&!m.caveBorn).length),perPlayer=infernal?4:2;
+ const types=infernal?['skeleton','spider','zombie']:['skeleton','spider','zombie','creeper'];
+ const centers=[camera.position,...(onlineRole==='host'?[...remotePlayers.values()].map(g=>g.position):[])];
+ let spawned=0;
+ for(const p of centers){
+  let atCenter=0;
+  for(let i=0;i<28&&atCenter<perPlayer&&spawned<limit&&mobs.length<18;i++){
+   const a=Math.random()*Math.PI*2,d=4+Math.random()*Math.max(3,Math.min(11,worldRadius-3)),x=p.x+Math.cos(a)*d,z=p.z+Math.sin(a)*d;
+   if(Math.abs(x)>=worldRadius-2||Math.abs(z)>=worldRadius-2||seededTerrain&&heightAt(Math.round(x),Math.round(z))<=SEA_LEVEL||mobs.some(m=>Math.hypot(m.g.position.x-x,m.g.position.z-z)<2))continue;
+   spawnMob(x,z,types[spawned%types.length]);spawned++;atCenter++
+  }
+ }
+}
 function tickMobs(dt){
  const guest=onlineRole==='client'&&onlineWorldReady,night=isNetherWorld()||(dayTime>.52&&dayTime<.98),now=performance.now();
  if(!guest){tickVillageResidents(now);tickCaveSpawns(now);
-  if(night&&(!mobNight||isNetherWorld()&&mobs.filter(m=>m.hostile).length<3&&now-lastNetherHostileSpawn>45000)){if(isNetherWorld())lastNetherHostileSpawn=now;let spawned=0;const centers=[camera.position,...(onlineRole==='host'?[...remotePlayers.values()].map(g=>g.position):[])];for(const p of centers){for(let n=0;n<28&&spawned<8&&mobs.length<18;n++){const a=Math.random()*Math.PI*2,d=4+Math.random()*Math.max(3,Math.min(11,worldRadius-3)),x=p.x+Math.cos(a)*d,z=p.z+Math.sin(a)*d;if(Math.abs(x)<worldRadius-2&&Math.abs(z)<worldRadius-2&&(!seededTerrain||heightAt(Math.round(x),Math.round(z))>SEA_LEVEL)&&!mobs.some(m=>Math.hypot(m.g.position.x-x,m.g.position.z-z)<2)){spawnMob(x,z,isNetherWorld()?['skeleton','spider','zombie'][spawned%3]:['skeleton','spider','zombie','creeper'][spawned%4]);spawned++;if(spawned%4===0)break}}}mobNight=true}
+  const infernal=isNetherWorld();
+  if(night&&(!mobNight||infernal&&mobs.filter(m=>m.hostile).length<3&&now-lastNetherHostileSpawn>45000)){
+   if(infernal)lastNetherHostileSpawn=now;
+   spawnNightWave(infernal);
+   mobNight=true
+  }
   if(!night&&mobNight)mobNight=false;
   if(!night&&mobs.filter(m=>!m.hostile&&!m.resident).length<2&&now-lastAnimalSpawn>60000){lastAnimalSpawn=now;spawnAnimals()}
  }
@@ -2216,7 +2241,7 @@ function streamChunks(force=false){
  if(force){while(chunkQueue.length&&chunkQueue[0].d<=2){const p=chunkQueue.shift();generateChunk(p.x,p.z)}}else if(chunkQueue.length){const p=chunkQueue.shift();generateChunk(p.x,p.z)}
 }
 function rebuildWorld(state=null){clearArrowBurn();clearPlayerHit();resetMetabolism(state?.hungerEffort);closeSurvivalStation();otherDimension=state?.otherDimension||null;furnacePending=null;clearProjectiles();closeChest();chestPending=null;chestStates.clear();if(Array.isArray(state?.chests))for(const [k,s] of state.chests){if(typeof k==='string'&&Array.isArray(s))chestStates.set(k,Array.from({length:27},(_,i)=>cleanChestSlot(s[i])))}sleepingPlayers.clear();wakeLocal();renderSleepStatus(0,0);furnaceOpen=false;setFurnaceState();furnaceStates.clear();if(Array.isArray(state?.furnaces))for(const [k,s] of state.furnaces){if(typeof k==='string'&&s&&typeof s==='object')furnaceStates.set(k,{...s,lit:!!s.burn})}worldDays=Math.max(1,Math.floor(Number(state?.worldDays)||1));dayTime=Number(state?.dayTime)||0;
- closeVillageTrade();if(breaking)cancelBreak();resetGameplayInput();achievementLastX=achievementLastZ=null;achievementWalkRemainder=0;achievementNightSeen=false;achSwimFraction=achCoopFraction=0;chunkStreamReady=false;for(const d of drops)scene.remove(d);drops.length=0;for(const m of blocks.values())scene.remove(m);blocks.clear();blockChunks.clear();loadedChunks.clear();chunkBaseKeys.clear();granularQueue.clear();lastGranularStep=-Infinity;dirtyWorldKeys.clear();worldEditMap.clear();torchBlocks.clear();portalBlocks.clear();liquidSources.clear();disturbedFluidSources.clear();fluidRender.clear();fluidTarget.clear();fluidDirty=false;lastFluidTick=-Infinity;caneGrowth.clear();cropGrowth.clear();grassGrowth.clear();saplingGrowthTimers.clear();leafDecayTimers.clear();baseTreeIds.clear();treeCanopies.clear();treeTrunks.clear();treeDecayChecks.clear();visibleBlocks.length=0;visibilityQueue=[];visibilityReady=false;visibilityDirty=true;for(const m of [...mobs])removeMob(m);mobNight=false;lastVillageUpdate=-Infinity;lastCaveSpawn=lastCaveShade=-Infinity;caveShade=caveShadeTarget=0;
+ closeVillageTrade();if(breaking)cancelBreak();resetGameplayInput();achievementLastX=achievementLastZ=null;achievementWalkRemainder=0;achievementNightSeen=false;achSwimFraction=achCoopFraction=0;chunkStreamReady=false;for(const d of drops)scene.remove(d);drops.length=0;for(const m of blocks.values())scene.remove(m);blocks.clear();blockChunks.clear();loadedChunks.clear();chunkBaseKeys.clear();granularQueue.clear();lastGranularStep=-Infinity;dirtyWorldKeys.clear();worldEditMap.clear();torchBlocks.clear();portalBlocks.clear();liquidSources.clear();disturbedFluidSources.clear();fluidRender.clear();fluidTarget.clear();fluidDirty=false;lastFluidTick=-Infinity;caneGrowth.clear();cropGrowth.clear();grassGrowth.clear();saplingGrowthTimers.clear();leafDecayTimers.clear();baseTreeIds.clear();treeCanopies.clear();treeTrunks.clear();treeDecayChecks.clear();visibleBlocks.length=0;visibilityQueue=[];visibilityReady=false;visibilityDirty=true;for(const m of [...mobs])removeMob(m);mobNight=false;lastVillageUpdate=-Infinity;lastCaveCheck=lastCaveShade=-Infinity;nextCaveSpawnAt=null;caveShade=caveShadeTarget=0;
  seededTerrain=[2,3,4,5,6].includes(savedWorldMeta?.generator);terrainSeed=seedNumber(savedWorldMeta?.seed||'');planVillages();worldBaseTypes=new Map();for(const e of edits)if(e&&Number.isInteger(e.x)&&Number.isInteger(e.y)&&Number.isInteger(e.z)&&e.x>=-worldRadius&&e.x<worldRadius&&e.z>=-worldRadius&&e.z<worldRadius&&e.y>=worldMinY&&e.y<worldMaxY)worldEditMap.set(key(e.x,e.y,e.z),e);
  for(const [k,e] of worldEditMap){if(e.op==='add'&&e.type?.endsWith('_sprout'))cropGrowth.set(k,performance.now()+cropDelay());if(e.op==='add'&&e.type==='oak_sapling')saplingGrowthTimers.set(k,20+Math.random()*20)}if(state?.growth){for(const [k,t] of state.growth.crops||[])if(typeof k==='string'&&Number.isFinite(t))cropGrowth.set(k,performance.now()+Math.max(0,t));for(const [k,t] of state.growth.saplings||[])if(typeof k==='string'&&Number.isFinite(t))saplingGrowthTimers.set(k,Math.max(0,t));for(const [k,t] of state.growth.grass||[])if(typeof k==='string'&&Number.isFinite(t))grassGrowth.set(k,performance.now()+Math.max(0,t))}
  const p=spawnPoint();camera.position.set(Number.isFinite(state?.x)?THREE.MathUtils.clamp(state.x,-worldRadius+.75,worldRadius-.75):p.x,Number.isFinite(state?.y)?state.y:p.y,Number.isFinite(state?.z)?THREE.MathUtils.clamp(state.z,-worldRadius+.75,worldRadius-.75):p.z);yaw=0;pitch=0;chunkStreamReady=true;streamChunks(true);dirtyWorldKeys.clear();edits=[...worldEditMap.values()];persistWorldEdits();updateLook();spawnAnimals();for(const d of (Array.isArray(state?.groundDrops)?state.groundDrops:[]).slice(0,250))receiveDrop(d);updateBlockVisibility();batchesDirty=true

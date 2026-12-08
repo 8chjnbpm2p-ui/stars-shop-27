@@ -725,7 +725,8 @@ body.bw-parent-chat #chatForm{display:none!important}
 <style>#arrowFireV44{display:none;position:fixed;inset:0;z-index:5;background:linear-gradient(0deg,#f46c2280,transparent 36%);pointer-events:none}body.arrow-burning:not(.menu-open) #arrowFireV44{display:block}</style>
 <style id="inventorySquareSlots">
 #inventory:not(.furnace-mode){--u:clamp(18px,min(40px,calc((min(460px,100dvh) - 100px)/7.6),calc((100vw - 64px)/15)),40px)}
-@media (orientation:portrait),(max-width:540px){#inventory:not(.furnace-mode){--u:clamp(18px,min(40px,calc((100vw - 58px)/9),calc((100dvh - 92px)/7.5)),40px)}}
+@media (orientation:landscape) and (max-height:470px) and (pointer:coarse){#inventory:not(.furnace-mode){--u:clamp(18px,min(38px,calc((100dvh - 111px)/8),calc((100vw - 64px)/15)),38px)}}
+@media (orientation:portrait),(max-width:540px){#inventory:not(.furnace-mode){--u:clamp(18px,min(40px,calc((100vw - 84px)/9),calc((100dvh - 92px)/7.5)),40px)}}
 #inventory:not(.furnace-mode) #inventoryMain{overflow:hidden!important}
 #inventory:not(.furnace-mode) #inventoryGrid,#inventory:not(.furnace-mode) #inventoryHotbar{grid-template-columns:repeat(9,var(--u))!important;width:calc(var(--u)*9 + 16px);max-width:none}
 #inventory:not(.furnace-mode) #inventoryGrid{box-sizing:content-box;flex:1 1 auto;min-height:0;min-width:0;grid-template-rows:none!important;grid-auto-rows:var(--u);overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#777 #aaa;padding-right:10px;margin-right:-10px;overflow-anchor:none;touch-action:pan-y!important}

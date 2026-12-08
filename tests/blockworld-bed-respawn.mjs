@@ -1,0 +1,21 @@
+import assert from 'node:assert/strict';
+import vm from 'node:vm';
+import fs from 'node:fs';
+const html=fs.readFileSync(process.argv[2]||0,'utf8'), line=name=>html.match(new RegExp('^function '+name+'\\(.*$','m'))?.[0];
+const code=[line('bedType'),line('sleepPose'),html.slice(html.indexOf('function editBedId'),html.indexOf('const sleepLieMs'))].join('\n');
+const cells=new Map(),saved=new Map(),key=(...xyz)=>xyz.join(','),
+ ctx={key,blocks:cells,worldEditMap:new Map(),isChunkLoadedAt:()=>true,containerType:k=>cells.get(k)?.userData.type,isNetherWorld:()=>ctx.nether,localStorage:{getItem:k=>saved.get(k),setItem:(k,v)=>saved.set(k,v),removeItem:k=>saved.delete(k)},onlineRole:'host',guestSaveKey:null,activeWorldId:'world-1',nether:false,worldRadius:64,worldMinY:-64,EYE_HEIGHT:1.62,spawnPoint:()=>({x:100,y:10,z:100}),liquidKind:t=>t==='water'?'water':null,floorAt:()=>3.5,collidesAt:()=>false,blockDirections:{px:[1,0]}};
+vm.createContext(ctx);vm.runInContext(code,ctx);
+const bed=(id)=>{cells.set('3,4,5',{userData:{type:'bed_px_foot',bedId:id}});cells.set('4,4,5',{userData:{type:'bed_px_head',bedId:id}});};
+const home={x:3,y:4,z:5};const where=()=>ctx.playerRespawnPoint().x;
+assert.equal(where(),100);bed('0000000000000001');ctx.rememberBedSpawn(home);assert.equal(where(),4);
+ctx.nether=true;ctx.clearBedSpawnAt(3,4,5);assert.equal(where(),100);ctx.nether=false;assert.equal(where(),4);
+ctx.onlineRole='client';ctx.guestSaveKey='guest-1';assert.equal(where(),100);ctx.rememberBedSpawn({x:4,y:4,z:5});assert.equal(where(),4);ctx.clearBedSpawnAt(3,4,5);assert.equal(where(),100);
+ctx.onlineRole='host';assert.equal(where(),4);ctx.activeWorldId='another-world';assert.equal(where(),100);ctx.activeWorldId='world-1';assert.equal(where(),4);
+ctx.collidesAt=()=>true;assert.equal(where(),100);ctx.collidesAt=()=>false;assert.equal(where(),4);
+bed('0000000000000002');assert.equal(where(),100);ctx.rememberBedSpawn(home);assert.equal(where(),4);ctx.clearBedSpawnAt(4,4,5);assert.equal(where(),100);
+ctx.onlineRole='client';ctx.rememberBedSpawn(home);cells.delete('4,4,5');assert.equal(where(),100);bed('0000000000000002');assert.equal(where(),100);
+assert.equal(ctx.editBedId({type:'bed_px_head',op:'add',bedId:'0000000000000002'}),'0000000000000002');
+assert.match(html,/data\.accepted!==false&&localSleeping&&ack&&localSleepBed&&sameBedSpawn/);
+assert.match(html,/old\?\.bedId===next\?\.bedId/);
+console.log('Block World bed respawn focused regression checks passed');

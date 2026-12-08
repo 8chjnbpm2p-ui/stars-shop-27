@@ -1,0 +1,52 @@
+
+import {readFileSync} from 'node:fs';
+import assert from 'node:assert/strict';
+import vm from 'node:vm';
+const full=readFileSync(new URL('../game2/game.html',import.meta.url),'utf8');
+const body=(a,b)=>full.slice(full.indexOf(a),full.indexOf(b,full.indexOf(a)+a.length));
+const files=[
+ body('const drops=[],DROP_LIFETIME','const blockParticles='),
+ body('let mobNight=false,lastNetherHostileSpawn','function collidesMobAt'),
+ body('function updateDroppedItems','function combatTarget')
+];
+let now=1000, day=0x8cccf0, map=new Map(), worldMaxY=64, removed=[], processed=[];
+const set=(x,y,z,type)=>map.set(x+','+y+','+z,type);
+const scene={add(){},remove(){},background:{lerp(_b,a){this.dark=a}},fog:{color:{copy(){}},near:5,far:24}};
+const sandbox={
+ performance:{now:()=>now}, camera:{position:{x:0,y:4,z:0}},renderDistance:20,
+ residentCell:(x,y,z)=>map.get(x+','+y+','+z)||null,heightAt:()=>12,liquidKind:t=>t==='water',stairType:()=>false,trapdoorType:()=>false,worldMaxY,worldMinY:-64,
+ scene, THREE:{Color:class {},MathUtils:{lerp:(a,b,t)=>a+(b-a)*t}},sun:{intensity:2},moonLight:{intensity:1},hemi:{intensity:1.8},fillLight:{intensity:.28},
+ consumeDrop(d){removed.push(d.userData.type); const i=sandbox.test.drops.indexOf(d);if(i>=0)sandbox.test.drops.splice(i,1)},
+ isChunkLoadedAt:(x)=>x<30,onlineRole:'offline',remotePlayers:new Map(),experienceDropType:'experience_orb',
+ EYE_HEIGHT:1.65,playerDead:true,localSleeping:false,advanceDrop(d){processed.push(d.userData.type)},
+ tests:null,mobs:[],isNetherWorld:()=>false,gameMode:'survival',worldRadius:64,torchBlocks:new Set(),furnaceStates:new Map(),furnaceIsLit:()=>false,
+ removeMob(m){ const i=sandbox.mobs.indexOf(m);if(i>=0)sandbox.mobs.splice(i,1) },mobHitsBlocks:()=>false,
+ spawnMob(x,z,type){const m={g:{position:{x,y:12,z}},type};sandbox.mobs.push(m);return m}
+};
+vm.runInNewContext(files.join('\n')+'\nthis.test={drops,MAX_GROUND_DROPS,dropAge,makeGroundDropRoom,caveColumnAt,hasSkyAt,caveSpawnSpot,updateCaveLighting,mobInSun,updateDroppedItems,tickCaveSpawns}',sandbox);
+const t=sandbox.test;
+assert.equal(t.caveColumnAt(0,4,0),false,'open daytime shaft');
+set(0,8,0,'glass');assert.equal(t.caveColumnAt(0,4,0),false,'glass passes daylight');
+for(const [x,z] of [[0,0],[-1,0],[1,0],[0,-1],[0,1]])set(x,8,z,'stone');
+assert.equal(t.caveColumnAt(0,4,0),true,'below a stone roof');
+assert.equal(t.updateCaveLighting(.2,now),true);assert.ok(sandbox.hemi.intensity<.055);assert.ok(scene.background.dark>.98);
+const covered={g:{position:{x:0,y:3.5,z:0}}};assert.equal(t.mobInSun(covered,now),false);
+const exposed={g:{position:{x:15,y:12.5,z:0}}};assert.equal(t.mobInSun(exposed,now),true);
+set(0,3,0,'stone');assert.equal(t.caveSpawnSpot(0,4,0,'zombie',[],[]),true);
+assert.equal(t.caveSpawnSpot(0,4,0,'zombie',[],[{x:3,y:4,z:0}]),false,'torch blocks spawning');
+set(2,4,0,'stone');assert.equal(t.caveSpawnSpot(0,4,0,'zombie',[],[{x:3,y:4,z:0}]),true,'stone wall blocks torch');
+set(0,6,0,'stone');assert.equal(t.caveSpawnSpot(0,4,0,'zombie',[],[]),false);assert.equal(t.caveSpawnSpot(0,4,0,'spider',[],[]),true);
+for(let x=-12;x<=12;x++)for(let z=-12;z<=12;z++){set(x,2,z,'stone');set(x,8,z,'stone')}
+sandbox.playerDead=false;
+for(let i=0;i<8;i++){now+=3400;t.tickCaveSpawns(now)}
+assert.equal(sandbox.mobs.length,5,'daytime cave spawning is capped');assert.ok(sandbox.mobs.every(m=>m.g.position.y===2.5),'mobs spawn on underground floor');
+sandbox.playerDead=true;sandbox.camera.position.x=50;now+=16000;t.tickCaveSpawns(now);assert.equal(sandbox.mobs.length,0,'abandoned cave mobs despawn');
+sandbox.camera.position.x=0;
+const drop=(type,createdAt,x=0)=>({userData:{type,createdAt,count:1},position:{x,y:2,z:0},rotation:{y:0}});
+t.drops.push(drop('diamond_pickaxe',now-10000));
+while(t.drops.length<t.MAX_GROUND_DROPS)t.drops.push(drop('dirt',now-9000));
+t.makeGroundDropRoom();assert.equal(t.drops.length,191);assert.equal(removed[0],'dirt');assert.equal(t.drops[0].userData.type,'diamond_pickaxe');
+t.drops.length=0;t.drops.push(drop('expired',now-300000),drop('distant',now-100,50),drop('close',now-200));
+t.updateDroppedItems(.016);assert.deepEqual(removed.slice(1),['expired']);assert.deepEqual(processed,['close']);assert.equal(t.dropAge(t.drops[0].userData,now),.1);
+console.log('Passed: cave shade, skylight/daylight, torch and occlusion, daytime spawn/cap/despawn, ground-drop age/cap/physics.');
+

@@ -1962,11 +1962,13 @@ function updateCaveLighting(dt,now){
   lastCaveShade=now;
   const {x,y,z}=camera.position;
   const covered=caveColumnAt(x,y,z),nearCover=[[-1,0],[1,0],[0,-1],[0,1]].reduce((n,[dx,dz])=>n+(caveColumnAt(x+dx,y,z+dz)?1:0),0)/4;
-  caveShadeTarget=covered?.65+.35*nearCover:.24*nearCover;
+  // Keep daylight around the mouth until the surrounding columns are covered.
+  caveShadeTarget=covered?.30+.70*nearCover:.12*nearCover;
  }
- caveShade+=(caveShadeTarget-caveShade)*Math.min(1,dt*9);
+ // Smooth entry and exit; spawn rules still use cover and nearby light sources.
+ caveShade+=(caveShadeTarget-caveShade)*(1-Math.exp(-3.2*dt));
  if(caveShade<.005&&caveShadeTarget===0){caveShade=0;return false}
- const exposure=1-.97*caveShade;
+ const exposure=1-.97*.70*caveShade;
  sun.intensity*=Math.max(.005,1-1.03*caveShade);
  moonLight.intensity*=exposure;hemi.intensity*=exposure;fillLight.intensity=.28*exposure;
  scene.background.lerp(caveSky,caveShade);
@@ -1975,7 +1977,7 @@ function updateCaveLighting(dt,now){
  scene.fog.far=THREE.MathUtils.lerp(scene.fog.far,Math.min(renderDistance+3,17),caveShade);
  return caveShade>.85;
 }
-const caveSky=new THREE.Color(0x020305);
+const caveSky=new THREE.Color(0x0b1018);
 function caveLightReaches(x,y,z,s){
  const dx=s.x-x,dy=s.y+.35-y,dz=s.z-z,n=Math.ceil(Math.hypot(dx,dy,dz)*2);
  if(n>15)return false;

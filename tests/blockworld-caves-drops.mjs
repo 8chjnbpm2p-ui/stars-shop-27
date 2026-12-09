@@ -15,12 +15,12 @@ const set=(x,y,z,type)=>map.set(x+','+y+','+z,type);
 const scene={add(){},remove(){},background:{lerp(_b,a){this.dark=a}},fog:{color:{copy(){return this},lerp(){return this}},near:5,far:24}};
 const sandbox={
  performance:{now:()=>now}, camera:{position:{x:0,y:4,z:0}},renderDistance:20,
- residentCell:(x,y,z)=>map.get(x+','+y+','+z)||null,heightAt:()=>12,liquidKind:t=>t==='water',stairType:()=>false,trapdoorType:()=>false,worldMaxY,worldMinY:-64,
+ residentCell:(x,y,z)=>map.get(x+','+y+','+z)||null,heightAt:()=>12,liquidKind:t=>t==='water',stairType:()=>false,trapdoorType:()=>false,ladderType:()=>false,torchType:t=>/^torch(?:_[pn][xz])?$/.test(t||''),worldMaxY,worldMinY:-64,
  scene, THREE:{Color:class {},MathUtils:{lerp:(a,b,t)=>a+(b-a)*t}},sun:{intensity:2},moonLight:{intensity:1},hemi:{intensity:1.8},fillLight:{intensity:.28},
  consumeDrop(d){removed.push(d.userData.type); const i=sandbox.test.drops.indexOf(d);if(i>=0)sandbox.test.drops.splice(i,1)},
  isChunkLoadedAt:(x)=>x<30,onlineRole:'offline',remotePlayers:new Map(),experienceDropType:'experience_orb',
  EYE_HEIGHT:1.65,playerDead:true,localSleeping:false,advanceDrop(d){processed.push(d.userData.type)},
- tests:null,mobs:[],isNetherWorld:()=>false,gameMode:'survival',worldRadius:64,seededTerrain:false,SEA_LEVEL:0,torchBlocks:new Set(),furnaceStates:new Map(),furnaceIsLit:()=>false,
+ tests:null,mobs:[],isNetherWorld:()=>false,gameMode:'survival',worldRadius:64,seededTerrain:false,SEA_LEVEL:0,torchBlocks:new Set(),furnaceStates:new Map(),furnaceIsLit:()=>false,blockLightPosition:m=>m.position,blocks:new Map(),
  removeMob(m){ const i=sandbox.mobs.indexOf(m);if(i>=0)sandbox.mobs.splice(i,1) },mobHitsBlocks:()=>false,
  spawnMob(x,z,type){const m={g:{position:{x,y:12,z}},type,hostile:['zombie','skeleton','spider','creeper'].includes(type)};sandbox.mobs.push(m);return m}
 };

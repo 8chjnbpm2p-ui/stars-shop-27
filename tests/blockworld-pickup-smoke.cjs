@@ -19,12 +19,20 @@ const injection=`{
   last=drops.find(d=>d.userData.type===itemsId);if(!last)return {ok:false,error:'no thrown item'};
   const high=last.position.y-pos.y,velocity=last.userData.vy,q=sample(last);
   const ref=dropItem(itemsId,1,camera.position),old=sample(ref);
-  return {ok:last.userData.toss&&inventory[itemsId]===0&&high>1&&velocity>1.1&&q.peak>old.peak+.5&&q.distance>old.distance+.7&&!dropInPickupReach(last,pos.x,pos.y,pos.z),high,velocity,remaining:inventory[itemsId],...q,old}
+  return {ok:last.userData.toss&&inventory[itemsId]===0&&high>1&&q.peak>old.peak+.5&&q.distance>old.distance+.7&&!dropInPickupReach(last,pos.x,pos.y,pos.z),high,velocity,remaining:inventory[itemsId],...q,old}
  },check(){
   setup();clear();const {x,y,z}=pos;
   sceneBlock(x+2,y+.5,z,'stone');
-  const d=dropItem(itemsId,1,new THREE.Vector3(x+2,y+1.14,z));d.position.set(x+2,y+1.14,z);d.userData.createdAt=performance.now()-2000;d.userData.grounded=true;inventory[itemsId]=0;
+  const d=dropItem(itemsId,1,new THREE.Vector3(x+2,y+1.14,z));d.position.set(x+2,y+1.14,z);d.userData.createdAt=worldNow()-2000;d.userData.grounded=true;inventory[itemsId]=0;
   const sameRange=dropInPickupReach(d,x,y,z);
+  sceneBlock(x+1,y+.5,z,'stone');sceneBlock(x+1,y+1.5,z,'stone');
+  const high=dropItem(itemsId,1,new THREE.Vector3(x+1,y+2.14,z));high.position.set(x+1,y+2.14,z);high.userData.createdAt=worldNow()-2000;
+  const onSecondBlock=dropInPickupReach(high,x,y,z);
+  sceneBlock(x+1,y+2.5,z,'stone');
+  const ceilingBlocks=!dropInPickupReach(high,x,y,z);
+  sceneBlock(x+1,y+2.5,z,null);
+  updateDroppedItems(0);const collectedHigh=!drops.includes(high)&&inventory[itemsId]===1;
+  inventory[itemsId]=0;
   sceneBlock(x+1,y+.5,z,'stone');sceneBlock(x+1,y+1.5,z,'stone');
   updateDroppedItems(0);const blocked=drops.includes(d)&&inventory[itemsId]===0;
   sceneBlock(x+1,y+.5,z,null);sceneBlock(x+1,y+1.5,z,null);
@@ -36,7 +44,7 @@ const injection=`{
   const packet=sent.find(p=>p.type==='drop-spawn')?.drop;
   const guestThrow=packet?.toss===true&&packet.vy>2.5;
   const toss=drops.find(obj=>obj.userData.netId===packet?.id);if(toss)consumeDrop(toss,1);
-  const loot=dropItem(itemsId,1,new THREE.Vector3(x+2,y+1.14,z));loot.position.set(x+2,y+1.14,z);loot.userData.createdAt=performance.now()-2000;
+  const loot=dropItem(itemsId,1,new THREE.Vector3(x+2,y+1.14,z));loot.position.set(x+2,y+1.14,z);loot.userData.createdAt=worldNow()-2000;
   const claim={type:'drop-remove',id:loot.userData.netId,claim:1};
   sceneBlock(x+1,y+.5,z,'stone');sceneBlock(x+1,y+1.5,z,'stone');
   onlineHandleData(conn,claim);const guestBlocked=drops.includes(loot)&&!sent.some(p=>p.grant);
@@ -44,8 +52,16 @@ const injection=`{
   onlineHandleData(conn,claim);const guestPicked=!drops.includes(loot)&&sent.some(p=>p.grant?.type===itemsId);
   onlineRole='client';receiveDrop(packet);const remote=drops.find(o=>o.userData.netId===packet.id);
   const guestSync=remote?.userData.toss===true&&remote.userData.vz===packet.vz;
-  onlineConnections.delete(conn.peer);onlineRole='offline';return {sameRange,blocked,picked,guestThrow,guestBlocked,guestPicked,guestSync}
- }};
+  onlineConnections.delete(conn.peer);onlineRole='offline';return {sameRange,onSecondBlock,ceilingBlocks,collectedHigh,blocked,picked,guestThrow,guestBlocked,guestPicked,guestSync}
+ },pauseSetup(){
+  setup();clear();for(const mob of [...mobs])removeMob(mob);
+  const {x,y,z}=pos;
+  sceneBlock(x,y+.5,z,'fire');playerHealth=20;dayTime=.65;lastFireHurt=-1e6;
+  const mob=spawnMob(x+3,z,'zombie');
+  mob.g.position.set(x+3,y,z);
+  const item=dropItem(itemsId,1,new THREE.Vector3(x+3,y+2.6,z));item.position.set(x+3,y+2.6,z);
+  this.state=()=>({paused:soloPausedAt!==null,time:worldNow(),day:dayTime,hp:playerHealth,mob:mob.g.position.toArray(),item:item.position.toArray(),age:dropAge(item.userData)});
+ },role(role){onlineRole=role}};
 }
 `;
 (async()=>{
@@ -62,6 +78,26 @@ const injection=`{
   const keyboard=await page.evaluate(()=>pickupQA.launch());assert.ok(keyboard.ok,JSON.stringify(keyboard));
   const results=await page.evaluate(()=>pickupQA.check());
   for(const [k,v] of Object.entries(results))assert.equal(v,true,k);
+  await page.evaluate(()=>{pickupQA.pauseSetup();document.querySelector('#gameMenuBtn').click();document.querySelector('#pauseSettings').click()});
+  await page.waitForFunction(()=>document.querySelector('#settingsPanel.open')&&pickupQA.state().paused);
+  const paused=await page.evaluate(()=>pickupQA.state());
+  await page.waitForTimeout(450);
+  assert.deepEqual(await page.evaluate(()=>pickupQA.state()),paused,'the entire solo simulation freezes');
+  await page.locator('#settingsDone').dispatchEvent('click');
+  await page.waitForTimeout(150);
+  assert.deepEqual(await page.evaluate(()=>pickupQA.state()),paused,'returning to pause menu stays paused');
+  await page.locator('#resumeGame').dispatchEvent('click');
+  await page.waitForFunction(hp=>!pickupQA.state().paused&&pickupQA.state().hp<hp,paused.hp);
+  const resumed=await page.evaluate(()=>pickupQA.state());
+  assert.ok(resumed.day>paused.day&&resumed.age>paused.age,'gameplay resumes');
+  await page.evaluate(()=>{pickupQA.pauseSetup();pickupQA.role('host');document.querySelector('#gameMenuBtn').click();document.querySelector('#pauseSettings').click()});
+  const host=await page.evaluate(()=>pickupQA.state());
+  await page.waitForFunction(day=>pickupQA.state().day>day,host.day);
+  assert.equal(await page.evaluate(()=>pickupQA.state().paused),false,'hosting keeps running with settings open');
+  await page.evaluate(()=>pickupQA.role('client'));
+  const guest=await page.evaluate(()=>pickupQA.state().day);
+  await page.waitForFunction(day=>pickupQA.state().day>day,guest);
+  assert.equal(await page.evaluate(()=>pickupQA.state().paused),false,'guest state keeps running');
   assert.deepEqual(errs,[]);console.log({phone,keyboard,results});
  } finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

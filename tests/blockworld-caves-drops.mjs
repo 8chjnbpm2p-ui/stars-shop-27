@@ -14,7 +14,7 @@ let now=1000, day=0x8cccf0, map=new Map(), worldMaxY=64, removed=[], processed=[
 const set=(x,y,z,type)=>map.set(x+','+y+','+z,type);
 const scene={add(){},remove(){},background:{lerp(_b,a){this.dark=a}},fog:{color:{copy(){return this},lerp(){return this}},near:5,far:24}};
 const sandbox={
- performance:{now:()=>now}, worldNow:()=>now, camera:{position:{x:0,y:4,z:0}},renderDistance:20,
+ performance:{now:()=>now}, worldNow:()=>now, worldRole:()=>sandbox.onlineRole, camera:{position:{x:0,y:4,z:0}},renderDistance:20,
  residentCell:(x,y,z)=>map.get(x+','+y+','+z)||null,heightAt:()=>12,liquidKind:t=>t==='water',stairType:()=>false,trapdoorType:()=>false,ladderType:()=>false,torchType:t=>/^torch(?:_[pn][xz])?$/.test(t||''),worldMaxY,worldMinY:-64,
  scene, THREE:{Color:class {},MathUtils:{lerp:(a,b,t)=>a+(b-a)*t}},sun:{intensity:2},moonLight:{intensity:1},hemi:{intensity:1.8},fillLight:{intensity:.28},
  consumeDrop(d){removed.push(d.userData.type); const i=sandbox.test.drops.indexOf(d);if(i>=0)sandbox.test.drops.splice(i,1)},

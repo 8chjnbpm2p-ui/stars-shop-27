@@ -34,7 +34,16 @@ button { cursor: pointer; }
   margin-bottom: 28px;
 }
 .brand { font-size: 21px; font-weight: bold; }
-.header-label { color: #55d6a7; font-size: 12px; }
+.header { flex-wrap: wrap; gap: 8px; }
+.currency-picker { margin-left:auto; display:flex; gap:4px; padding:3px; border:1px solid #35445e; background:#141d2e; border-radius:12px; }
+.currency-picker button { min-width:44px; min-height:38px; display:grid; place-items:center; padding:5px; background:transparent; color:inherit; border:1px solid transparent; border-radius:8px; }
+.currency-picker button[aria-pressed=true] { border-color:#55d6a7; background:#21433f; }
+.currency-picker button:focus-visible { outline:2px solid #86e9c9; outline-offset:2px; }
+.currency-picker svg { display:block; width:24px; height:16px; border-radius:2px; box-shadow:0 0 0 1px #ffffff42; }
+.currency-note { flex-basis:100%; margin:0; color:#b8c5d9; font-size:12px; text-align:right; line-height:1.45; }
+.currency-note a { color:#91dbbf; }
+#vpnPage [data-current-device] { text-align:right; }
+#vpnPage [data-device-app] { display:block; }
 h1 { font-size: 27px; margin: 8px 0; }
 .subtitle { color: #aeb9d0; font-size: 14px; line-height: 1.5; }
 .section-title { font-size: 18px; margin: 26px 0 14px; }
@@ -452,7 +461,18 @@ a { color: #55aaff; text-decoration: none; }
 
 <header class="header">
   <div class="brand">⭐ Stars Shop 27</div>
-  <div class="header-label">ONLINE SHOP</div>
+  <div class="currency-picker" role="group" aria-label="Валюта витрины">
+    <button type="button" data-shop-currency="UZS" aria-label="Узбекские сумы" aria-pressed="true" title="Сумы (UZS)">
+      <svg viewBox="0 0 30 20" aria-hidden="true"><path fill="#0099b5" d="M0 0h30v6.2H0z"/><path fill="#ce1126" d="M0 6.2h30v7.6H0z"/><path fill="#fff" d="M0 7h30v6H0z"/><path fill="#1eb53a" d="M0 13.8h30V20H0z"/><path fill="#fff" d="M7 1.1a2.55 2.55 0 1 0 0 4.7 2.55 2.55 0 0 1 0-4.7z"/><path stroke="#fff" stroke-width=".7" stroke-linecap="round" d="M8.2 1.6h.1m2 0h.1m2 0h.1m-6.3 1.6h.1m2 0h.1m2 0h.1m2 0h.1m-8.3 1.6h.1m2 0h.1m2 0h.1m2 0h.1m2 0h.1"/></svg>
+    </button>
+    <button type="button" data-shop-currency="RUB" aria-label="Российские рубли" aria-pressed="false" title="Рубли (RUB)">
+      <svg viewBox="0 0 30 20" aria-hidden="true"><path fill="#fff" d="M0 0h30v20H0z"/><path fill="#0039a6" d="M0 6.67h30v13.33H0z"/><path fill="#d52b1e" d="M0 13.33h30V20H0z"/></svg>
+    </button>
+  </div>
+  <div id="shopCurrencyNote" class="currency-note" hidden aria-live="polite">
+    <span id="shopCurrencyText"></span>
+    <a id="shopCurrencySource" href="https://cbu.uz/ru/arkhiv-kursov-valyut/" target="_blank" rel="noopener noreferrer" hidden>ЦБ Узбекистана</a>
+  </div>
 </header>
 
 <section id="shopPage">
@@ -471,25 +491,25 @@ a { color: #55aaff; text-decoration: none; }
       <div class="card">
         <div class="star">⭐</div>
         <div class="amount">50 Stars</div>
-        <div class="price">10 500 сум</div>
+        <div class="price" data-price-uzs="10500">10 500 сум</div>
         <button class="primary-button" onclick="selectStars(50)">Купить</button>
       </div>
       <div class="card">
         <div class="star">⭐</div>
         <div class="amount">100 Stars</div>
-        <div class="price">21 000 сум</div>
+        <div class="price" data-price-uzs="21000">21 000 сум</div>
         <button class="primary-button" onclick="selectStars(100)">Купить</button>
       </div>
       <div class="card">
         <div class="star">⭐</div>
         <div class="amount">250 Stars</div>
-        <div class="price">52 000 сум</div>
+        <div class="price" data-price-uzs="52000">52 000 сум</div>
         <button class="primary-button" onclick="selectStars(250)">Купить</button>
       </div>
       <div class="card">
         <div class="star">⭐</div>
         <div class="amount">500 Stars</div>
-        <div class="price">105 000 сум</div>
+        <div class="price" data-price-uzs="105000">105 000 сум</div>
         <button class="primary-button" onclick="selectStars(500)">Купить</button>
       </div>
     </div>
@@ -502,19 +522,19 @@ a { color: #55aaff; text-decoration: none; }
       <div class="card">
         <div class="star">💎</div>
         <div class="amount">3 месяца</div>
-        <div class="price">165 000 сум</div>
+        <div class="price" data-price-uzs="165000">165 000 сум</div>
         <button class="primary-button" onclick="selectPremium(3)">Купить</button>
       </div>
       <div class="card">
         <div class="star">💎</div>
         <div class="amount">6 месяцев</div>
-        <div class="price">225 000 сум</div>
+        <div class="price" data-price-uzs="225000">225 000 сум</div>
         <button class="primary-button" onclick="selectPremium(6)">Купить</button>
       </div>
       <div class="card">
         <div class="star">💎</div>
         <div class="amount">12 месяцев</div>
-        <div class="price">399 000 сум</div>
+        <div class="price" data-price-uzs="399000">399 000 сум</div>
         <button class="primary-button" onclick="selectPremium(12)">Купить</button>
       </div>
     </div>
@@ -644,6 +664,7 @@ body.vpn-mode #vpnPage{padding:0;min-height:100dvh;background:radial-gradient(el
 <button type="button" class="vpn-card vpn-choice" data-vpn-open="servers"><span class="vpn-muted">Выбранная локация</span><div class="vpn-row"><strong id="starsVpnLocation">🇺🇿 Узбекистан</strong><span class="vpn-gold">›</span></div></button>
 <div class="vpn-card vpn-row"><div>↓ Загрузка<br><strong>— Мбит/с</strong></div><div>↑ Отдача<br><strong>— Мбит/с</strong></div></div>
 <div class="vpn-card vpn-row"><span>Протокол</span><strong class="vpn-gold">WireGuard</strong></div>
+<div class="vpn-card vpn-row"><div><strong>Текущее устройство</strong><br><span class="vpn-muted">Где открыт Stars VPN</span></div><div><strong class="vpn-gold" data-current-device>Определяем…</strong><span class="vpn-muted" data-device-app></span></div></div>
 </div>
 <div data-vpn-panel="servers" hidden><h2>Серверы</h2><p class="vpn-muted">Планируемые локации. Доступных серверов пока нет.</p>
 <button type="button" class="vpn-card vpn-choice" data-vpn-location="🇺🇿 Узбекистан">🇺🇿 Узбекистан · локальный тест</button>
@@ -651,7 +672,7 @@ body.vpn-mode #vpnPage{padding:0;min-height:100dvh;background:radial-gradient(el
 <button type="button" class="vpn-card vpn-choice" data-vpn-location="🇩🇪 Германия">🇩🇪 Германия · планируется</button>
 <button type="button" class="vpn-card vpn-choice" data-vpn-location="🇵🇱 Польша">🇵🇱 Польша · планируется</button></div>
 <div data-vpn-panel="plans" hidden><h2>✦ Подписка</h2><p class="vpn-muted">Продажи ещё не открыты. Цены не утверждены.</p><div class="vpn-card">7 дней · скоро</div><div class="vpn-card">30 дней · скоро</div><div class="vpn-card">90 дней · скоро</div><div class="vpn-card">365 дней · скоро</div></div>
-<div data-vpn-panel="account" hidden><h2>Мой VPN</h2><div class="vpn-card">Подписка не активирована</div><div class="vpn-card">Устройства: пока недоступно</div><div class="vpn-card"><strong>Как подключиться</strong><p class="vpn-muted">После запуска сервера потребуется конфигурация и приложение WireGuard. Telegram не включает системный VPN напрямую.</p></div><a class="vpn-gold" href="https://t.me/mr_mirohodec" target="_blank" rel="noopener noreferrer">Поддержка ›</a></div>
+<div data-vpn-panel="account" hidden><h2>Мой VPN</h2><div class="vpn-card">Подписка не активирована</div><div class="vpn-card vpn-row"><div><strong>Текущее устройство</strong><br><span class="vpn-muted">Где открыт Stars VPN</span></div><div><strong class="vpn-gold" data-current-device>Определяем…</strong><span class="vpn-muted" data-device-app></span></div></div><div class="vpn-card"><strong>Как подключиться</strong><p class="vpn-muted">После запуска сервера потребуется конфигурация и приложение WireGuard. Telegram не включает системный VPN напрямую.</p></div><a class="vpn-gold" href="https://t.me/mr_mirohodec" target="_blank" rel="noopener noreferrer">Поддержка ›</a></div>
 <nav class="vpn-tabs" aria-label="Разделы VPN"><button type="button" data-vpn-open="home" aria-pressed="true">◉<br>Главная</button><button type="button" data-vpn-open="servers" aria-pressed="false">◎<br>Серверы</button><button type="button" data-vpn-open="plans" aria-pressed="false">✦<br>Подписка</button><button type="button" data-vpn-open="account" aria-pressed="false">☷<br>Профиль</button></nav>
 <p class="vpn-muted" style="text-align:center">Предварительная версия · VPN ещё не запущен</p>
 </div>
@@ -745,7 +766,7 @@ root.querySelector('#starsVpnPower').addEventListener('click',()=>{root.querySel
     </div>
     <div class="order-stat">
       <span>Всего потрачено</span>
-      <strong id="totalMoneySpent">0 сум</strong>
+      <strong id="totalMoneySpent" data-price-uzs="0">0 сум</strong>
     </div>
     <div class="order-stat">
       <span>Успешных покупок</span>
@@ -777,6 +798,7 @@ root.querySelector('#starsVpnPower').addEventListener('click',()=>{root.querySel
         aria-label="Открыть меню разделов" aria-expanded="false"
         onclick="toggleGameNavigation()">☰</button>
 
+<script src="./shop-display.js?v=1"></script>
 <script>
 const API_BASE = "https://starsshopbot27.onrender.com";
 const SUPPORT_USERNAME = "@mr_mirohodec";
@@ -931,6 +953,7 @@ function showPage(page) {
 }
 
 function openVpnPage() {
+  window.StarsDisplay?.updateDevice();
   showPage("vpn");
   window.scrollTo(0,0);
   const webapp=window.Telegram?.WebApp;
@@ -1096,16 +1119,11 @@ function toggleGameNavigation() {
 }
 
 function showShopCategory(category) {
-  const categories = ["stars", "premium", "nft"];
-
-  categories.forEach(name => {
-    document.getElementById(
-      "shop" + name.charAt(0).toUpperCase() + name.slice(1) + "Category"
-    ).classList.toggle("hidden", name !== category);
-
-    document.getElementById(
-      "shopTab" + name.charAt(0).toUpperCase() + name.slice(1)
-    ).classList.toggle("active", name === category);
+  const tabs = {stars: "Stars", premium: "Premium", nft: "NFT"};
+  if (!Object.hasOwn(tabs, category)) return;
+  Object.entries(tabs).forEach(([name, id]) => {
+    document.getElementById("shop" + id + "Category").classList.toggle("hidden", name !== category);
+    document.getElementById("shopTab" + id).classList.toggle("active", name === category);
   });
 }
 
@@ -1597,8 +1615,8 @@ async function loadOrders() {
     starsElement.textContent =
       starsBought.toLocaleString("ru-RU") + " ⭐";
 
-    moneyElement.textContent =
-      moneySpent.toLocaleString("ru-RU") + " сум";
+    moneyElement.dataset.priceUzs = String(moneySpent);
+    moneyElement.textContent = window.StarsDisplay?.formatPrice(moneySpent) ?? (moneySpent.toLocaleString("ru-RU") + " сум");
 
     countElement.textContent =
       completed.length.toLocaleString("ru-RU");
@@ -1628,10 +1646,10 @@ async function loadOrders() {
         status.textContent = formatOrderStatus(order.status);
 
         const price = document.createElement("p");
-        price.textContent =
-          "Сумма: " +
-          Number(order.price || 0).toLocaleString("ru-RU") +
-          " сум";
+        const orderUzs = Number(order.price || 0);
+        price.dataset.priceUzs = String(orderUzs);
+        price.dataset.pricePrefix = "Сумма: ";
+        price.textContent = "Сумма: " + (window.StarsDisplay?.formatPrice(orderUzs) ?? (orderUzs.toLocaleString("ru-RU") + " сум"));
 
         const date = document.createElement("p");
 

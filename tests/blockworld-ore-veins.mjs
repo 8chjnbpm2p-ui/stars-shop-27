@@ -37,11 +37,14 @@ const oldOverObserved=survey(oldOver,false,true),oldNetherObserved=survey(oldNet
 if(process.env.PRINT_LEGACY){
  console.log(signature(oldOverObserved));console.log(signature(oldNetherObserved));process.exit(0);
 }
-assert.equal(signature(oldOverObserved),'042f10cafe38f72c18c28edf1d75e84507b366e4566c5a17294d001487a097cb','old overworld still generates identical blocks');
+assert.ok([...oldOverObserved.values()].includes('gold_ore'),'gold replaces copper in legacy worlds');
+assert.ok(![...oldOverObserved.values()].includes('copper_ore'),'legacy terrain no longer contains copper');
+const legacyLayout=new Map([...oldOverObserved].map(([pos,t])=>[pos,t==='gold_ore'?'copper_ore':t]));
+assert.equal(signature(legacyLayout),'042f10cafe38f72c18c28edf1d75e84507b366e4566c5a17294d001487a097cb','old overworld preserves its layout, with gold in the same cells');
 assert.equal(signature(oldNetherObserved),'1c959f4d442e62647398bef7ae7dae239b8b2f2fad407ec3bcb093561ce71010','old Nether still generates identical blocks');
 const newer=createWorld(7,'overworld','ore-veins-regression');
 const newNether=createWorld(7,'nether','ore-veins-regression');
-const expectedTypes=[['coal_ore','iron_ore','copper_ore','redstone_ore','lapis_ore','diamond_ore'],['coal_ore','iron_ore','quartz_ore']];
+const expectedTypes=[['coal_ore','iron_ore','gold_ore','redstone_ore','lapis_ore','diamond_ore'],['coal_ore','iron_ore','quartz_ore']];
 for(const [i,w] of [newer,newNether].entries()){
  const n=survey(w),r=survey(createWorld(7,w.savedWorldMeta.dimension,'ore-veins-regression'),true);
  assert.equal(signature(n),signature(r),'same ore locations regardless of generation order / cache eviction');

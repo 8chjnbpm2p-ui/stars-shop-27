@@ -1350,8 +1350,9 @@ function createItemVisual(itemId, className = "item-icon") {
   const item = items[id];
   const art = document.createElement("span");
   art.className = className + " lo-art";
-  art.innerHTML = window.LoItemArt?.sprite(item?.baseItemId || id, item?.upgradeLevel, item?.evolutionTier) ||
-    '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 6 55 31 32 58 9 31Z" fill="#9db8d7"/></svg>';
+  // Until an original asset is cleared, preserve the pre-update item artwork.
+  if (item) art.textContent = item.icon || item.name;
+  else art.innerHTML = window.LoItemArt?.sprite(id) || "";
   art.setAttribute("role", "img");
   art.setAttribute("aria-label", item?.name || "Игровой предмет");
   return art;

@@ -18,7 +18,10 @@ try{
  await page.addInitScript(saved=>{if(!localStorage.getItem("merge_worlds_save_v3"))localStorage.setItem("merge_worlds_save_v3",JSON.stringify(saved))},fixture);
  await page.goto(origin+"/game/game.html");
  const cell=i=>page.locator('.board-cell[data-index="'+i+'"]');
- assert.equal(await page.locator("#mergeBoard .item-icon svg").count(),6);
+ assert.equal(await page.locator("#mergeBoard .item-icon svg").count(),0);
+ assert.equal(await page.locator("#mergeBoard .item-icon").count(),6);
+ assert.equal(await page.locator(".currency-skint img").getAttribute("src"),"https://i.postimg.cc/VLRYxRHq/IMG-1746.webp?v=20261112a");
+ assert.equal(await page.locator(".currency-anti img").getAttribute("src"),"https://i.postimg.cc/0jvL2THf/IMG-1749.webp?v=20261112a");
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
  const art=await page.evaluate(()=>{
   const ids=Object.keys(items), sprites=ids.map(id=>window.LoItemArt.sprite(id));

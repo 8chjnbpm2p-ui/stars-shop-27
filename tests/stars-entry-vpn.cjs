@@ -29,15 +29,21 @@ const root=path.resolve(__dirname,".."),origin="https://stars-test.invalid";
   },guest);
   await page.goto(origin+"/");
   await page.evaluate(()=>selectStars(50));
-  assert.equal(await page.locator("#shopPurchaseEntry").isVisible(),guest);
+  assert.equal(await page.locator("#shopPurchaseEntry").count(),0);
   assert.equal(await page.locator("#username").isEditable(),true);
   await page.locator("#navProfile").tap();
-  assert.equal(await page.locator("#shopProfileEntry").isVisible(),guest);
-  assert.equal(await page.locator("#userDisplayName").textContent(),guest?"Гостевой режим":"Тестовый Профиль");
-  if(guest){
-   await page.locator("#shopProfileEntry").tap();
-   assert.deepEqual(await page.evaluate(()=>opened),["https://t.me/Star_Shop_27_Bot?start=shop"]);
-  }
+  assert.equal(await page.locator("#shopProfileEntry").count(),0);
+  assert.equal(await page.locator("#userHandle").isVisible(),!guest);
+  assert.equal(await page.locator("#userDisplayName").textContent(),guest?"Гостевой аккаунт":"Тестовый Профиль");
+  await page.locator("#navShop").tap();
+  await page.locator("#shopTabPremium").tap();
+  const shown=()=>page.locator("#shopPremiumCategory .price").allTextContents().then(values=>values.map(x=>x.replace(/\s+/g," ")));
+  assert.deepEqual(await shown(),["165 000 сум","225 000 сум","399 000 сум"]);
+  await page.locator('[data-shop-currency="RUB"]').tap();
+  assert.deepEqual(await shown(),["1 120 ₽","1 530 ₽","2 710 ₽"]);
+  await page.locator("#shopTabStars").tap();
+  assert.equal((await page.locator("#shopStarsCategory .price").first().textContent()).trim(),"75 ₽");
+  await page.locator("#navProfile").tap();
   const vpnOpen=page.locator('#profilePage button[onclick="openVpnPage()"]');
   const orders=page.locator('#profilePage button[onclick="openOrderHistory()"]');
   assert.ok((await vpnOpen.boundingBox()).y>(await orders.boundingBox()).y);
@@ -54,6 +60,6 @@ const root=path.resolve(__dirname,".."),origin="https://stars-test.invalid";
   assert.deepEqual(backend,[]);assert.deepEqual(errors,[]);
   await page.close();
  }
- console.log("Stars: guest help + Telegram link, signed session profile, original VPN at 390×844, no backend calls.");
+ console.log("Stars: guest profile, rounded Premium RUB display, signed session profile, original VPN at 390×844, no backend calls.");
  }finally{await b.close()}
 })().catch(err=>{console.error(err);process.exitCode=1;});

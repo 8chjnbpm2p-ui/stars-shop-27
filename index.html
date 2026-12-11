@@ -373,9 +373,6 @@ a { color: #55aaff; text-decoration: none; }
 /* Профиль */
 .profile-page { padding-top: 4px; }
 .user-header { text-align: center; padding: 14px 0 27px; }
-.shop-entry-link { display:inline-block; margin:7px 0 0; color:#88c6ff; font-weight:700; font-size:14px; }
-.shop-entry-link[hidden],.shop-entry-hint[hidden] { display:none !important; }
-.shop-entry-hint { margin-top:12px; line-height:1.4; }
 .user-avatar {
   width: 94px;
   height: 94px;
@@ -525,7 +522,7 @@ html.stars-fullscreen body.game-mode.game-nav-open .game-nav-toggle {
   bottom: calc(88px + var(--stars-bottom));
 }
 </style>
-<link rel="stylesheet" href="./gifts/market.css?v=1">
+<link rel="stylesheet" href="./gifts/market.css?v=2">
 </head>
 
 <body>
@@ -590,19 +587,19 @@ html.stars-fullscreen body.game-mode.game-nav-open .game-nav-toggle {
       <div class="card">
         <div class="star">💎</div>
         <div class="amount">3 месяца</div>
-        <div class="price" data-price-uzs="165000">165 000 сум</div>
+        <div class="price" data-price-uzs="165000" data-price-rub="1120">165 000 сум</div>
         <button class="primary-button" onclick="selectPremium(3)">Купить</button>
       </div>
       <div class="card">
         <div class="star">💎</div>
         <div class="amount">6 месяцев</div>
-        <div class="price" data-price-uzs="225000">225 000 сум</div>
+        <div class="price" data-price-uzs="225000" data-price-rub="1530">225 000 сум</div>
         <button class="primary-button" onclick="selectPremium(6)">Купить</button>
       </div>
       <div class="card">
         <div class="star">💎</div>
         <div class="amount">12 месяцев</div>
-        <div class="price" data-price-uzs="399000">399 000 сум</div>
+        <div class="price" data-price-uzs="399000" data-price-rub="2710">399 000 сум</div>
         <button class="primary-button" onclick="selectPremium(12)">Купить</button>
       </div>
     </div>
@@ -616,19 +613,17 @@ html.stars-fullscreen body.game-mode.game-nav-open .game-nav-toggle {
       <header class="market-heading">
         <p class="market-kicker">✦ КОЛЛЕКЦИОННЫЕ ПОДАРКИ</p>
         <h2 id="marketTitle">Рынок подарков</h2>
-        <p>Найди подарок и уточни наличие. Выкуп и отправка вручную.</p>
+        <p>Выбери подарок в витрине. Мы проверим наличие и отправим его получателю после подтверждения заказа.</p>
       </header>
       <div id="marketList" class="market-list" aria-label="Лоты"></div>
       <p id="marketCatalogStatus" class="market-status" role="status">Загружаю витрину…</p>
-      <form id="marketRequest" class="market-form" novalidate>
-        <div class="market-form-title"><span aria-hidden="true">↗</span><h3>Проверить лот по ссылке</h3></div>
-        <p>Если уже нашёл подарок, вставь ссылку на него из Telegram или Fragment.</p>
-        <label for="marketLot">Ссылка на конкретный подарок</label>
-        <input id="marketLot" type="url" inputmode="url" maxlength="256" autocomplete="off" autocapitalize="off" placeholder="https://t.me/nft/…">
+      <form id="marketRequest" class="market-form" novalidate hidden>
+        <div class="market-form-title"><span aria-hidden="true">↗</span><h3>Кому отправить подарок?</h3></div>
+        <p id="marketSelection"></p>
         <label for="marketRecipient">Получатель в Telegram</label>
         <input id="marketRecipient" type="text" maxlength="33" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="@username">
         <button class="market-button" type="submit">Подготовить заявку</button>
-        <p class="market-note">Это запрос на проверку, не заказ и не оплата.</p>
+        <p class="market-note">Это запрос продавцу, не оплата.</p>
         <p id="marketError" class="market-error" role="alert" hidden></p>
       </form>
       <section id="marketDraft" class="market-form" aria-labelledby="marketDraftTitle" hidden>
@@ -683,7 +678,6 @@ html.stars-fullscreen body.game-mode.game-nav-open .game-nav-toggle {
     <div class="user-avatar" id="userAvatar">👤</div>
     <div class="user-display-name" id="userDisplayName">Пользователь Telegram</div>
     <div class="user-handle" id="userHandle"></div>
-    <a class="shop-entry-link" id="shopProfileEntry" href="https://t.me/Star_Shop_27_Bot?start=shop" hidden>Перейти к кнопке в чате</a>
   </div>
 
   <div class="profile-menu-card">
@@ -788,10 +782,6 @@ root.querySelector('#starsVpnPower').addEventListener('click',()=>{root.querySel
   <h2>Оформление заказа</h2>
   <div id="selectedPackage"></div>
 
-  <div class="notice shop-entry-hint" id="shopPurchaseEntry" hidden>
-    Для входа с профилем открой магазин кнопкой под сообщением бота, не в нижнем меню.
-    <a class="shop-entry-link" href="https://t.me/Star_Shop_27_Bot?start=shop">Перейти в чат бота</a>
-  </div>
 
   <div style="margin-top:20px">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:9px">
@@ -901,7 +891,7 @@ root.querySelector('#starsVpnPower').addEventListener('click',()=>{root.querySel
         onclick="toggleGameNavigation()">☰</button>
 
 <script src="./shop-display.js?v=2"></script>
-<script src="./gifts/market.js?v=1"></script>
+<script src="./gifts/market.js?v=2"></script>
 <script>
 const API_BASE = "https://starsshopbot27.onrender.com";
 const SUPPORT_USERNAME = "@mr_mirohodec";
@@ -915,16 +905,6 @@ if (tg) {
   if (typeof tg.disableVerticalSwipes === "function") {
     tg.disableVerticalSwipes();
   }
-}
-
-for (const link of document.querySelectorAll(".shop-entry-link")) {
-  link.addEventListener("click", event => {
-    if (!tg?.platform || tg.platform === "unknown" || typeof tg.openTelegramLink !== "function") return;
-    try {
-      tg.openTelegramLink(link.href);
-      event.preventDefault();
-    } catch (_) { /* normal link remains available */ }
-  });
 }
 
 function getInitData() {
@@ -1276,10 +1256,10 @@ function loadTelegramProfile() {
   const displayName = document.getElementById("userDisplayName");
   const handle = document.getElementById("userHandle");
 
-  document.getElementById("shopProfileEntry").hidden = !!getInitData();
   if (!user || !getInitData()) {
-    displayName.textContent = getInitData() ? "Пользователь Telegram" : "Гостевой режим";
-    handle.textContent = getInitData() ? "" : "Для входа нажми «Открыть магазин» под сообщением бота, не в нижнем меню.";
+    displayName.textContent = getInitData() ? "Пользователь Telegram" : "Гостевой аккаунт";
+    handle.textContent = "";
+    handle.hidden = true;
     avatar.textContent = "👤";
     return;
   }
@@ -1289,6 +1269,7 @@ function loadTelegramProfile() {
     .join(" ");
 
   displayName.textContent = fullName || "Пользователь Telegram";
+  handle.hidden = false;
   handle.textContent = user.username
     ? "@" + user.username
     : "Username не указан";
@@ -1322,7 +1303,6 @@ function selectPremium(months) {
 }
 
 function openPurchase() {
-  document.getElementById("shopPurchaseEntry").hidden = !!getInitData();
   document.getElementById("purchasePanel").classList.remove("hidden");
   document.getElementById("paymentPanel").classList.add("hidden");
   document.getElementById("orderPanel").classList.add("hidden");

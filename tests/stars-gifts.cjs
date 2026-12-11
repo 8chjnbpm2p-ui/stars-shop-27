@@ -33,26 +33,30 @@ const goods=[{title:"Тест 1",url:"https://t.me/nft/LootBag-6207",stars:900},
    const cards=await shelf.locator(".market-lot").all();assert.equal(cards.length,3);
    const ys=await Promise.all(cards.map(async q=>(await q.boundingBox()).y));assert.equal(new Set(ys).size,1);
    await cards[1].tap();
-   assert.equal(await page.locator("#marketLot").inputValue(),"https://fragment.com/gift/lootbag-6208");
+   assert.equal(await cards[1].getAttribute("aria-pressed"),"true");
+   assert.equal(await page.locator("#marketSelection").textContent(),"Тест 2 · № 6208");
+   const recipient=page.locator("#marketRecipient");
+   const submit=page.getByRole("button",{name:"Подготовить заявку"});
+   await recipient.fill("@@@test");await submit.tap();
+   assert.equal(await page.locator("#marketError").isVisible(),true);
+   assert.equal(await page.locator("#marketDraft").isVisible(),false);
+   await recipient.fill("@example_user");await submit.tap();
+   const draft=page.locator("#marketDraftText");assert.equal(await draft.isVisible(),true);
+   assert.match(await draft.inputValue(),/Лот: https:\/\/fragment.com\/gift\/lootbag-6208\nПолучатель: @example_user/);
+   await page.locator("#marketCopy").tap();
+   assert.equal(await page.evaluate(()=>fakeCopy),await draft.inputValue());
+   await recipient.fill("another_user");assert.equal(await draft.isVisible(),false);
+  } else {
+   assert.equal(await page.locator("#marketRequest").isVisible(),false);
+   assert.equal(await page.locator(".market-lot").count(),0);
   }
-  const lot=page.locator("#marketLot"), recipient=page.locator("#marketRecipient");
-  const submit=page.getByRole("button",{name:"Подготовить заявку"});
-  await lot.fill("https://t.me.example/nft/LootBag-6207");await recipient.fill("@example_user");await submit.tap();
-  assert.equal(await page.locator("#marketError").isVisible(),true);
-  await lot.fill("t.me/nft/LootBag-6207?x=1");await recipient.fill("@@@test");await submit.tap();
-  assert.equal(await page.locator("#marketDraft").isVisible(),false);
-  await recipient.fill("@example_user");await submit.tap();
-  const draft=page.locator("#marketDraftText");assert.equal(await draft.isVisible(),true);
-  assert.match(await draft.inputValue(),/Лот: https:\/\/t.me\/nft\/LootBag-6207\nПолучатель: @example_user/);
-  await page.locator("#marketCopy").tap();
-  assert.equal(await page.evaluate(()=>fakeCopy),await draft.inputValue());
-  await recipient.fill("another_user");assert.equal(await draft.isVisible(),false);
+  assert.equal(await page.locator("#marketLot").count(),0);
   assert.equal(await shelf.getByRole("button",{name:/оплатить|купить/i}).count(),0);
   await page.locator("#shopTabPremium").tap();assert.equal(await shelf.isVisible(),false);
   await page.locator("#shopTabStars").tap();assert.equal(await page.locator("#shopStarsCategory").isVisible(),true);
   assert.deepEqual(errors,[]);assert.deepEqual(outside,[]);
   await page.close();
  }
- console.log("Market: 3 columns, empty and failed catalogs, strict links, editable draft and copy; no external requests or payment.");
+ console.log("Market: 3 columns, empty and failed catalogs, catalog validation, one-tap selection, editable draft and copy; no external requests or payment.");
  }finally{await b.close()}
 })().catch(err=>{console.error(err);process.exitCode=1;});

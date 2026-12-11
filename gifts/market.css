@@ -28,3 +28,7 @@
 .market-actions{display:flex;gap:10px;align-items:center;margin-top:10px;flex-wrap:wrap}
 .market-actions a{color:#dcc9ff;font-size:14px;font-weight:bold}
 .gift-market :focus-visible{outline:2px solid #ebd6ff;outline-offset:2px}
+
+.gift-market [hidden] {display:none !important}
+.market-lot[aria-pressed=true] {border-color:#ddbcff;box-shadow:0 0 0 1px #ddbcff}
+#marketSelection {margin:6px 0 0;font-weight:bold;color:#e6d5f8}

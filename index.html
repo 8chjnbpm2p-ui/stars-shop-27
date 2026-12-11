@@ -469,10 +469,6 @@ a { color: #55aaff; text-decoration: none; }
       <svg viewBox="0 0 30 20" aria-hidden="true"><path fill="#fff" d="M0 0h30v20H0z"/><path fill="#0039a6" d="M0 6.67h30v13.33H0z"/><path fill="#d52b1e" d="M0 13.33h30V20H0z"/></svg>
     </button>
   </div>
-  <div id="shopCurrencyNote" class="currency-note" hidden aria-live="polite">
-    <span id="shopCurrencyText"></span>
-    <a id="shopCurrencySource" href="https://cbu.uz/ru/arkhiv-kursov-valyut/" target="_blank" rel="noopener noreferrer" hidden>ЦБ Узбекистана</a>
-  </div>
 </header>
 
 <section id="shopPage">
@@ -491,25 +487,25 @@ a { color: #55aaff; text-decoration: none; }
       <div class="card">
         <div class="star">⭐</div>
         <div class="amount">50 Stars</div>
-        <div class="price" data-price-uzs="10500">10 500 сум</div>
+        <div class="price" data-price-uzs="10500" data-price-rub="75">10 500 сум</div>
         <button class="primary-button" onclick="selectStars(50)">Купить</button>
       </div>
       <div class="card">
         <div class="star">⭐</div>
         <div class="amount">100 Stars</div>
-        <div class="price" data-price-uzs="21000">21 000 сум</div>
+        <div class="price" data-price-uzs="21000" data-price-rub="150">21 000 сум</div>
         <button class="primary-button" onclick="selectStars(100)">Купить</button>
       </div>
       <div class="card">
         <div class="star">⭐</div>
         <div class="amount">250 Stars</div>
-        <div class="price" data-price-uzs="52000">52 000 сум</div>
+        <div class="price" data-price-uzs="52000" data-price-rub="360">52 000 сум</div>
         <button class="primary-button" onclick="selectStars(250)">Купить</button>
       </div>
       <div class="card">
         <div class="star">⭐</div>
         <div class="amount">500 Stars</div>
-        <div class="price" data-price-uzs="105000">105 000 сум</div>
+        <div class="price" data-price-uzs="105000" data-price-rub="720">105 000 сум</div>
         <button class="primary-button" onclick="selectStars(500)">Купить</button>
       </div>
     </div>
@@ -798,7 +794,7 @@ root.querySelector('#starsVpnPower').addEventListener('click',()=>{root.querySel
         aria-label="Открыть меню разделов" aria-expanded="false"
         onclick="toggleGameNavigation()">☰</button>
 
-<script src="./shop-display.js?v=1"></script>
+<script src="./shop-display.js?v=2"></script>
 <script>
 const API_BASE = "https://starsshopbot27.onrender.com";
 const SUPPORT_USERNAME = "@mr_mirohodec";

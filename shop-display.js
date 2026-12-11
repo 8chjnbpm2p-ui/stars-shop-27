@@ -5,11 +5,7 @@
   const rubUrl = "https://cbu.uz/ru/arkhiv-kursov-valyut/json/RUB/";
   const day = 864e5;
   const integer = new Intl.NumberFormat("ru-RU", {maximumFractionDigits: 0});
-  const decimal = new Intl.NumberFormat("ru-RU", {maximumFractionDigits: 2});
   const buttons = [...document.querySelectorAll("[data-shop-currency]")];
-  const note = document.getElementById("shopCurrencyNote");
-  const status = document.getElementById("shopCurrencyText");
-  const source = document.getElementById("shopCurrencySource");
 
   function read(key) { try { return localStorage.getItem(key); } catch { return null; } }
   function save(key, val) { try { localStorage.setItem(key, val); } catch {} }
@@ -31,12 +27,13 @@
     if (validQuote(cached)) quote = cached;
   } catch {}
   let pending = null;
-  let tried = false;
 
-  function formatPrice(amount) {
+  function formatPrice(amount, fixedRub) {
     if (!Number.isFinite(amount)) return "—";
-    if (currency === "RUB" && validQuote(quote)) {
-      return (amount ? "≈ " : "") + decimal.format(amount / quote.rate) + " ₽";
+    if (currency === "RUB") {
+      if (Number.isFinite(fixedRub)) return integer.format(fixedRub) + " ₽";
+      if (amount === 0) return "0 ₽";
+      if (validQuote(quote)) return "≈ " + integer.format(amount / quote.rate) + " ₽";
     }
     return integer.format(amount) + " сум";
   }
@@ -44,17 +41,9 @@
   function render() {
     buttons.forEach(button => button.setAttribute("aria-pressed", String(button.dataset.shopCurrency === currency)));
     document.querySelectorAll("[data-price-uzs]").forEach(node => {
-      node.textContent = (node.dataset.pricePrefix || "") + formatPrice(Number(node.dataset.priceUzs));
+      const fixedRub = node.dataset.priceRub === undefined ? undefined : Number(node.dataset.priceRub);
+      node.textContent = (node.dataset.pricePrefix || "") + formatPrice(Number(node.dataset.priceUzs), fixedRub);
     });
-    note.hidden = currency !== "RUB";
-    source.hidden = !validQuote(quote);
-    if (validQuote(quote)) {
-      status.textContent = "Рубли ориентировочно · курс на " + quote.date + " · оплата в сумах · ";
-    } else {
-      status.textContent = tried
-        ? "Курс недоступен. Цены показаны в сумах."
-        : "Проверяем курс рубля… Пока цены в сумах.";
-    }
   }
 
   function loadQuote() {
@@ -71,14 +60,14 @@
         save(quoteKey, JSON.stringify(next));
       })
       .catch(() => {})
-      .finally(() => { clearTimeout(timeout); tried = true; pending = null; render(); });
+      .finally(() => { clearTimeout(timeout); pending = null; render(); });
   }
 
   function setCurrency(value) {
     if (value !== "RUB" && value !== "UZS") return;
     currency = value;
     save(currencyKey, value);
-    if (currency === "RUB") { tried = false; loadQuote(); }
+    if (currency === "RUB") loadQuote();
     render();
   }
 

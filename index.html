@@ -474,6 +474,53 @@ a { color: #55aaff; text-decoration: none; }
 .block-world-card{cursor:pointer;padding:0;overflow:hidden}
 .block-world-card .game-library-art{display:block;width:100%;aspect-ratio:16/9;background:#17243e}
 .block-world-card .game-library-art img{display:block;width:100%;height:100%;object-fit:cover;image-rendering:auto}
+/* Native Telegram fullscreen: keep shop and its controls clear of the host UI. */
+html.stars-fullscreen {
+  --stars-top: calc(max(env(safe-area-inset-top, 0px), var(--stars-device-top, 0px)) + max(48px, var(--stars-ui-top, 0px)));
+  --stars-bottom: calc(max(env(safe-area-inset-bottom, 0px), var(--stars-device-bottom, 0px)) + var(--stars-ui-bottom, 0px));
+  --stars-left: calc(max(env(safe-area-inset-left, 0px), var(--stars-device-left, 0px)) + var(--stars-ui-left, 0px));
+  --stars-right: calc(max(env(safe-area-inset-right, 0px), var(--stars-device-right, 0px)) + var(--stars-ui-right, 0px));
+}
+html.stars-fullscreen body:not(.game-mode) .app {
+  min-height: 100dvh;
+  padding: calc(14px + var(--stars-top)) max(16px, calc(8px + var(--stars-right)))
+           calc(112px + var(--stars-bottom)) max(16px, calc(8px + var(--stars-left)));
+}
+html.stars-fullscreen body.vpn-mode .app { padding-bottom: 0; }
+html.stars-fullscreen .bottom-nav,
+html.stars-fullscreen #vpnPage .vpn-tabs {
+  padding-left: max(8px, var(--stars-left));
+  padding-right: max(8px, var(--stars-right));
+  padding-bottom: calc(10px + var(--stars-bottom));
+}
+html.stars-fullscreen body.vpn-mode #vpnPage {
+  min-height: calc(100dvh - var(--stars-top) - 14px);
+}
+html.stars-fullscreen body.vpn-mode #vpnPage .vpn-shell {
+  padding-bottom: calc(100px + var(--stars-bottom));
+}
+html.stars-fullscreen body.game-mode:not(.block-world-mode) .game-library-screen {
+  padding: calc(20px + var(--stars-top)) max(16px, var(--stars-right))
+           calc(100px + var(--stars-bottom)) max(16px, var(--stars-left));
+}
+html.stars-fullscreen body.game-mode:not(.block-world-mode) #libraryGameFrame {
+  box-sizing: border-box;
+  padding: var(--stars-top) var(--stars-right) var(--stars-bottom) var(--stars-left);
+  background: #121126;
+}
+html.stars-fullscreen body.game-mode:not(.block-world-mode) #libraryGameFrame iframe {
+  width: 100% !important;
+  height: calc(100dvh - var(--stars-top) - var(--stars-bottom)) !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+}
+html.stars-fullscreen .game-nav-toggle {
+  right: max(calc(12px + var(--stars-right)), calc((100vw - 480px) / 2 + 16px));
+  bottom: calc(18px + var(--stars-bottom));
+}
+html.stars-fullscreen body.game-mode.game-nav-open .game-nav-toggle {
+  bottom: calc(88px + var(--stars-bottom));
+}
 </style>
 </head>
 
@@ -579,7 +626,7 @@ a { color: #55aaff; text-decoration: none; }
     <button class="game-library-card game-library-card-main" type="button" onclick="openLibraryGame()" aria-label="Играть">
       <span class="game-library-art"><img src="https://i.postimg.cc/9XB6yqdN/F4B1DA8C-65AC-42F4-850B-9A851BEA25FF.webp?v=202611141925" alt=""></span>
     </button>
-    <button class="game-library-card block-world-card" type="button" onclick="openLibraryGame2()" aria-label="Играть в Block World">
+    <button class="game-library-card block-world-card" type="button" onclick="openLibraryGame2(event)" aria-label="Играть в Block World">
       <span class="game-library-art"><img src="./game2/cover.svg?v=3" alt="Block World"></span>
     </button>
   </div>
@@ -990,7 +1037,6 @@ function closeLibraryGame() {
   document.getElementById("libraryGameFrame").classList.add("hidden");
   document.getElementById("gameLibrary").classList.remove("hidden");
 }
-let blockWorldOwnFullscreen=false;
 let bwFrameWidth=0;
 let bwComposer=null,bwComposerClosingUntil=0;
 function positionBlockWorldComposer(){
@@ -1095,33 +1141,61 @@ function syncBlockWorldFrame(){
     }
   }
 }
-function enterBlockWorldFullscreen(){
-  if(!tg||tg.isFullscreen||!tg.isVersionAtLeast?.('8.0')||typeof tg.requestFullscreen!=='function')return;
-  try{blockWorldOwnFullscreen=true;tg.requestFullscreen()}catch{blockWorldOwnFullscreen=false}
+let starsFullscreenPending = false;
+let starsFullscreenSeen = false;
+let starsFullscreenRetryUsed = false;
+let starsFullscreenUnsupported = false;
+const hasMiniAppHost = !!tg && (!!tg.initData || (!!tg.platform && tg.platform !== "unknown"));
+function syncStarsFullscreen() {
+  const full = hasMiniAppHost && tg.isFullscreen === true;
+  const root = document.documentElement;
+  root.classList.toggle("stars-fullscreen", full);
+  for (const [label,insets] of [["device",tg?.safeAreaInset],["ui",tg?.contentSafeAreaInset]]) {
+    for (const side of ["top","right","bottom","left"]) {
+      const px = Number(insets?.[side]);
+      root.style.setProperty("--stars-" + label + "-" + side, (full && Number.isFinite(px) ? Math.max(0, px) : 0) + "px");
+    }
+  }
+  if (full) starsFullscreenSeen = true;
 }
-function exitBlockWorldFullscreen(){
-  if(blockWorldOwnFullscreen&&tg?.isFullscreen){try{tg.exitFullscreen()}catch{}}
-  blockWorldOwnFullscreen=false;
+function requestStarsFullscreen(fromGameTap = false) {
+  if (!hasMiniAppHost || starsFullscreenPending || starsFullscreenSeen || starsFullscreenUnsupported ||
+      tg.isFullscreen || !tg.isVersionAtLeast?.("8.0") || typeof tg.requestFullscreen !== "function") return;
+  if (fromGameTap) {
+    if (starsFullscreenRetryUsed) return;
+    starsFullscreenRetryUsed = true;
+  }
+  starsFullscreenPending = true;
+  try { tg.requestFullscreen(); } catch (_) { starsFullscreenPending = false; }
+}
+if (hasMiniAppHost && typeof tg.onEvent === "function") {
+  tg.onEvent("fullscreenChanged", () => { starsFullscreenPending = false; syncStarsFullscreen(); });
+  tg.onEvent("fullscreenFailed", (ev) => {
+    starsFullscreenPending = false;
+    starsFullscreenUnsupported = ev?.error === "UNSUPPORTED";
+    syncStarsFullscreen();
+  });
+  for (const event of ["safeAreaChanged", "contentSafeAreaChanged", "viewportChanged"]) {
+    tg.onEvent(event, syncStarsFullscreen);
+  }
 }
 window.addEventListener('resize',syncBlockWorldFrame);
 document.querySelector('#libraryGameFrame2 iframe')?.addEventListener('load',syncBlockWorldFrame);
 if(tg?.onEvent){
   for(const name of ['fullscreenChanged','safeAreaChanged','contentSafeAreaChanged','viewportChanged'])tg.onEvent(name,syncBlockWorldFrame);
-  tg.onEvent('fullscreenFailed',()=>{blockWorldOwnFullscreen=false;syncBlockWorldFrame()});
 }
-function openLibraryGame2() {
+function openLibraryGame2(event) {
   document.body.classList.add("block-world-mode");
   document.getElementById("gameLibrary").classList.add("hidden");
   document.getElementById("libraryGameFrame").classList.add("hidden");
   document.getElementById("libraryGameFrame2").classList.remove("hidden");
   syncBlockWorldFrame();
-  enterBlockWorldFullscreen();
+  if (event?.isTrusted) requestStarsFullscreen(true);
   fetchBlockWorldInviteBot();
 }
 function closeLibraryGame2() {
   try { document.querySelector("#libraryGameFrame2 iframe")?.contentWindow?.closeBlockWorldSession?.(); } catch (err) { console.warn("Block World session close",err); }
   closeBlockWorldComposer();
-  exitBlockWorldFullscreen();
   document.documentElement.style.removeProperty('--bw-frame-height');
   bwFrameWidth=0;
   document.body.classList.remove("block-world-mode");
@@ -1798,6 +1872,8 @@ if (tg) {
   tg.MainButton.hide();
   tg.BackButton.hide();
 }
+syncStarsFullscreen();
+requestStarsFullscreen();
 openBlockWorldInvitation();
 </script>
 </body>

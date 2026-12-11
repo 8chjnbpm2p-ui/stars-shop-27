@@ -372,7 +372,7 @@ a { color: #55aaff; text-decoration: none; }
 
 /* Профиль */
 .profile-page { padding-top: 4px; }
-.user-header { text-align: center; padding: 4px 0 15px; }
+.user-header { text-align: center; padding: 14px 0 27px; }
 .shop-entry-link { display:inline-block; margin:7px 0 0; color:#88c6ff; font-weight:700; font-size:14px; }
 .shop-entry-link[hidden],.shop-entry-hint[hidden] { display:none !important; }
 .shop-entry-hint { margin-top:12px; line-height:1.4; }
@@ -489,7 +489,7 @@ html.stars-fullscreen body:not(.game-mode) .app {
   padding: calc(14px + var(--stars-top)) max(16px, calc(8px + var(--stars-right)))
            calc(112px + var(--stars-bottom)) max(16px, calc(8px + var(--stars-left)));
 }
-html.stars-fullscreen body.vpn-mode .app { padding-bottom: 0; }
+html.stars-fullscreen body.vpn-mode .app { padding-top: calc(4px + var(--stars-top)); padding-bottom: 0; }
 html.stars-fullscreen .bottom-nav,
 html.stars-fullscreen #vpnPage .vpn-tabs {
   padding-left: max(8px, var(--stars-left));
@@ -740,19 +740,6 @@ html.stars-fullscreen body.game-mode.game-nav-open .game-nav-toggle {
 
   <div class="profile-menu-card">
     <button class="profile-menu-row" type="button"
-            onclick="openVpnPage()"
-            style="width:100%;border:0;background:transparent;color:inherit;text-align:left">
-      <span class="menu-icon" style="background:#3866b5" aria-hidden="true">⌁</span>
-      <span class="menu-copy">
-        <span class="menu-title" style="display:block">VPN</span>
-        <span class="menu-subtitle" style="display:block">Собственный VPN-сервис</span>
-      </span>
-      <span class="menu-arrow" aria-hidden="true">›</span>
-    </button>
-  </div>
-
-  <div class="profile-menu-card">
-    <button class="profile-menu-row" type="button"
             onclick="openOrderHistory()"
             style="width:100%;border:0;background:transparent;color:inherit;text-align:left">
       <span class="menu-icon orders" aria-hidden="true">▣</span>
@@ -776,6 +763,19 @@ html.stars-fullscreen body.game-mode.game-nav-open .game-nav-toggle {
     </div>
   </div>
 
+  <div class="profile-menu-card">
+    <button class="profile-menu-row" type="button"
+            onclick="openVpnPage()"
+            style="width:100%;border:0;background:transparent;color:inherit;text-align:left">
+      <span class="menu-icon" style="background:#3866b5" aria-hidden="true">⌁</span>
+      <span class="menu-copy">
+        <span class="menu-title" style="display:block">VPN</span>
+        <span class="menu-subtitle" style="display:block">Собственный VPN-сервис</span>
+      </span>
+      <span class="menu-arrow" aria-hidden="true">›</span>
+    </button>
+  </div>
+
   <footer class="profile-footer">
     <div>© 2026 Stars Shop</div>
     <div class="app-version">v3.2.0</div>
@@ -789,40 +789,29 @@ body.vpn-mode{background:#101116}
 body.vpn-mode .app{max-width:480px;width:100%;padding:0;margin:auto;min-height:100dvh}
 body.vpn-mode .header,body.vpn-mode .bottom-nav,body.vpn-mode .game-nav-toggle{display:none!important}
 body.vpn-mode #vpnPage{padding:0;min-height:100dvh;background:radial-gradient(ellipse at 50% 28%,#29251f,#101116 65%)}
-#vpnPage .vpn-shell{background:none;border:0;border-radius:0;min-height:0;padding:1px 14px calc(88px + env(safe-area-inset-bottom))}
-#vpnPage>.back-button{margin:0 14px;color:#e8c77d;padding:5px 0}
+#vpnPage .vpn-shell{background:none;border:0;border-radius:0;min-height:0;padding:12px 20px calc(100px + env(safe-area-inset-bottom))}
+#vpnPage>.back-button{margin:8px 20px 0;color:#e8c77d;padding:8px 0}
 #vpnPage .vpn-tabs{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;background:#17171c;z-index:25;margin:0;padding:10px 12px calc(12px + env(safe-area-inset-bottom));border-top:1px solid #ffffff18}
 #vpnPage .vpn-tabs button{font-size:12px;line-height:1.8}
 #vpnPage .vpn-gold{color:#e8c77d}#vpnPage .vpn-muted{color:#a9a6ad;font-size:13px;line-height:1.5}
-#vpnPage .vpn-card{background:#ffffff08;border:1px solid #ffffff19;border-radius:16px;padding:10px 12px;margin:7px 0}
+#vpnPage .vpn-card{background:#ffffff08;border:1px solid #ffffff19;border-radius:16px;padding:15px;margin:12px 0}
 #vpnPage .vpn-row{display:flex;align-items:center;justify-content:space-between;gap:12px}
-#vpnPage .vpn-power{display:grid;place-items:center;width:clamp(72px,16vh,100px);height:clamp(72px,16vh,100px);margin:7px auto;border:1px solid #e8c77d;border-radius:50%;background:radial-gradient(circle,#453829,#19191e);color:#e8c77d;box-shadow:0 0 35px #e8c77d25}
-#vpnPage .vpn-shell h1{margin:4px 0 3px}
-#vpnPage .vpn-connection{text-align:center;padding:2px 0}
-#vpnPage .vpn-connection p{margin:4px 0}
+#vpnPage .vpn-power{display:grid;place-items:center;width:124px;height:124px;margin:18px auto;border:1px solid #e8c77d;border-radius:50%;background:radial-gradient(circle,#453829,#19191e);color:#e8c77d;box-shadow:0 0 35px #e8c77d25}
 #vpnPage .vpn-choice{display:block;width:100%;text-align:left;color:inherit;font:inherit;cursor:pointer}
 #vpnPage .vpn-tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;border-top:1px solid #ffffff20;padding-top:12px;margin-top:20px}
 #vpnPage .vpn-tabs button{border:0;background:transparent;color:#a9a6ad;padding:10px 2px;font-size:12px}
 #vpnPage .vpn-tabs button[aria-pressed=true]{color:#e8c77d;font-weight:bold}
-@media (max-height:740px) and (orientation:portrait) {
-  #vpnPage .vpn-shell h1 { font-size:24px; }
-  #vpnPage .vpn-power { width:76px;height:76px;margin:5px auto; }
-  #vpnPage .vpn-power svg { width:37px;height:37px; }
-  #vpnPage .vpn-card { padding:8px 11px;margin:6px 0; }
-  #vpnPage .vpn-tabs { padding-top:5px; }
-  #vpnPage .vpn-tabs button { padding:4px 2px;line-height:1.35;min-height:44px; }
-}
 #vpnPage button:focus-visible{outline:2px solid #e8c77d;outline-offset:3px}
 </style>
 <button class="back-button" type="button" onclick="showPage('profile')">← Назад в профиль</button>
 <div class="vpn-shell">
 <div class="vpn-row"><div><h1>STARS <span class="vpn-gold">VPN</span></h1></div><span class="vpn-gold">✦ BETA</span></div>
 <div data-vpn-panel="home">
-<div class="vpn-connection"><button type="button" class="vpn-power" id="starsVpnPower" aria-label="Информация о подключении"><svg width="44" height="44" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M24 5v19M13 12a17 17 0 1 0 22 0"/></svg></button><strong>Не подключено</strong><p class="vpn-muted" id="starsVpnMessage" role="status">Сервер готовится к запуску.</p></div>
+<div style="text-align:center;padding:12px 0 4px"><div class="vpn-muted">● НЕ ПОДКЛЮЧЕНО</div><button type="button" class="vpn-power" id="starsVpnPower" aria-label="Информация о подключении"><svg width="52" height="52" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M24 5v19M13 12a17 17 0 1 0 22 0"/></svg></button><strong>Не подключено</strong><p class="vpn-muted" id="starsVpnMessage" role="status">Сервер готовится к запуску.</p></div>
 <button type="button" class="vpn-card vpn-choice" data-vpn-open="servers"><span class="vpn-muted">Выбранная локация</span><div class="vpn-row"><strong id="starsVpnLocation">🇺🇿 Узбекистан</strong><span class="vpn-gold">›</span></div></button>
-<div class="vpn-card vpn-row"><div><strong>Текущее устройство</strong><br><span class="vpn-muted">Где открыт Stars VPN</span></div><div><strong class="vpn-gold" data-current-device>Определяем…</strong><span class="vpn-muted" data-device-app></span></div></div>
 <div class="vpn-card vpn-row"><div>↓ Загрузка<br><strong>— Мбит/с</strong></div><div>↑ Отдача<br><strong>— Мбит/с</strong></div></div>
 <div class="vpn-card vpn-row"><span>Протокол</span><strong class="vpn-gold">WireGuard</strong></div>
+<div class="vpn-card vpn-row"><div><strong>Текущее устройство</strong><br><span class="vpn-muted">Где открыт Stars VPN</span></div><div><strong class="vpn-gold" data-current-device>Определяем…</strong><span class="vpn-muted" data-device-app></span></div></div>
 </div>
 <div data-vpn-panel="servers" hidden><h2>Серверы</h2><p class="vpn-muted">Планируемые локации. Доступных серверов пока нет.</p>
 <button type="button" class="vpn-card vpn-choice" data-vpn-location="🇺🇿 Узбекистан">🇺🇿 Узбекистан · локальный тест</button>

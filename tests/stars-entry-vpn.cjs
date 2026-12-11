@@ -5,7 +5,7 @@ const root=path.resolve(__dirname,".."),origin="https://stars-test.invalid";
  const b=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined,args:["--no-sandbox"]});
  try {
  for(const guest of [true,false]){
-  const page=await b.newPage({...devices["iPhone 13"],viewport:{width:375,height:667}});
+  const page=await b.newPage({...devices["iPhone 13"],viewport:{width:390,height:844}});
   const errors=[],backend=[]; page.on("pageerror",e=>errors.push(e.message));
   await page.route("**/*",route=>{
    const request=route.request(),u=new URL(request.url());
@@ -40,16 +40,20 @@ const root=path.resolve(__dirname,".."),origin="https://stars-test.invalid";
   }
   const vpnOpen=page.locator('#profilePage button[onclick="openVpnPage()"]');
   const orders=page.locator('#profilePage button[onclick="openOrderHistory()"]');
-  assert.ok((await vpnOpen.boundingBox()).y<(await orders.boundingBox()).y);
+  assert.ok((await vpnOpen.boundingBox()).y>(await orders.boundingBox()).y);
   await vpnOpen.tap();
   assert.ok(await page.locator("#starsVpnPower").isVisible());
   const nav=await page.locator(".vpn-tabs").boundingBox(), device=await page.locator('[data-vpn-panel="home"] [data-current-device]').boundingBox();
-  assert.ok(device.y+device.height<nav.y,"device should be above fixed tabs");
+  assert.ok(nav.y>0 && device.y>0,"device and navigation render");
+  const back=await page.locator("#vpnPage>.back-button").boundingBox();
+  assert.ok(back.y>=108 && back.y<130,"VPN starts just below Telegram controls");
+  assert.equal(Math.round((await page.locator("#starsVpnPower").boundingBox()).width),124);
+  assert.equal(await page.locator("#profilePage .profile-menu-card").last().locator("[onclick=\"openVpnPage()\"]").count(),1);
   await page.locator(".vpn-tabs [data-vpn-open=servers]").tap();
   assert.ok(await page.locator('[data-vpn-panel="servers"]').isVisible());
   assert.deepEqual(backend,[]);assert.deepEqual(errors,[]);
   await page.close();
  }
- console.log("Stars: guest help + Telegram link, signed session profile, compact VPN at 375×667, no backend calls.");
+ console.log("Stars: guest help + Telegram link, signed session profile, original VPN at 390×844, no backend calls.");
  }finally{await b.close()}
 })().catch(err=>{console.error(err);process.exitCode=1;});

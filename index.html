@@ -1636,8 +1636,8 @@ async function loadOrders() {
         title.textContent = formatOrderProduct(order);
 
         const recipient = document.createElement("p");
-        recipient.textContent =
-          "Получатель: @" + (order.username || "не указан");
+        const recipientName = normalizeUsername(String(order.username ?? ""));
+        recipient.textContent = "Получатель: " + (recipientName ? "@" + recipientName : "не указан");
 
         const status = document.createElement("div");
         status.className = "status";

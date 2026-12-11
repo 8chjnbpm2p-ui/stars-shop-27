@@ -524,6 +524,31 @@ html.stars-fullscreen .game-nav-toggle {
 html.stars-fullscreen body.game-mode.game-nav-open .game-nav-toggle {
   bottom: calc(88px + var(--stars-bottom));
 }
+/* A display-only catalogue: no inventory, prices or checkout state. */
+.gift-showcase{color:#f4f2fc}
+.gift-heading{padding:17px 16px;margin:0 0 12px;border:1px solid #404268;border-radius:17px;background:radial-gradient(ellipse at 94% 0%,#4d3e66,#20233e 58%,#1a2437)}
+.gift-kicker{font-size:10px;letter-spacing:.1em;font-weight:800;color:#e8c1fa}
+.gift-kicker span{color:#f5d288;font-size:13px;margin-right:3px}
+.gift-heading h2{font-size:clamp(23px,6vw,30px);line-height:1.1;margin:9px 0 6px}
+.gift-heading p{font-size:13px;line-height:1.45;color:#d1cee4;margin:0;max-width:33ch}
+.gift-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:10px}
+.gift-card{min-width:0;background:#1b2436;border:1px solid #38445c;border-radius:15px;overflow:hidden}
+.gift-card summary{list-style:none;cursor:pointer}
+.gift-card summary::-webkit-details-marker{display:none}
+.gift-card summary:focus-visible{outline:2px solid #e8d4ff;outline-offset:-3px;border-radius:14px}
+.gift-art{position:relative;aspect-ratio:5 / 4;isolation:isolate;overflow:hidden}
+.gift-bear .gift-art{background:radial-gradient(ellipse at 52% 40%,#704952,#3b293f 78%)}
+.gift-bouquet .gift-art{background:radial-gradient(ellipse at 50% 40%,#4a716c,#1c3c4a 78%)}
+.gift-art svg{display:block;position:absolute;inset:5px 0 0;width:100%;height:calc(100% - 5px)}
+.gift-badge{position:absolute;z-index:1;top:8px;left:8px;padding:4px 7px;border-radius:20px;border:1px solid #ffffff30;background:#152334d9;color:#faf2ff;font-size:10px;font-weight:700}
+.gift-card-body{display:grid;gap:7px;padding:9px 10px 11px}
+.gift-card-body strong{font-size:clamp(13px,3.65vw,16px);line-height:1.25}
+.gift-card-body>span{display:flex;justify-content:space-between;color:#cbb5f0;font-size:12px;align-items:center}
+.gift-card-body>span span{font-size:18px;line-height:12px}
+.gift-card[open] .gift-card-body>span span{transform:rotate(90deg)}
+.gift-detail{margin:0;padding:10px;border-top:1px solid #394460;color:#c6cde1;font-size:12px;line-height:1.45}
+.gift-disclaimer{display:flex;gap:8px;align-items:start;margin:12px 0 1px;padding:10px 12px;border-radius:12px;background:#192337;color:#c8d1e4;font-size:12px;line-height:1.4}
+.gift-disclaimer span{color:#e2c9ff}
 </style>
 </head>
 
@@ -549,7 +574,7 @@ html.stars-fullscreen body.game-mode.game-nav-open .game-nav-toggle {
   <div class="shop-tabs" role="tablist" aria-label="Категории магазина">
     <button id="shopTabStars" class="shop-tab active" type="button" onclick="showShopCategory('stars')">⭐ Звёзды</button>
     <button id="shopTabPremium" class="shop-tab" type="button" onclick="showShopCategory('premium')">💎 Premium</button>
-    <button id="shopTabNFT" class="shop-tab" type="button" onclick="showShopCategory('nft')">🎁 NFT подарки</button>
+    <button id="shopTabNFT" class="shop-tab" type="button" onclick="showShopCategory('nft')">🎁 Подарки</button>
   </div>
 
   <div id="shopStarsCategory" class="shop-category">
@@ -611,11 +636,65 @@ html.stars-fullscreen body.game-mode.game-nav-open .game-nav-toggle {
   </div>
 
   <div id="shopNFTCategory" class="shop-category hidden">
-    <div class="unavailable">
-      <div class="unavailable-icon">🎁</div>
-      <h2>NFT подарки</h2>
-      <p>Пока недоступно</p>
-    </div>
+    <section class="gift-showcase" aria-labelledby="giftShowcaseTitle">
+      <header class="gift-heading">
+        <div class="gift-kicker"><span aria-hidden="true">✦</span> ВИТРИНА STARS SHOP</div>
+        <h2 id="giftShowcaseTitle">Подарки</h2>
+        <p>Посмотри, как будет выглядеть витрина подарков. Пока это только примеры.</p>
+      </header>
+      <div class="gift-grid" aria-label="Примеры подарков">
+        <details class="gift-card gift-bear">
+          <summary>
+            <div class="gift-art">
+              <span class="gift-badge">Превью</span>
+              <svg viewBox="0 0 200 156" aria-hidden="true" focusable="false">
+                <defs>
+                  <linearGradient id="giftBearFur" x2=".8" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#ffce91"/><stop offset=".57" stop-color="#da955e"/><stop offset="1" stop-color="#9a5441"/></linearGradient>
+                  <linearGradient id="giftBearHeart" x2=".6" y2="1"><stop stop-color="#ff9b8c"/><stop offset="1" stop-color="#c44767"/></linearGradient>
+                </defs>
+                <ellipse cx="100" cy="136" rx="54" ry="11" fill="#291624" opacity=".56"/>
+                <g fill="#ffd894" opacity=".75"><path d="m45 55 3 7 7 3-7 3-3 7-3-7-7-3 7-3zM154 37l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/><circle cx="152" cy="102" r="2"/><circle cx="59" cy="35" r="2"/></g>
+                <g stroke="#70433b" stroke-width="2.4"><circle cx="71" cy="45" r="14" fill="url(#giftBearFur)"/><circle cx="130" cy="44" r="14" fill="url(#giftBearFur)"/><ellipse cx="100" cy="105" rx="32" ry="30" fill="url(#giftBearFur)"/><ellipse cx="75" cy="125" rx="18" ry="13" fill="url(#giftBearFur)"/><ellipse cx="126" cy="125" rx="18" ry="13" fill="url(#giftBearFur)"/><ellipse cx="100" cy="65" rx="37" ry="30" fill="url(#giftBearFur)"/></g>
+                <path d="M73 51q12-15 30-16" fill="none" stroke="#ffdeae" stroke-width="2.3" stroke-linecap="round"/>
+                <ellipse cx="101" cy="73" rx="15" ry="11" fill="#ffddb0"/>
+                <g fill="#46323a"><circle cx="86" cy="61" r="2.5"/><circle cx="115" cy="61" r="2.5"/><path d="M96 68q5-3 10 0-1 4-5 5-5-1-5-5z"/></g>
+                <path d="M101 74q-3 5-7 2m7-2q3 5 7 2" fill="none" stroke="#72505a" stroke-linecap="round" stroke-width="1.4"/>
+                <path d="M100 123c-18-12-25-19-25-27 0-14 17-18 25-7 8-11 25-7 25 7 0 9-10 19-25 27z" fill="url(#giftBearHeart)" stroke="#892f50" stroke-width="2"/>
+                <path d="M82 94q2-7 9-6" fill="none" stroke="#ffd3b4" stroke-width="2" stroke-linecap="round"/>
+                <ellipse cx="75" cy="104" rx="9" ry="7" fill="#e6a56a"/><ellipse cx="126" cy="104" rx="9" ry="7" fill="#e6a56a"/>
+              </svg>
+            </div>
+            <div class="gift-card-body"><strong>Плюшевый мишка</strong><span>Рассмотреть <span aria-hidden="true">›</span></span></div>
+          </summary>
+          <p class="gift-detail">Мишка с сердцем. Это пример оформления, отправка пока недоступна.</p>
+        </details>
+        <details class="gift-card gift-bouquet">
+          <summary>
+            <div class="gift-art">
+              <span class="gift-badge">Превью</span>
+              <svg viewBox="0 0 200 156" aria-hidden="true" focusable="false">
+                <defs>
+                  <linearGradient id="giftBloomPetal" x2=".8" y2="1"><stop stop-color="#ffc4ac"/><stop offset=".6" stop-color="#ef8296"/><stop offset="1" stop-color="#ae526e"/></linearGradient>
+                  <linearGradient id="giftBloomWrap" x2=".7" y2="1"><stop stop-color="#ffe0ae"/><stop offset="1" stop-color="#b67867"/></linearGradient>
+                  <g id="giftBloomHead"><g fill="url(#giftBloomPetal)" stroke="#b46383" stroke-width="1.3"><circle cy="-9" r="8"/><circle cx="9" cy="-3" r="8"/><circle cx="6" cy="8" r="8"/><circle cx="-6" cy="8" r="8"/><circle cx="-9" cy="-3" r="8"/></g><circle r="5" fill="#ffdc91"/><circle cx="-1.3" cy="-1.2" r="1.2" fill="#fff0b7"/></g>
+                </defs>
+                <ellipse cx="100" cy="135" rx="51" ry="9" fill="#0e2529" opacity=".63"/>
+                <g fill="#d2fbda" opacity=".78"><path d="m43 53 2.5 6 6 2.5-6 2.5-2.5 6-2.5-6-6-2.5 6-2.5zm110-10 3 7 7 3-7 3-3 7-3-7-7-3 7-3z"/><circle cx="150" cy="101" r="2.1"/><circle cx="65" cy="31" r="2"/></g>
+                <g fill="none" stroke="#7faf8c" stroke-width="3" stroke-linecap="round"><path d="m102 120-27-60m27 60-4-72m4 72 26-58m-26 58-17-41m17 41 14-40"/></g>
+                <path d="M96 97q-29-37-36-19 5 14 36 19zm9 4q31-35 38-17-8 14-38 17z" fill="#7fb290"/>
+                <path d="m67 83 32 8 34-9-22 46-21 1z" fill="url(#giftBloomWrap)" stroke="#a56d65" stroke-width="1.8"/>
+                <path d="m67 83 32 8 13 36-21 2z" fill="#e2ad86"/><path d="m101 95 13 23 19-36z" fill="#f8d19d"/>
+                <g><use href="#giftBloomHead" transform="translate(74 61) rotate(-13) scale(.91)"/><use href="#giftBloomHead" transform="translate(105 49) rotate(13) scale(1.05)"/><use href="#giftBloomHead" transform="translate(129 68) rotate(24) scale(.88)"/><use href="#giftBloomHead" transform="translate(99 74) rotate(-8) scale(.76)"/></g>
+                <path d="M98 116q-13-12-17-4-4 10 17 7m3-3q15-12 19-4 4 10-19 7m0 0 11 12m-13-12-11 11" fill="none" stroke="#ef8ba5" stroke-width="4" stroke-linecap="round"/>
+              </svg>
+            </div>
+            <div class="gift-card-body"><strong>Нежный букет</strong><span>Рассмотреть <span aria-hidden="true">›</span></span></div>
+          </summary>
+          <p class="gift-detail">Букет в подарочной обёртке. Это пример оформления, отправка пока недоступна.</p>
+        </details>
+      </div>
+      <p class="gift-disclaimer"><span aria-hidden="true">ⓘ</span> Покупка и отправка подарков ещё не открыты.</p>
+    </section>
   </div>
 </section>
 

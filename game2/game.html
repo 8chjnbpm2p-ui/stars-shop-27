@@ -792,6 +792,44 @@ body.menu-open #mineProgress,body.inventory-open #mineProgress{display:none!impo
 #mainMenu.subpage :is(#pausePanel,#settingsPanel) :is(button,a,select,input):focus-visible{outline:2px solid #b8e3f4;outline-offset:1px}
 @media(max-width:520px){.settings-body{grid-template-columns:minmax(0,1fr)}}
 </style>
+<style id="chestResponsiveV56">
+#chestPanel {
+ --chest-edge:clamp(6px,1.3vmin,12px);
+ --chest-top:max(var(--safe-t,0px),var(--bw-content-top,0px));
+ --chest-wide:calc(100vw - var(--safe-l,0px) - var(--safe-r,0px) - 2 * var(--chest-edge));
+ --chest-high:calc(100dvh - var(--chest-top) - var(--safe-b,0px) - 2 * var(--chest-edge));
+ --chest-cell:clamp(17px,calc((var(--chest-wide) - 52px)/9),40px);
+ box-sizing:border-box;inset:auto!important;
+ left:calc(50% + (var(--safe-l,0px) - var(--safe-r,0px))/2)!important;
+ top:calc(var(--chest-top) + var(--chest-edge) + var(--chest-high)/2)!important;
+ width:min(var(--chest-wide),calc(9 * var(--chest-cell) + 52px))!important;
+ max-height:var(--chest-high)!important;padding:6px 10px!important;
+ overscroll-behavior:contain;
+}
+#chestPanel .chest-heading{position:sticky;top:0;z-index:3;background:#c6c6c6;margin:0 0 5px;padding:2px 0 4px;border-bottom:1px solid #969696;font-size:clamp(13px,3vmin,17px)!important}
+#chestPanel .chest-layout{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;align-items:start}
+#chestPanel .chest-column{width:calc(9 * var(--chest-cell) + 16px);min-width:0;max-width:100%;margin-inline:auto}
+#chestPanel .chest-subhead{display:flex;align-items:center;justify-content:space-between;gap:4px;min-height:22px;margin-bottom:3px;font-size:clamp(11px,2.7vmin,15px)}
+#chestPanel .chest-nav{display:inline-flex;align-items:center;gap:4px;white-space:nowrap;font-size:11px}
+#chestPanel .chest-nav[hidden]{display:none}
+#chestPanel .chest-nav button:disabled{opacity:.42}
+#chestPanel .chest-nav button,#chestPanel #chestClose{padding:1px 5px;min-width:24px;height:24px;line-height:20px}
+#chestPanel .chest-grid{width:100%!important;max-width:none!important;margin:0;gap:2px}
+#chestPanel .chest-slot,#chestPanel .chest-slot .item-icon{min-width:0;min-height:0}
+#chestPanel .chest-slot .item-icon{pointer-events:none}
+#chestHint{margin:5px 0 0;font-size:11px!important;line-height:13px}
+@media (min-width:530px) and (orientation:landscape){
+ #chestPanel{--chest-cell:clamp(17px,min(calc((var(--chest-wide) - 72px)/18),calc((var(--chest-high) - 112px)/6)),42px);width:min(var(--chest-wide),calc(18 * var(--chest-cell) + 72px))!important}
+ #chestPanel .chest-layout{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+}
+@media (min-width:530px) and (orientation:landscape) and (max-height:310px){
+ #chestPanel{--chest-cell:clamp(17px,min(calc((var(--chest-wide) - 72px)/18),calc((var(--chest-high) - 97px)/6)),42px);padding-block:4px!important}
+ #chestPanel .chest-heading{margin-bottom:3px;padding:0 0 2px}
+ #chestPanel .chest-subhead{min-height:20px;margin-bottom:2px}
+ #chestPanel .chest-nav button{height:20px;line-height:16px}
+ #chestHint{margin-top:3px}
+}
+</style>
 </head>
 <body>
 <div id="game"></div><div id="portalLoading" hidden role="status" aria-live="polite"><div class="portal-travel-frame" aria-hidden="true"><i></i><i></i><i></i></div><small>BLOCK WORLD</small><strong id="portalLoadingTitle">Переход в Ад</strong><span>Открываем другой мир…</span><i class="portal-travel-bar" aria-hidden="true"></i></div><div id="playerHurtV42" aria-hidden="true"></div><div id="arrowFireV44" aria-hidden="true"></div><div id="survivalStation" hidden><section role="dialog" aria-modal="true" aria-labelledby="survivalTitle"><header><h2 id="survivalTitle"></h2><button id="survivalClose" type="button" aria-label="Закрыть">✕</button></header><p id="survivalHint"></p><div id="survivalOptions"></div><p id="survivalFeedback" aria-live="polite"></p></section></div><div id="villageTrade" hidden><section><header><h2 id="tradeTitle">Житель</h2><button id="tradeClose" type="button" aria-label="Закрыть">✕</button></header><p id="tradeBalance"></p><p class="tradeHint">Выбери обмен. Ресурсы списываются только при успешной сделке.</p><div id="tradeOffers"></div></section></div><div id="mainMenu"><div class="menuBrand"><div class="menuTitle">BLOCK WORLD</div><div class="menuSubtitle">Твой мир начинается здесь</div><div class="menuButtons"><a class="menuNav primary" id="createWorld" href="#worldPanel">Играть</a><a class="menuNav" id="menuSettings" href="#settingsPanel">Настройки</a><a class="menuNav" id="menuBack" href="#mainMenu">← Выйти</a></div><div id="settingsPanel" aria-labelledby="settingsTitle">
@@ -801,7 +839,7 @@ body.menu-open #mineProgress,body.inventory-open #mineProgress{display:none!impo
 <h3 id="pauseTitle">Меню игры</h3><button id="resumeGame">Продолжить</button><div class="pause-actions"><button id="pauseSettings">Настройки</button><button id="openAchievements">Достижения</button><button id="hostCurrentWorld">Онлайн-комната</button><button id="pauseExit">Выйти</button></div>
 </div><div id="achievementsPanel"><h3>Достижения <span id="achievementCount">0/113</span></h3><div class="ach-overall"><i id="achievementOverall"></i></div><div id="achievementCategories" aria-label="Категории достижений"></div><select id="achievementFilter" aria-label="Фильтр достижений"><option value="all">Все достижения</option><option value="earned">Полученные</option><option value="locked">Не полученные</option></select><div id="achievementList"></div><button id="achievementsBack">← Назад</button></div></div><div class="menuPlayer"><div class="menuAvatar" aria-label="Стив"><div class="avatar-head"></div><div class="avatar-body"></div><div class="avatar-arm left"></div><div class="avatar-arm right"></div><div class="avatar-leg left"></div><div class="avatar-leg right"></div></div><button id="menuNickname" class="menuPlayerName" type="button" title="Изменить ник"><span id="menuNicknameText">Игрок</span> <span aria-hidden="true" style="opacity:.7">✎</span></button></div></div>
 <div id="nicknameDialog" role="dialog" aria-modal="true" aria-labelledby="nicknameTitle" hidden><form id="nicknameForm" class="nickname-card"><h3 id="nicknameTitle">Твой никнейм</h3><p>Он будет виден в игровом чате.</p><input id="nicknameInput" maxlength="20" autocomplete="off" autocapitalize="none" placeholder="Игрок" aria-label="Никнейм"><small>Пустой ник — P1, P2 и т. д. в онлайне.</small><div><button id="nicknameCancel" type="button">Отмена</button><button type="submit">Сохранить</button></div></form></div><div id="worldDeleteDialog" role="dialog" aria-modal="true" aria-labelledby="worldDeleteTitle" hidden><div class="world-delete-card"><h3 id="worldDeleteTitle">Удалить мир?</h3><p id="worldDeleteMessage"></p><div><button id="worldDeleteCancel" type="button">Отмена</button><button id="worldDeleteConfirm" type="button">Удалить</button></div></div></div><button id="onlineRoomHud" type="button" aria-label="Пригласить друзей" aria-live="polite"></button><div id="roomInviteDialog" role="dialog" aria-modal="true" aria-labelledby="inviteTitle" hidden><section class="room-invite-card"><button id="inviteClose" type="button" aria-label="Закрыть">×</button><div class="invite-eyebrow">BLOCK WORLD · MULTIPLAYER</div><h2 id="inviteTitle">Твоя комната</h2><p id="inviteCount"></p><div class="invite-code-box"><small>КОД КОМНАТЫ</small><strong id="inviteCode"></strong></div><button id="inviteCopyCode" type="button">▣ Копировать код</button><button id="inviteShare" type="button">Пригласить через Telegram</button><button id="inviteCopyLink" type="button">Копировать ссылку</button><input id="inviteLinkField" aria-label="Ссылка приглашения" readonly><p id="inviteFeedback" role="status">Одноразовая ссылка · 15 минут. Для повторного входа отправь новую.</p></section></div><button id="chatToggle" type="button" aria-label="Чат" title="Чат"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11.5a8 8 0 0 1-8 8H4l2.3-4.1A8 8 0 1 1 20 11.5Z"/><path d="M8 11h8M8 14h5"/></svg></button><section id="gameChat" aria-label="Игровой чат"><div id="chatMessages"></div><form id="chatForm"><input id="chatInput" maxlength="180" autocomplete="off" placeholder="Сообщение…"><button type="submit">➤</button></form></section><div id="top"><button id="gameMenuBtn" type="button" aria-label="Меню" aria-expanded="false">☰</button></div>
-<section id="chestPanel" role="dialog" aria-modal="true" aria-labelledby="chestTitle" hidden><header class="chest-heading"><b id="chestTitle">Сундук</b><button id="chestClose" type="button" aria-label="Закрыть сундук">✕</button></header><div class="chest-layout"><section class="chest-column" aria-label="Ячейки сундука"><div class="chest-subhead"><b>В сундуке</b></div><div class="chest-grid" id="chestStorage"></div></section><section class="chest-column" aria-label="Инвентарь игрока"><div class="chest-subhead"><b>Инвентарь</b><span class="chest-nav"><button id="chestPrev" type="button" aria-label="Предыдущая страница">‹</button> <span id="chestPage">1 / 1</span> <button id="chestNext" type="button" aria-label="Следующая страница">›</button></span></div><div class="chest-grid" id="chestPlayer"></div></section></div><div id="chestHint"></div></section><div id="sleepStatus" hidden><b>Спят: 0/1</b><button type="button">Встать</button></div><div id="worldInfoHud" aria-label="Координаты и время"></div><div id="waterOverlay" hidden></div><div id="airHud" hidden></div><div id="crosshair"></div><div id="mineProgress"><span></span></div><button id="desktopLockBtn" type="button">Включить мышь</button>
+<section id="chestPanel" role="dialog" aria-modal="true" aria-labelledby="chestTitle" hidden><header class="chest-heading"><b id="chestTitle">Сундук</b><button id="chestClose" type="button" aria-label="Закрыть сундук">✕</button></header><div class="chest-layout"><section class="chest-column" aria-label="Ячейки сундука"><div class="chest-subhead"><b>В сундуке</b></div><div class="chest-grid" id="chestStorage"></div></section><section class="chest-column" aria-label="Инвентарь игрока"><div class="chest-subhead"><b>Инвентарь</b><span class="chest-nav" hidden><button id="chestPrev" type="button" aria-label="Предыдущая страница">‹</button> <span id="chestPage">1 / 1</span> <button id="chestNext" type="button" aria-label="Следующая страница">›</button></span></div><div class="chest-grid" id="chestPlayer"></div></section></div><div id="chestHint"></div></section><div id="sleepStatus" hidden><b>Спят: 0/1</b><button type="button">Встать</button></div><div id="worldInfoHud" aria-label="Координаты и время"></div><div id="waterOverlay" hidden></div><div id="airHud" hidden></div><div id="crosshair"></div><div id="mineProgress"><span></span></div><button id="desktopLockBtn" type="button">Включить мышь</button>
 <div id="survivalHud" aria-label="Здоровье и голод"><span id="healthHud"></span><span class="hunger-wrap"><span id="hungerHud"></span><span id="armorHud" hidden></span></span></div><div id="xpHud" role="progressbar" aria-label="Опыт" aria-valuemin="0" aria-valuemax="10" aria-valuenow="0"><span id="xpFill"></span><b id="xpLevel">0</b></div><div id="hotbar" aria-label="Панель блоков"></div>
 <div id="mobile" aria-label="Кнопки движения"><button class="move-key" id="moveForward" aria-label="Вперёд">↑</button><button class="move-key" id="moveLeft" aria-label="Влево">←</button><button class="move-key" id="moveRight" aria-label="Вправо">→</button><button class="move-key" id="moveBack" aria-label="Назад">↓</button><div id="joystick" role="group" aria-label="Джойстик движения"><span id="joystickKnob"></span></div></div>
 <button id="inventoryBtn" type="button" aria-label="Инвентарь">•••</button><div id="inventory"><div id="inventoryHead"><span id="inventoryTitle">Инвентарь</span><button id="inventoryRecipeToggle" type="button" aria-pressed="false">Рецепты</button><button id="closeInventory" type="button">✕</button></div><div id="inventoryLayout"><aside id="recipePanel"><div class="recipe-tabs"><button type="button" class="recipe-tab active" data-recipe-tab="all" aria-label="Все рецепты" title="Все рецепты"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="#634328" d="M1 2h6l1 1 1-1h6v12H9l-1 1-1-1H1z"/><path fill="#e6d6a8" d="M2 3h5v10H2zm7 0h5v10H9z"/><path stroke="#aa8c61" d="M3 5h3m-3 2h3m-3 2h3m4-4h3m-3 2h3m-3 2h3"/></svg></button><button type="button" class="recipe-tab" data-recipe-tab="blocks" aria-label="Строительство" title="Строительство"></button><button type="button" class="recipe-tab" data-recipe-tab="tools" aria-label="Инструменты и броня" title="Инструменты и броня"></button></div><h3>Все рецепты</h3><input id="recipeSearch" type="search" placeholder="⌕ Поиск" autocomplete="off"><div id="recipeBook"></div></aside><div id="inventoryMain"><div id="inventoryUpper"><div id="playerPreview"><div id="avatar"><div class="avatar-head"></div><div class="avatar-body"></div><div class="avatar-arm left"></div><div class="avatar-arm right"></div><div class="avatar-leg left"></div><div class="avatar-leg right"></div></div></div><div id="equipment"><button class="equip" data-armor="helmet" title="Шлем"></button><button class="equip" data-armor="chestplate" title="Нагрудник"></button><button class="equip" data-armor="leggings" title="Поножи"></button><button class="equip" data-armor="boots" title="Ботинки"></button></div><div id="crafting"><div id="craftLabel" class="inventory-label">Создание · 2×2</div><div id="craftArea"><div id="craftGrid"><button class="craft-cell" data-craft="0"></button><button class="craft-cell" data-craft="1"></button><button class="craft-cell" data-craft="2"></button><button class="craft-cell" data-craft="3"></button></div><span class="craft-arrow">➜</span><button id="craftOutput" class="craft-output" aria-label="Забрать результат"></button></div><div id="craftHint" class="inventory-label"></div></div></div><div id="furnaceControls"><div class="furnace-slot-wrap"><small>Переплавка</small><button id="furnaceInputSlot" class="furnace-slot" type="button"></button></div><b class="furnace-plus">＋</b><div class="furnace-slot-wrap"><small>Топливо</small><button id="furnaceFuelSlot" class="furnace-slot" type="button"></button></div><span class="furnace-arrow">➜</span><div class="furnace-slot-wrap"><small>Результат</small><button id="furnaceOutputSlot" class="furnace-slot" type="button"></button></div><div id="furnaceProgressTrack" aria-label="Переплавка"><span id="furnaceProgressFill"></span></div><div id="furnaceStatus">Выбери предмет в инвентаре, затем нажми на слот печи</div></div><div id="inventoryPages" hidden><button id="invPrev" type="button" aria-label="Предыдущая страница">‹</button><span id="invPageLabel"></span><button id="invNext" type="button" aria-label="Следующая страница">›</button></div><div id="inventoryGrid" tabindex="0" role="region" aria-label="Ячейки инвентаря"></div><div id="inventoryHotbar"></div></div></div></div><div id="deathScreen"><div class="death-card"><h2>Вы погибли</h2><p>Мир ждёт тебя</p><button id="deathRespawn">Возродиться</button><button id="deathMenu">Вернуться в меню</button></div></div><div id="actions"><button class="action" id="dropBtn">Выбросить</button><button class="action" id="jumpBtn">↑ Прыжок</button></div>
@@ -1080,12 +1118,12 @@ function syncHandSkin(){if(lastArmSkin===playerSkinId)return;lastArmSkin=playerS
 function gripForPixels(data,w,h){let bottom=-1;for(let y=h-1;y>=0&&bottom<0;y--)for(let x=0;x<w;x++)if(data[(y*w+x)*4+3]>100){bottom=y;break}
  if(bottom<0)return{x:.22,y:.85};const y=Math.max(0,bottom-2);let sum=0,n=0;for(let x=0;x<w*.5;x++)if(data[(y*w+x)*4+3]>100){sum+=x+.5;n++}return{x:n?sum/n/w:.24,y:(y+.5)/h}}
 function thickItemModel(id,tool){const tex=itemTexture(id),c=tex.image?.tagName==='CANVAS'?tex.image:resourcePack?.itemCanvas(baseTool(id)),size=tool?.49:.28,mat=new THREE.MeshBasicMaterial({map:tex,transparent:false,alphaTest:.15,side:THREE.DoubleSide,depthTest:false,depthWrite:false,toneMapped:false}),group=new THREE.Group();let gx=.5,gy=.78;
- let pixels=null,w=0,h=0;if(c){w=c.width;h=c.height;pixels=c.getContext('2d').getImageData(0,0,w,h).data;if(tool){const g=gripForPixels(pixels,w,h);gx=g.x;gy=g.y}}
+ let pixels=null,w=0,h=0;if(c){w=c.width;h=c.height;pixels=c.getContext('2d').getImageData(0,0,w,h).data;if(tool){const g=baseTool(id)?.endsWith('_axe')?{x:.22,y:.865}:gripForPixels(pixels,w,h);gx=g.x;gy=g.y}}
  const ox=(.5-gx)*size,oy=(gy-.5)*size,thickness=tool?.030:.022;
  const front=new THREE.Mesh(new THREE.PlaneGeometry(size,size),mat);front.position.set(ox,oy,-thickness/2);front.renderOrder=102;group.add(front);
  const back=new THREE.Mesh(new THREE.PlaneGeometry(size,size),mat);back.position.set(ox,oy,thickness/2);back.renderOrder=101;group.add(back);
  if(pixels){const pos=[],uv=[],indices=[];const solid=(x,y)=>x>=0&&x<w&&y>=0&&y<h&&pixels[(y*w+x)*4+3]>100;const edge=(x1,y1,x2,y2,x,y)=>{const n=pos.length/3,px=t=>((t/w)-gx)*size,py=t=>(gy-t/h)*size,u=(x+.5)/w,v=1-(y+.5)/h;pos.push(px(x1),py(y1),-thickness/2,px(x2),py(y2),-thickness/2,px(x2),py(y2),thickness/2,px(x1),py(y1),thickness/2);for(let i=0;i<4;i++)uv.push(u,v);indices.push(n,n+1,n+2,n,n+2,n+3)};for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(solid(x,y)){if(!solid(x-1,y))edge(x,y,x,y+1,x,y);if(!solid(x+1,y))edge(x+1,y+1,x+1,y,x,y);if(!solid(x,y-1))edge(x+1,y,x,y,x,y);if(!solid(x,y+1))edge(x,y+1,x+1,y+1,x,y)}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(indices);g.computeVertexNormals();const sideMat=mat.clone();sideMat.color.setHex(0xaeb4bc);const side=new THREE.Mesh(g,sideMat);side.renderOrder=101;group.add(side)}
- group.rotation.set(tool?-.18:-.08,tool?-.48:-.28,tool?.68:.16);return group}
+ group.rotation.set(tool?-.11:-.06,tool?-.24:-.18,tool?.74:.11);return group}
 function createHeldBowModel(id){
  const g=new THREE.Group(),box=new THREE.BoxGeometry(1,1,1),axis=new THREE.Vector3(0,1,0);
  const tint=(color)=>new THREE.MeshLambertMaterial({color,depthTest:false,depthWrite:false});
@@ -1095,20 +1133,22 @@ function createHeldBowModel(id){
  const enchanted=baseTool(id)!==id?beam(tint(0xb675eb),105):null;
  grip.position.y=.015;grip.scale.set(.061,.125,.067);
  if(enchanted){enchanted.position.set(0,.053,-.028);enchanted.scale.set(.064,.014,.018)}
- g.position.set(.009,.024,-.035);g.rotation.set(0,-.34,-.47);
- const upperBase=new THREE.Vector3(0,.06,0),lowerBase=new THREE.Vector3(0,-.04,0),upperMid=new THREE.Vector3(),lowerMid=new THREE.Vector3(),upperTip=new THREE.Vector3(),lowerTip=new THREE.Vector3(),upperBend=new THREE.Vector3(),lowerBend=new THREE.Vector3(),nock=new THREE.Vector3(),delta=new THREE.Vector3(),arrowRest=new THREE.Vector3(-.031,.036,-.043),arrowAxis=new THREE.Vector3(),arrowTip=new THREE.Vector3(),extent=new THREE.Vector3();
+ g.position.set(0,.012,-.042);g.rotation.set(.02,-.18,-.21);
+ const relaxedPose=g.quaternion.clone(),aimPose=new THREE.Quaternion();
+ g.userData.aim=(handPose,raise)=>{aimPose.copy(handPose).invert();g.quaternion.copy(relaxedPose).slerp(aimPose,raise)};
+ const upperBase=new THREE.Vector3(0,.06,0),lowerBase=new THREE.Vector3(0,-.04,0),upperMid=new THREE.Vector3(),lowerMid=new THREE.Vector3(),upperTip=new THREE.Vector3(),lowerTip=new THREE.Vector3(),upperBend=new THREE.Vector3(),lowerBend=new THREE.Vector3(),nock=new THREE.Vector3(),delta=new THREE.Vector3(),arrowAxis=new THREE.Vector3(0,0,-1),arrowTip=new THREE.Vector3(),extent=new THREE.Vector3();
  const align=(m,a,b,w,h)=>{delta.subVectors(b,a);m.position.copy(a).addScaledVector(delta,.5);m.scale.set(w,delta.length()+.008,h);m.quaternion.setFromUnitVectors(axis,delta.normalize())};
  g.userData.pose=(t,loaded)=>{
   const flex=.033*t;
   upperMid.set(-.018,.169-flex,-.041);lowerMid.set(-.018,-.166+flex,-.041);
-  upperBend.set(-.055,.241-flex,-.008+flex);lowerBend.set(-.055,-.238+flex,-.008+flex);
-  upperTip.set(-.101,.274-flex,.051+flex);lowerTip.set(-.101,-.271+flex,.051+flex);
-  nock.set(-.101+.055*t,.031,.051+.175*t);
+  upperBend.set(-.028,.241-flex,-.008+flex);lowerBend.set(-.028,-.238+flex,-.008+flex);
+  upperTip.set(-.036,.274-flex,.051+flex);lowerTip.set(-.036,-.271+flex,.051+flex);
+  nock.set(upperTip.x,.031,upperTip.z+.174*t);
   align(limb[0],upperBase,upperMid,.050,.054);align(limb[1],upperMid,upperBend,.043,.044);align(limb[2],upperBend,upperTip,.033,.036);
   align(limb[3],lowerBase,lowerMid,.050,.054);align(limb[4],lowerMid,lowerBend,.043,.044);align(limb[5],lowerBend,lowerTip,.033,.036);
   align(string[0],upperTip,nock,.009,.009);align(string[1],nock,lowerTip,.009,.009);
   shaft.visible=head.visible=tail.visible=loaded;
-  if(loaded){arrowAxis.subVectors(arrowRest,nock).normalize();arrowTip.copy(nock).addScaledVector(arrowAxis,.495);align(shaft,nock,arrowTip,.017,.017);extent.copy(arrowTip).addScaledVector(arrowAxis,.064);align(head,arrowTip,extent,.045,.033);extent.copy(nock).addScaledVector(arrowAxis,.057);align(tail,nock,extent,.039,.039)}
+  if(loaded){arrowTip.copy(nock).addScaledVector(arrowAxis,.495);align(shaft,nock,arrowTip,.017,.017);extent.copy(arrowTip).addScaledVector(arrowAxis,.064);align(head,arrowTip,extent,.045,.033);extent.copy(nock).addScaledVector(arrowAxis,.057);align(tail,nock,extent,.039,.039)}
  };
  g.userData.pose(0,false);return g
 }
@@ -1120,7 +1160,7 @@ function updateHeldTool(){
  let model=heldToolModels[id];
  if(!model){
   if(baseTool(id)==='bow')model=createHeldBowModel(id);
-  else if(!flatItem(id)){const src=mats[id],overlay=m=>{const c=m.clone();c.depthTest=false;c.depthWrite=false;return c};model=new THREE.Mesh(new THREE.BoxGeometry(.255,.255,.255),Array.isArray(src)?src.map(overlay):overlay(src));model.position.set(0,.106,-.018);model.rotation.set(.23,.58,.05);model.renderOrder=102}
+  else if(!flatItem(id)){const src=mats[id],overlay=m=>{const c=m.clone();c.depthTest=false;c.depthWrite=false;return c};model=new THREE.Mesh(new THREE.BoxGeometry(.255,.255,.255),Array.isArray(src)?src.map(overlay):overlay(src));model.position.set(.026,.106,-.064);model.rotation.set(.12,.43,.11);model.renderOrder=102}
   else{model=thickItemModel(id,!!maxDurability[id]);if(!maxDurability[id])model.position.y=.04}
   heldToolRoot.add(model);heldToolModels[id]=model
  }model.visible=true
@@ -1147,9 +1187,11 @@ function updateHandPose(now,walkSwing,moving,airborne,sprintingNow,jumpPose,land
  bowDrawVisual+=(drawTarget-bowDrawVisual)*(1-Math.exp(-handDt/46));
  if(isBow){
   const b=bowDrawStrength(now),raise=bowDrawVisual,recoil=Math.max(0,1-(now-bowReleaseAt)/150);
-  arm.position.x-=halfW*.29*raise;arm.position.y+=halfH*.33*raise+recoil*.035;arm.position.z+=b*.078+recoil*.070;
-  arm.rotation.x-=.11*raise+recoil*.12;arm.rotation.y-=.13*raise;arm.rotation.z+=.25*raise;
-  heldToolModels[lastHeldModel]?.userData.pose?.(b,!!bowDraw&&drawAge>32)
+  arm.position.x-=halfW*.36*raise;arm.position.y+=halfH*.35*raise+recoil*.029;arm.position.z+=b*.038+recoil*.054;
+  arm.rotation.x-=.05*raise+recoil*.09;arm.rotation.y+=.03*raise;arm.rotation.z+=.075*raise;
+  const bowModel=heldToolModels[lastHeldModel];
+  bowModel?.userData.aim?.(arm.quaternion,raise);
+  bowModel?.userData.pose?.(b,!!bowDraw&&drawAge>32)
  }
 }
 const sun=new THREE.DirectionalLight(0xfff1d2,1.7);sun.position.set(-12,22,9);sun.castShadow=true;sun.shadow.mapSize.set(isMobileDevice?512:1024,isMobileDevice?512:1024);sun.shadow.camera.left=-13;sun.shadow.camera.right=13;sun.shadow.camera.top=13;sun.shadow.camera.bottom=-13;sun.shadow.camera.near=.5;sun.shadow.camera.far=65;sun.shadow.bias=-.00018;sun.shadow.normalBias=.035;sun.shadow.radius=3;scene.add(sun);scene.add(sun.target);
@@ -2170,6 +2212,19 @@ function mobSkin(type,part,face='side'){
  if(type==='villager'&&part!=='head')palette=['#826043','#61442f','#a4805a'];if(type==='zombie'&&part==='body')palette=['#298b91','#20686e','#49a9aa'];if(type==='zombie'&&part==='leg')palette=['#414b83','#30385c','#6270a4'];if(type==='sheep'&&(part==='head'||part==='leg'))palette=['#a99a85','#81725e','#d7c6ad'];if(type==='cow'&&part==='leg')palette=['#514237','#372e29','#796452'];
  p.fillStyle=palette[0];p.fillRect(0,0,16,16);for(let y=0;y<16;y++)for(let x=0;x<16;x++){const n=(x*71+y*37+x*y*13+part.length*19)%17;if(n<5){p.fillStyle=palette[n%2+1];p.fillRect(x,y,1,1)}}
  const r=(x,y,w,h,color)=>{p.fillStyle=color;p.fillRect(x,y,w,h)};
+ // Give villagers readable cloth and skin instead of the same scattered wood-like pixels.
+ if(type==='villager'){
+  if(part==='head'){
+   r(0,0,16,16,'#ba9174');r(0,0,2,16,'#a37b63');r(14,0,2,16,'#a37b63');
+   r(2,0,12,2,'#d4aa86');r(2,14,12,2,'#a9846b');
+   if(face!=='front'){r(0,5,3,7,'#ad8066');r(13,5,3,7,'#ad8066')}
+  }else if(part==='body'){
+   r(0,0,16,16,'#6d5f51');r(0,0,3,16,'#50473e');r(13,0,3,16,'#50473e');
+   r(3,0,10,3,'#9b8b75');r(7,3,2,10,'#7d6d5b');r(2,13,12,2,'#413832');
+  }else{
+   r(0,0,16,16,'#675a4b');r(2,2,2,10,'#867764');r(0,12,16,4,'#42382f');
+  }
+ }
  if(type==='cow'&&(part==='body'||part==='head')){for(const [x,y,w,h] of [[0,1,5,4],[8,0,5,5],[5,8,6,5],[12,12,4,4]]){r(x,y,w,h,'#e7e2d6');r(x+1,y+1,Math.max(1,w-2),Math.max(1,h-2),'#f8f4e9')}}
  if(type==='sheep'&&part==='body'){for(let y=0;y<16;y+=4)for(let x=0;x<16;x+=4){r(x,y,3,1,'#fff9ee');r(x+3,y+1,1,3,'#bdb7ac')}}
  if(type==='iron_golem'){r(0,14,16,2,'#a49a85');if(part==='body'||part==='arm'){r(1,1,2,9,'#638047');r(3,6,3,2,'#819f58');r(0,9,2,3,'#819f58')}if(part==='head'&&face==='front'){r(1,4,14,2,'#716250');r(3,6,3,2,'#912b28');r(10,6,3,2,'#912b28');r(6,7,4,5,'#b1a28a')}}
@@ -2177,7 +2232,7 @@ function mobSkin(type,part,face='side'){
  if(part==='leg'&&['pig','cow','sheep'].includes(type)){r(0,13,16,3,type==='pig'?'#9e626b':'#4b4039');r(0,13,16,1,'#6a5750')}
  if(type==='zombie'&&part==='body'){r(0,0,16,2,'#59abad');r(6,0,4,3,'#577b44');r(0,13,16,3,'#246d75')}
  if(type==='skeleton'&&part==='body'){r(1,1,14,14,'#625f56');r(7,0,2,16,'#e1ddcc');for(let y=2;y<=12;y+=3)r(2,y,12,2,'#e8e4d5')}
- if(part==='head'&&face==='front'){if(type==='villager'){r(2,5,12,2,'#674b35');r(2,7,4,2,'#f1e8c8');r(10,7,4,2,'#f1e8c8');r(4,7,2,2,'#397947');r(10,7,2,2,'#397947');r(6,9,4,5,'#956c4a')}
+ if(part==='head'&&face==='front'){if(type==='villager'){r(2,5,12,1,'#674b35');r(2,6,5,3,'#f1e8c8');r(9,6,5,3,'#f1e8c8');r(4,7,2,2,'#397947');r(10,7,2,2,'#397947');r(6,9,4,4,'#a6775b');r(6,13,4,1,'#845640')}
   if(type==='pig'){r(2,5,3,3,'#3a2d30');r(11,5,3,3,'#3a2d30');r(2,5,1,1,'#fff5e7');r(11,5,1,1,'#fff5e7');r(4,9,8,5,'#ce858a');r(5,10,6,3,'#f0aab0');r(5,11,1,2,'#92565a');r(10,11,1,2,'#92565a')}
   if(type==='cow'||type==='sheep'){r(2,5,4,3,'#f8f4e6');r(10,5,4,3,'#f8f4e6');r(4,6,2,2,'#252424');r(10,6,2,2,'#252424');r(3,10,10,5,type==='cow'?'#a77f71':'#cbb7a0');r(4,11,2,1,'#59463f');r(10,11,2,1,'#59463f')}
   if(type==='zombie'){r(2,5,4,3,'#273b25');r(10,5,4,3,'#273b25');r(3,6,2,1,'#c6d6a7');r(11,6,2,1,'#c6d6a7');r(5,11,6,2,'#3a4a30')}
@@ -2197,7 +2252,7 @@ function spawnMob(x,z,type='cow',netId=null){
  if(animal){box(.88,.68,1.18,bodyMat,0,.76,.04);box(.56,.56,.57,headMat,0,1.15,-.65);for(const lx of [-.29,.29])for(const lz of [-.35,.42])legs.push(box(.24,.52,.24,legMat,lx,.26,lz));if(type==='pig')box(.28,.19,.13,headMat,0,1.06,-.99);if(type==='cow'){const horn=new THREE.MeshLambertMaterial({color:0xb5a18c});box(.11,.23,.13,horn,-.24,1.53,-.65);box(.11,.23,.13,horn,.24,1.53,-.65)}if(type==='sheep')box(.64,.24,.59,bodyMat,0,1.41,-.65)}
  else if(golem){box(.96,1.12,.49,bodyMat,0,1.53,0);box(.66,.54,.50,headMat,0,2.36,-.04);box(.18,.23,.13,bodyMat,0,2.24,-.34);for(const lx of [-.27,.27])legs.push(box(.34,.97,.36,legMat,lx,.485,0));for(const lx of [-.66,.66])arms.push(box(.33,1.21,.36,armMat,lx,1.40,-.06))}
  else if(type==='spider'){box(.92,.55,1.0,bodyMat,0,.48,.16);box(.62,.48,.55,headMat,0,.47,-.55);for(const side of [-1,1])for(let i=0;i<4;i++){const leg=box(.72,.12,.12,legMat,side*.67,.24,-.48+i*.28);leg.rotation.y=side*(i-1.5)*.25;leg.rotation.z=side*.14;leg.userData.spiderSide=side;leg.userData.restY=leg.rotation.y;legs.push(leg)}}
- else if(resident){const profession=Math.max(0,Number(String(netId||'').split('_')[1])||0)%4,apron=new THREE.MeshLambertMaterial({color:[0x9a7a46,0x3b4246,0x466c91,0x8a6550][profession]});box(.58,1.08,.38,bodyMat,0,.98,0);box(.49,.66,.055,apron,0,.83,-.22);box(.53,.63,.53,headMat,0,1.79,0);if(profession===0){const hat=new THREE.MeshLambertMaterial({color:0xd7b354});box(.78,.10,.73,hat,0,2.06,0);box(.49,.18,.48,hat,0,2.18,0)}box(.14,.28,.16,new THREE.MeshLambertMaterial({color:0xaa7c55}),0,1.69,-.32);box(.57,.18,.26,bodyMat,0,1.28,-.27);for(const x of [-.14,.14])legs.push(box(.25,.55,.27,legMat,x,.28,0))}else if(type==='creeper'){box(.54,1.0,.43,bodyMat,0,.89,0);box(.66,.65,.65,headMat,0,1.72,0);for(const lx of [-.19,.19])for(const lz of [-.2,.2])legs.push(box(.27,.39,.29,legMat,lx,.195,lz))}
+ else if(resident){const profession=Math.max(0,Number(String(netId||'').split('_')[1])||0)%4,apron=new THREE.MeshLambertMaterial({color:[0x718365,0x3b4e56,0x466c91,0x936850][profession]});box(.58,.93,.38,bodyMat,0,.94,0);box(.46,.51,.055,apron,0,.84,-.22);box(.53,.57,.53,headMat,0,1.64,0);if(profession===0){const hat=new THREE.MeshLambertMaterial({color:0xd7b354});box(.66,.068,.62,hat,0,1.89,0);box(.42,.075,.42,hat,0,1.955,0)}box(.14,.28,.16,new THREE.MeshLambertMaterial({color:0xaa7c55}),0,1.55,-.32);box(.57,.18,.26,bodyMat,0,1.22,-.27);for(const x of [-.14,.14])legs.push(box(.25,.55,.27,legMat,x,.28,0))}else if(type==='creeper'){box(.54,1.0,.43,bodyMat,0,.89,0);box(.66,.65,.65,headMat,0,1.72,0);for(const lx of [-.19,.19])for(const lz of [-.2,.2])legs.push(box(.27,.39,.29,legMat,lx,.195,lz))}
  else{const thin=type==='skeleton';box(thin?.42:.56,.79,thin?.25:.34,bodyMat,0,1.08,0);box(.54,.54,.54,headMat,0,1.74,0);for(const x of [-.15,.15])legs.push(box(thin?.13:.23,.75,thin?.13:.23,legMat,x,.375,0));for(const x of [-.39,.39]){const arm=box(thin?.13:.22,.72,thin?.13:.22,armMat,x,1.25,-.13);arm.rotation.x=thin?-.45:-1.25;arms.push(arm)}if(thin){const bow=new THREE.Group(),wood=new THREE.MeshLambertMaterial({color:0x9d673b}),string=new THREE.MeshLambertMaterial({color:0xdfdacd});const piece=(w,h,d,mat,x,y,z,rot=0)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);m.rotation.z=rot;bow.add(m)};piece(.075,.44,.075,wood,0,0,0);piece(.075,.23,.075,wood,.08,.29,0,-.65);piece(.075,.23,.075,wood,.08,-.29,0,.65);piece(.027,.76,.027,string,.15,0,0);bow.position.set(.04,-.34,-.08);arms[1].add(bow)}}
  const hpCanvas=document.createElement('canvas');hpCanvas.width=128;hpCanvas.height=16;const hpCtx=hpCanvas.getContext('2d');hpCtx.fillStyle='#241b1b';hpCtx.fillRect(0,0,128,16);hpCtx.fillStyle='#35d04f';hpCtx.fillRect(2,2,124,12);const hpTexture=new THREE.CanvasTexture(hpCanvas);const hpSprite=new THREE.Sprite(new THREE.SpriteMaterial({map:hpTexture,transparent:true,depthTest:true}));hpSprite.visible=!resident;hpSprite.scale.set(1.05,.14,1);hpSprite.position.set(0,type==='spider'?1.12:animal?1.95:golem?2.88:2.25,0);g.add(hpSprite);
  g.position.set(x,heightAt(Math.round(x),Math.round(z))+.5,z);scene.add(g);const initialDir=Math.random()*6.28;const mob={id:netId||'m'+(++mobSerial),g,type,hostile,resident,golem,radius:golem?.83:type==='spider'?.72:animal ? .52 : .42,dir:initialDir,targetDir:initialDir,turn:1+Math.random()*4,legs,arms,phase:Math.random()*6,health:golem?100:type==='spider'?16:animal?10:20,maxHealth:golem?100:type==='spider'?16:animal?10:20,hpCanvas,hpCtx,hpTexture,hpSprite,hitPush:0,fleeTimer:0,lastAttack:0,burnTick:0,fuse:0};mobs.push(mob);return mob;
@@ -2339,8 +2394,50 @@ function nudgeMobContact(feet,x,z,stepX,stepZ,amount){
   if(!pushed&&Number.isFinite(mobFloor(m,g.x,g.z,g.y-.055,g.y+.025))&&!Number.isFinite(mobFloor(m,x,z,y-1.25,y+.02)))return null;
   return y
  }
- function mobRecover(m,p,now){
+ const golemClearance={golem:true,radius:.83},golemCenterSupport={golem:true,radius:.08};
+ function golemStandingSpot(v,x,z,base,down,up,players,self=null){
+  const r=golemClearance.radius;
+  if(Math.abs(x)>=worldRadius-r||Math.abs(z)>=worldRadius-r||v&&(Math.abs(x-v.x)>19||Math.abs(z-v.z)>15))return null;
+  for(const a of [-r,r])for(const b of [-r,r])if(!isChunkLoadedAt(x+a,z+b))return null;
+  const y=mobFloor(golemClearance,x,z,base-down,base+up);
+  if(!Number.isFinite(y)||!Number.isFinite(mobFloor(golemCenterSupport,x,z,y-.06,y+.02))||mobHitsBlocks(golemClearance,x,y,z))return null;
+  if(waterAt(x,y+.12,z)||isLavaAtFeet(x,y,z))return null;
+  if(players.some(p=>Math.abs(p.y-y)<2.65&&Math.hypot(p.x-x,p.z-z)<r+.4))return null;
+  if(mobs.some(o=>o!==self&&o.health>0&&!o.residentSleeping&&o.g.position.y+mobHeight(o)>y+.04&&o.g.position.y<y+2.61&&Math.hypot(o.g.position.x-x,o.g.position.z-z)<r+mobRadius(o)))return null;
+  return {x,y,z};
+ }
+ function golemRecoverySpot(m,p,nearOnly=false){
+  const g=m.g.position,v=m.home;
+  const players=[p,playerHitFeet(),...(worldRole()==='host'?[...remotePlayers.values()].map(g=>g.position):[])];
+  const tryNear=(x,z)=>golemStandingSpot(v,x,z,g.y,1.4,1.05,players,m);
+  let spot=nearOnly?null:tryNear(g.x,g.z);if(spot)return spot;
+  for(const r of nearOnly?[1.1,1.5,2,2.7]:[.36,.72,1.1,1.5,2,2.7,3.5,4.5])for(let i=0;i<12;i++){
+   const a=i*Math.PI/6;spot=tryNear(g.x+Math.cos(a)*r,g.z+Math.sin(a)*r);
+   if(spot&&(!nearOnly||[[.55,0],[-.55,0],[0,.55],[0,-.55]].filter(([dx,dz])=>golemStandingSpot(v,spot.x+dx,spot.z+dz,spot.y,.06,.02,players,m)).length>=2))return spot;
+  }
+  if(nearOnly)return null;
+  // Existing golem only: fall back to a safe village square if sealed into a structure.
+  if(v)for(let r=0;r<=7;r++)for(let dx=-r;dx<=r;dx++)for(let dz=-r;dz<=r;dz++){
+   if(Math.max(Math.abs(dx),Math.abs(dz))!==r)continue;
+   spot=golemStandingSpot(v,v.x+dx,v.z+dz,v.y+.5,.06,.02,players,m);if(spot)return spot;
+  }
+  return null;
+ }
+ function trackGolemMotion(m,p,now,speed,pushed){
+  const g=m.g.position;
+  if(speed<=0||pushed||m.attackAnim>0||(p.dist<1.6&&Math.abs(p.y-g.y)<2.65)){m.golemTravel=null;return false}
+  const travel=m.golemTravel;
+  if(!travel||Math.hypot(g.x-travel.x,g.z-travel.z)>=.85){m.golemTravel={x:g.x,z:g.z,since:now};return false}
+  if(now-travel.since<3200)return false;
+  m.golemTravel=null;return mobRecover(m,p,now,true);
+ }
+ function mobRecover(m,p,now,nearOnly=false){
   const g=m.g.position;if(now<(m.recoverAfter||0))return false;m.recoverAfter=now+450;
+  if(m.golem){
+   const q=golemRecoverySpot(m,p,nearOnly);if(!q)return false;
+   g.set(q.x,q.y,q.z);m.fallV=0;m.hitPush=0;m.avoidFor=0;m.detourUntil=0;m.turn=0;m.golemTravel=null;
+   return true;
+  }
   // Escape a genuine overlap (spawn, growth, or an edit) to the nearest clear supported spot.
   const spots=[[g.x,g.z]];for(const r of [.36,.7,1.05,1.5,2])for(let i=0;i<8;i++)spots.push([g.x+Math.cos(i*Math.PI/4)*r,g.z+Math.sin(i*Math.PI/4)*r]);
   let best=null;
@@ -2411,7 +2508,7 @@ function tickVillageResidents(now){
   for(const [i,dx,dz] of [[0,-5,0],[1,5,0],[2,0,-5],[3,0,5],[4,2,2]]){
    const golem=i===4,id=golem?'g'+v.id:'v'+v.id+'_'+i,data=villageMobData(id);
    const m=mobs.find(m=>m.id===id);
-   if(!near){if(m)removeMob(m);continue}
+   if(!near){if(m&&!golem)removeMob(m);continue}
    if(m){
     // A former client may now be authoritative after its host changes dimension.
     m.home=v;m.residentIndex=i;
@@ -2421,10 +2518,15 @@ function tickVillageResidents(now){
    if(mobs.length>=24||data?.hp===0&&(!golem||villageDayStamp()<(data.returns??Infinity)))continue;
    const candidates=[[v.x+dx,v.z+dz]];
    for(let a=-3;a<=3;a++)for(let b=-3;b<=3;b++)if(a||b)candidates.push([v.x+dx+a,v.z+dz+b]);
-   const spot=candidates.find(([x,z])=>isChunkLoadedAt(x,z)&&residentWalkable(v,x,z,false)&&(!golem||[-.82,.82].every(ox=>[-.82,.82].every(oz=>residentWalkable(v,Math.round(x+ox),Math.round(z+oz),false))))&&!mobs.some(o=>Math.abs(o.g.position.y-v.y)<2&&Math.hypot(o.g.position.x-x,o.g.position.z-z)<1.2));
+   let spot,feet=v.y+.5;
+   if(golem){
+    for(let r=4;r<=7;r++)for(let a=-r;a<=r;a++)for(let b=-r;b<=r;b++)if(Math.max(Math.abs(a),Math.abs(b))===r)candidates.push([v.x+dx+a,v.z+dz+b]);
+    const feetPlayers=[playerHitFeet(),...players.slice(1)];
+    for(const [x,z] of candidates){const q=golemStandingSpot(v,x,z,feet,.06,.02,feetPlayers);if(q){spot=[q.x,q.z];feet=q.y;break}}
+   }else spot=candidates.find(([x,z])=>isChunkLoadedAt(x,z)&&residentWalkable(v,x,z,false)&&!mobs.some(o=>Math.abs(o.g.position.y-v.y)<2&&Math.hypot(o.g.position.x-x,o.g.position.z-z)<1.2));
    if(!spot)continue;
    const npc=spawnMob(...spot,golem?'iron_golem':'villager',id);
-   npc.home=v;npc.navNext=now;npc.residentIndex=i;npc.g.position.y=v.y+.5;
+   npc.home=v;npc.navNext=now;npc.residentIndex=i;npc.g.position.y=feet;
    if(data?.hp>0&&data.hp<npc.maxHealth){npc.health=data.hp;updateMobHealth(npc)}
    else if(golem&&data?.hp===0)rememberVillageMob(npc);
   }
@@ -2597,7 +2699,7 @@ function tickMobs(dt){
   if(m.babyTime>0){m.babyTime=Math.max(0,m.babyTime-dt);if(!m.babyTime)m.g.scale.setScalar(1)}
   const p=nearestMobPlayer(m);
   if(m.resident){tickResident(m,p,dt,night,now);continue}
-  if(p.dist>Math.max(15,renderDistance+4)){if(m.type==='skeleton')cancelSkeletonDraw(m,now);continue}
+  if(p.dist>Math.max(15,renderDistance+4)||m.golem&&!isChunkLoadedAt(m.g.position.x,m.g.position.z)){if(m.type==='skeleton')cancelSkeletonDraw(m,now);if(m.golem)m.golemTravel=null;continue}
   const here=m.g.position;
   if((m.hostile||m.golem)&&now>=(m.nextNpcScan||0)){
    m.nextNpcScan=now+250;
@@ -2646,6 +2748,7 @@ function tickMobs(dt){
    const face=moved?Math.atan2(g.z-oldZ,g.x-oldX):speed===0?m.targetDir:m.dir;
    if(!pushed)m.dir+=Math.atan2(Math.sin(face-m.dir),Math.cos(face-m.dir))*Math.min(1,dt*8);
    mobFall(m,dt);
+   if(m.golem)trackGolemMotion(m,p,now,speed,pushed);
   m.g.rotation.y=-m.dir-Math.PI/2;m.legs.forEach((leg,i)=>{if(m.type==='spider'){leg.rotation.y=leg.userData.restY+Math.sin(m.phase+(i%2)*Math.PI)*.24;leg.rotation.z=leg.userData.spiderSide*(.14+Math.abs(Math.sin(m.phase+i*Math.PI*.5))*.18)}else leg.rotation.x=Math.sin(m.phase+(i%2)*Math.PI)*.45});m.arms?.forEach((arm,i)=>arm.rotation.x=(m.type==='zombie'?-1.25:-.45)+Math.sin(m.phase+i*Math.PI)*.13);applyMobAttackPose(m)
  }
 }
@@ -3367,7 +3470,7 @@ function chestTap(a,quick){
  if(chestPick){if(chestSame(chestPick,a)){chestPick=null;renderChest()}else chestMoveSelected(chestPick,a);return}
  if(chestHas(a)){chestPick=a;renderChest()}
 }
-function renderChest(){if(!chestOpenKey)return;const keys=chestKeys(chestOpenKey),title=document.querySelector('#chestTitle'),grid=document.querySelector('#chestStorage'),stock=document.querySelector('#chestPlayer');if(!keys.length){closeChest();return}title.textContent=keys.length===2?'Большой сундук · 54 ячейки':'Сундук · 27 ячеек';grid.innerHTML='';const make=(s,q,i)=>{const b=document.createElement('button');b.type='button';b.className='chest-slot';b.dataset.chestIndex=i;if(q)b.dataset.chestKey=q;if(s){b.innerHTML=iconMarkup(s.id)+(s.count>1?'<small>'+s.count+'</small>':'');b.title=itemCatalog.get(s.id)?.[2]||s.id;if(!q){b.dataset.chestItem=s.id;b.dataset.chestCount=s.count}}b.disabled=!!chestPending;b.setAttribute('aria-label',b.title||'Пустая ячейка');const a=chestCell(b);b.setAttribute('aria-pressed',String(!!chestPick&&chestSame(chestPick,a)));b.onclick=e=>{if(performance.now()>=chestSuppressClickUntil)chestTap(a,e.shiftKey)};return b};for(const q of keys)chestSlots(q).forEach((s,i)=>grid.append(make(s,q,i)));stock.innerHTML='';const stacks=[];for(const [id] of itemCatalog){let n=inventory[id]||0;while(n>0){stacks.push({id,count:Math.min(64,n)});n-=64}}const pages=Math.max(1,Math.ceil(stacks.length/36));chestPage=Math.min(chestPage,pages-1);const visible=stacks.slice(chestPage*36,(chestPage+1)*36);for(let i=0;i<36;i++)stock.append(make(visible[i],null,i+chestPage*36));document.querySelector('#chestPage').textContent=(chestPage+1)+' / '+pages;document.querySelector('#chestPrev').disabled=chestPage===0;document.querySelector('#chestNext').disabled=chestPage>=pages-1;document.querySelector('#chestHint').textContent=chestPending?'Синхронизация…':chestPick?'Выбери, куда переместить стак':'Выбери стак и ячейку или перетащи'}
+function renderChest(){if(!chestOpenKey)return;const keys=chestKeys(chestOpenKey),title=document.querySelector('#chestTitle'),grid=document.querySelector('#chestStorage'),stock=document.querySelector('#chestPlayer');if(!keys.length){closeChest();return}title.textContent=keys.length===2?'Большой сундук · 54 ячейки':'Сундук · 27 ячеек';grid.innerHTML='';const make=(s,q,i)=>{const b=document.createElement('button');b.type='button';b.className='chest-slot';b.dataset.chestIndex=i;if(q)b.dataset.chestKey=q;if(s){b.innerHTML=iconMarkup(s.id)+(s.count>1?'<small>'+s.count+'</small>':'');b.title=itemCatalog.get(s.id)?.[2]||s.id;if(!q){b.dataset.chestItem=s.id;b.dataset.chestCount=s.count}}b.disabled=!!chestPending;b.setAttribute('aria-label',b.title||'Пустая ячейка');const a=chestCell(b);b.setAttribute('aria-pressed',String(!!chestPick&&chestSame(chestPick,a)));b.onclick=e=>{if(performance.now()>=chestSuppressClickUntil)chestTap(a,e.shiftKey)};return b};for(const q of keys)chestSlots(q).forEach((s,i)=>grid.append(make(s,q,i)));stock.innerHTML='';const stacks=[];for(const [id] of itemCatalog){let n=inventory[id]||0;while(n>0){stacks.push({id,count:Math.min(64,n)});n-=64}}const pages=Math.max(1,Math.ceil(stacks.length/36));chestPage=Math.min(chestPage,pages-1);const visible=stacks.slice(chestPage*36,(chestPage+1)*36);for(let i=0;i<36;i++)stock.append(make(visible[i],null,i+chestPage*36));stock.parentElement.querySelector('.chest-nav').hidden=pages===1;document.querySelector('#chestPage').textContent=(chestPage+1)+' / '+pages;document.querySelector('#chestPrev').disabled=chestPage===0;document.querySelector('#chestNext').disabled=chestPage>=pages-1;document.querySelector('#chestHint').textContent=chestPending?'Синхронизация…':chestPick?'Выбери, куда переместить стак':'Выбери стак и ячейку или перетащи'}
 function openChest(d){if(workbenchOpen||furnaceOpen||playerCraftCells.some(Boolean))closeWorkbench();chestOpenKey=key(d.x,d.y,d.z);chestPage=0;document.exitPointerLock?.();resetGameplayInput();document.querySelector('#chestPanel').hidden=false;document.body.classList.add('chest-open');if(worldRole()==='client')onlineSend(worldAuthorityLink(),{type:'chest-request',action:'open',key:chestOpenKey});renderChest();playGameSound('inventory')}
 function closeChest(){chestPick=null;chestPointer=null;chestTouch=null;chestOpenKey=null;document.querySelector('#chestPanel').hidden=true;document.body.classList.remove('chest-open')}
 function syncChest(k){if(worldRole()==='host')onlineBroadcast({type:'chest-sync',state:chestSnapshot(k)});saveWorldState();renderChest()}

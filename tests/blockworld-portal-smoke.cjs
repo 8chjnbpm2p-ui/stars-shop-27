@@ -54,7 +54,7 @@ const inject=`{
    await page.route('**/*',async r=>{const u=new URL(r.request().url());if(u.origin!==origin)return r.abort();const p=path.join(base,u.pathname);if(!fs.existsSync(p))return r.fulfill({status:404,body:''});if(u.pathname.endsWith('game.html'))return r.fulfill({body:fs.readFileSync(p,'utf8').replace('wss://starsshopbot27.onrender.com/api/game/blockworld/relay',relay||'wss://starsshopbot27.onrender.com/api/game/blockworld/relay').replace('applyAndSaveSettings();window.__blockWorldEngineReady',inject+'\napplyAndSaveSettings();window.__blockWorldEngineReady'),contentType:'text/html; charset=utf-8'});return r.fulfill({path:p,contentType:'application/javascript'})});
    await page.goto(origin+'/game2/game.html');await page.waitForFunction(()=>window.__blockWorldEngineReady,{},{timeout:14000});
   }
-  await host.click('#createWorld');await host.click('#newWorld');await host.locator('#worldSize').selectOption({index:0});await host.locator('#worldSeed').fill('portal-v52-qa');await host.click('#startWorld');await host.waitForFunction(()=>readBlockWorldChallengeStats([]).inWorld);
+  await host.click('#createWorld');await host.click('#newWorld');await host.locator('#worldSize').selectOption({index:0});await host.locator('#worldSeed').fill('portal-v52-qa');await host.click('#startWorld');await host.locator('#mainMenu').waitFor({state:'hidden'});
   console.log('engine loaded');await host.evaluate(()=>portalQA.build());
   if(relay){
    await host.evaluate(()=>portalQA.realHost());await host.waitForFunction(()=>portalQA.room().ready);

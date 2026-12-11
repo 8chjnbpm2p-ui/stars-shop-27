@@ -1,0 +1,61 @@
+const {chromium}=require('playwright');
+const assert=require('node:assert/strict');
+const fs=require('node:fs'),path=require('node:path');
+const root=path.resolve(__dirname,'..');
+
+(async()=>{
+ const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||chromium.executablePath(),args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+ try{
+  const page=await browser.newPage({viewport:{width:844,height:390},hasTouch:true,isMobile:true,deviceScaleFactor:2});
+  const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  await page.route('**/*',async route=>{
+   const url=new URL(route.request().url());
+   if(url.hostname!=='bw.test')return route.abort();
+   const file=path.join(root,url.pathname);
+   if(!fs.existsSync(file))return route.fulfill({status:404,body:''});
+   return route.fulfill({path:file});
+  });
+  await page.goto('http://bw.test/index.html');
+  await page.evaluate(()=>{showPage('game');openLibraryGame2()});
+  const iframe=await (await page.locator('#libraryGameFrame2 iframe').elementHandle()).contentFrame();
+  await iframe.waitForURL('**/game.html?v=54');
+  assert.ok(iframe,'launch from the storefront uses v54');
+  await iframe.waitForFunction(()=>window.__blockWorldEngineReady);
+  assert.equal(await iframe.getByText(/испытания/i).count(),0);
+  assert.equal(await iframe.evaluate(()=>typeof window.readBlockWorldChallengeStats),'undefined');
+  await iframe.locator('#menuSettings').tap();
+  await iframe.locator('#settingsDone').tap();
+  await iframe.locator('#createWorld').tap();
+  await iframe.locator('#newWorld').tap();
+  await iframe.locator('#worldSize').selectOption('small');
+  await iframe.locator('#worldSeed').fill('menu-v54');
+  await iframe.locator('#startWorld').tap();
+  await iframe.locator('#gameMenuBtn').tap();
+  const pause=iframe.locator('#pausePanel');
+  assert.deepEqual(await pause.getByRole('button').allTextContents(),['Продолжить','Настройки','Достижения','Онлайн-комната','Выйти']);
+  const box=await pause.boundingBox();
+  assert.ok(box.width<=350&&box.height<215,JSON.stringify(box));
+  assert.equal(await pause.evaluate(p=>p.scrollHeight<=p.clientHeight+1),true);
+  await iframe.locator('#openAchievements').tap();
+  await iframe.locator('#achievementsBack').tap();
+  await iframe.locator('#pauseSettings').tap();
+  const settings=iframe.locator('.settings-body'),back=iframe.locator('#settingsDone');
+  assert.equal(await settings.locator('select,input').count(),10);
+  assert.equal(await settings.evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length),2);
+  await iframe.locator('#fpsSetting').selectOption('30');
+  if(process.env.BW_MENU_IMAGE)await page.screenshot({path:process.env.BW_MENU_IMAGE});
+  await page.setViewportSize({width:375,height:812});
+  await iframe.waitForFunction(()=>getComputedStyle(document.querySelector('.settings-body')).gridTemplateColumns.split(' ').length===1);
+  await settings.evaluate(el=>{el.scrollTop=el.scrollHeight});
+  const b=await back.boundingBox();
+  assert.ok(b&&b.y>=0&&b.y+b.height<=812);
+  await back.tap();
+  await iframe.locator('#resumeGame').tap();
+  await iframe.locator('#mainMenu').waitFor({state:'hidden'});
+  await iframe.locator('#gameMenuBtn').tap();
+  await iframe.locator('#pauseSettings').tap();
+  assert.equal(await iframe.locator('#fpsSetting').inputValue(),'30');
+  assert.deepEqual(errors,[]);
+  console.log('Menu: storefront entry, landscape pause, portrait settings, achievements and resume.');
+ }finally{await browser.close()}
+})().catch(error=>{console.error(error);process.exitCode=1});

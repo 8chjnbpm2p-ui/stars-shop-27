@@ -1344,15 +1344,108 @@ function updateSummonButtons() {
 }
 
 
-/* Стикеры-предметы: у каждого мира свои эмодзи из каталога items. */
 function createItemVisual(itemId, className = "item-icon") {
   const id = String(itemId || "");
-  const sticker = document.createElement("span");
-  sticker.className = className;
-  sticker.textContent = items[id]?.icon || "✨";
-  sticker.setAttribute("role", "img");
-  sticker.setAttribute("aria-label", items[id]?.name || id || "Игровой предмет");
-  return sticker;
+  ensureUpgradeItem(id);
+  const item = items[id];
+  const art = document.createElement("span");
+  art.className = className + " lo-art";
+  art.innerHTML = window.LoItemArt?.sprite(item?.baseItemId || id, item?.upgradeLevel, item?.evolutionTier) ||
+    '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 6 55 31 32 58 9 31Z" fill="#9db8d7"/></svg>';
+  art.setAttribute("role", "img");
+  art.setAttribute("aria-label", item?.name || "Игровой предмет");
+  return art;
+}
+
+const expeditions = Object.freeze({
+  trail: { title: "Тропа следопыта", description: "Объедини предметы три раза", total: 3, reward: 25 },
+  relic: { title: "Тайник реликвий", description: "Создай два разных предмета по рецептам", total: 2, reward: 50 }
+});
+let hintedPair = [];
+let loHintOpen = false;
+function expeditionDay() {
+  const now = new Date();
+  return [now.getFullYear(), now.getMonth() + 1, now.getDate()].join("-");
+}
+function expeditionState() {
+  const day = expeditionDay(), old = state.expedition;
+  if (!old || old.day !== day || !Object.hasOwn(expeditions, old.route)) {
+    if (!old || old.day !== day || old.route !== null) {
+      state.expedition = { day, route: null, progress: 0, crafted: [], claimed: false };
+    }
+    return state.expedition;
+  }
+  if (!Array.isArray(old.crafted)) old.crafted = [];
+  old.progress = Math.max(0, Math.min(expeditions[old.route].total, Math.floor(Number(old.progress) || 0)));
+  return old;
+}
+function recordExpeditionMerge(isRecipe, result) {
+  const entry = expeditionState();
+  if (!entry.route || entry.claimed) return;
+  const route = expeditions[entry.route];
+  if (entry.progress >= route.total) return;
+  if (entry.route === "relic") {
+    if (!isRecipe || entry.crafted.includes(result)) return;
+    entry.crafted.push(result);
+  }
+  entry.progress++;
+}
+function renderExpedition() {
+  const panel = document.getElementById("loExpedition");
+  if (!panel) return;
+  panel.hidden = !!tutorialMode;
+  if (panel.hidden) return;
+  const entry = expeditionState(), route = expeditions[entry.route];
+  const status = document.getElementById("loExpeditionStatus");
+  const routes = document.getElementById("loExpeditionRoutes");
+  const progress = document.getElementById("loExpeditionProgress");
+  const claim = document.getElementById("loExpeditionClaim");
+  routes.hidden = !!route;
+  progress.hidden = !route;
+  claim.hidden = !route || entry.claimed || entry.progress < route.total;
+  if (!route) { status.textContent = "Выбери один маршрут на сегодня. Награда игровая, без покупки."; return; }
+  status.textContent = entry.claimed ? "Награда забрана. Завтра откроется новый маршрут." :
+    route.title + " · " + route.description + " · " + entry.progress + "/" + route.total;
+  progress.max = route.total;
+  progress.value = entry.progress;
+  claim.textContent = "Забрать " + route.reward + " скинтов";
+}
+document.getElementById("loExpeditionRoutes")?.addEventListener("click", event => {
+  const choice = event.target.closest("[data-lo-route]")?.dataset.loRoute, entry = expeditionState();
+  if (!choice || !Object.hasOwn(expeditions, choice) || entry.route) return;
+  entry.route = choice;
+  saveState();
+  renderExpedition();
+});
+document.getElementById("loExpeditionClaim")?.addEventListener("click", () => {
+  const entry = expeditionState(), route = expeditions[entry.route];
+  if (!route || entry.claimed || entry.progress < route.total) return;
+  entry.claimed = true;
+  state.skint = (Number(state.skint) || 0) + route.reward;
+  saveState();
+  renderExpedition();
+  updateSummonButtons();
+  renderProfile();
+  showMessage("Награда экспедиции: +" + route.reward + " скинтов");
+});
+function renderPairHint(board) {
+  const status = document.getElementById("loPairStatus");
+  if (!status || !loHintOpen) {hintedPair = [];return;}
+  if (tutorialMode) {hintedPair = [];status.textContent = "";return;}
+  let upgrade = null, known = null;
+  for (let i=0;i<board.length&&!known;i++) for (let j=i+1;j<board.length&&!known;j++) {
+    if (!board[i] || !board[j]) continue;
+    const out = recipes[makePair(board[i], board[j])];
+    if (out) known = {pair:[i,j],out};
+    else if (!upgrade && board[i] === board[j]) upgrade = {pair:[i,j],out:null};
+  }
+  const match=known||upgrade;
+  hintedPair=match?.pair||[];
+  status.textContent=match
+    ? (items[board[match.pair[0]]]?.name || "Предмет") + " + " +
+      (items[board[match.pair[1]]]?.name || "предмет") +
+      (match.out && items[match.out] ? " → " + items[match.out].name : " → улучшение")
+    : "Подходящих пар пока нет. Призови предмет или освободи клетку.";
 }
 
 /* =========================================
@@ -1363,6 +1456,7 @@ function renderBoard() {
   if (!boardElement) return;
   const board = getCurrentBoard();
   boardElement.innerHTML = "";
+  renderPairHint(board);
 
   for (let index = 0; index < BOARD_SIZE; index++) {
     const itemId = board[index] || null;
@@ -1372,6 +1466,16 @@ function renderBoard() {
       : "board-cell empty";
     if (!tutorialMode && selectedBoardIndex === index) cell.classList.add("selected");
     cell.dataset.index = index;
+    if (hintedPair.includes(index)) cell.classList.add("lo-pair-target");
+    cell.tabIndex = itemId || selectedBoardIndex !== null ? 0 : -1;
+    cell.setAttribute("role", "button");
+    cell.addEventListener("keydown", event => {
+      if (event.key !== "Enter" && event.key !== " ") return;
+      event.preventDefault();
+      (tutorialMode ? handleTutorialTap : handleBoardTap)(index);
+      const next = boardElement.querySelector('[data-index="' + index + '"]');
+      next?.focus({preventScroll:true});
+    });
 
     if (itemId && items[itemId]) {
       cell.appendChild(createItemVisual(itemId));
@@ -1609,7 +1713,9 @@ function mergeItems(sourceIndex, targetIndex) {
     state.boardValues[sourceIndex] = 0;
     state.boardValues[targetIndex] = firstValue + secondValue;
     state.mergedCount++;
+    recordExpeditionMerge(Boolean(recipeResult),result);
     saveState();
+    renderExpedition();
     renderQuests();
     renderProfile();
   }
@@ -2193,10 +2299,13 @@ function createQuestGuide(quest) {
     instruction.textContent = "Шаг " + (index + 1);
     const combination = document.createElement("div");
     combination.className = "quest-guide-combination";
-    combination.textContent =
-      first.icon + " " + first.name + "  +  " +
-      second.icon + " " + second.name + "  →  " +
-      result.icon + " " + result.name;
+    for (const [id, label, separator] of [[firstId,first.name,"+"],[secondId,second.name,"→"],[resultId,result.name,null]]) {
+      const row = document.createElement("span");
+      row.className = "lo-recipe-item";
+      row.append(createItemVisual(id,"lo-recipe-art"), document.createTextNode(label));
+      combination.append(row);
+      if (separator) combination.append(document.createTextNode(separator));
+    }
     const hint = document.createElement("p");
     hint.textContent = "Положи оба предмета на поле и объедини их касанием или перетаскиванием.";
     step.append(instruction, combination, hint);
@@ -2286,7 +2395,7 @@ function renderWorlds() {
     card.classList.toggle("world-card-active", active);
 
     if (status) {
-      status.textContent = locked ? "🔒 Закрыт" : active ? "✦ Текущий мир" : "✓ Открыт";
+      status.textContent = locked ? "Закрыт" : active ? "Текущий мир" : "Открыт";
     }
     card.setAttribute("aria-current", active ? "true" : "false");
   });
@@ -2885,6 +2994,7 @@ function renderLobby() {
 
 function renderAll() {
   renderLobby();
+  renderExpedition();
   renderBoard();
   renderCurrencies();
   renderQuests();
@@ -2937,6 +3047,7 @@ setInterval(() => {
   updatePassiveIncome();
   renderCurrencies();
   renderProfile();
+  renderExpedition();
 }, 10000);
 
 /* =========================================
@@ -2957,6 +3068,16 @@ if (tutorialCompleteOverlay) {
 }
 
 state.lastSessionStart = Date.now();
-
+document.querySelectorAll("[data-lo-art]").forEach(node => {
+  node.replaceChildren(createItemVisual(node.dataset.loArt, "lo-ui-art"));
+  node.setAttribute("aria-hidden", "true");
+});
+document.getElementById("loPairButton")?.addEventListener("click", event => {
+  loHintOpen = !loHintOpen;
+  event.currentTarget.setAttribute("aria-pressed", String(loHintOpen));
+  event.currentTarget.textContent = loHintOpen ? "Скрыть подсказку" : "Найти связку";
+  if (!loHintOpen) document.getElementById("loPairStatus").textContent = "";
+  renderBoard();
+});
 renderAll();
 saveState();

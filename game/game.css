@@ -2248,3 +2248,42 @@ body[data-world="9"] {
   font-variant-numeric: tabular-nums;
   letter-spacing: .4px;
 }
+
+/* Ruins atelier: vector loot, readable matching hints and the daily expedition. */
+.lo-art svg{display:block;width:100%;height:100%;overflow:visible}
+.lo-ui-art,.lo-recipe-art{display:inline-flex;width:24px;height:24px;flex:none;vertical-align:middle}
+.game-tabs [data-lo-art]{display:inline-flex;align-items:center;justify-content:center}
+.game-tabs .lo-ui-art{width:26px;height:26px}
+.summon-icon .lo-ui-art{width:29px;height:29px}
+#profileAvatarFallback .lo-ui-art{width:65%;height:65%}
+.lo-art.item-icon{filter:drop-shadow(0 3px 4px #050b1a99)}
+.lo-art.sell-item-art{width:74px;height:74px}
+.lo-field-tools{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:12px auto 6px;width:100%;max-width:460px}
+.lo-field-label{font-size:11px;font-weight:800;letter-spacing:.14em;color:#baaecf}
+.lo-pair-button{appearance:none;min-height:34px;padding:5px 12px;border:1px solid #6f5c99;border-radius:999px;background:#28213e;color:#efe9ff;font:700 12px system-ui;cursor:pointer}
+.lo-pair-button[aria-pressed=true]{background:#214743;border-color:#72beb6;color:#d6fff5}
+.lo-pair-status{max-width:460px;margin:0 auto 8px;padding:7px 10px;border-left:2px solid #81cec3;color:#e3def3;background:#242338;border-radius:5px;font:600 12px/1.35 system-ui}
+.lo-pair-status:empty{display:none}
+body[data-world] .board-cell.lo-pair-target{outline:2px solid #83f0d7;outline-offset:-3px;box-shadow:inset 0 0 18px #76dec448}
+.board-cell.lo-pair-target::before{content:"";position:absolute;z-index:1;right:6px;top:6px;width:6px;height:6px;border-radius:50%;background:#83f0d7;box-shadow:0 0 8px #83f0d7}
+.board-cell:focus-visible,.lo-pair-button:focus-visible,.lo-expedition button:focus-visible{outline:2px solid #ffd889;outline-offset:2px}
+.lo-recipe-item{display:inline-flex;gap:4px;align-items:center;line-height:1.28;margin:2px 3px}
+.lo-expedition[hidden],.lo-expedition [hidden]{display:none!important}
+.lo-expedition{margin:18px auto 0;max-width:460px;padding:13px;border:1px solid #78609d;border-radius:16px;background:radial-gradient(ellipse at 95% 0%,#48395e 0%,transparent 55%),linear-gradient(152deg,#302544,#18172c);box-shadow:0 8px 26px #0e0e1e55;box-sizing:border-box}
+.lo-expedition-head{display:flex;gap:9px;align-items:center}
+.lo-expedition-symbol{display:flex;flex:0 0 43px;height:43px;align-items:center;justify-content:center;background:#26253b;border:1px solid #806da4;border-radius:12px}
+.lo-expedition-symbol .lo-ui-art{width:34px;height:34px}
+.lo-expedition-kicker{display:block;color:#a7e2cc;font:800 9px/1.25 system-ui;letter-spacing:.15em}
+.lo-expedition h2{color:#f3ecff;margin:3px 0 0;font:800 17px/1.22 system-ui}
+.lo-expedition p{color:#e1d7f0;margin:9px 0;font:500 12px/1.35 system-ui}
+.lo-expedition-routes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.lo-expedition-routes button,.lo-claim{appearance:none;min-height:49px;display:grid;gap:3px;text-align:left;background:#2e2942;border:1px solid #77659b;border-radius:10px;color:#fcf1ff;padding:7px 9px;font:700 12px/1.15 system-ui;cursor:pointer}
+.lo-expedition-routes button:last-child{border-color:#b08855;background:#382e3f}
+.lo-expedition-routes small{color:#e6c994;font:600 10px/1.2 system-ui}
+.lo-expedition progress{display:block;width:100%;height:9px;margin:8px 0;accent-color:#8ae3cd}
+.lo-claim{width:100%;min-height:41px;text-align:center;place-items:center;background:#285450;border-color:#84bdb3}
+@media(max-width:350px){.lo-expedition{padding:10px}.lo-expedition-routes button{padding:7px 6px}.lo-expedition-routes small{font-size:9px}}
+.game-tabs .nav-button{display:grid;grid-template-rows:24px auto;justify-items:center;align-content:center;gap:4px}
+.game-tabs .lo-ui-art{width:24px;height:24px}
+.currency-icon[data-lo-art]{display:flex;align-items:center;justify-content:center;flex:none;margin:0}
+.currency-icon[data-lo-art] .lo-ui-art{width:100%;height:100%}

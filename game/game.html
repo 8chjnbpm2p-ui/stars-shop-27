@@ -6,7 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#100d1b">
   <title>Приключение Lo</title>
-  <link rel="stylesheet" href="game.css?v=20261114-chapter2-normal">
+  <link rel="stylesheet" href="game.css?v=20261211-ruins">
 </head>
 
 <body>
@@ -23,22 +23,22 @@
     <!-- НАВИГАЦИЯ -->
     <nav class="game-tabs">
       <button class="nav-button active" data-page="homePage">
-        <span>⚒️</span>
+        <span data-lo-art="forge" aria-hidden="true"></span>
         <span>Игра</span>
       </button>
 
       <button class="nav-button" data-page="worldsPage">
-        <span>🌌</span>
+        <span data-lo-art="worlds" aria-hidden="true"></span>
         <span>Миры</span>
       </button>
 
       <button class="nav-button" data-page="questsPage">
-        <span>📜</span>
+        <span data-lo-art="quests" aria-hidden="true"></span>
         <span>Квесты</span>
       </button>
 
       <button class="nav-button" data-page="profilePage">
-        <span>👤</span>
+        <span data-lo-art="profile" aria-hidden="true"></span>
         <span>Меню</span>
       </button>
     </nav>
@@ -50,14 +50,14 @@
 
         <div class="currencies game-currencies" aria-label="Баланс валют">
           <div class="currency currency-skint">
-            <img class="currency-icon" src="https://i.postimg.cc/VLRYxRHq/IMG-1746.webp?v=20261112a" alt="Скинт">
+            <span class="currency-icon" data-lo-art="skint" aria-hidden="true"></span>
             <div class="currency-info">
               <span class="currency-name">Скинты</span>
               <strong class="currency-value" id="skint">100</strong>
             </div>
           </div>
           <div class="currency currency-anti">
-            <img class="currency-icon" src="https://i.postimg.cc/0jvL2THf/IMG-1749.webp?v=20261112a" alt="Анти-скинт">
+            <span class="currency-icon" data-lo-art="anti" aria-hidden="true"></span>
             <div class="currency-info">
               <span class="currency-name">Анти-скинты</span>
               <strong class="currency-value" id="antiSkint">0</strong>
@@ -65,6 +65,11 @@
           </div>
         </div>
 
+        <div class="lo-field-tools">
+          <span class="lo-field-label">МАСТЕРСКАЯ</span>
+          <button type="button" class="lo-pair-button" id="loPairButton" aria-pressed="false">Найти связку</button>
+        </div>
+        <p id="loPairStatus" class="lo-pair-status" aria-live="polite"></p>
         <div class="board-wrapper">
           <div class="board" id="mergeBoard"></div>
         </div>
@@ -76,7 +81,7 @@
             id="summonButton"
             type="button"
           >
-            <span class="summon-icon">✨</span>
+            <span class="summon-icon" data-lo-art="summon" aria-hidden="true"></span>
             <span>Призыв</span>
             <small>10 Скинтов</small>
           </button>
@@ -86,13 +91,27 @@
             id="antiSummonButton"
             type="button"
           >
-            <span class="summon-icon">🌑</span>
+            <span class="summon-icon" data-lo-art="anti" aria-hidden="true"></span>
             <span>Анти-скинт</span>
             <small>1 Анти-скинт</small>
             <b class="summon-multiplier">10×</b>
           </button>
 
         </div>
+
+        <section class="lo-expedition" id="loExpedition" aria-labelledby="loExpeditionTitle">
+          <header class="lo-expedition-head">
+            <span data-lo-art="expedition" class="lo-expedition-symbol" aria-hidden="true"></span>
+            <div><span class="lo-expedition-kicker">ЗАДАНИЕ ДНЯ</span><h2 id="loExpeditionTitle">Экспедиция в руины</h2></div>
+          </header>
+          <p id="loExpeditionStatus" aria-live="polite"></p>
+          <div class="lo-expedition-routes" id="loExpeditionRoutes">
+            <button type="button" data-lo-route="trail"><strong>Тропа следопыта</strong><small>3 объединения · +25 скинтов</small></button>
+            <button type="button" data-lo-route="relic"><strong>Тайник реликвий</strong><small>2 разных рецепта · +50 скинтов</small></button>
+          </div>
+          <progress id="loExpeditionProgress" aria-label="Прогресс экспедиции" max="3" value="0" hidden></progress>
+          <button type="button" class="lo-claim" id="loExpeditionClaim" hidden>Забрать награду</button>
+        </section>
 
 </section>
 
@@ -122,7 +141,7 @@
             <div class="world-content">
               <p>Мир аномалий и полубогов. Здесь силы выше смертных начинают вмешиваться в судьбы, а обычные правила больше не работают.</p>
             </div>
-            <span class="world-status">🔒</span>
+            <span class="world-status">Закрыт</span>
           </article>
 
           <article class="world-card world-card-illustrated locked" data-world="3">
@@ -132,7 +151,7 @@
             <div class="world-content">
               <p>Мир, который кажется слишком правильным. Под идеальной поверхностью скрывается система, которая решает, кому жить, а кому исчезнуть.</p>
             </div>
-            <span class="world-status">🔒</span>
+            <span class="world-status">Закрыт</span>
           </article>
 
           <article class="world-card world-card-illustrated locked" data-world="4">
@@ -142,7 +161,7 @@
             <div class="world-content">
               <p>Междумирье и пустота между мирами. Здесь время течёт иначе, а каждый выбор может переписать то, что уже произошло.</p>
             </div>
-            <span class="world-status">🔒</span>
+            <span class="world-status">Закрыт</span>
           </article>
 
           <article class="world-card world-card-illustrated locked" data-world="5">
@@ -152,7 +171,7 @@
             <div class="world-content">
               <p>Жаркий пустынный мир богов и древних культов. Здесь сила измеряется верой, а боги никогда не бывают добрыми просто так.</p>
             </div>
-            <span class="world-status">🔒</span>
+            <span class="world-status">Закрыт</span>
           </article>
 
           <article class="world-card world-card-illustrated locked" data-world="6">
@@ -162,7 +181,7 @@
             <div class="world-content">
               <p>Мир, где реальность даёт трещины. Альтернативные версии событий и людей начинают пересекаться, и становится всё сложнее понять, что настоящее.</p>
             </div>
-            <span class="world-status">🔒</span>
+            <span class="world-status">Закрыт</span>
           </article>
 
           <article class="world-card world-card-illustrated locked" data-world="7">
@@ -172,7 +191,7 @@
             <div class="world-content">
               <p>Глубокий и странный мир, связанный с самой основой существования. Здесь вопросы уже не про выживание, а про то, что вообще держит всё вместе.</p>
             </div>
-            <span class="world-status">🔒</span>
+            <span class="world-status">Закрыт</span>
           </article>
 
           <article class="world-card world-card-illustrated locked" data-world="8">
@@ -182,7 +201,7 @@
             <div class="world-content">
               <p>Мир, из которого уже почти нельзя выйти прежним. Каждый шаг окончательный, а цена ошибок становится слишком высокой.</p>
             </div>
-            <span class="world-status">🔒</span>
+            <span class="world-status">Закрыт</span>
           </article>
 
           <article class="world-card world-chapter-card">
@@ -196,7 +215,7 @@
             <div class="world-content">
               <p>Искусственный, созданный мир-симуляция. Здесь всё подчиняется правилам, которые можно понять… или сломать.</p>
             </div>
-            <span class="world-status">🔒</span>
+            <span class="world-status">Закрыт</span>
           </article>
 
 
@@ -228,7 +247,7 @@
             <div class="profile-avatar-column">
               <div class="profile-avatar" id="profileAvatarFrame">
                 <img id="profileAvatarImage" alt="Аватар игрока" hidden>
-                <span id="profileAvatarFallback" aria-hidden="true">🧑🏻‍🚀</span>
+                <span id="profileAvatarFallback" data-lo-art="profile" aria-hidden="true"></span>
               </div>
               <input id="profileAvatarInput" class="avatar-file-input" type="file" accept="image/*">
               <button class="avatar-change-button" id="changeAvatarButton" type="button">Изменить фото</button>
@@ -370,7 +389,7 @@
 
     </div>
 
-  </div><script src="game.js?v=20261114-portrait-fallback" defer></script>
+  </div><script src="item-art.js?v=1" defer></script><script src="game.js?v=20261211-ruins" defer></script>
 
 
 

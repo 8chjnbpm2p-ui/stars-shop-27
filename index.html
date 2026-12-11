@@ -10,6 +10,8 @@
 
 <style>
 * { box-sizing: border-box; }
+/* Keep scrolling and pinch zoom; only disable double-tap zoom in the storefront. */
+html, :where(body, body *) { touch-action: manipulation; }
 body {
   margin: 0;
   padding: 0;

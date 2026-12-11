@@ -298,6 +298,25 @@ a { color: #55aaff; text-decoration: none; }
   overflow-wrap: anywhere;
 }
 
+.order-card { display:grid; gap:9px; border-left:3px solid var(--order-accent,#68809e); }
+.order-card[data-tone="wait"] { --order-accent:#ffd073; }
+.order-card[data-tone="working"] { --order-accent:#87b8ff; }
+.order-card[data-tone="done"] { --order-accent:#70dcb0; }
+.order-card .order-top { display:flex; align-items:flex-start; flex-wrap:wrap; gap:7px; justify-content:space-between; }
+.order-card .order-top strong { font-size:15px; line-height:1.35; }
+.order-card .status { margin:0; color:var(--order-accent,#c3d2e8); background:#253044; white-space:normal; }
+.order-card p { margin:0; }
+.order-card .order-price { color:#e4ecff; font-weight:700; }
+.order-track { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:5px; }
+.order-track span { display:grid; gap:5px; color:#adb9d1; font-size:11px; }
+.order-track span::before { content:""; height:4px; background:#34415a; border-radius:4px; }
+.order-track .reached::before { background:var(--order-accent); }
+.order-track [aria-current="step"] { color:#fff; font-weight:700; }
+.order-resume { margin-top:3px; min-height:42px; }
+.order-resume-hint { color:#ffc58c!important; }
+#paymentPanel .payment-support { display:inline-block; margin:11px 0 0; }
+#paymentPanel [hidden] { display:none!important; }
+
 .payment-details {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
@@ -733,14 +752,16 @@ root.querySelector('#starsVpnPower').addEventListener('click',()=>{root.querySel
 </div>
 
 <div id="paymentPanel" class="panel hidden">
+  <button id="paymentBack" type="button" class="back-button" onclick="leavePayment()">← К заказам</button>
   <h2>Оплата заказа</h2>
   <div id="paymentOrderInfo" class="subtitle"></div>
-  <div class="notice">
+  <div class="notice" id="paymentInstructions">
     Переведи точную сумму по указанным реквизитам. После перевода нажми
     «Я оплатил». Заказ будет передан администратору для проверки.
   </div>
   <div id="paymentDetails" class="payment-details"></div>
-  <button class="small-button" onclick="copyPaymentDetails()">
+  <a id="paymentSupport" class="payment-support" href="https://t.me/mr_mirohodec" target="_blank" rel="noopener noreferrer" hidden>Уточнить реквизиты в поддержке ↗</a>
+  <button id="copyPaymentButton" class="small-button" onclick="copyPaymentDetails()">
     Скопировать реквизиты
   </button>
   <button id="paidButton" class="primary-button"
@@ -772,11 +793,11 @@ root.querySelector('#starsVpnPower').addEventListener('click',()=>{root.querySel
     </div>
   </div>
 
-  <h3>История покупок</h3>
-  <div id="completedOrdersList"></div>
-
-  <h3 style="margin-top:24px">Активные заказы</h3>
+  <h3>Активные заказы</h3>
   <div id="activeOrdersList"></div>
+
+  <h3 style="margin-top:24px">История покупок</h3>
+  <div id="completedOrdersList"></div>
 </div>
 
 </div>
@@ -909,6 +930,8 @@ let selectedQuantity = 0;
 let selectedMonths = null;
 let currentOrder = null;
 let currentPaymentDetails = "";
+const paymentDetailsThisPage = new Map();
+let paymentOpenedFromHistory = false;
 let recipientChecked = false;
 let recipientUsername = "";
 
@@ -1368,32 +1391,15 @@ async function createOrder() {
       );
     }
 
-    currentOrder = data.order || data;
-
-    currentPaymentDetails =
-      data.payment_details ||
-      data.paymentDetails ||
-      currentOrder.payment_details ||
-      currentOrder.paymentDetails ||
-      "";
-
-    document.getElementById("purchasePanel").classList.add("hidden");
-    document.getElementById("paymentPanel").classList.remove("hidden");
-
-    const orderTitle = selectedProduct === "STARS"
-      ? `${selectedQuantity} Stars`
-      : `Premium на ${selectedMonths} месяцев`;
-
-    document.getElementById("paymentOrderInfo").textContent =
-      `Заказ: ${orderTitle} • Получатель: @${recipientUsername}`;
-
-    document.getElementById("paymentDetails").textContent =
-      currentPaymentDetails ||
-      "Реквизиты оплаты не получены. Обратись в поддержку.";
-
-    document.getElementById("paymentPanel").scrollIntoView({
-      behavior: "smooth"
-    });
+    const order = data.order || data;
+    const details = data.payment_details || data.paymentDetails ||
+      order.payment_details || order.paymentDetails || "";
+    const id = order.id || order.order_id;
+    if (id && typeof details === "string" && details.trim()) {
+      if (paymentDetailsThisPage.size >= 24) paymentDetailsThisPage.delete(paymentDetailsThisPage.keys().next().value);
+      paymentDetailsThisPage.set(String(id), details);
+    }
+    showExistingPayment(order, details, false);
 
   } catch (error) {
     showCheckMessage(
@@ -1403,6 +1409,73 @@ async function createOrder() {
   } finally {
     button.disabled = false;
     button.textContent = "Перейти к оплате";
+  }
+}
+
+function showExistingPayment(order, details, fromHistory) {
+  currentOrder = order;
+  currentPaymentDetails = typeof details === "string" ? details.trim() : "";
+  paymentOpenedFromHistory = fromHistory;
+  document.getElementById("purchasePanel").classList.add("hidden");
+  document.getElementById("orderPanel").classList.add("hidden");
+  const paymentPanel = document.getElementById("paymentPanel");
+  paymentPanel.classList.remove("hidden");
+  const username = normalizeUsername(String(order.username ?? ""));
+  const price = Number(order.price);
+  const knownPrice = Number.isFinite(price) && price > 0;
+  document.getElementById("paymentOrderInfo").textContent =
+    formatOrderProduct(order) + (username ? " · @" + username : "") +
+    (knownPrice ? " · " + price.toLocaleString("ru-RU") + " сум" : "");
+  document.getElementById("paymentBack").textContent = fromHistory ? "← К заказам" : "← В магазин";
+  document.getElementById("paymentDetails").textContent = currentPaymentDetails;
+  document.getElementById("paymentDetails").hidden = !currentPaymentDetails;
+  document.getElementById("copyPaymentButton").hidden = !currentPaymentDetails;
+  document.getElementById("paymentSupport").hidden = !!currentPaymentDetails;
+  document.getElementById("paymentInstructions").textContent = currentPaymentDetails
+    ? "Переведи точную сумму по указанным реквизитам. После перевода нажми «Я оплатил»."
+    : "Реквизиты для этого заказа не доступны в текущем сеансе. Уточни их в поддержке. Если уже перевёл деньги, не плати повторно.";
+  const paid = document.getElementById("paidButton");
+  paid.disabled = false;
+  paid.textContent = currentPaymentDetails ? "Я оплатил" : "Я уже оплатил";
+  const message = document.getElementById("paymentMessage");
+  message.textContent = "";
+  message.className = "notice hidden";
+  paymentPanel.scrollIntoView({behavior: "smooth"});
+}
+
+function leavePayment() {
+  document.getElementById("paymentPanel").classList.add("hidden");
+  if (paymentOpenedFromHistory) openOrderHistory();
+  else showPage("shop");
+}
+
+async function resumePayment(order, button, hint) {
+  const id = String(order?.id || order?.order_id || "");
+  if (!id || !getInitData()) return;
+  button.disabled = true;
+  button.textContent = "Проверяем заказ…";
+  hint.textContent = "";
+  try {
+    const response = await fetch(API_BASE + "/api/orders/" + encodeURIComponent(id), {
+      headers: apiHeaders(), cache: "no-store"
+    });
+    const data = await response.json();
+    const latest = data.order;
+    if (!response.ok || String(latest?.id || latest?.order_id || "") !== id) {
+      throw new Error("Не удалось открыть этот заказ. Обнови историю и попробуй снова.");
+    }
+    if (!button.isConnected || document.getElementById("orderPanel").classList.contains("hidden")) return;
+    if (String(latest.status || "").toUpperCase() !== "WAITING_PAYMENT") {
+      await loadOrders();
+      return;
+    }
+    const details = data.payment_details || latest.payment_details || paymentDetailsThisPage.get(id) || "";
+    showExistingPayment(latest, details, true);
+  } catch (error) {
+    hint.textContent = error.message || "Не удалось открыть заказ.";
+  } finally {
+    button.disabled = false;
+    button.textContent = "Вернуться к оплате";
   }
 }
 
@@ -1477,7 +1550,7 @@ async function reportPayment() {
     message.classList.remove("hidden");
 
     button.disabled = false;
-    button.textContent = "Я оплатил";
+    button.textContent = currentPaymentDetails ? "Я оплатил" : "Я уже оплатил";
   }
 }
 
@@ -1501,21 +1574,21 @@ function backToShop() {
   showPage("profile");
 }
 
-function formatOrderStatus(status) {
-  const statuses = {
-    NEW: "Ожидает оплаты",
-    PENDING: "Ожидает оплаты",
-    PAID: "Оплата проверяется",
-    SUBMITTING: "Обрабатывается",
-    PROCESSING: "Обрабатывается",
-    SUCCEEDED: "Успешно выполнен",
-    COMPLETED: "Успешно выполнен",
-    NEEDS_REVIEW: "Требует проверки"
+function orderVisual(raw) {
+  const status = String(raw || "").toUpperCase();
+  const states = {
+    WAITING_PAYMENT: ["Ожидает оплаты", "wait", 0],
+    NEW: ["Ожидает оплаты", "wait", 0],
+    PENDING: ["Ожидает оплаты", "wait", 0],
+    PAYMENT_REPORTED: ["Оплата на проверке", "working", 1],
+    PAID: ["Оплата на проверке", "working", 1],
+    SUBMITTING: ["Обрабатывается", "working", 1],
+    PROCESSING: ["Обрабатывается", "working", 1],
+    NEEDS_REVIEW: ["Требуется проверка", "working", 1],
+    SUCCEEDED: ["Выполнен", "done", 2],
+    COMPLETED: ["Выполнен", "done", 2]
   };
-
-  return statuses[String(status || "").toUpperCase()] ||
-    status ||
-    "Неизвестно";
+  return Object.hasOwn(states, status) ? states[status] : ["Статус уточняется", "neutral", -1];
 }
 
 function formatOrderProduct(order) {
@@ -1641,9 +1714,25 @@ async function loadOrders() {
 
         const status = document.createElement("div");
         status.className = "status";
-        status.textContent = formatOrderStatus(order.status);
+        const [label, tone, step] = orderVisual(order.status);
+        card.dataset.tone = tone;
+        status.textContent = label;
+        const top = document.createElement("div");
+        top.className = "order-top";
+        top.append(title, status);
+        const track = document.createElement("div");
+        track.className = "order-track";
+        track.setAttribute("aria-label", "Этапы заказа");
+        ["Оплата", "Проверка", "Готово"].forEach((label, index) => {
+          const stage = document.createElement("span");
+          stage.textContent = label;
+          if (index <= step) stage.classList.add("reached");
+          if (index === step) stage.setAttribute("aria-current", "step");
+          track.append(stage);
+        });
 
         const price = document.createElement("p");
+        price.className = "order-price";
         const orderUzs = Number(order.price || 0);
         price.dataset.priceUzs = String(orderUzs);
         price.dataset.pricePrefix = "Сумма: ";
@@ -1659,15 +1748,20 @@ async function loadOrders() {
             : "Дата: " + parsedDate.toLocaleString("ru-RU");
         }
 
-        card.appendChild(title);
-        card.appendChild(recipient);
-        card.appendChild(status);
-        card.appendChild(price);
-
-        if (date.textContent) {
-          card.appendChild(date);
+        card.append(top, recipient, price);
+        if (date.textContent) card.append(date);
+        if (step >= 0) card.append(track);
+        if (String(order.status || "").toUpperCase() === "WAITING_PAYMENT" && (order.id || order.order_id)) {
+          const button = document.createElement("button");
+          const hint = document.createElement("p");
+          hint.className = "order-resume-hint";
+          hint.setAttribute("aria-live", "polite");
+          button.type = "button";
+          button.className = "secondary-button order-resume";
+          button.textContent = "Вернуться к оплате";
+          button.addEventListener("click", () => resumePayment(order, button, hint));
+          card.append(button, hint);
         }
-
         container.appendChild(card);
       });
     }

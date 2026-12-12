@@ -7,7 +7,7 @@
       "estimateRub": 550,
       "fragment": {
         "ton": 8.0,
-        "checkedAt": "2026-12-12T08:02:44+00:00",
+        "checkedAt": "2026-12-12T10:06:24+00:00",
         "expiresAt": "2027-12-12T05:25:26+00:00"
       },
       "model": "Walking Dead",
@@ -21,7 +21,7 @@
       "estimateRub": 550,
       "fragment": {
         "ton": 8.0,
-        "checkedAt": "2026-12-12T08:02:44+00:00",
+        "checkedAt": "2026-12-12T10:06:24+00:00",
         "expiresAt": "2027-12-12T03:13:47+00:00"
       },
       "model": "Dungeon",
@@ -35,7 +35,7 @@
       "estimateRub": 550,
       "fragment": {
         "ton": 8.0,
-        "checkedAt": "2026-12-12T08:02:44+00:00",
+        "checkedAt": "2026-12-12T10:06:24+00:00",
         "expiresAt": "2027-12-10T05:32:06+00:00"
       },
       "model": "OS Shell",
@@ -49,7 +49,7 @@
       "estimateRub": 550,
       "fragment": {
         "ton": 8.0,
-        "checkedAt": "2026-12-12T08:02:44+00:00",
+        "checkedAt": "2026-12-12T10:06:24+00:00",
         "expiresAt": "2027-12-11T20:54:23+00:00"
       },
       "model": "Citrus",
@@ -63,7 +63,7 @@
       "estimateRub": 550,
       "fragment": {
         "ton": 8.0,
-        "checkedAt": "2026-12-12T08:02:44+00:00",
+        "checkedAt": "2026-12-12T10:06:24+00:00",
         "expiresAt": "2027-12-11T17:59:32+00:00"
       },
       "model": "Broccoli",
@@ -77,8 +77,8 @@
       "estimateRub": 550,
       "fragment": {
         "ton": 8.0,
-        "checkedAt": "2026-12-12T08:02:44+00:00",
-        "expiresAt": "2027-12-12T04:43:17+00:00"
+        "checkedAt": "2026-12-12T10:06:24+00:00",
+        "expiresAt": "2027-12-12T09:12:08+00:00"
       },
       "model": "Choco Pop",
       "background": "Mint Green",
@@ -86,17 +86,17 @@
     },
     {
       "title": "Vice Cream",
-      "url": "https://fragment.com/gift/vicecream-144931",
+      "url": "https://fragment.com/gift/vicecream-320656",
       "estimateUzs": 80000,
       "estimateRub": 550,
       "fragment": {
         "ton": 8.0,
-        "checkedAt": "2026-12-12T08:02:44+00:00",
-        "expiresAt": "2027-12-12T05:41:17+00:00"
+        "checkedAt": "2026-12-12T10:06:24+00:00",
+        "expiresAt": "2027-12-12T09:54:16+00:00"
       },
-      "model": "Dark Sparkle",
-      "background": "Lemongrass",
-      "symbol": "Mask"
+      "model": "Star Buddy",
+      "background": "Emerald",
+      "symbol": "Royal Turban"
     },
     {
       "title": "Xmas Stocking",
@@ -105,7 +105,7 @@
       "estimateRub": 550,
       "fragment": {
         "ton": 8.0,
-        "checkedAt": "2026-12-12T08:02:44+00:00",
+        "checkedAt": "2026-12-12T10:06:24+00:00",
         "expiresAt": "2027-12-10T21:12:24+00:00"
       },
       "model": "Swamp Party",

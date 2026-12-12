@@ -45,3 +45,6 @@
 .market-lot-art{position:relative;overflow:hidden}
 .market-number{position:absolute;top:5px;right:5px;color:#f5eeff;background:#272546d9;border-radius:7px;padding:3px 5px;font-size:9px;font-weight:bold;line-height:1}
 .market-optional{color:#a3b0cb;font-weight:normal}
+
+.market-noart {font-size:12px;color:#dde2f1;padding:6px;text-align:center}
+.market-lot-id{opacity:.74}

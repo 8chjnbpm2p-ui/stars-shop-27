@@ -12,9 +12,7 @@
   const copyStatus = field("marketCopyStatus");
   const wantedField=field("marketWanted");
   const detailsField=field("marketDetails");
-  const filters=field("marketFilters");
-  const facets={model:field("marketModel"),background:field("marketBg"),symbol:field("marketSymbol")};
-  const sort=field("marketSort");
+  const selfButton=field("marketUseMyAccount");
   let lots=[];
   let selection = null;
   let loadedAt = 0;
@@ -65,6 +63,19 @@
     error.hidden=false;
     input.focus();
   }
+  selfButton.addEventListener("click", () => {
+    wipeDraft();
+    const session=window.Telegram?.WebApp;
+    const username=session?.initData ? session.initDataUnsafe?.user?.username : null;
+    if (typeof username!=="string" || !/^[A-Za-z0-9_]{5,32}$/.test(username)) {
+      error.textContent=session?.initData
+        ? "У этого аккаунта нет @username. Можно указать другого получателя."
+        : "Открой магазин из Telegram или введи @username вручную.";
+      error.hidden=false;
+      return;
+    }
+    recipientField.value="@"+username;
+  });
   form.addEventListener("submit", event => {
     event.preventDefault();
     wipeDraft();
@@ -117,29 +128,19 @@
     wantedField.value=lot?"":title;detailsField.value="";
     form.hidden=false;
     form.scrollIntoView({block:"nearest"});
-    if (lot) recipientField.focus({preventScroll:true});
-    else if (!title) wantedField.focus({preventScroll:true});
+    if (lot) selfButton.focus({preventScroll:true});
   }
-  field("marketPickFlame").addEventListener("click",()=>openRequest("Chill Flame"));
   field("marketPickAny").addEventListener("click",()=>openRequest(""));
   function price(row) {if(Number.isSafeInteger(row.estimateUzs)&&row.estimateUzs>0&&row.estimateUzs<=100000000)return row.estimateUzs;return Number.isSafeInteger(row.stars)&&row.stars>0&&row.stars<=1000000?row.stars:null;}
-  function labelValue(x) {return typeof x==="string"?x.trim().slice(0,48):"";}
   function renderLots() {
     list.replaceChildren();
     const current=visibleLots();
-    let matches=current.filter(({row})=>Object.entries(facets).every(([key,select])=>!select.value||select.value===labelValue(row[key])));
-    if (sort.value!=="default") matches.sort((a,b)=>{
-      const x=price(a.row),y=price(b.row);
-      return x===null?(y===null?0:1):y===null?-1:sort.value==="asc"?x-y:y-x;
-    });
-    for (const {row,lot} of matches) display(row,lot);
+    for (const {row,lot} of current) display(row,lot);
     if(selection?.lot&&!current.some(item=>item.lot.url===selection.lot.url)){selection=null;form.hidden=true;wipeDraft();}
     const status=field("marketCatalogStatus");
-    status.textContent=matches.length?"Лоты и цены уточняются перед оплатой.":
-      current.length?"По этим фильтрам ничего нет. Измени фильтры или запроси подбор.":
-      "Подтверждённых лотов пока нет. Можно запросить подбор без оплаты.";
+    status.hidden=Boolean(current.length);
+    status.textContent=current.length?"":"Подтверждённых лотов пока нет. Можно запросить подбор без оплаты.";
   }
-  for (const select of [sort,...Object.values(facets)]) select.addEventListener("change",renderLots);
   function display(row, lot) {
     const title=String(row.title ?? "").trim();
     if (!title || title.length>56) return;
@@ -176,7 +177,7 @@
     if (loading || Date.now()-loadedAt<300000) return;
     loading=true;
     const status=field("marketCatalogStatus");
-    status.textContent="Загружаю витрину…";
+    if (!visibleLots().length) {status.hidden=false;status.textContent="Загружаю витрину…";}
     try {
       const response=await fetch("./gifts/catalog.json",{cache:"no-cache"});
       if (!response.ok) throw new Error("catalog");
@@ -191,21 +192,11 @@
         if (!lot || seen.has(lot.url) || !title || title.length>56) continue;
         lots.push({row,lot});seen.add(lot.url);
       }
-      for (const [key,select] of Object.entries(facets)) {
-        const old=select.value;
-        while (select.options.length>1) select.remove(1);
-        for (const value of [...new Set(visibleLots().map(({row})=>labelValue(row[key])).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"ru"))) {
-          const option=node("option","",value);option.value=value;select.append(option);
-        }
-        if ([...select.options].some(option=>option.value===old))select.value=old;
-        select.disabled=select.options.length===1;
-      }
-      filters.hidden=!visibleLots().length;
       renderLots();
       loadedAt=Date.now();
     } catch {
       renderLots();
-      status.textContent="Каталог не загрузился. Заявку на подбор всё равно можно оставить.";
+      if (!visibleLots().length) status.textContent="Каталог не загрузился. Заявку на подбор всё равно можно оставить.";
     } finally { loading=false; }
   }
   field("shopTabNFT")?.addEventListener("click",load);

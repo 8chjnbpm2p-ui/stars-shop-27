@@ -44,4 +44,18 @@ function canvas(){const c=document.createElement('canvas');c.width=c.height=16;r
 function paint(data,bottom=false){const c=canvas(),p=c.getContext('2d'),[rows,palette]=data;const w=Math.max(...rows.map(r=>r.length)),ox=Math.floor((16-w)/2),oy=bottom?16-rows.length:Math.floor((16-rows.length)/2);for(let y=0;y<rows.length;y++)for(let x=0;x<rows[y].length;x++){const color=palette[rows[y][x]];if(color){p.fillStyle=color;p.fillRect(ox+x,oy+y,1,1)}}return c}
 export function itemCanvas(id){if(!isFlatItem(id))return null;if(!itemCache.has(id))itemCache.set(id,paint(art[id]));return itemCache.get(id)}
 export function plantCanvas(id){if(!plants[id])return null;if(!plantCache.has(id))plantCache.set(id,paint(plants[id],true));return plantCache.get(id)}
-export function blockCanvas(id){if(!blocks[id])return null;if(blockCache.has(id))return blockCache.get(id);const c=canvas(),p=c.getContext('2d'),[base,shade,light]=blocks[id];p.fillStyle=base;p.fillRect(0,0,16,16);for(let y=0;y<16;y++)for(let x=0;x<16;x++){const n=(x*19+y*31+x*y*7)%23;if(n<5){p.fillStyle=n%2?shade:light;p.fillRect(x,y,1,1)}}if(id==='planks'){for(let y=0;y<16;y+=4){p.fillStyle='#c4a06f';p.fillRect(0,y,16,1);p.fillStyle='#987347';p.fillRect(0,y+3,16,1);p.fillRect(y%8===0?10:4,y+1,1,2);for(let i=0;i<4;i++){p.fillStyle=i%2?'#a57c4b':'#ba9565';p.fillRect((i*5+y*3)%13,y+1+i%2,3,1)}}}else if(id==='anvil'){p.fillStyle='#49545d';p.fillRect(0,15,16,1);p.fillRect(15,0,1,16);p.fillStyle='#9da7ae';p.fillRect(0,0,16,1);p.fillRect(0,0,1,16);for(let y=3;y<15;y+=4){p.fillStyle='#717d85';p.fillRect((y*3)%10,y,6,1)}}else if(id==='farmland'){for(let x=0;x<16;x+=4){p.fillStyle=shade;p.fillRect(x,0,1,16);p.fillStyle=light;p.fillRect(x+1,0,1,16)}}else if(id.endsWith('_block')){p.fillStyle=shade;p.fillRect(0,15,16,1);p.fillRect(15,0,1,16);p.fillStyle=light;p.fillRect(0,0,16,1);p.fillRect(0,0,1,16)}else if(id.startsWith('market_')){p.fillStyle=light;p.fillRect(0,0,16,1);p.fillStyle=shade;p.fillRect(0,15,16,1)}blockCache.set(id,c);return c}
+function paintLantern(p){
+  const rect=(x,y,w,h,c)=>{p.fillStyle=c;p.fillRect(x,y,w,h)};
+  rect(0,0,16,16,'#252e39');             // iron casing
+  rect(0,2,16,2,'#667787');rect(1,4,14,1,'#3f4c59');
+  rect(1,5,14,8,'#75412b');               // amber pane rim
+  rect(2,6,12,6,'#e7953c');
+  rect(3,7,10,4,'#ffc663');
+  rect(4,8,8,2,'#ffe8ae');
+  rect(0,4,2,10,'#333e4d');rect(14,4,2,10,'#303a46');
+  rect(7,5,2,8,'#2b3441');rect(7,5,1,8,'#566575');
+  rect(0,13,16,2,'#566877');rect(1,13,14,1,'#8898a3');
+  rect(0,15,16,1,'#202731');
+  rect(5,0,6,2,'#778b9b');rect(7,0,2,1,'#26323e');
+}
+export function blockCanvas(id){if(!blocks[id])return null;if(blockCache.has(id))return blockCache.get(id);const c=canvas(),p=c.getContext('2d');if(id==='lantern'){paintLantern(p);blockCache.set(id,c);return c}const [base,shade,light]=blocks[id];p.fillStyle=base;p.fillRect(0,0,16,16);for(let y=0;y<16;y++)for(let x=0;x<16;x++){const n=(x*19+y*31+x*y*7)%23;if(n<5){p.fillStyle=n%2?shade:light;p.fillRect(x,y,1,1)}}if(id==='planks'){for(let y=0;y<16;y+=4){p.fillStyle='#c4a06f';p.fillRect(0,y,16,1);p.fillStyle='#987347';p.fillRect(0,y+3,16,1);p.fillRect(y%8===0?10:4,y+1,1,2);for(let i=0;i<4;i++){p.fillStyle=i%2?'#a57c4b':'#ba9565';p.fillRect((i*5+y*3)%13,y+1+i%2,3,1)}}}else if(id==='anvil'){p.fillStyle='#49545d';p.fillRect(0,15,16,1);p.fillRect(15,0,1,16);p.fillStyle='#9da7ae';p.fillRect(0,0,16,1);p.fillRect(0,0,1,16);for(let y=3;y<15;y+=4){p.fillStyle='#717d85';p.fillRect((y*3)%10,y,6,1)}}else if(id==='farmland'){for(let x=0;x<16;x+=4){p.fillStyle=shade;p.fillRect(x,0,1,16);p.fillStyle=light;p.fillRect(x+1,0,1,16)}}else if(id.endsWith('_block')){p.fillStyle=shade;p.fillRect(0,15,16,1);p.fillRect(15,0,1,16);p.fillStyle=light;p.fillRect(0,0,16,1);p.fillRect(0,0,1,16)}else if(id.startsWith('market_')){p.fillStyle=light;p.fillRect(0,0,16,1);p.fillStyle=shade;p.fillRect(0,15,16,1)}blockCache.set(id,c);return c}

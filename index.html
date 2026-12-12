@@ -522,7 +522,7 @@ html.stars-fullscreen body.game-mode.game-nav-open .game-nav-toggle {
   bottom: calc(88px + var(--stars-bottom));
 }
 </style>
-<link rel="stylesheet" href="./gifts/market.css?v=4">
+<link rel="stylesheet" href="./gifts/market.css?v=5">
 </head>
 
 <body>
@@ -541,8 +541,7 @@ html.stars-fullscreen body.game-mode.game-nav-open .game-nav-toggle {
 </header>
 
 <section id="shopPage">
-  <h1>Магазин</h1>
-  <div class="subtitle">Выбирай продукт и пополняй свой Telegram.</div>
+  <div id="shopIntro"><h1>Магазин</h1><div class="subtitle">Выбирай продукт и пополняй свой Telegram.</div></div>
 
   <div class="shop-tabs" role="tablist" aria-label="Категории магазина">
     <button id="shopTabStars" class="shop-tab active" type="button" onclick="showShopCategory('stars')">⭐ Звёзды</button>
@@ -610,22 +609,7 @@ html.stars-fullscreen body.game-mode.game-nav-open .game-nav-toggle {
 
   <div id="shopNFTCategory" class="shop-category hidden">
     <section class="gift-market" aria-labelledby="marketTitle">
-      <header class="market-heading">
-        <p class="market-kicker">✦ КОЛЛЕКЦИОННЫЕ ПОДАРКИ</p>
-        <h2 id="marketTitle">Рынок подарков</h2>
-        <p>Выбери подарок или закажи подбор. Продавец ищет на Fragment и подтверждает цену и возможность передачи до оплаты.</p>
-      </header>
-      <div class="market-collection">
-        <span class="market-collection-icon" aria-hidden="true">🔥</span>
-        <div><strong>Chill Flame</strong><small>Подбор из коллекции</small></div>
-        <button id="marketPickFlame" type="button" class="market-chip">Подобрать</button>
-      </div>
-      <div id="marketFilters" class="market-filters" aria-label="Фильтры лотов" hidden>
-        <label><span>Цена</span><select id="marketSort"><option value="default">Все цены</option><option value="asc">Сначала дешевле</option><option value="desc">Сначала дороже</option></select></label>
-        <label><span>Модель</span><select id="marketModel"><option value="">Все</option></select></label>
-        <label><span>Фон</span><select id="marketBg"><option value="">Все</option></select></label>
-        <label><span>Узор</span><select id="marketSymbol"><option value="">Все</option></select></label>
-      </div>
+      <h2 id="marketTitle" class="market-title">Рынок подарков</h2>
       <div id="marketList" class="market-list" aria-label="Лоты"></div>
       <p id="marketCatalogStatus" class="market-status" role="status">Загружаю витрину…</p>
       <button id="marketPickAny" type="button" class="market-chip market-pick-any">Запросить другой подарок</button>
@@ -640,6 +624,7 @@ html.stars-fullscreen body.game-mode.game-nav-open .game-nav-toggle {
         </div>
         <label for="marketRecipient">Получатель в Telegram</label>
         <input id="marketRecipient" type="text" maxlength="33" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="@username">
+        <button id="marketUseMyAccount" type="button" class="market-chip market-self">Этот аккаунт</button>
         <button class="market-button" type="submit">Подготовить заявку</button>
         <p class="market-note">Это запрос продавцу, не оплата.</p>
         <p id="marketError" class="market-error" role="alert" hidden></p>
@@ -683,7 +668,7 @@ html.stars-fullscreen body.game-mode.game-nav-open .game-nav-toggle {
   </div>
   <div id="libraryGameFrame2" class="library-game-frame hidden">
     <iframe
-      src="./game2/game.html?v=58"
+      src="./game2/game.html?v=59"
       title="Block World"
       loading="lazy"
       allow="fullscreen"
@@ -909,7 +894,7 @@ root.querySelector('#starsVpnPower').addEventListener('click',()=>{root.querySel
         onclick="toggleGameNavigation()">☰</button>
 
 <script src="./shop-display.js?v=2"></script>
-<script src="./gifts/market.js?v=4"></script>
+<script src="./gifts/market.js?v=5"></script>
 <script>
 const API_BASE = "https://starsshopbot27.onrender.com";
 const SUPPORT_USERNAME = "@mr_mirohodec";
@@ -1261,6 +1246,7 @@ function toggleGameNavigation() {
 function showShopCategory(category) {
   const tabs = {stars: "Stars", premium: "Premium", nft: "NFT"};
   if (!Object.hasOwn(tabs, category)) return;
+  document.getElementById("shopIntro").hidden = category === "nft";
   Object.entries(tabs).forEach(([name, id]) => {
     document.getElementById("shop" + id + "Category").classList.toggle("hidden", name !== category);
     document.getElementById("shopTab" + id).classList.toggle("active", name === category);

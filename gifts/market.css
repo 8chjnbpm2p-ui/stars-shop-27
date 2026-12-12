@@ -48,3 +48,7 @@
 
 .market-noart {font-size:12px;color:#dde2f1;padding:6px;text-align:center}
 .market-lot-id{opacity:.74}
+
+.market-title{font-size:clamp(23px,6vw,30px);line-height:1.16;margin:2px 0 12px}
+.market-self{margin-top:9px;width:100%;min-height:44px}
+#shopIntro[hidden],.market-status[hidden]{display:none}

@@ -2039,7 +2039,7 @@ function tickGranular(now){
 }
 const torchBlocks=new Set();
 function solidBlockAt(x,y,z){const m=blocks.get(key(x,y,z));const type=m?.userData.type??(!loadedChunks.has(chunkKey(x,z))&&chunkStreamReady?virtualBlockType(x,y,z):null);return !!type&&type!=='fire'&&!ladderType(type)&&!liquidKind(type)&&!torchType(type)&&!['portal_x','portal_z','sugar_cane','oak_sapling','water','nether_lava','flower','wheat_crop','carrot_crop','wheat_sprout','carrot_sprout','potato_crop','potato_sprout'].includes(type)&&!type.endsWith('_open')}
-function blockLightPosition(m){const type=m.userData.type,pos=m.position.clone();if(!torchType(type)){pos.y+=type==='fire'?.1:.5;return pos}const face=wallTorchDirection(type);if(face){const [dx,dz]=blockDirections[face];pos.x-=dx*.13;pos.z-=dz*.13;pos.y+=.34}else pos.y+=.30;return pos}
+function blockLightPosition(m){const type=m.userData.type,pos=m.position.clone();if(!torchType(type)){pos.y+=type==='fire'?.10:type==='lantern'?.05:0;return pos}const face=wallTorchDirection(type);if(face){const [dx,dz]=blockDirections[face];pos.x-=dx*.13;pos.z-=dz*.13;pos.y+=.34}else pos.y+=.30;return pos}
 // Light belongs to the blocks around each source, not to the nearest slots around
 // the camera. Reuse the existing instance color attribute for an emissive term.
 const warmLightRadius=7,litBlockMaterials=new WeakSet();
@@ -2062,16 +2062,18 @@ function blockLightSources(){
   const m=blocks.get(k);if(!m)return;
   const {x,y,z}=m.userData,id=chunkKey(x,z);
   if(!chunks.has(id))chunks.set(id,[]);
-  chunks.get(id).push({pos:blockLightPosition(m),x,y,z});
+  const power=m.userData.type==='glowstone'?1:m.userData.type==='lantern'?.90:m.userData.type==='furnace'?.52:.83;
+  chunks.get(id).push({pos:blockLightPosition(m),x,y,z,power});
  };
  for(const k of torchBlocks)include(k);
  for(const k of furnaceStates.keys())if(furnaceIsLit(k))include(k);
  return chunks;
 }
-function blockLightUnobstructed(x,y,z,source){
- const p=source.pos,dx=p.x-x,dy=p.y-y,dz=p.z-z,n=Math.ceil(Math.hypot(dx,dy,dz)*2);
+function blockLightUnobstructed(x,y,z,source,ox=0,oy=0,oz=0){
+ const p=source.pos,sx=x+ox,sy=y+oy,sz=z+oz,dx=p.x-sx,dy=p.y-sy,dz=p.z-sz,n=Math.ceil(Math.hypot(dx,dy,dz)*3);
+ // Skip the receiver and source cells, not the walls between them.
  for(let i=1;i<n;i++){
-  const cx=Math.round(x+dx*i/n),cy=Math.round(y+dy*i/n),cz=Math.round(z+dz*i/n);
+  const cx=Math.round(sx+dx*i/n),cy=Math.round(sy+dy*i/n),cz=Math.round(sz+dz*i/n);
   if((cx===x&&cy===y&&cz===z)||(cx===source.x&&cy===source.y&&cz===source.z))continue;
   if(isLightOccluder(cx,cy,cz))return false;
  }
@@ -2081,8 +2083,16 @@ function warmLightAt(x,y,z,sources){
  let value=0;
  for(const source of sources){
   const p=source.pos,dx=x-p.x,dy=y-p.y,dz=z-p.z,d2=dx*dx+dy*dy+dz*dz;
-  if(d2>=warmLightRadius**2||!blockLightUnobstructed(x,y,z,source))continue;
-  value=Math.max(value,(1-Math.sqrt(d2)/warmLightRadius)**2);
+  if(d2>=warmLightRadius**2)continue;
+  const falloff=1-Math.sqrt(d2)/warmLightRadius, strength=(source.power??1)*falloff*(.42+.58*falloff);
+  if(strength<=value)continue;
+  if(blockLightUnobstructed(x,y,z,source)){value=strength;continue}
+  // A block center can be in shadow while an exposed face still sees the lamp.
+  // Limit extra rays to the three faces turned toward the source.
+  if(strength*.46<=value)continue;
+  if((Math.abs(dx)>.15&&!isLightOccluder(x-Math.sign(dx),y,z)&&blockLightUnobstructed(x,y,z,source,-Math.sign(dx)*.49,0,0))||
+     (Math.abs(dy)>.15&&!isLightOccluder(x,y-Math.sign(dy),z)&&blockLightUnobstructed(x,y,z,source,0,-Math.sign(dy)*.49,0))||
+     (Math.abs(dz)>.15&&!isLightOccluder(x,y,z-Math.sign(dz))&&blockLightUnobstructed(x,y,z,source,0,0,-Math.sign(dz)*.49)))value=strength*.46;
  }
  return value;
 }
@@ -2611,7 +2621,16 @@ function residentOpenDoor(v,x,z){const y=v.y+1,loaded=loadedChunks.has(chunkKey(
 
 function residentOccupied(m,x,z){return mobs.some(o=>o!==m&&!o.residentSleeping&&Math.abs(o.g.position.y-m.g.position.y)<1.5&&Math.hypot(o.g.position.x-x,o.g.position.z-z)<.66)}
 function residentPlayerOnBed(b){if(!b)return false;const same=d=>d&&d.y===b.y&&((d.x===b.x&&d.z===b.z)||(d.x===b.x+b.dx&&d.z===b.z+b.dz));return [...sleepingPlayers.values()].some(same)||same(localSleepBed)}
-function residentSetSleep(m,b){m.residentSleeping=true;m.residentBed=b;m.phase=0;m.dir=Math.atan2(b.dz,b.dx);m.targetDir=m.dir;m.g.position.set(b.x-b.dx*.3,b.y+.32,b.z-b.dz*.3);m.g.rotation.order='YXZ';m.g.rotation.y=-m.dir-Math.PI/2;m.g.rotation.x=-Math.PI/2;m.legs.forEach(l=>l.rotation.x=0)}
+function faceUpOnBed(g,dx,dz,legs=[]){
+ // Both humanoid models face local -Z. +90° around X points their faces up.
+ g.rotation.set(Math.PI/2,Math.atan2(dx,dz),0,'YXZ');
+ for(const leg of legs)leg.rotation.x=0;
+}
+function residentSetSleep(m,b){
+ m.residentSleeping=true;m.residentBed=b;m.phase=0;m.dir=Math.atan2(b.dz,b.dx);m.targetDir=m.dir;
+ m.g.position.set(b.x-b.dx*.35,b.y+.27,b.z-b.dz*.35);
+ faceUpOnBed(m.g,b.dx,b.dz,m.legs);
+}
 function residentWake(m){const b=m.residentBed;m.residentSleeping=false;m.residentBed=null;m.g.rotation.x=0;if(b){const spots=[[b.x-b.dz,b.z+b.dx],[b.x+b.dz,b.z-b.dx],[b.x-b.dx,b.z-b.dz]];const q=spots.find(([x,z])=>residentWalkable(m.home,x,z)&&!residentOccupied(m,x,z));if(q){m.g.position.set(q[0],m.home.y+.5,q[1])}else m.g.position.y=m.home.y+.5}m.navPath=[];m.navGoal=null;m.navNext=0;m.navPause=0}
 function residentChooseRoute(m,night,now){const v=m.home,g=m.g.position,b=night?residentBed(v,m.residentIndex||0):null,h=residentHouse(v,m.residentIndex||0),candidates=[];
  if(night){if(b&&!residentPlayerOnBed(b)){for(const [x,z] of [[b.x-b.dz,b.z+b.dx],[b.x+b.dz,b.z-b.dx],[b.x-b.dx,b.z-b.dz]])candidates.push([x,z]);}candidates.push([h.x,h.z],[h.x,h.z-h.back],[h.x-1,h.z-h.back],[h.x+1,h.z-h.back]);}
@@ -2754,7 +2773,7 @@ function tickMobs(dt){
   const dx=m.g.position.x-camera.position.x,dz=m.g.position.z-camera.position.z,mobDist2=dx*dx+dz*dz,limit=(renderDistance-.25)**2;
   m.g.visible=mobDist2<=limit&&isChunkLoadedAt(m.g.position.x,m.g.position.z);
   updateMobHitEffect(m,dt);m.attackAnim=Math.max(0,(m.attackAnim||0)-dt);
-  if(guest){if(m.netTarget){const t=m.netTarget;if(m.residentSleeping){m.g.position.set(t.x,t.y,t.z);m.dir=t.dir;m.g.rotation.order='YXZ';m.g.rotation.y=-m.dir-Math.PI/2;m.g.rotation.x=-Math.PI/2;m.legs.forEach(l=>l.rotation.x=0);continue}if(m.resident)m.g.rotation.x=0;const a=Math.min(1,dt*11),vx=t.x-m.g.position.x,vz=t.z-m.g.position.z;m.g.position.x+=vx*a;m.g.position.y+=(t.y-m.g.position.y)*a;m.g.position.z+=vz*a;m.dir+=Math.atan2(Math.sin(t.dir-m.dir),Math.cos(t.dir-m.dir))*a;if(Math.hypot(vx,vz)>.035)m.phase+=dt*7;else m.phase*=.9;m.g.rotation.y=-m.dir-Math.PI/2;m.legs.forEach((leg,i)=>{if(m.type==='spider'){leg.rotation.y=leg.userData.restY+Math.sin(m.phase+(i%2)*Math.PI)*.24;leg.rotation.z=leg.userData.spiderSide*(.14+Math.abs(Math.sin(m.phase+i*Math.PI*.5))*.18)}else leg.rotation.x=Math.sin(m.phase+(i%2)*Math.PI)*.45});m.arms?.forEach((arm,i)=>arm.rotation.x=(m.type==='zombie'?-1.25:-.45)+Math.sin(m.phase+i*Math.PI)*.13);applyMobAttackPose(m)}continue}
+  if(guest){if(m.netTarget){const t=m.netTarget;if(m.residentSleeping){m.g.position.set(t.x,t.y,t.z);m.dir=t.dir;faceUpOnBed(m.g,Math.cos(m.dir),Math.sin(m.dir),m.legs);continue}if(m.resident)m.g.rotation.x=0;const a=Math.min(1,dt*11),vx=t.x-m.g.position.x,vz=t.z-m.g.position.z;m.g.position.x+=vx*a;m.g.position.y+=(t.y-m.g.position.y)*a;m.g.position.z+=vz*a;m.dir+=Math.atan2(Math.sin(t.dir-m.dir),Math.cos(t.dir-m.dir))*a;if(Math.hypot(vx,vz)>.035)m.phase+=dt*7;else m.phase*=.9;m.g.rotation.y=-m.dir-Math.PI/2;m.legs.forEach((leg,i)=>{if(m.type==='spider'){leg.rotation.y=leg.userData.restY+Math.sin(m.phase+(i%2)*Math.PI)*.24;leg.rotation.z=leg.userData.spiderSide*(.14+Math.abs(Math.sin(m.phase+i*Math.PI*.5))*.18)}else leg.rotation.x=Math.sin(m.phase+(i%2)*Math.PI)*.45});m.arms?.forEach((arm,i)=>arm.rotation.x=(m.type==='zombie'?-1.25:-.45)+Math.sin(m.phase+i*Math.PI)*.13);applyMobAttackPose(m)}continue}
   if(!mobs.includes(m)||tickMobArrowBurn(m,now)||tickMobSun(m,now,dt,night))continue;
   if(m.babyTime>0){m.babyTime=Math.max(0,m.babyTime-dt);if(!m.babyTime)m.g.scale.setScalar(1)}
   const p=nearestMobPlayer(m);
@@ -3598,8 +3617,8 @@ function playerRespawnPoint(){
 const sleepLieMs=380,sleepSettleMs=700;
 function sleepEase(t){const v=Math.max(0,Math.min(1,t));return v*v*(3-2*v)}
 function interpolateAngle(from,to,t){return from+Math.atan2(Math.sin(to-from),Math.cos(to-from))*t}
-function applyLocalSleepPose(){if(!localSleeping||!localSleepBed||!sleepReturn)return;const p=sleepPose(localSleepBed);if(!p)return;const t=sleepEase((worldNow()-sleepRequestedAt)/sleepLieMs);camera.position.copy(sleepReturn.position).lerp(new THREE.Vector3(p.x,p.y+.36,p.z),t);velocityY=0;playerPushX=playerPushZ=0;pitch=THREE.MathUtils.lerp(sleepReturn.pitch,1.23,t);yaw=interpolateAngle(sleepReturn.yaw,p.yaw,t);updateLook()}
-function applyRemoteSleepPose(g,sleeper,now){const p=sleeper&&sleepPose(sleeper),u=g.userData;g.rotation.order='YXZ';if(!p){if(u.sleepAnim&&u.lastStandingPosition){const a=u.lastStandingPosition;g.position.set(a.x,a.y,a.z);g.rotation.y=u.lastStandingYaw??g.rotation.y}u.sleepAnim=null;g.rotation.x=0;return false}const k=sleeper.x+','+sleeper.y+','+sleeper.z;if(u.sleepAnim?.key!==k){const a=u.lastStandingPosition||g.position;u.sleepAnim={key:k,time:now,x:a.x,y:a.y,z:a.z,yaw:u.lastStandingYaw??g.rotation.y}}const a=u.sleepAnim,t=sleepEase((now-a.time)/sleepLieMs);g.position.set(THREE.MathUtils.lerp(a.x,p.x-p.dx*1.65,t),THREE.MathUtils.lerp(a.y,p.y+.23,t),THREE.MathUtils.lerp(a.z,p.z-p.dz*1.65,t));g.rotation.x=Math.PI/2*t;g.rotation.y=interpolateAngle(a.yaw,p.yaw,t);return true}
+function applyLocalSleepPose(){if(!localSleeping||!localSleepBed||!sleepReturn)return;const p=sleepPose(localSleepBed);if(!p)return;const t=sleepEase((worldNow()-sleepRequestedAt)/sleepLieMs);camera.position.copy(sleepReturn.position).lerp(new THREE.Vector3(p.x,p.y+.36,p.z),t);velocityY=0;playerPushX=playerPushZ=0;pitch=THREE.MathUtils.lerp(sleepReturn.pitch,1.48,t);yaw=interpolateAngle(sleepReturn.yaw,p.yaw,t);updateLook()}
+function applyRemoteSleepPose(g,sleeper,now){const p=sleeper&&sleepPose(sleeper),u=g.userData;g.rotation.order='YXZ';if(!p){if(u.sleepAnim&&u.lastStandingPosition){const a=u.lastStandingPosition;g.position.set(a.x,a.y,a.z);g.rotation.y=u.lastStandingYaw??g.rotation.y}u.sleepAnim=null;g.rotation.x=0;return false}const k=sleeper.x+','+sleeper.y+','+sleeper.z;if(u.sleepAnim?.key!==k){const a=u.lastStandingPosition||g.position;u.sleepAnim={key:k,time:now,x:a.x,y:a.y,z:a.z,yaw:u.lastStandingYaw??g.rotation.y}}const a=u.sleepAnim,t=sleepEase((now-a.time)/sleepLieMs);g.position.set(THREE.MathUtils.lerp(a.x,p.x-p.dx*1.65,t),THREE.MathUtils.lerp(a.y,p.y+.23,t),THREE.MathUtils.lerp(a.z,p.z-p.dz*1.65,t));if(t>=1)faceUpOnBed(g,p.dx,p.dz,u.limbs?.legs);else{g.rotation.x=Math.PI/2*t;g.rotation.y=interpolateAngle(a.yaw,p.yaw,t)}return true}
 function cancelSleep(){wakeLocal();if(worldRole()==='client'){sleepingPlayers.delete(onlinePlayerId);onlineSend(worldAuthorityLink(),{type:'sleep-vote',cancel:true});renderSleepStatus(sleepingPlayers.size,lastSleepStatusTotal)}else{sleepingPlayers.delete(onlinePlayerId||'local');tickSleepVotes(true)}}
 function requestSleep(d){if(isNetherWorld())return toast('В Аду нельзя спать');const p=camera.position.clone();p.y-=EYE_HEIGHT;if(localSleeping)return;if(!validSleepBed(d,p)&&worldRole()!=='client'){toast('Спать можно только ночью рядом с кроватью');return}if(!sleepBedExists(d))return;sleepReturn={position:camera.position.clone(),yaw,pitch};localSleepBed={x:d.x,y:d.y,z:d.z};localSleeping=true;sleepRequestedAt=worldNow();sleepVoteDay=worldDays;lastSleepRetry=0;document.body.classList.add('sleeping');resetGameplayInput();applyLocalSleepPose();if(worldRole()==='client'){sendSleepVote();renderSleepStatus(sleepingPlayers.size,Math.max(lastSleepStatusTotal,1+remotePlayers.size));return}rememberBedSpawn(localSleepBed);sleepingPlayers.set(onlinePlayerId||'local',localSleepBed);tickSleepVotes(true)}
 function sendSleepVote(){if(!localSleepBed)return;lastSleepRetry=worldNow();onlineSend(worldAuthorityLink(),{type:'sleep-vote',bed:localSleepBed,day:sleepVoteDay})}
@@ -3845,7 +3864,7 @@ function plantCane(x,y,z){
 let lastSurvivalBlocks=0,survivalStation=null,swiftnessUntil=0;
 function tickSurvivalBlocks(now){
  if(survivalStation&&!stationAvailable(survivalStation))closeSurvivalStation();
- if(survivalStation?.type==='enchanting_table'&&now>=enchantShelfCheckAt){enchantShelfCheckAt=now+350;if(countShelves(survivalStation)!==enchantShelfSeen)drawSurvivalStation()}
+ if(survivalStation?.type==='enchanting_table'&&now>=enchantShelfCheckAt){enchantShelfCheckAt=now+350;if(!stationAvailable(survivalStation))closeSurvivalStation(true);else if(countShelves(survivalStation)!==enchantShelfSeen)drawSurvivalStation()}
  if(worldRole()==='client'||now-lastSurvivalBlocks<1350)return;
  lastSurvivalBlocks=now;let changed=false;
  for(const [k,when] of [...caneGrowth]){
@@ -4165,22 +4184,36 @@ function enchantRequirements(kind,rank){
  return {level,shelves,cost:level<=6?1:level<25?2:3}
 }
 function enchantLapis(){return inventory.lapis||0}
+function enchantBlocked(id,kind,rank,shelves,level,lapis){
+ const req=enchantRequirements(kind,rank);
+ if(!req||!enchantmentsFor(id).includes(kind))return 'Это зачарование не подходит.';
+ if(!inventory[id])return 'Предмета больше нет в инвентаре.';
+ const out=enchantedID(kind,rank,id);
+ if(inventory[out])return 'Такой предмет уже есть.';
+ if(shelves<req.shelves)return 'Нужно полок: '+req.shelves+'.';
+ const stock=inventoryWithCraft();
+ if(gameMode!=='creative'){
+  if(level<req.level)return 'Нужен уровень '+req.level+'.';
+  if(lapis<req.cost)return 'Нужно лазурита: '+req.cost+'.';
+  stock[id]--;stock.lapis-=req.cost;
+ }
+ if(inventorySpace(out,stock)<1)return 'Нет места в инвентаре.';
+ return '';
+}
 function tryEnchant(d,id,rank,kind){
  if(!stationAvailable(d)||d.type!=='enchanting_table')return 'Подойди к столу.';
- const req=enchantRequirements(kind,rank);if(!req||!enchantmentsFor(id).includes(kind))return 'Это зачарование не подходит.';
- if(countShelves(d)<req.shelves)return 'Нужно книжных полок: '+req.shelves+'.';
- if(!inventory[id])return 'Предмета больше нет в инвентаре.';
- const out=enchantedID(kind,rank,id),creative=gameMode==='creative',cost=req.cost,hotbar=selectedItemId()===id;
- if(inventory[out])return 'Такой зачарованный предмет уже есть в инвентаре.';
- if(!creative&&(Math.floor(experience/10)<req.level||enchantLapis()<cost))return 'Не хватает уровня или лазурита.';
- if(!creative&&inventorySpace(out)<1&&inventory[id]%64!==1&&inventory.lapis!==cost)return 'Нет места в инвентаре.';
+ const reason=enchantBlocked(id,kind,rank,countShelves(d),Math.floor(experience/10),enchantLapis());
+ if(reason)return reason;
+ const out=enchantedID(kind,rank,id),creative=gameMode==='creative',cost=enchantRequirements(kind,rank).cost;
+ const slot=heldItem()===id?selected:items.findIndex(item=>item?.[0]===id);
  const wear=itemDurability[id]??maxDurability[id];
  if(!creative){inventory[id]--;inventory.lapis-=cost;setExperience(experience-cost*10);if(!inventory[id]&&maxDurability[id])itemDurability[id]=maxDurability[id]}
  inventory[out]=1;if(Number.isFinite(wear))itemDurability[out]=wear;
- if(!inventory[id]&&hotbar){
-  const i=items.findIndex(item=>item?.[0]===out);
-  if(i<0)items[selected]=itemCatalog.get(out);else [items[selected],items[i]]=[items[i],items[selected]];
- }
+ if(!inventory[id]&&slot>=0){
+  const existing=items.findIndex(item=>item?.[0]===out);
+  if(existing>=0&&existing!==slot)items[existing]=null;
+  items[slot]=itemCatalog.get(out);
+ }else{syncInventoryStacks();placeCraftedInHotbar(out)}
  saveInventory();renderInventory();playGameSound('pickup');
  return 'Готово: '+enchantments[kind].name+' '+enchantRoman[rank]+'.'
 }
@@ -4215,12 +4248,12 @@ function drawSurvivalStation(feedback=''){
   const detail=document.createElement('small');detail.className='ench-tip';detail.textContent=entry.tip;box.append(detail);
   const offers=document.createElement('div');offers.className='ench-list';box.append(offers);
   for(let rank=1;rank<=entry.max;rank++){
-   const req=enchantRequirements(kind,rank),has=inventory[enchantedID(kind,rank,id)]>0;
-   const b=add(entry.name+' '+enchantRoman[rank],!has&&n>=req.shelves&&(creative||(level>=req.level&&lapis>=req.cost)),()=>drawSurvivalStation(tryEnchant(d,id,rank,kind)),offers);b.className='ench-offer';
+   const req=enchantRequirements(kind,rank),blocked=enchantBlocked(id,kind,rank,n,level,lapis);
+   const b=add(entry.name+' '+enchantRoman[rank],!blocked,()=>drawSurvivalStation(tryEnchant(d,id,rank,kind)),offers);b.className='ench-offer';
    const reqs=document.createElement('small'),price=document.createElement('small');
-   reqs.textContent=has?'Уже есть в инвентаре':'Нужно: ур. '+req.level+' · полки '+req.shelves;
+   reqs.textContent=blocked||'Можно зачаровать';
    price.className='ench-price';price.textContent=(creative?'Без затрат':req.cost+' лазурит. + '+req.cost+' ур. опыта');
-   b.append(reqs);if(!has)b.append(price)
+   b.append(reqs,price)
   }
  }else{
   hint.textContent='Наполни бутылочку у воды. На зелье нужны бутылочка воды, светокамень и указанный ингредиент.';
@@ -4497,7 +4530,7 @@ function refreshRenderBatches(){if(!batchesDirty)return;batchesDirty=false;const
   nearLight.set(id,list);return list;
  }for(const m of visibleBlocks){if(!m.visible)continue;const d=m.userData;if(liquidKind(d.type)==='water'){water.push(m);continue}const type=d.type==='furnace'?(furnaceIsLit(key(d.x,d.y,d.z))?'furnace@lit':'furnace@off'):stairType(d.type)?stairShapeAt(d.type,d.x,d.y,d.z):fenceType(d.type)?fenceShapeAt(d.x,d.y,d.z):d.type;if(stairType(d.type)||fenceType(d.type))m.geometry=blockGeometry(type);if(!grouped.has(type))grouped.set(type,[]);grouped.get(type).push(m)}rebuildWaterShell(water);for(const [type,b] of renderBatches){if(!grouped.has(type)){b.count=0;b.visible=false}}for(const [type,list] of grouped){let b=renderBatches.get(type);if(!b||b.instanceMatrix.count<list.length){if(b){scene.remove(b);b.dispose()}b=new THREE.InstancedMesh(blockGeometry(type),type==='furnace@lit'?furnaceLitMat:type==='furnace@off'?furnaceOffMat:mats[type.split('@')[0]]||mats.grass,Math.max(64,Math.ceil(list.length*1.3)));b.frustumCulled=false;b.instanceMatrix.setUsage(THREE.DynamicDrawUsage);b.receiveShadow=!isMobileDevice;b.castShadow=!isMobileDevice&&type!=='water'&&type!=='fire'&&!portalType(type);if(portalType(type))b.renderOrder=3;supportBlockGlow(b.material);scene.add(b);renderBatches.set(type,b)}b.visible=true;b.count=list.length;for(let i=0;i<list.length;i++){const m=list[i];m.updateMatrix();m.updateMatrixWorld(true);b.setMatrixAt(i,m.matrix);if(!portalType(type)&&(Array.isArray(b.material)?b.material.some(mat=>litBlockMaterials.has(mat)):litBlockMaterials.has(b.material))){
   const {x,y,z}=m.userData,light=warmLightAt(x,y,z,lightNear(x,z));
-  b.setColorAt(i,glowColor.setRGB(light*.91,light*.64,light*.34));
+  b.setColorAt(i,glowColor.setRGB(light*.74,light*.63,light*.48));
  }}b.instanceMatrix.needsUpdate=true;if(b.instanceColor)b.instanceColor.needsUpdate=true}}
 let airTime=10,lastDrown=0;function waterAt(x,y,z){return liquidAt(x,y,z,'water')}function updateWaterHud(under,dt){const el=document.querySelector('#waterOverlay'),air=document.querySelector('#airHud');el.hidden=!under;air.hidden=!under||gameMode==='creative';if(under&&gameMode==='survival'){airTime=Math.max(0,airTime-dt);air.textContent='Воздух '+Math.ceil(airTime)+' с';if(!airTime&&!playerDead&&worldNow()-lastDrown>1200){lastDrown=worldNow();receivePlayerHit(2,0,0,0,'drown')}}else airTime=10+enchantRank(equippedArmor.helmet,'respiration')*15}
 let achSwimFraction=0,achCoopFraction=0;function trackAdventure(dt,underWater){if(gameMode!=='survival'||playerDead||!activeWorldId||document.body.classList.contains('menu-open'))return;if(underWater){unlockAchievement('first_dive');achSwimFraction+=dt;if(achSwimFraction>=1){bumpAchievementCounter('swim_seconds');achSwimFraction-=1}}if(hasCoopPartner()){unlockAchievement('online_friend');achCoopFraction+=dt;if(achCoopFraction>=1){bumpAchievementCounter('coop_seconds');achCoopFraction-=1}}}function worldClockReadout(){

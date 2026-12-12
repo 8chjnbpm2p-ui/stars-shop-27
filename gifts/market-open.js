@@ -1,0 +1,181 @@
+(() => {
+  "use strict";
+  const field = id => document.getElementById(id);
+  const form = field("marketRequest");
+  const list = field("marketList");
+  if (!form || !list) return;
+
+  const recipientField = field("marketRecipient");
+  const error = field("marketError");
+  const wantedField=field("marketWanted");
+  const detailsField=field("marketDetails");
+  const selfButton=field("marketUseMyAccount");
+  let lots=[];
+  let selection = null;
+  let loadedAt = 0;
+  const shelf = field("shopNFTCategory");
+  const hour = 3600000;
+  const giftIsCurrent = row => !row.fragment || (
+    Date.parse(row.fragment.expiresAt)>Date.now() &&
+    Date.parse(row.fragment.checkedAt)<=Date.now()+60000 &&
+    Date.now()-Date.parse(row.fragment.checkedAt)<4*hour
+  );
+  const visibleLots = () => lots.filter(({row})=>giftIsCurrent(row));
+  let loading = false;
+
+  function lotURL(raw) {
+    const value = String(raw ?? "").trim();
+    if (value.length < 12 || value.length > 256) return null;
+    let u;
+    try { u = new URL(/^[a-z][a-z0-9+.-]*:/i.test(value) ? value : "https://" + value); }
+    catch { return null; }
+    if (u.protocol !== "https:" || u.username || u.password || u.port) return null;
+    const slug = "([a-z][a-z0-9]{1,63}-[1-9][0-9]{0,11})";
+    const prefix = u.hostname === "t.me" ? "nft" : u.hostname === "fragment.com" ? "gift" : "";
+    const match = prefix && u.pathname.match(new RegExp("^/" + prefix + "/" + slug + "/?$", "i"));
+    return match ? {url:"https://" + u.hostname + "/" + prefix + "/" + match[1], id:match[1].split("-").at(-1)} : null;
+  }
+
+  function localImage(value) {
+    return typeof value === "string" && /^[a-z0-9_-]{1,50}\.(?:webp|png|jpe?g)$/i.test(value)
+      ? "./gifts/art/" + value : "";
+  }
+
+  function node(tag,cls,text) {
+    const el=document.createElement(tag);
+    if (cls) el.className=cls;
+    if (text) el.textContent=text;
+    return el;
+  }
+
+  function wipeDraft() {error.hidden=true;}
+  for (const input of [recipientField,wantedField,detailsField]) input.addEventListener("input",wipeDraft);
+  function showError(message, input) {
+    error.textContent=message;
+    error.hidden=false;
+    input.focus();
+  }
+  selfButton.addEventListener("click", () => {
+    wipeDraft();
+    const session=window.Telegram?.WebApp;
+    const username=session?.initData ? session.initDataUnsafe?.user?.username : null;
+    if (typeof username!=="string" || !/^[A-Za-z0-9_]{5,32}$/.test(username)) {
+      error.textContent=session?.initData
+        ? "У этого аккаунта нет @username. Можно указать другого получателя."
+        : "Открой магазин из Telegram или введи @username вручную.";
+      error.hidden=false;
+      return;
+    }
+    recipientField.value="@"+username;
+  });
+  form.addEventListener("submit", event => {
+    event.preventDefault();
+    wipeDraft();
+    if (!selection || form.hidden) return;
+    const {lot,title}=selection;
+    if (lot && !visibleLots().some(item=>item.lot.url===lot.url)) {
+      showError("Лот больше не подтверждён. Выбери другой подарок.",recipientField);
+      return;
+    }
+    const clean=(str,max)=>String(str??"").replace(/[\u0000-\u001f\u007f]/g," ").replace(/\s+/g," ").trim().slice(0,max);
+    const wanted=lot ? title : clean(wantedField.value,80);
+    const details=lot ? "" : clean(detailsField.value,120);
+    if (!wanted) {showError("Напиши название или коллекцию подарка.",wantedField);return;}
+    const recipient=recipientField.value.trim().replace(/^@/,"");
+    if (!/^[a-zA-Z0-9_]{5,32}$/.test(recipient)) {
+      showError("Введи Telegram username: от 5 до 32 букв, цифр или знаков подчёркивания.",recipientField);
+      return;
+    }
+    const target=lot ? wanted+" №"+lot.id+"\nЛот: "+lot.url : wanted+(details?"\nПожелания: "+details:"");
+    const message="Здравствуйте! Хочу заказать подарок на Fragment. Проверьте, пожалуйста, наличие, передачу и цену в Stars.\nПодарок: "+target+"\nПолучатель: @"+recipient;
+    const link="https://t.me/mr_mirohodec?text="+encodeURIComponent(message);
+    const session=window.Telegram?.WebApp;
+    if (session?.platform && session.platform!=="unknown" && typeof session.openTelegramLink==="function") {
+      try {session.openTelegramLink(link);return;} catch { /* Link fallback. */ }
+    }
+    window.location.assign(link);
+  });
+
+  function openRequest(title,lot=null,button=null) {
+    wipeDraft();
+    for (const option of list.querySelectorAll(".market-lot")) option.setAttribute("aria-pressed",String(option===button));
+    selection={lot,title};
+    field("marketSelection").textContent=lot?title+" · № "+lot.id:"Подбор на Fragment";
+    field("marketPreferences").hidden=Boolean(lot);
+    wantedField.value=lot?"":title;detailsField.value="";
+    form.hidden=false;
+    form.scrollIntoView({block:"nearest"});
+    if (lot) selfButton.focus({preventScroll:true});
+  }
+  field("marketPickAny").addEventListener("click",()=>openRequest(""));
+  function price(row) {if(Number.isSafeInteger(row.estimateUzs)&&row.estimateUzs>0&&row.estimateUzs<=100000000)return row.estimateUzs;return Number.isSafeInteger(row.stars)&&row.stars>0&&row.stars<=1000000?row.stars:null;}
+  function renderLots() {
+    list.replaceChildren();
+    const current=visibleLots();
+    for (const {row,lot} of current) display(row,lot);
+    if(selection?.lot&&!current.some(item=>item.lot.url===selection.lot.url)){selection=null;form.hidden=true;wipeDraft();}
+    const status=field("marketCatalogStatus");
+    status.hidden=Boolean(current.length);
+    status.textContent=current.length?"":"Подтверждённых лотов пока нет. Можно запросить подбор без оплаты.";
+  }
+  function display(row, lot) {
+    const title=String(row.title ?? "").trim();
+    if (!title || title.length>56) return;
+    const button=node("button","market-lot");button.type="button";
+    button.setAttribute("aria-label",title+", проверить наличие");
+    button.setAttribute("aria-pressed",String(selection?.lot?.url===lot.url));
+    const art=node("span","market-lot-art");art.setAttribute("aria-hidden","true");
+    const noArt=()=>node("small","market-noart","Фото недоступно");
+    const slug=lot.url.match(/^https:\/\/fragment\.com\/gift\/([a-z0-9]+-[0-9]+)$/i)?.[1];
+    const src=localImage(row.image)||(row.fragment && slug ? "https://nft.fragment.com/gift/"+slug+".medium.jpg" : "");
+    if (src) {
+      const img=node("img");img.alt="";img.loading="lazy";img.referrerPolicy="no-referrer";img.src=src;
+      img.addEventListener("error",()=>img.replaceWith(noArt()));
+      art.replaceChildren(img);
+    } else art.append(noArt());
+    const content=node("span","market-lot-copy");
+    content.append(node("strong","",title));
+    content.append(node("small","market-lot-id","№ "+lot.id));
+    if (row.fragment && price(row)!==null && Number.isSafeInteger(row.estimateRub) && row.estimateRub>0) {
+      const prefix="Ориентир: ";
+      const money=node("small","market-lot-price",prefix+(window.StarsDisplay?.formatPrice(row.estimateUzs,row.estimateRub) ?? row.estimateUzs+" сум"));
+      money.dataset.priceUzs=row.estimateUzs;money.dataset.priceRub=row.estimateRub;money.dataset.pricePrefix=prefix;
+      content.append(money);
+    } else if (price(row)!==null) {
+      content.append(node("small","",new Intl.NumberFormat("ru").format(row.stars)+" ⭐ · ориентир"));
+    } else content.append(node("small","","Цена по запросу"));
+    content.append(node("small","","Проверить наличие"));
+    button.append(art,content);
+    button.addEventListener("click",()=>openRequest(title,lot,button));
+    list.append(button);
+  }
+
+  async function load() {
+    if (loading || Date.now()-loadedAt<300000) return;
+    loading=true;
+    const status=field("marketCatalogStatus");
+    if (!visibleLots().length) {status.hidden=false;status.textContent="Загружаю витрину…";}
+    try {
+      const response=await fetch("./gifts/catalog.json",{cache:"no-cache"});
+      if (!response.ok) throw new Error("catalog");
+      const catalog=await response.json();
+      if (!Array.isArray(catalog?.lots)) throw new Error("catalog");
+      lots=[];
+      const seen=new Set();
+      for (const row of catalog.lots.slice(0,60)) {
+        if (!row || typeof row!=="object") continue;
+        const lot=lotURL(row.url);
+        const title=typeof row.title==="string" ? row.title.trim() : "";
+        if (!lot || seen.has(lot.url) || !title || title.length>56) continue;
+        lots.push({row,lot});seen.add(lot.url);
+      }
+      renderLots();
+      loadedAt=Date.now();
+    } catch {
+      renderLots();
+      if (!visibleLots().length) status.textContent="Каталог не загрузился. Заявку на подбор всё равно можно оставить.";
+    } finally { loading=false; }
+  }
+  field("shopTabNFT")?.addEventListener("click",load);
+  setInterval(()=>{if(!document.hidden&&!shelf?.classList.contains("hidden"))void load();},300000);
+})();

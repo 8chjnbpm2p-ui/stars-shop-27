@@ -87,7 +87,7 @@
       return;
     }
     const target=lot ? wanted+" №"+lot.id+"\nЛот: "+lot.url : wanted+(details?"\nПожелания: "+details:"");
-    const message="Здравствуйте! Хочу заказать подарок на Fragment. Проверьте, пожалуйста, наличие, передачу и цену в Stars.\nПодарок: "+target+"\nПолучатель: @"+recipient;
+    const message="Здравствуйте! Хочу заказать подарок\nПодарок: "+target+"\nПолучатель: @"+recipient;
     const link="https://t.me/mr_mirohodec?text="+encodeURIComponent(message);
     const session=window.Telegram?.WebApp;
     if (session?.platform && session.platform!=="unknown" && typeof session.openTelegramLink==="function") {

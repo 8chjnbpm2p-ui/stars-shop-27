@@ -1,10 +1,14 @@
 {
+  "pricing": {
+    "uzsPerGram": 10000,
+    "rubUzs": 147.08
+  },
   "lots": [
     {
       "title": "Big Year",
       "url": "https://fragment.com/gift/bigyear-32469",
-      "estimateUzs": 80000,
-      "estimateRub": 550,
+      "estimateUzs": 100000,
+      "estimateRub": 700,
       "fragment": {
         "ton": 8.0,
         "checkedAt": "2026-12-12T17:12:25+00:00",
@@ -17,8 +21,8 @@
     {
       "title": "Chill Flame",
       "url": "https://fragment.com/gift/chillflame-434657",
-      "estimateUzs": 80000,
-      "estimateRub": 550,
+      "estimateUzs": 100000,
+      "estimateRub": 700,
       "fragment": {
         "ton": 8.0,
         "checkedAt": "2026-12-12T17:12:25+00:00",
@@ -31,8 +35,8 @@
     {
       "title": "Easter Egg",
       "url": "https://fragment.com/gift/easteregg-117504",
-      "estimateUzs": 80000,
-      "estimateRub": 550,
+      "estimateUzs": 100000,
+      "estimateRub": 700,
       "fragment": {
         "ton": 8.0,
         "checkedAt": "2026-12-12T17:12:25+00:00",
@@ -45,8 +49,8 @@
     {
       "title": "Ice Cream",
       "url": "https://fragment.com/gift/icecream-197911",
-      "estimateUzs": 80000,
-      "estimateRub": 550,
+      "estimateUzs": 100000,
+      "estimateRub": 700,
       "fragment": {
         "ton": 8.0,
         "checkedAt": "2026-12-12T17:12:25+00:00",
@@ -59,8 +63,8 @@
     {
       "title": "Instant Ramen",
       "url": "https://fragment.com/gift/instantramen-378610",
-      "estimateUzs": 80000,
-      "estimateRub": 550,
+      "estimateUzs": 100000,
+      "estimateRub": 700,
       "fragment": {
         "ton": 8.0,
         "checkedAt": "2026-12-12T17:12:25+00:00",
@@ -73,8 +77,8 @@
     {
       "title": "Lol Pop",
       "url": "https://fragment.com/gift/lolpop-3079",
-      "estimateUzs": 90000,
-      "estimateRub": 620,
+      "estimateUzs": 110000,
+      "estimateRub": 780,
       "fragment": {
         "ton": 9.0,
         "checkedAt": "2026-12-12T17:12:25+00:00",
@@ -87,8 +91,8 @@
     {
       "title": "Vice Cream",
       "url": "https://fragment.com/gift/vicecream-52943",
-      "estimateUzs": 80000,
-      "estimateRub": 550,
+      "estimateUzs": 100000,
+      "estimateRub": 700,
       "fragment": {
         "ton": 8.0,
         "checkedAt": "2026-12-12T17:12:25+00:00",
@@ -101,8 +105,8 @@
     {
       "title": "Xmas Stocking",
       "url": "https://fragment.com/gift/xmasstocking-194928",
-      "estimateUzs": 90000,
-      "estimateRub": 620,
+      "estimateUzs": 110000,
+      "estimateRub": 780,
       "fragment": {
         "ton": 9.0,
         "checkedAt": "2026-12-12T17:12:25+00:00",

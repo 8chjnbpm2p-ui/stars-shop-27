@@ -16,6 +16,13 @@ def get(route):
         if r.url.split("/")[2]!="fragment.com": raise ValueError("Unexpected host")
         return r.read(2200000).decode("utf8")
 
+def estimate_prices(gram, rub, floor):
+    # Fractional listings use the next tier. Include the agreed fee buffer.
+    tier = math.ceil(gram)
+    uzs = math.ceil(tier * floor / 1000) * 1000 + 20000
+    return uzs, max({8: 700, 9: 780, 10: 850}[tier], math.ceil(uzs / rub / 10) * 10)
+
+
 def parse_detail(slug, markup, now, rub, floor):
     status=field(r'tm-section-header-status[^>]*>([^<]+)',markup)
     if status is None: raise ValueError("No verified listing status")
@@ -28,9 +35,9 @@ def parse_detail(slug, markup, now, rub, floor):
     expiry=dt.datetime.fromisoformat(end)
     ton=float(price)
     if not (8<=ton<=10 and expiry>now): return None
-    uzs=math.ceil(ton*floor/1000)*1000
+    uzs, rub_estimate=estimate_prices(ton,rub,floor)
     row={"title":title.rsplit(" #",1)[0],"url":BASE+"/gift/"+slug,
-         "estimateUzs":uzs,"estimateRub":math.ceil(uzs/rub/10)*10,
+         "estimateUzs":uzs,"estimateRub":rub_estimate,
          "fragment":{"ton":ton,"checkedAt":now.isoformat(timespec="seconds"),"expiresAt":expiry.isoformat()}}
     for name,key in [("Model","model"),("Backdrop","background"),("Symbol","symbol")]:
         val=field(r"attr%5B"+name+r'%5D=[^"]*" class="table-cell-value-link">([^<]+)',markup)
@@ -89,5 +96,5 @@ def main():
         return None
     with concurrent.futures.ThreadPoolExecutor(max_workers=4) as executor:
         rows=[r for r in executor.map(lookup,sorted(COLLECTIONS)) if r]
-    print(json.dumps({"lots":rows},ensure_ascii=False,indent=2))
+    print(json.dumps({"pricing":{"uzsPerGram":a.uzs_per_ton,"rubUzs":a.rub},"lots":rows},ensure_ascii=False,indent=2))
 if __name__=="__main__":main()

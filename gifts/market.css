@@ -32,3 +32,16 @@
 .gift-market [hidden] {display:none !important}
 .market-lot[aria-pressed=true] {border-color:#ddbcff;box-shadow:0 0 0 1px #ddbcff}
 #marketSelection {margin:6px 0 0;font-weight:bold;color:#e6d5f8}
+.market-collection{display:flex;align-items:center;gap:11px;padding:10px 11px;margin:0 0 11px;border-radius:14px;background:linear-gradient(110deg,#2e2948,#222c42);border:1px solid #495175}
+.market-collection-icon{display:grid;place-items:center;flex:0 0 43px;height:43px;border-radius:12px;background:#52416c;font-size:23px}
+.market-collection>div{flex:1;min-width:0}
+.market-collection strong,.market-collection small{display:block}
+.market-collection small{color:var(--mk-sub);font-size:11px;margin-top:3px}
+.market-chip{padding:7px 11px;min-height:44px;color:#f3e3ff;background:#393258;border:1px solid #65557d;border-radius:11px;font:inherit;font-size:12px;font-weight:700}
+.market-pick-any{margin-bottom:10px;width:100%}
+.market-filters{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin-bottom:9px}
+.market-filters label{min-width:0;color:var(--mk-sub);font-size:10px;display:grid;gap:3px}
+.market-filters select{min-width:0;width:100%;height:37px;color:#eee6fc;background:#212d44;border:1px solid #4a5673;border-radius:9px;font-size:11px}
+.market-lot-art{position:relative;overflow:hidden}
+.market-number{position:absolute;top:5px;right:5px;color:#f5eeff;background:#272546d9;border-radius:7px;padding:3px 5px;font-size:9px;font-weight:bold;line-height:1}
+.market-optional{color:#a3b0cb;font-weight:normal}

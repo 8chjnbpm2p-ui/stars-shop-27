@@ -7,7 +7,7 @@
       "estimateRub": 550,
       "fragment": {
         "ton": 8.0,
-        "checkedAt": "2026-12-12T10:06:24+00:00",
+        "checkedAt": "2026-12-12T13:00:34+00:00",
         "expiresAt": "2027-12-12T05:25:26+00:00"
       },
       "model": "Walking Dead",
@@ -21,7 +21,7 @@
       "estimateRub": 550,
       "fragment": {
         "ton": 8.0,
-        "checkedAt": "2026-12-12T10:06:24+00:00",
+        "checkedAt": "2026-12-12T13:00:34+00:00",
         "expiresAt": "2027-12-12T03:13:47+00:00"
       },
       "model": "Dungeon",
@@ -35,7 +35,7 @@
       "estimateRub": 550,
       "fragment": {
         "ton": 8.0,
-        "checkedAt": "2026-12-12T10:06:24+00:00",
+        "checkedAt": "2026-12-12T13:00:34+00:00",
         "expiresAt": "2027-12-10T05:32:06+00:00"
       },
       "model": "OS Shell",
@@ -44,17 +44,17 @@
     },
     {
       "title": "Ice Cream",
-      "url": "https://fragment.com/gift/icecream-91175",
+      "url": "https://fragment.com/gift/icecream-197911",
       "estimateUzs": 80000,
       "estimateRub": 550,
       "fragment": {
         "ton": 8.0,
-        "checkedAt": "2026-12-12T10:06:24+00:00",
-        "expiresAt": "2027-12-11T20:54:23+00:00"
+        "checkedAt": "2026-12-12T13:00:34+00:00",
+        "expiresAt": "2027-12-09T10:47:15+00:00"
       },
-      "model": "Citrus",
-      "background": "Cappuccino",
-      "symbol": "Gua Pi Mao"
+      "model": "Precious",
+      "background": "Deep Cyan",
+      "symbol": "Flipper"
     },
     {
       "title": "Instant Ramen",
@@ -63,7 +63,7 @@
       "estimateRub": 550,
       "fragment": {
         "ton": 8.0,
-        "checkedAt": "2026-12-12T10:06:24+00:00",
+        "checkedAt": "2026-12-12T13:00:34+00:00",
         "expiresAt": "2027-12-11T17:59:32+00:00"
       },
       "model": "Broccoli",
@@ -77,7 +77,7 @@
       "estimateRub": 550,
       "fragment": {
         "ton": 8.0,
-        "checkedAt": "2026-12-12T10:06:24+00:00",
+        "checkedAt": "2026-12-12T13:00:34+00:00",
         "expiresAt": "2027-12-12T09:12:08+00:00"
       },
       "model": "Choco Pop",
@@ -91,7 +91,7 @@
       "estimateRub": 550,
       "fragment": {
         "ton": 8.0,
-        "checkedAt": "2026-12-12T10:06:24+00:00",
+        "checkedAt": "2026-12-12T13:00:34+00:00",
         "expiresAt": "2027-12-12T09:54:16+00:00"
       },
       "model": "Star Buddy",
@@ -105,7 +105,7 @@
       "estimateRub": 550,
       "fragment": {
         "ton": 8.0,
-        "checkedAt": "2026-12-12T10:06:24+00:00",
+        "checkedAt": "2026-12-12T13:00:34+00:00",
         "expiresAt": "2027-12-10T21:12:24+00:00"
       },
       "model": "Swamp Party",

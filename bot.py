@@ -1663,6 +1663,28 @@ async def api_order_status(request):
 # TELEGRAM MENU
 # =========================================================
 
+SHOP_BUTTON_TEXT = "⭐ Открыть магазин"
+
+
+async def show_shop_link(
+    update: Update,
+    context: ContextTypes.DEFAULT_TYPE,
+):
+    # A reply-keyboard Web App never receives Telegram account data.
+    # Use an inline launch in this private chat instead.
+    if update.effective_chat.type != "private":
+        return
+    await update.effective_message.reply_text(
+        "🛍 Открой магазин кнопкой ниже. Она подхватит твой аккаунт Telegram.",
+        reply_markup=InlineKeyboardMarkup([[
+            InlineKeyboardButton(
+                "🛍 Открыть магазин",
+                web_app=WebAppInfo(url=SHOP_URL),
+            )
+        ]]),
+    )
+
+
 async def start(
     update: Update,
     context: ContextTypes.DEFAULT_TYPE,
@@ -1692,10 +1714,7 @@ async def start(
         return
     keyboard = [
         [
-            KeyboardButton(
-                "⭐ Открыть магазин",
-                web_app=WebAppInfo(url=SHOP_URL),
-            )
+            KeyboardButton(SHOP_BUTTON_TEXT)
         ],
         [
             KeyboardButton("🛒 Купить звёзды"),
@@ -1721,17 +1740,8 @@ async def start(
         ),
     )
 
-    # Отдельная inline Web App кнопка в сообщении чата.
-    # Она запускает Mini App в Telegram-контексте и передаёт initData.
-    await update.effective_message.reply_text(
-        "🛍 Чтобы сразу открыть магазин, нажми кнопку ниже:",
-        reply_markup=InlineKeyboardMarkup([[
-            InlineKeyboardButton(
-                "🛍 Открыть магазин",
-                web_app=WebAppInfo(url=SHOP_URL),
-            )
-        ]]),
-    )
+    await show_shop_link(update, context)
+
 
 
 async def prices(
@@ -2959,6 +2969,13 @@ async def main():
         CommandHandler(
             "support",
             support,
+        )
+    )
+
+    telegram_app.add_handler(
+        MessageHandler(
+            filters.ChatType.PRIVATE & filters.Regex(rf"^{re.escape(SHOP_BUTTON_TEXT)}$"),
+            show_shop_link,
         )
     )
 

@@ -7,7 +7,7 @@
       "estimateRub": 550,
       "fragment": {
         "ton": 8.0,
-        "checkedAt": "2026-12-12T13:00:34+00:00",
+        "checkedAt": "2026-12-12T14:02:28+00:00",
         "expiresAt": "2027-12-12T05:25:26+00:00"
       },
       "model": "Walking Dead",
@@ -16,17 +16,17 @@
     },
     {
       "title": "Chill Flame",
-      "url": "https://fragment.com/gift/chillflame-44800",
+      "url": "https://fragment.com/gift/chillflame-434657",
       "estimateUzs": 80000,
       "estimateRub": 550,
       "fragment": {
         "ton": 8.0,
-        "checkedAt": "2026-12-12T13:00:34+00:00",
-        "expiresAt": "2027-12-12T03:13:47+00:00"
+        "checkedAt": "2026-12-12T14:02:28+00:00",
+        "expiresAt": "2027-12-11T23:38:04+00:00"
       },
-      "model": "Dungeon",
-      "background": "Feldgrau",
-      "symbol": "Bubble Tea"
+      "model": "Olympia",
+      "background": "Grape",
+      "symbol": "Police Hat"
     },
     {
       "title": "Easter Egg",
@@ -35,7 +35,7 @@
       "estimateRub": 550,
       "fragment": {
         "ton": 8.0,
-        "checkedAt": "2026-12-12T13:00:34+00:00",
+        "checkedAt": "2026-12-12T14:02:28+00:00",
         "expiresAt": "2027-12-10T05:32:06+00:00"
       },
       "model": "OS Shell",
@@ -49,7 +49,7 @@
       "estimateRub": 550,
       "fragment": {
         "ton": 8.0,
-        "checkedAt": "2026-12-12T13:00:34+00:00",
+        "checkedAt": "2026-12-12T14:02:28+00:00",
         "expiresAt": "2027-12-09T10:47:15+00:00"
       },
       "model": "Precious",
@@ -63,7 +63,7 @@
       "estimateRub": 550,
       "fragment": {
         "ton": 8.0,
-        "checkedAt": "2026-12-12T13:00:34+00:00",
+        "checkedAt": "2026-12-12T14:02:28+00:00",
         "expiresAt": "2027-12-11T17:59:32+00:00"
       },
       "model": "Broccoli",
@@ -72,45 +72,45 @@
     },
     {
       "title": "Lol Pop",
-      "url": "https://fragment.com/gift/lolpop-195369",
+      "url": "https://fragment.com/gift/lolpop-275609",
       "estimateUzs": 80000,
       "estimateRub": 550,
       "fragment": {
         "ton": 8.0,
-        "checkedAt": "2026-12-12T13:00:34+00:00",
-        "expiresAt": "2027-12-12T09:12:08+00:00"
+        "checkedAt": "2026-12-12T14:02:28+00:00",
+        "expiresAt": "2027-12-12T09:12:18+00:00"
       },
-      "model": "Choco Pop",
-      "background": "Mint Green",
-      "symbol": "Totem Bear"
+      "model": "Vanilla Jam",
+      "background": "Malachite",
+      "symbol": "Champagne"
     },
     {
       "title": "Vice Cream",
-      "url": "https://fragment.com/gift/vicecream-320656",
+      "url": "https://fragment.com/gift/vicecream-52943",
       "estimateUzs": 80000,
       "estimateRub": 550,
       "fragment": {
         "ton": 8.0,
-        "checkedAt": "2026-12-12T13:00:34+00:00",
-        "expiresAt": "2027-12-12T09:54:16+00:00"
+        "checkedAt": "2026-12-12T14:02:28+00:00",
+        "expiresAt": "2027-12-12T08:19:23+00:00"
       },
-      "model": "Star Buddy",
-      "background": "Emerald",
-      "symbol": "Royal Turban"
+      "model": "Porcelain",
+      "background": "English Violet",
+      "symbol": "Potion"
     },
     {
       "title": "Xmas Stocking",
-      "url": "https://fragment.com/gift/xmasstocking-157760",
-      "estimateUzs": 80000,
-      "estimateRub": 550,
+      "url": "https://fragment.com/gift/xmasstocking-194928",
+      "estimateUzs": 90000,
+      "estimateRub": 620,
       "fragment": {
-        "ton": 8.0,
-        "checkedAt": "2026-12-12T13:00:34+00:00",
-        "expiresAt": "2027-12-10T21:12:24+00:00"
+        "ton": 9.0,
+        "checkedAt": "2026-12-12T14:03:01+00:00",
+        "expiresAt": "2027-12-10T19:32:18+00:00"
       },
-      "model": "Swamp Party",
-      "background": "Raspberry",
-      "symbol": "Candy"
+      "model": "Cash Balance",
+      "background": "Gunship Green",
+      "symbol": "Ice Pop"
     }
   ]
 }

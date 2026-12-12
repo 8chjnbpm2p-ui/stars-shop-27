@@ -83,26 +83,26 @@ WEBHOOK_PATH = "/ifragment/webhook"
 PACKAGES = {
     "50": {
         "stars": 50,
-        "price": 10500,
+        "price": 11000,
     },
     "100": {
         "stars": 100,
-        "price": 21000,
+        "price": 22000,
     },
     "250": {
         "stars": 250,
-        "price": 52000,
+        "price": 55000,
     },
     "500": {
         "stars": 500,
-        "price": 105000,
+        "price": 110000,
     },
 }
 
 PREMIUM_PACKAGES = {
     "3": {
         "months": 3,
-        "price": 165000,
+        "price": 170000,
         "package_id": "premium_3",
     },
     "6": {

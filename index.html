@@ -625,21 +625,10 @@ html.stars-fullscreen body.game-mode.game-nav-open .game-nav-toggle {
         <label for="marketRecipient">Получатель в Telegram</label>
         <input id="marketRecipient" type="text" maxlength="33" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="@username">
         <button id="marketUseMyAccount" type="button" class="market-chip market-self">Этот аккаунт</button>
-        <button class="market-button" type="submit">Подготовить заявку</button>
-        <p class="market-note">Это запрос продавцу, не оплата.</p>
+        <button class="market-button" type="submit">Открыть заявку в Telegram</button>
+        <p class="market-note">Telegram откроет готовый текст. Тебе останется нажать «Отправить».</p>
         <p id="marketError" class="market-error" role="alert" hidden></p>
       </form>
-      <section id="marketDraft" class="market-form" aria-labelledby="marketDraftTitle" hidden>
-        <h3 id="marketDraftTitle" tabindex="-1">Черновик заявки</h3>
-        <p>Скопируй текст и отправь в чат магазина. Сначала продавец подтвердит наличие, возможность передачи и цену в Stars.</p>
-        <label for="marketDraftText">Текст заявки</label>
-        <textarea id="marketDraftText" rows="5" readonly></textarea>
-        <div class="market-actions">
-          <button type="button" id="marketCopy" class="market-button">Скопировать</button>
-          <a id="marketChat" href="https://t.me/mr_mirohodec" target="_blank" rel="noopener noreferrer">Открыть чат</a>
-        </div>
-        <p id="marketCopyStatus" class="market-note" role="status"></p>
-      </section>
     </section>
   </div>
 </section>
@@ -894,7 +883,7 @@ root.querySelector('#starsVpnPower').addEventListener('click',()=>{root.querySel
         onclick="toggleGameNavigation()">☰</button>
 
 <script src="./shop-display.js?v=2"></script>
-<script src="./gifts/market.js?v=5"></script>
+<script src="./gifts/market-open.js?v=6"></script>
 <script>
 const API_BASE = "https://starsshopbot27.onrender.com";
 const SUPPORT_USERNAME = "@mr_mirohodec";

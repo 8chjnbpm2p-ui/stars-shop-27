@@ -6,17 +6,17 @@
   "lots": [
     {
       "title": "Big Year",
-      "url": "https://fragment.com/gift/bigyear-76970",
-      "estimateUzs": 100000,
-      "estimateRub": 700,
+      "url": "https://fragment.com/gift/bigyear-17806",
+      "estimateUzs": 120000,
+      "estimateRub": 850,
       "fragment": {
-        "ton": 8.0,
-        "checkedAt": "2026-12-13T04:56:19+00:00",
-        "expiresAt": "2027-12-12T00:04:10+00:00"
+        "ton": 10.0,
+        "checkedAt": "2026-12-13T07:04:11+00:00",
+        "expiresAt": "2027-12-10T23:04:31+00:00"
       },
-      "model": "Sputnik-1",
-      "background": "Gunship Green",
-      "symbol": "Aztec Totem"
+      "model": "The Nether",
+      "background": "Camo Green",
+      "symbol": "Bread"
     },
     {
       "title": "Chill Flame",
@@ -25,7 +25,7 @@
       "estimateRub": 700,
       "fragment": {
         "ton": 8.0,
-        "checkedAt": "2026-12-13T04:56:19+00:00",
+        "checkedAt": "2026-12-13T07:04:11+00:00",
         "expiresAt": "2027-12-11T23:38:04+00:00"
       },
       "model": "Olympia",
@@ -39,7 +39,7 @@
       "estimateRub": 780,
       "fragment": {
         "ton": 9.0,
-        "checkedAt": "2026-12-13T04:56:19+00:00",
+        "checkedAt": "2026-12-13T07:04:11+00:00",
         "expiresAt": "2027-12-12T18:32:32+00:00"
       },
       "model": "Egghead",
@@ -53,7 +53,7 @@
       "estimateRub": 700,
       "fragment": {
         "ton": 8.0,
-        "checkedAt": "2026-12-13T04:56:19+00:00",
+        "checkedAt": "2026-12-13T07:04:11+00:00",
         "expiresAt": "2027-12-12T13:48:45+00:00"
       },
       "model": "Fried Chicken",
@@ -67,7 +67,7 @@
       "estimateRub": 700,
       "fragment": {
         "ton": 8.0,
-        "checkedAt": "2026-12-13T04:56:19+00:00",
+        "checkedAt": "2026-12-13T07:04:11+00:00",
         "expiresAt": "2027-12-11T17:59:32+00:00"
       },
       "model": "Broccoli",
@@ -81,7 +81,7 @@
       "estimateRub": 780,
       "fragment": {
         "ton": 9.0,
-        "checkedAt": "2026-12-13T04:56:19+00:00",
+        "checkedAt": "2026-12-13T07:04:11+00:00",
         "expiresAt": "2027-12-08T14:18:09+00:00"
       },
       "model": "Celestia",
@@ -95,7 +95,7 @@
       "estimateRub": 700,
       "fragment": {
         "ton": 8.0,
-        "checkedAt": "2026-12-13T04:56:19+00:00",
+        "checkedAt": "2026-12-13T07:04:11+00:00",
         "expiresAt": "2027-12-11T09:08:37+00:00"
       },
       "model": "Wafflesaurus",
@@ -109,7 +109,7 @@
       "estimateRub": 780,
       "fragment": {
         "ton": 9.0,
-        "checkedAt": "2026-12-13T04:56:19+00:00",
+        "checkedAt": "2026-12-13T07:04:11+00:00",
         "expiresAt": "2027-12-10T19:32:18+00:00"
       },
       "model": "Cash Balance",

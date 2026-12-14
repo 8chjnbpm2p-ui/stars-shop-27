@@ -11,26 +11,12 @@
       "estimateRub": 850,
       "fragment": {
         "ton": 10,
-        "checkedAt": "2026-12-14T21:56:25+00:00",
+        "checkedAt": "2026-12-14T23:03:59+00:00",
         "expiresAt": "2027-12-10T23:04:31+00:00"
       },
       "model": "The Nether",
       "background": "Camo Green",
       "symbol": "Bread"
-    },
-    {
-      "title": "Chill Flame",
-      "url": "https://fragment.com/gift/chillflame-271052",
-      "estimateUzs": 100000,
-      "estimateRub": 700,
-      "fragment": {
-        "ton": 8,
-        "checkedAt": "2026-12-14T21:56:25+00:00",
-        "expiresAt": "2027-12-14T17:12:59+00:00"
-      },
-      "model": "Balinese",
-      "background": "French Blue",
-      "symbol": "Turban"
     },
     {
       "title": "Easter Egg",
@@ -39,7 +25,7 @@
       "estimateRub": 780,
       "fragment": {
         "ton": 9,
-        "checkedAt": "2026-12-14T21:56:25+00:00",
+        "checkedAt": "2026-12-14T23:03:59+00:00",
         "expiresAt": "2027-12-12T18:32:32+00:00"
       },
       "model": "Egghead",
@@ -53,7 +39,7 @@
       "estimateRub": 700,
       "fragment": {
         "ton": 8,
-        "checkedAt": "2026-12-14T21:56:25+00:00",
+        "checkedAt": "2026-12-14T23:03:59+00:00",
         "expiresAt": "2027-12-12T13:48:45+00:00"
       },
       "model": "Fried Chicken",
@@ -67,7 +53,7 @@
       "estimateRub": 700,
       "fragment": {
         "ton": 8,
-        "checkedAt": "2026-12-14T21:56:25+00:00",
+        "checkedAt": "2026-12-14T23:03:59+00:00",
         "expiresAt": "2027-12-12T12:50:27+00:00"
       },
       "model": "Slurp-Slurp",
@@ -81,7 +67,7 @@
       "estimateRub": 780,
       "fragment": {
         "ton": 9,
-        "checkedAt": "2026-12-14T21:56:25+00:00",
+        "checkedAt": "2026-12-14T23:03:59+00:00",
         "expiresAt": "2027-12-13T04:45:49+00:00"
       },
       "model": "Gold Star",
@@ -95,7 +81,7 @@
       "estimateRub": 700,
       "fragment": {
         "ton": 8,
-        "checkedAt": "2026-12-14T21:56:25+00:00",
+        "checkedAt": "2026-12-14T23:03:59+00:00",
         "expiresAt": "2027-12-11T09:08:37+00:00"
       },
       "model": "Wafflesaurus",
@@ -104,17 +90,17 @@
     },
     {
       "title": "Xmas Stocking",
-      "url": "https://fragment.com/gift/xmasstocking-82240",
-      "estimateUzs": 100000,
-      "estimateRub": 700,
+      "url": "https://fragment.com/gift/xmasstocking-133973",
+      "estimateUzs": 110000,
+      "estimateRub": 780,
       "fragment": {
-        "ton": 8,
-        "checkedAt": "2026-12-14T21:56:25+00:00",
-        "expiresAt": "2027-12-14T20:38:51+00:00"
+        "ton": 9,
+        "checkedAt": "2026-12-14T23:03:59+00:00",
+        "expiresAt": "2027-12-12T18:34:35+00:00"
       },
-      "model": "Kindergarten",
-      "background": "Aquamarine",
-      "symbol": "Like"
+      "model": "Strawberry",
+      "background": "Pistachio",
+      "symbol": "Winter House"
     }
   ]
 }

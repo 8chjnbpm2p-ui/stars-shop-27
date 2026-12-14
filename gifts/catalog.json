@@ -11,7 +11,7 @@
       "estimateRub": 850,
       "fragment": {
         "ton": 10.0,
-        "checkedAt": "2026-12-14T05:03:39+00:00",
+        "checkedAt": "2026-12-14T07:05:30+00:00",
         "expiresAt": "2027-12-10T23:04:31+00:00"
       },
       "model": "The Nether",
@@ -25,7 +25,7 @@
       "estimateRub": 700,
       "fragment": {
         "ton": 8.0,
-        "checkedAt": "2026-12-14T05:03:39+00:00",
+        "checkedAt": "2026-12-14T07:05:30+00:00",
         "expiresAt": "2027-12-13T13:43:29+00:00"
       },
       "model": "Spring Grove",
@@ -39,7 +39,7 @@
       "estimateRub": 780,
       "fragment": {
         "ton": 9.0,
-        "checkedAt": "2026-12-14T05:03:39+00:00",
+        "checkedAt": "2026-12-14T07:05:30+00:00",
         "expiresAt": "2027-12-12T18:32:32+00:00"
       },
       "model": "Egghead",
@@ -53,7 +53,7 @@
       "estimateRub": 700,
       "fragment": {
         "ton": 8.0,
-        "checkedAt": "2026-12-14T05:03:39+00:00",
+        "checkedAt": "2026-12-14T07:05:30+00:00",
         "expiresAt": "2027-12-12T13:48:45+00:00"
       },
       "model": "Fried Chicken",
@@ -67,7 +67,7 @@
       "estimateRub": 700,
       "fragment": {
         "ton": 8.0,
-        "checkedAt": "2026-12-14T05:03:39+00:00",
+        "checkedAt": "2026-12-14T07:05:30+00:00",
         "expiresAt": "2027-12-12T12:50:27+00:00"
       },
       "model": "Slurp-Slurp",
@@ -81,7 +81,7 @@
       "estimateRub": 700,
       "fragment": {
         "ton": 8.0,
-        "checkedAt": "2026-12-14T05:03:39+00:00",
+        "checkedAt": "2026-12-14T07:05:30+00:00",
         "expiresAt": "2027-12-11T09:08:37+00:00"
       },
       "model": "Wafflesaurus",
@@ -95,7 +95,7 @@
       "estimateRub": 700,
       "fragment": {
         "ton": 8.0,
-        "checkedAt": "2026-12-14T05:03:39+00:00",
+        "checkedAt": "2026-12-14T07:05:30+00:00",
         "expiresAt": "2027-12-13T21:39:52+00:00"
       },
       "model": "Kindergarten",

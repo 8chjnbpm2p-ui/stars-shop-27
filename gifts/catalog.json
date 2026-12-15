@@ -11,7 +11,7 @@
       "estimateRub": 850,
       "fragment": {
         "ton": 10.0,
-        "checkedAt": "2026-12-15T14:58:43+00:00",
+        "checkedAt": "2026-12-15T17:03:20+00:00",
         "expiresAt": "2027-12-10T23:04:31+00:00"
       },
       "model": "The Nether",
@@ -25,7 +25,7 @@
       "estimateRub": 780,
       "fragment": {
         "ton": 9.0,
-        "checkedAt": "2026-12-15T14:58:43+00:00",
+        "checkedAt": "2026-12-15T17:03:20+00:00",
         "expiresAt": "2027-12-15T10:27:23+00:00"
       },
       "model": "Bowl of Hygeia",
@@ -39,7 +39,7 @@
       "estimateRub": 780,
       "fragment": {
         "ton": 9.0,
-        "checkedAt": "2026-12-15T14:58:43+00:00",
+        "checkedAt": "2026-12-15T17:03:20+00:00",
         "expiresAt": "2027-12-12T18:32:32+00:00"
       },
       "model": "Egghead",
@@ -48,31 +48,45 @@
     },
     {
       "title": "Ice Cream",
-      "url": "https://fragment.com/gift/icecream-314506",
+      "url": "https://fragment.com/gift/icecream-317991",
       "estimateUzs": 100000,
       "estimateRub": 700,
       "fragment": {
         "ton": 8.0,
-        "checkedAt": "2026-12-15T14:58:43+00:00",
+        "checkedAt": "2026-12-15T17:03:20+00:00",
         "expiresAt": "2027-02-04T17:37:10+00:00"
       },
       "model": "Fried Chicken",
-      "background": "Ranger Green",
-      "symbol": "Tiki Mask"
+      "background": "Tactical Pine",
+      "symbol": "Apple"
     },
     {
       "title": "Lol Pop",
-      "url": "https://fragment.com/gift/lolpop-173286",
+      "url": "https://fragment.com/gift/lolpop-78619",
+      "estimateUzs": 100000,
+      "estimateRub": 700,
+      "fragment": {
+        "ton": 8.0,
+        "checkedAt": "2026-12-15T17:03:20+00:00",
+        "expiresAt": "2027-12-15T08:27:36+00:00"
+      },
+      "model": "Choco Mint",
+      "background": "Rosewood",
+      "symbol": "Shooting Star"
+    },
+    {
+      "title": "Vice Cream",
+      "url": "https://fragment.com/gift/vicecream-132323",
       "estimateUzs": 110000,
       "estimateRub": 780,
       "fragment": {
         "ton": 9.0,
-        "checkedAt": "2026-12-15T14:58:43+00:00",
-        "expiresAt": "2027-12-13T04:45:49+00:00"
+        "checkedAt": "2026-12-15T17:03:20+00:00",
+        "expiresAt": "2027-12-13T14:31:04+00:00"
       },
-      "model": "Gold Star",
-      "background": "Lemongrass",
-      "symbol": "Crystal Ball"
+      "model": "Iceman",
+      "background": "Chocolate",
+      "symbol": "Viking"
     },
     {
       "title": "Xmas Stocking",
@@ -81,7 +95,7 @@
       "estimateRub": 780,
       "fragment": {
         "ton": 9.0,
-        "checkedAt": "2026-12-15T14:58:43+00:00",
+        "checkedAt": "2026-12-15T17:03:20+00:00",
         "expiresAt": "2027-12-12T18:34:35+00:00"
       },
       "model": "Strawberry",

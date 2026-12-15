@@ -11,12 +11,26 @@
       "estimateRub": 850,
       "fragment": {
         "ton": 10.0,
-        "checkedAt": "2026-12-15T10:02:38+00:00",
+        "checkedAt": "2026-12-15T11:01:08+00:00",
         "expiresAt": "2027-12-10T23:04:31+00:00"
       },
       "model": "The Nether",
       "background": "Camo Green",
       "symbol": "Bread"
+    },
+    {
+      "title": "Chill Flame",
+      "url": "https://fragment.com/gift/chillflame-292085",
+      "estimateUzs": 110000,
+      "estimateRub": 780,
+      "fragment": {
+        "ton": 9.0,
+        "checkedAt": "2026-12-15T11:01:08+00:00",
+        "expiresAt": "2027-12-15T10:27:23+00:00"
+      },
+      "model": "Bowl of Hygeia",
+      "background": "Azure Blue",
+      "symbol": "Bug"
     },
     {
       "title": "Easter Egg",
@@ -25,7 +39,7 @@
       "estimateRub": 780,
       "fragment": {
         "ton": 9.0,
-        "checkedAt": "2026-12-15T10:02:38+00:00",
+        "checkedAt": "2026-12-15T11:01:08+00:00",
         "expiresAt": "2027-12-12T18:32:32+00:00"
       },
       "model": "Egghead",
@@ -39,7 +53,7 @@
       "estimateRub": 700,
       "fragment": {
         "ton": 8.0,
-        "checkedAt": "2026-12-15T10:02:47+00:00",
+        "checkedAt": "2026-12-15T11:01:08+00:00",
         "expiresAt": "2027-02-04T17:37:10+00:00"
       },
       "model": "Fried Chicken",
@@ -53,7 +67,7 @@
       "estimateRub": 780,
       "fragment": {
         "ton": 9.0,
-        "checkedAt": "2026-12-15T10:02:38+00:00",
+        "checkedAt": "2026-12-15T11:01:08+00:00",
         "expiresAt": "2027-12-13T04:45:49+00:00"
       },
       "model": "Gold Star",
@@ -67,7 +81,7 @@
       "estimateRub": 700,
       "fragment": {
         "ton": 8.0,
-        "checkedAt": "2026-12-15T10:02:38+00:00",
+        "checkedAt": "2026-12-15T11:01:08+00:00",
         "expiresAt": "2027-12-11T09:08:37+00:00"
       },
       "model": "Wafflesaurus",
@@ -81,7 +95,7 @@
       "estimateRub": 780,
       "fragment": {
         "ton": 9.0,
-        "checkedAt": "2026-12-15T10:02:38+00:00",
+        "checkedAt": "2026-12-15T11:01:08+00:00",
         "expiresAt": "2027-12-12T18:34:35+00:00"
       },
       "model": "Strawberry",

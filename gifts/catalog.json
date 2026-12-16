@@ -11,7 +11,7 @@
       "estimateRub": 850,
       "fragment": {
         "ton": 10.0,
-        "checkedAt": "2026-12-16T07:03:39+00:00",
+        "checkedAt": "2026-12-16T09:05:23+00:00",
         "expiresAt": "2027-12-15T10:02:52+00:00"
       },
       "model": "The Hobbit",
@@ -25,7 +25,7 @@
       "estimateRub": 850,
       "fragment": {
         "ton": 10.0,
-        "checkedAt": "2026-12-16T07:03:31+00:00",
+        "checkedAt": "2026-12-16T09:05:23+00:00",
         "expiresAt": "2027-12-16T01:27:07+00:00"
       },
       "model": "Lego",
@@ -39,7 +39,7 @@
       "estimateRub": 780,
       "fragment": {
         "ton": 9.0,
-        "checkedAt": "2026-12-16T07:03:31+00:00",
+        "checkedAt": "2026-12-16T09:05:23+00:00",
         "expiresAt": "2027-12-12T18:32:32+00:00"
       },
       "model": "Egghead",
@@ -53,8 +53,8 @@
       "estimateRub": 780,
       "fragment": {
         "ton": 9.0,
-        "checkedAt": "2026-12-16T07:03:31+00:00",
-        "expiresAt": "2027-12-15T16:13:50+00:00"
+        "checkedAt": "2026-12-16T09:05:23+00:00",
+        "expiresAt": "2027-12-16T07:45:35+00:00"
       },
       "model": "Plastic Pop",
       "background": "Lemongrass",
@@ -67,7 +67,7 @@
       "estimateRub": 780,
       "fragment": {
         "ton": 9.0,
-        "checkedAt": "2026-12-16T07:03:31+00:00",
+        "checkedAt": "2026-12-16T09:05:23+00:00",
         "expiresAt": "2027-12-15T18:14:22+00:00"
       },
       "model": "Mushroom",
@@ -81,7 +81,7 @@
       "estimateRub": 780,
       "fragment": {
         "ton": 9.0,
-        "checkedAt": "2026-12-16T07:03:31+00:00",
+        "checkedAt": "2026-12-16T09:05:23+00:00",
         "expiresAt": "2027-12-13T04:51:08+00:00"
       },
       "model": "Refresh",
@@ -95,7 +95,7 @@
       "estimateRub": 780,
       "fragment": {
         "ton": 9.0,
-        "checkedAt": "2026-12-16T07:03:31+00:00",
+        "checkedAt": "2026-12-16T09:05:23+00:00",
         "expiresAt": "2027-12-13T14:31:04+00:00"
       },
       "model": "Iceman",
@@ -109,7 +109,7 @@
       "estimateRub": 780,
       "fragment": {
         "ton": 9.0,
-        "checkedAt": "2026-12-16T07:03:31+00:00",
+        "checkedAt": "2026-12-16T09:05:23+00:00",
         "expiresAt": "2027-12-12T18:34:35+00:00"
       },
       "model": "Strawberry",

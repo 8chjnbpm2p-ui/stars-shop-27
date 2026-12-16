@@ -6,17 +6,17 @@
   "lots": [
     {
       "title": "Big Year",
-      "url": "https://fragment.com/gift/bigyear-17806",
+      "url": "https://fragment.com/gift/bigyear-21634",
       "estimateUzs": 120000,
       "estimateRub": 850,
       "fragment": {
-        "ton": 10,
-        "checkedAt": "2026-12-16T04:02:52+00:00",
-        "expiresAt": "2027-12-10T23:04:31+00:00"
+        "ton": 10.0,
+        "checkedAt": "2026-12-16T07:03:39+00:00",
+        "expiresAt": "2027-12-15T10:02:52+00:00"
       },
-      "model": "The Nether",
-      "background": "Camo Green",
-      "symbol": "Bread"
+      "model": "The Hobbit",
+      "background": "Desert Sand",
+      "symbol": "Bull of Heaven"
     },
     {
       "title": "Chill Flame",
@@ -24,8 +24,8 @@
       "estimateUzs": 120000,
       "estimateRub": 850,
       "fragment": {
-        "ton": 10,
-        "checkedAt": "2026-12-16T04:02:52+00:00",
+        "ton": 10.0,
+        "checkedAt": "2026-12-16T07:03:31+00:00",
         "expiresAt": "2027-12-16T01:27:07+00:00"
       },
       "model": "Lego",
@@ -38,8 +38,8 @@
       "estimateUzs": 110000,
       "estimateRub": 780,
       "fragment": {
-        "ton": 9,
-        "checkedAt": "2026-12-16T04:02:52+00:00",
+        "ton": 9.0,
+        "checkedAt": "2026-12-16T07:03:31+00:00",
         "expiresAt": "2027-12-12T18:32:32+00:00"
       },
       "model": "Egghead",
@@ -52,8 +52,8 @@
       "estimateUzs": 110000,
       "estimateRub": 780,
       "fragment": {
-        "ton": 9,
-        "checkedAt": "2026-12-16T04:02:52+00:00",
+        "ton": 9.0,
+        "checkedAt": "2026-12-16T07:03:31+00:00",
         "expiresAt": "2027-12-15T16:13:50+00:00"
       },
       "model": "Plastic Pop",
@@ -66,8 +66,8 @@
       "estimateUzs": 110000,
       "estimateRub": 780,
       "fragment": {
-        "ton": 9,
-        "checkedAt": "2026-12-16T04:02:52+00:00",
+        "ton": 9.0,
+        "checkedAt": "2026-12-16T07:03:31+00:00",
         "expiresAt": "2027-12-15T18:14:22+00:00"
       },
       "model": "Mushroom",
@@ -80,8 +80,8 @@
       "estimateUzs": 110000,
       "estimateRub": 780,
       "fragment": {
-        "ton": 9,
-        "checkedAt": "2026-12-16T04:02:52+00:00",
+        "ton": 9.0,
+        "checkedAt": "2026-12-16T07:03:31+00:00",
         "expiresAt": "2027-12-13T04:51:08+00:00"
       },
       "model": "Refresh",
@@ -94,8 +94,8 @@
       "estimateUzs": 110000,
       "estimateRub": 780,
       "fragment": {
-        "ton": 9,
-        "checkedAt": "2026-12-16T04:02:52+00:00",
+        "ton": 9.0,
+        "checkedAt": "2026-12-16T07:03:31+00:00",
         "expiresAt": "2027-12-13T14:31:04+00:00"
       },
       "model": "Iceman",
@@ -108,8 +108,8 @@
       "estimateUzs": 110000,
       "estimateRub": 780,
       "fragment": {
-        "ton": 9,
-        "checkedAt": "2026-12-16T04:02:52+00:00",
+        "ton": 9.0,
+        "checkedAt": "2026-12-16T07:03:31+00:00",
         "expiresAt": "2027-12-12T18:34:35+00:00"
       },
       "model": "Strawberry",

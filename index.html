@@ -671,8 +671,10 @@ html.is-winter .app{position:relative}
 /* Two finishes for the same faceted ribbon silhouette. */
 .purchase-emblem-defs{position:absolute;pointer-events:none}
 .hero-purchase-emblem{display:none;overflow:visible}
-#shopPage:has(#shopStarsCategory:not(.hidden)) .hero-default-emblem,
-#shopPage:has(#shopPremiumCategory:not(.hidden)) .hero-default-emblem{display:none}
+#shopPage .hero-gift-emoji{display:none;place-self:center;font-size:clamp(43px,13vw,68px);line-height:1;pointer-events:none}
+#shopPage:has(#shopNFTCategory:not(.hidden)) .hero-gift-emoji{display:block}
+#shopPage .shop-tab{display:flex;align-items:center;justify-content:center;gap:4px}
+#shopPage .shop-tab-emblem{display:block;width:19px;height:19px;flex:0 0 19px;overflow:visible}
 #shopPage:has(#shopStarsCategory:not(.hidden)) .hero-purchase-emblem.purchase-emblem-gold,
 #shopPage:has(#shopPremiumCategory:not(.hidden)) .hero-purchase-emblem.purchase-emblem-premium{display:block}
 #shopPage .pack-emblem.purchase-emblem{width:57px;height:57px;overflow:visible}
@@ -687,7 +689,7 @@ html.is-winter .app{position:relative}
 #shopPage #shopStarsCategory .pack-art{background:radial-gradient(ellipse at 50% 67%,#87562e90,#29263c 61%,#171b2b 96%)}
 #shopPage :is(#shopStarsCategory,#shopPremiumCategory) .pack-emblem.purchase-emblem,
 .purchase-summary-emblem{transform-box:view-box;transform-origin:50% 50%;transform:translateY(-1.7px) rotate(8deg)}
-#shopPage .hero-purchase-emblem{transform-box:view-box;transform-origin:50% 50%;transform:rotate(8deg);animation:purchase-hero-turn 40s cubic-bezier(.42,0,.58,1) infinite}
+#shopPage .hero-purchase-emblem{transform-box:view-box;transform-origin:50% 50%;transform:rotate(8deg);animation:purchase-hero-turn 40s cubic-bezier(.42,0,.58,1) -12s infinite}
 @keyframes purchase-hero-turn{
   0%,36%{transform:perspective(340px) rotateZ(8deg) rotateY(0turn)}
   45%,86%{transform:perspective(340px) rotateZ(8deg) rotateY(.5turn)}
@@ -696,13 +698,15 @@ html.is-winter .app{position:relative}
 @media(prefers-reduced-motion:reduce){#shopPage .hero-purchase-emblem{animation:none}}
 /* Keep the garland's aspect ratio and reserve room below Telegram's controls. */
 html.is-winter .app{
-  --winter-edge-left:max(env(safe-area-inset-left,0px),var(--stars-left,0px));
-  --winter-edge-right:max(env(safe-area-inset-right,0px),var(--stars-right,0px));
+  --winter-garland-gutter:clamp(7px,2.8vw,16px);
+  --winter-edge-left:calc(max(env(safe-area-inset-left,0px),var(--stars-left,0px)) + var(--winter-garland-gutter));
+  --winter-edge-right:calc(max(env(safe-area-inset-right,0px),var(--stars-right,0px)) + var(--winter-garland-gutter));
   --winter-string-width:max(0px,calc(min(100vw,480px) - var(--winter-edge-left) - var(--winter-edge-right)));
   --winter-string-height:calc(var(--winter-string-width) * .109375);
 }
 .winter-corner-string{display:none;position:absolute;z-index:2;left:var(--winter-edge-left,0px);right:var(--winter-edge-right,0px);top:0;width:calc(100% - var(--winter-edge-left,0px) - var(--winter-edge-right,0px));height:auto;overflow:hidden;pointer-events:none}
 html.stars-fullscreen .winter-corner-string{top:var(--stars-top)}
+@media(max-width:350px){.winter-corner-string>g:nth-of-type(4n+2){display:none}}
 html.is-winter body:not(.game-mode):not(.vpn-mode) .app>.winter-corner-string{display:block}
 html.is-winter body:not(.game-mode):not(.vpn-mode) .app>.header{transform:none;margin-top:max(0px,calc(var(--winter-string-height) - 11px))}
 .winter-corner-lamp{animation:winter-corner-twinkle 3.6s var(--phase) linear infinite}
@@ -774,21 +778,15 @@ html.is-winter #profilePage .profile-footer{margin-top:9px}
 <section id="shopPage">
   <div id="shopIntro" class="shop-hero">
     <div class="hero-copy"><h1>Магазин</h1><div class="subtitle">Stars, Premium и подарки для Telegram.</div></div>
-    <svg class="hero-star hero-default-emblem" viewBox="0 0 120 120" aria-hidden="true">
-      <defs><linearGradient id="heroGold" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#fff0b3"/><stop offset=".48" stop-color="#f4bd58"/><stop offset="1" stop-color="#b16e27"/></linearGradient></defs>
-      <circle cx="60" cy="60" r="46" fill="none" stroke="#a47338" stroke-opacity=".55" stroke-dasharray="2 5"/>
-      <path d="M60 17l13 27 30 4-22 21 5 30-26-14-26 14 5-30-22-21 30-4z" fill="url(#heroGold)" stroke="#fff0b3"/>
-      <path d="M60 17v42L17 48l30-4zm43 31L60 59l26 40-5-30zM60 59L34 99l26-14z" fill="#fff3bc" fill-opacity=".53"/>
-      <path d="M97 17v11m-5.5-5.5h11M24 81v9m-4.5-4.5h9" stroke="#ffe6a0" stroke-width="1.5"/>
-    </svg>
+    <span class="hero-gift-emoji" aria-hidden="true">🎁</span>
     <svg class="hero-star hero-purchase-emblem purchase-emblem-gold" viewBox="0 0 120 120" aria-hidden="true" focusable="false"><use href="#purchase-emblem-gold"/></svg>
     <svg class="hero-star hero-purchase-emblem purchase-emblem-premium" viewBox="0 0 120 120" aria-hidden="true" focusable="false"><use href="#purchase-emblem-premium"/></svg>
   </div>
 
   <div class="shop-tabs" role="tablist" aria-label="Категории магазина">
-    <button id="shopTabStars" class="shop-tab active" type="button" onclick="showShopCategory('stars')">⭐ Звёзды</button>
-    <button id="shopTabPremium" class="shop-tab" type="button" onclick="showShopCategory('premium')">💎 Premium</button>
-    <button id="shopTabNFT" class="shop-tab" type="button" onclick="showShopCategory('nft')">🎁 Подарки</button>
+    <button id="shopTabStars" class="shop-tab active" type="button" onclick="showShopCategory('stars')"><svg class="shop-tab-emblem purchase-emblem-gold" viewBox="0 0 120 120" aria-hidden="true" focusable="false"><use href="#purchase-emblem-gold"/></svg><span>Звёзды</span></button>
+    <button id="shopTabPremium" class="shop-tab" type="button" onclick="showShopCategory('premium')"><svg class="shop-tab-emblem purchase-emblem-premium" viewBox="0 0 120 120" aria-hidden="true" focusable="false"><use href="#purchase-emblem-premium"/></svg><span>Premium</span></button>
+    <button id="shopTabNFT" class="shop-tab" type="button" onclick="showShopCategory('nft')"><span aria-hidden="true">🎁</span><span>Подарки</span></button>
   </div>
 
   <div id="shopStarsCategory" class="shop-category">
@@ -830,8 +828,7 @@ html.is-winter #profilePage .profile-footer{margin-top:9px}
   </div>
 
   <div id="shopNFTCategory" class="shop-category hidden">
-    <section class="gift-market" aria-labelledby="marketTitle">
-      <div class="section-intro gift-intro"><div class="section-crest"><svg class="facet-icon" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 14h26v17H5V14Zm-2-5h30v6H3V9ZM18 9v22M18 9C4 9 9-4 18 9Zm0 0c14 0 9-13 0 0Z"/></svg></div><div><p class="hero-kicker">КОЛЛЕКЦИОННЫЕ ПОДАРКИ</p><h2 id="marketTitle">Рынок подарков</h2><p class="subtitle">Выбери лот из витрины или оставь заявку на нужный подарок.</p></div></div>
+    <section class="gift-market" aria-label="Подарки">
       <div id="marketList" class="market-list" aria-label="Лоты"></div>
       <p id="marketCatalogStatus" class="market-status" role="status">Загружаю витрину…</p>
       <button id="marketPickAny" type="button" class="market-chip market-pick-any">Запросить другой подарок</button>

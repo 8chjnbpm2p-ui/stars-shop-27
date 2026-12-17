@@ -4,7 +4,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#101522">
+<meta name="theme-color" content="#090d17">
 <title>Stars Shop 27</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 
@@ -521,6 +521,51 @@ html.stars-fullscreen .game-nav-toggle {
 html.stars-fullscreen body.game-mode.game-nav-open .game-nav-toggle {
   bottom: calc(88px + var(--stars-bottom));
 }
+
+/* Stars Shop night storefront. Game and VPN layouts retain their own themes. */
+body:not(.game-mode):not(.vpn-mode) {
+  background: radial-gradient(ellipse at 28% -8%, #18274a 0%, transparent 46%), #090d17;
+  color: #f7f3ed;
+}
+body:not(.game-mode):not(.vpn-mode) .header { margin-bottom: 18px; }
+.brand { display:inline-flex; align-items:center; gap:6px; letter-spacing:-.035em; }
+.brand-sigil { display:grid; place-items:center; width:32px; height:32px; border:1px solid #645033; border-radius:10px; background:#30251b; color:#ffdc8b; }
+.brand-number { color:#f4c471; }
+.shop-hero {
+  position:relative; isolation:isolate; display:grid; align-items:center; grid-template-columns:minmax(0,1fr) clamp(82px,27%,118px); gap:4px;
+  min-height:145px; padding:16px; margin-bottom:14px; overflow:hidden; border-radius:22px; border:1px solid #433753;
+  background: radial-gradient(ellipse at 94% 25%, #684120 0%, transparent 50%), linear-gradient(126deg,#121b32,#171327 70%,#1b1520);
+}
+.shop-hero::before { content:""; position:absolute; inset:0; z-index:-1; pointer-events:none; opacity:.48; background:radial-gradient(circle at 17px 17px,#abbee4 0 1px,transparent 1.6px) 0 0/59px 57px,radial-gradient(circle at 25px 12px,#ffd27d 0 .7px,transparent 1.5px) 0 0/83px 37px; }
+.hero-kicker { color:#f5c97b; font-size:10px; font-weight:700; letter-spacing:.16em; margin:0 0 6px; }
+.shop-hero h1 { margin:0 0 6px; font-size:clamp(28px,8.5vw,40px); letter-spacing:-.04em; }
+.hero-copy .subtitle { color:#d6dfef; max-width:24ch; }
+.hero-star { width:100%; height:auto; filter:drop-shadow(0 0 15px #eda84b64); animation:star-drift 5s ease-in-out infinite alternate; }
+@keyframes star-drift { to { transform:translateY(-5px) rotate(5deg); } }
+#shopPage .card, #supportPage, #orderPanel, #profilePage .profile-menu-card { background:linear-gradient(155deg,#19233a,#101726); border-color:#364564; }
+#shopPage .card .star { text-shadow:0 0 15px #ffc65f72; }
+#shopPage .card .price { color:#ffd48b; }
+#shopPage .card .primary-button, .support-cta { background:linear-gradient(145deg,#ffe2a5,#efb655); color:#171329; }
+#shopPage .shop-tab.active { color:#fff0c6; border-color:#917248; background:#332921; }
+.profile-action { width:100%; border:0; background:transparent; color:inherit; text-align:left; }
+.profile-action .menu-title, .profile-action .menu-subtitle { display:block; }
+.game-icon { background:#354f92; }
+.support-page { padding:20px; }
+.support-cta { display:block; text-decoration:none; text-align:center; margin-top:20px; }
+.game-profile-back { margin-bottom:6px; }
+.bottom-nav {
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  width:calc(100% - 16px); max-width:464px; bottom:6px;
+  padding:5px 4px calc(5px + env(safe-area-inset-bottom)); gap:1px;
+  border:1px solid #3a4764; border-radius:19px; color:#e8edf6;
+  background:rgba(15,22,39,.96); box-shadow:0 9px 22px #050811a8;
+}
+html.stars-fullscreen .bottom-nav { padding:5px max(4px,var(--stars-right)) calc(5px + var(--stars-bottom)) max(4px,var(--stars-left)); }
+.bottom-nav .nav-button { min-height:52px; padding:5px 0; display:grid; justify-items:center; align-content:center; gap:3px; border-radius:13px; color:#bac7df; font-size:clamp(10px,3vw,12px); line-height:1.12; white-space:nowrap; }
+.bottom-nav .nav-icon { width:21px; height:21px; margin:0; }
+.bottom-nav .nav-button.active { color:#ffe1a0; background:#362b20; box-shadow:inset 0 0 0 1px #7a5c36; }
+.bottom-nav .nav-button:focus-visible,.profile-action:focus-visible,.support-cta:focus-visible { outline:2px solid #9ac4ff; outline-offset:2px; }
+@media(prefers-reduced-motion:reduce) { .hero-star { animation:none; } }
 </style>
 <link rel="stylesheet" href="./gifts/market.css?v=5">
 </head>
@@ -529,7 +574,7 @@ html.stars-fullscreen body.game-mode.game-nav-open .game-nav-toggle {
 <div class="app">
 
 <header class="header">
-  <div class="brand">⭐ Stars Shop 27</div>
+  <div class="brand"><span class="brand-sigil" aria-hidden="true">✦</span> Stars Shop <span class="brand-number">27</span></div>
   <div class="currency-picker" role="group" aria-label="Валюта витрины">
     <button type="button" data-shop-currency="UZS" aria-label="Узбекские сумы" aria-pressed="true" title="Сумы (UZS)">
       <svg viewBox="0 0 30 20" aria-hidden="true"><path fill="#0099b5" d="M0 0h30v6.2H0z"/><path fill="#ce1126" d="M0 6.2h30v7.6H0z"/><path fill="#fff" d="M0 7h30v6H0z"/><path fill="#1eb53a" d="M0 13.8h30V20H0z"/><path fill="#fff" d="M7 1.1a2.55 2.55 0 1 0 0 4.7 2.55 2.55 0 0 1 0-4.7z"/><path stroke="#fff" stroke-width=".7" stroke-linecap="round" d="M8.2 1.6h.1m2 0h.1m2 0h.1m-6.3 1.6h.1m2 0h.1m2 0h.1m2 0h.1m-8.3 1.6h.1m2 0h.1m2 0h.1m2 0h.1m2 0h.1"/></svg>
@@ -541,7 +586,16 @@ html.stars-fullscreen body.game-mode.game-nav-open .game-nav-toggle {
 </header>
 
 <section id="shopPage">
-  <div id="shopIntro"><h1>Магазин</h1><div class="subtitle">Выбирай продукт и пополняй свой Telegram.</div></div>
+  <div id="shopIntro" class="shop-hero">
+    <div class="hero-copy"><div class="hero-kicker">STARS SHOP 27</div><h1>Магазин</h1><div class="subtitle">Stars, Premium и подарки для Telegram.</div></div>
+    <svg class="hero-star" viewBox="0 0 120 120" aria-hidden="true">
+      <defs><linearGradient id="heroGold" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#fff0b3"/><stop offset=".48" stop-color="#f4bd58"/><stop offset="1" stop-color="#b16e27"/></linearGradient></defs>
+      <circle cx="60" cy="60" r="46" fill="none" stroke="#a47338" stroke-opacity=".55" stroke-dasharray="2 5"/>
+      <path d="M60 17l13 27 30 4-22 21 5 30-26-14-26 14 5-30-22-21 30-4z" fill="url(#heroGold)" stroke="#fff0b3"/>
+      <path d="M60 17v42L17 48l30-4zm43 31L60 59l26 40-5-30zM60 59L34 99l26-14z" fill="#fff3bc" fill-opacity=".53"/>
+      <path d="M97 17v11m-5.5-5.5h11M24 81v9m-4.5-4.5h9" stroke="#ffe6a0" stroke-width="1.5"/>
+    </svg>
+  </div>
 
   <div class="shop-tabs" role="tablist" aria-label="Категории магазина">
     <button id="shopTabStars" class="shop-tab active" type="button" onclick="showShopCategory('stars')">⭐ Звёзды</button>
@@ -635,6 +689,7 @@ html.stars-fullscreen body.game-mode.game-nav-open .game-nav-toggle {
 
 <section id="gamePage" class="hidden game-library">
   <div id="gameLibrary" class="game-library-screen">
+  <button class="back-button game-profile-back" type="button" onclick="showPage('profile')">← В профиль</button>
     <div class="game-library-heading">
       <span class="game-library-eyebrow">STARS SHOP • ARCADE</span>
       <h2>Наши игры</h2>
@@ -673,28 +728,11 @@ html.stars-fullscreen body.game-mode.game-nav-open .game-nav-toggle {
   </div>
 
   <div class="profile-menu-card">
-    <button class="profile-menu-row" type="button"
-            onclick="openOrderHistory()"
-            style="width:100%;border:0;background:transparent;color:inherit;text-align:left">
-      <span class="menu-icon orders" aria-hidden="true">▣</span>
-      <span class="menu-copy">
-        <span class="menu-title" style="display:block">Мои заказы</span>
-        <span class="menu-subtitle" style="display:block">История покупок</span>
-      </span>
+    <button class="profile-menu-row profile-action" type="button" onclick="showPage('game')">
+      <span class="menu-icon game-icon" aria-hidden="true">🎮</span>
+      <span class="menu-copy"><span class="menu-title">Наши игры</span><span class="menu-subtitle">Открыть библиотеку игр</span></span>
       <span class="menu-arrow" aria-hidden="true">›</span>
     </button>
-  </div>
-
-  <div class="profile-menu-card">
-    <div class="profile-menu-row">
-      <span class="menu-icon support-icon" aria-hidden="true">◎</span>
-      <span class="menu-copy">
-        <span class="menu-title" style="display:block">Поддержка</span>
-        <span class="menu-subtitle" style="display:block">Вопросы и проблемы</span>
-      </span>
-      <a class="support-link" href="https://t.me/mr_mirohodec"
-         target="_blank" rel="noopener noreferrer">@mr_mirohodec ›</a>
-    </div>
   </div>
 
   <div class="profile-menu-card">
@@ -712,8 +750,15 @@ html.stars-fullscreen body.game-mode.game-nav-open .game-nav-toggle {
 
   <footer class="profile-footer">
     <div>© 2026 Stars Shop</div>
-    <div class="app-version">v3.2.0</div>
+    <div class="app-version">v3.3.0</div>
   </footer>
+</section>
+
+<section id="supportPage" class="panel support-page hidden" aria-labelledby="supportHeading">
+  <p class="hero-kicker">STARS SHOP 27</p>
+  <h1 id="supportHeading">Поддержка</h1>
+  <p class="subtitle">Если возник вопрос о покупке или оплате, напиши нам в Telegram. Если вопрос про заказ, укажи его номер.</p>
+  <a class="primary-button support-cta" href="https://t.me/mr_mirohodec" target="_blank" rel="noopener noreferrer">Открыть чат поддержки</a>
 </section>
 
 <section id="vpnPage" class="profile-page hidden">
@@ -838,7 +883,7 @@ root.querySelector('#starsVpnPower').addEventListener('click',()=>{root.querySel
 
 <!-- История покупок -->
 <div id="orderPanel" class="panel hidden">
-  <button class="back-button" onclick="backToShop()">← В профиль</button>
+  <button class="back-button" type="button" onclick="showPage('shop')">← В магазин</button>
 
   <h2>Мои заказы</h2>
   <button class="secondary-button" onclick="loadOrders()">Обновить историю</button>
@@ -867,16 +912,11 @@ root.querySelector('#starsVpnPower').addEventListener('click',()=>{root.querySel
 
 </div>
 
-<nav class="bottom-nav">
-  <button id="navShop" class="nav-button active" onclick="showPage('shop')">
-    <span class="nav-icon">🛍️</span>Магазин
-  </button>
-  <button id="navGame" class="nav-button" onclick="showPage('game')">
-    <span class="nav-icon">🎮</span>Игры
-  </button>
-  <button id="navProfile" class="nav-button" onclick="showPage('profile')">
-    <span class="nav-icon">👤</span>Профиль
-  </button>
+<nav class="bottom-nav" aria-label="Разделы магазина">
+  <button id="navShop" class="nav-button active" type="button" aria-current="page" onclick="showPage('shop')"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14l1 13H4L5 8Z M9 9V6a3 3 0 0 1 6 0v3"/></svg><span>Магазин</span></button>
+  <button id="navOrders" class="nav-button" type="button" onclick="openOrderHistory()"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4h12v16l-3-2-3 2-3-2-3 2V4Z M9 9h6m-6 4h6"/></svg><span>Заказы</span></button>
+  <button id="navSupport" class="nav-button" type="button" onclick="showPage('support')"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 0 1 16 0v4a3 3 0 0 1-3 3h-3 M4 12H3v5h4v-5H4Zm16 0h1v5h-4v-5h3"/></svg><span>Поддержка</span></button>
+  <button id="navProfile" class="nav-button" type="button" onclick="showPage('profile')"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-7 8v-1a7 7 0 0 1 14 0v1"/></svg><span>Профиль</span></button>
 </nav>
 <button id="gameNavToggle" class="game-nav-toggle" type="button"
         aria-label="Открыть меню разделов" aria-expanded="false"
@@ -1001,6 +1041,16 @@ let paymentOpenedFromHistory = false;
 let recipientChecked = false;
 let recipientUsername = "";
 
+function setActiveNavigation(page) {
+  const active = {shop:"navShop", orders:"navOrders", support:"navSupport", profile:"navProfile", vpn:"navProfile", game:"navProfile"}[page];
+  for (const button of document.querySelectorAll(".bottom-nav .nav-button")) {
+    const on = button.id === active;
+    button.classList.toggle("active", on);
+    if (on) button.setAttribute("aria-current", "page");
+    else button.removeAttribute("aria-current");
+  }
+}
+
 function showPage(page) {
   // Если пользователь нажал «Игры» из меню поверх запущенной игры,
   // вернуться к библиотеке игр, а не оставаться внутри iframe.
@@ -1025,14 +1075,14 @@ function showPage(page) {
   document.getElementById("gamePage").classList.toggle("hidden", page !== "game");
   document.getElementById("profilePage").classList.toggle("hidden", page !== "profile");
   document.getElementById("vpnPage").classList.toggle("hidden", page !== "vpn");
+  document.getElementById("supportPage").classList.toggle("hidden", page !== "support");
 
   document.getElementById("purchasePanel").classList.add("hidden");
   document.getElementById("paymentPanel").classList.add("hidden");
-  document.getElementById("orderPanel").classList.add("hidden");
+  document.getElementById("orderPanel").classList.toggle("hidden", page !== "orders");
 
-  document.getElementById("navShop").classList.toggle("active", page === "shop");
-  document.getElementById("navGame").classList.toggle("active", page === "game");
-  document.getElementById("navProfile").classList.toggle("active", page === "profile" || page === "vpn");
+  setActiveNavigation(page);
+  window.scrollTo(0,0);
 
   if (page === "profile") {
     loadTelegramProfile();
@@ -1304,9 +1354,7 @@ function openPurchase() {
   document.getElementById("gamePage").classList.add("hidden");
   document.getElementById("profilePage").classList.add("hidden");
 
-  document.getElementById("navShop").classList.add("active");
-  document.getElementById("navGame").classList.remove("active");
-  document.getElementById("navProfile").classList.remove("active");
+  setActiveNavigation("shop");
 
   const title = selectedProduct === "STARS"
     ? `${selectedQuantity} Telegram Stars`
@@ -1651,23 +1699,8 @@ async function reportPayment() {
 }
 
 async function openOrderHistory() {
-  document.getElementById("shopPage").classList.add("hidden");
-  document.getElementById("gamePage").classList.add("hidden");
-  document.getElementById("profilePage").classList.add("hidden");
-  document.getElementById("purchasePanel").classList.add("hidden");
-  document.getElementById("paymentPanel").classList.add("hidden");
-  document.getElementById("orderPanel").classList.remove("hidden");
-
-  document.getElementById("navShop").classList.remove("active");
-  document.getElementById("navGame").classList.remove("active");
-  document.getElementById("navProfile").classList.add("active");
-
+  showPage("orders");
   await loadOrders();
-}
-
-function backToShop() {
-  document.getElementById("orderPanel").classList.add("hidden");
-  showPage("profile");
 }
 
 function orderVisual(raw) {
@@ -1714,7 +1747,7 @@ async function loadOrders() {
 
   if (!getInitData()) {
     completedList.innerHTML =
-      '<div class="notice error">Чтобы увидеть историю, открой магазин кнопкой под сообщением бота, не в нижнем меню.</div>';
+      '<div class="notice error">Чтобы увидеть историю, открой мини-приложение кнопкой под сообщением бота в Telegram.</div>';
 
     activeList.innerHTML = "";
     return;

@@ -639,10 +639,82 @@ html.stars-fullscreen .bottom-nav { padding:5px max(4px,var(--stars-right)) calc
 #vpnPage .vpn-shell{background:radial-gradient(ellipse at 50% 0%,#3e2d23,#121521 65%,#0c101a)}
 @media (hover:hover){#shopPage :is(.primary-button,.market-lot):hover,.support-cta:hover{filter:brightness(1.09)}}
 </style>
+
+<style>
+/* These decorative boxes sit on the dock rim, outside its four tap targets. */
+.winter-dock-gifts{position:absolute;bottom:calc(100% - 4px);width:65px;height:41px;overflow:visible;pointer-events:none;user-select:none;display:none;filter:drop-shadow(0 2px 3px #0609139c)}
+.winter-dock-gifts--left{left:9px}
+.winter-dock-gifts--right{right:9px}
+html.is-winter body:not(.game-mode):not(.vpn-mode) .winter-dock-gifts{display:block}
+/* Seasonal storefront decoration only: click-through and off in the game/VPN screens. */
+.winter-snow[hidden],.winter-profile-art[hidden],.winter-hat[hidden]{display:none!important}
+.winter-snow{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:7;user-select:none}
+body.game-mode .winter-snow,body.vpn-mode .winter-snow{display:none}
+.winter-snow i{position:absolute;left:var(--x);top:-32px;width:var(--size);height:var(--size);opacity:var(--alpha);animation:winter-fall var(--duration) var(--delay) linear infinite}
+.winter-snow i::before{content:"";display:block;width:100%;height:100%;border-radius:50%;background:#e7f4ff;animation:winter-orbit var(--orbit-duration) var(--orbit-delay) linear infinite var(--orbit-direction)}
+@keyframes winter-fall{from{transform:translateY(0)}to{transform:translateY(calc(100dvh + 64px))}}
+@keyframes winter-orbit{from{transform:scaleX(1.6) rotate(0turn) translateX(var(--orbit-radius))}to{transform:scaleX(1.6) rotate(1turn) translateX(var(--orbit-radius))}}
+html.is-winter body:has(#profilePage:not(.hidden)){background:radial-gradient(ellipse at 13% -9%,#223659 0%,transparent 48%),radial-gradient(ellipse at 98% 76%,#142838 0%,transparent 42%),#0a101e}
+
+html.is-winter #profilePage .user-header{position:relative}
+.winter-hat{position:absolute;width:67px;height:auto;top:-17px;left:-8px;transform:rotate(-15deg);filter:drop-shadow(0 2px 4px #080a1677);pointer-events:none}
+.winter-profile-art{position:relative;max-width:380px;margin:17px auto 0;width:100%;pointer-events:none;overflow:visible}
+.winter-profile-art{isolation:isolate}
+.winter-profile-art::before{content:"";position:absolute;z-index:-1;inset:0;background:radial-gradient(ellipse at 50% 53%,#b7966237 0%,#7e94701a 47%,transparent 74%)}
+.winter-photo-tree{position:absolute;width:110%;height:106%;inset:1% auto auto -5%;object-fit:contain;object-position:center;filter:drop-shadow(0 4px 10px #0006)}
+.winter-tree{position:relative;display:block;width:100%;height:auto;overflow:visible}
+.winter-tree-glint{animation:tree-lantern 3s var(--tree-step) ease-in-out infinite}
+.winter-tree-top-glint{animation:tree-lantern 3s -.55s ease-in-out infinite}
+@keyframes tree-lantern{0%,100%{opacity:.13} 18%{opacity:.34} 38%,49%{opacity:1} 71%{opacity:.23}}
+@media(prefers-reduced-motion:reduce){.winter-tree-glint,.winter-tree-top-glint{animation:none;opacity:.7}}
+html.is-winter .app{position:relative}
+.winter-corner-string{display:none;position:absolute;z-index:2;left:0;top:0;width:100%;height:42px;overflow:hidden;pointer-events:none}
+html.stars-fullscreen .winter-corner-string{top:var(--stars-top)}
+html.is-winter body:not(.game-mode):not(.vpn-mode) .app>.winter-corner-string{display:block}
+html.is-winter body:not(.game-mode):not(.vpn-mode) .app>.header{transform:none;margin-top:23px}
+.winter-corner-lamp{animation:winter-corner-twinkle 3.6s var(--phase) linear infinite}
+@keyframes winter-corner-twinkle{0%,36%,100%{opacity:.29} 42%,61%{opacity:1} 69%{opacity:.48} 76%{opacity:.62} 85%{opacity:.29}}
+@media(prefers-reduced-motion:reduce){.winter-corner-lamp{animation:none;opacity:.85}}
+.winter-bulb{filter:drop-shadow(0 0 3px currentColor);animation:winter-light 3.2s var(--bulb-delay) ease-in-out infinite alternate}
+.winter-topstar{filter:drop-shadow(0 0 7px #ffc56a) drop-shadow(0 0 13px #ffbf7273);animation:winter-light 4s -.9s ease-in-out infinite alternate}
+@keyframes winter-light{from{opacity:.5}to{opacity:1}}
+html.is-winter #profilePage .profile-footer{margin-top:9px}
+@media(prefers-reduced-motion:reduce){.winter-bulb,.winter-topstar{animation:none}}
+@media(prefers-reduced-motion:reduce){.winter-snow i{top:var(--still);animation:none;will-change:auto}.winter-snow i::before{animation:none}}
+</style>
 </head>
 
 <body>
+<div class="winter-snow" aria-hidden="true" hidden></div>
 <div class="app">
+<svg class="winter-corner-string" viewBox="0 0 384 42" preserveAspectRatio="none" aria-hidden="true">
+<defs><radialGradient id="winter-lamp-glass" cx=".37" cy=".29"><stop stop-color="#fff9df"/><stop offset=".44" stop-color="#fff9df" stop-opacity=".65"/><stop offset="1" stop-color="#fff9df" stop-opacity="0"/></radialGradient></defs>
+<path d="M18 7 Q105 40 192 7 Q279 40 366 7" fill="none" stroke="#a18b64" stroke-width="1.15" stroke-linecap="round"/>
+
+<g transform="translate(18.00 7.00) rotate(-10.0)" style="color:#ff526e;--phase:0.00s"><rect x="-1.8" y="-.5" width="3.6" height="3.5" rx=".9" fill="#867967"/><g class="winter-corner-lamp"><ellipse cy="6" rx="8.5" ry="9" fill="currentColor" opacity=".27" style="filter:blur(3px)"/><path d="M-2.3 2.5h4.6C3.8 4 3.7 7 2.2 9.3s-2.9 2.3-4.4 0S-3.8 4-2.3 2.5Z" fill="currentColor"/><ellipse cy="5.6" rx="2.8" ry="3.5" fill="url(#winter-lamp-glass)"/></g></g>
+<g transform="translate(33.82 12.45) rotate(-8.2)" style="color:#ffcd55;--phase:-0.60s"><rect x="-1.8" y="-.5" width="3.6" height="3.5" rx=".9" fill="#867967"/><g class="winter-corner-lamp"><ellipse cy="6" rx="8.5" ry="9" fill="currentColor" opacity=".27" style="filter:blur(3px)"/><path d="M-2.3 2.5h4.6C3.8 4 3.7 7 2.2 9.3s-2.9 2.3-4.4 0S-3.8 4-2.3 2.5Z" fill="currentColor"/><ellipse cy="5.6" rx="2.8" ry="3.5" fill="url(#winter-lamp-glass)"/></g></g>
+<g transform="translate(49.64 16.82) rotate(-6.4)" style="color:#49ddac;--phase:-1.20s"><rect x="-1.8" y="-.5" width="3.6" height="3.5" rx=".9" fill="#867967"/><g class="winter-corner-lamp"><ellipse cy="6" rx="8.5" ry="9" fill="currentColor" opacity=".27" style="filter:blur(3px)"/><path d="M-2.3 2.5h4.6C3.8 4 3.7 7 2.2 9.3s-2.9 2.3-4.4 0S-3.8 4-2.3 2.5Z" fill="currentColor"/><ellipse cy="5.6" rx="2.8" ry="3.5" fill="url(#winter-lamp-glass)"/></g></g>
+<g transform="translate(65.45 20.09) rotate(-4.5)" style="color:#75b0ff;--phase:-1.80s"><rect x="-1.8" y="-.5" width="3.6" height="3.5" rx=".9" fill="#867967"/><g class="winter-corner-lamp"><ellipse cy="6" rx="8.5" ry="9" fill="currentColor" opacity=".27" style="filter:blur(3px)"/><path d="M-2.3 2.5h4.6C3.8 4 3.7 7 2.2 9.3s-2.9 2.3-4.4 0S-3.8 4-2.3 2.5Z" fill="currentColor"/><ellipse cy="5.6" rx="2.8" ry="3.5" fill="url(#winter-lamp-glass)"/></g></g>
+<g transform="translate(81.27 22.27) rotate(-2.7)" style="color:#ff79c5;--phase:-2.40s"><rect x="-1.8" y="-.5" width="3.6" height="3.5" rx=".9" fill="#867967"/><g class="winter-corner-lamp"><ellipse cy="6" rx="8.5" ry="9" fill="currentColor" opacity=".27" style="filter:blur(3px)"/><path d="M-2.3 2.5h4.6C3.8 4 3.7 7 2.2 9.3s-2.9 2.3-4.4 0S-3.8 4-2.3 2.5Z" fill="currentColor"/><ellipse cy="5.6" rx="2.8" ry="3.5" fill="url(#winter-lamp-glass)"/></g></g>
+<g transform="translate(97.09 23.36) rotate(-0.9)" style="color:#ff526e;--phase:-3.00s"><rect x="-1.8" y="-.5" width="3.6" height="3.5" rx=".9" fill="#867967"/><g class="winter-corner-lamp"><ellipse cy="6" rx="8.5" ry="9" fill="currentColor" opacity=".27" style="filter:blur(3px)"/><path d="M-2.3 2.5h4.6C3.8 4 3.7 7 2.2 9.3s-2.9 2.3-4.4 0S-3.8 4-2.3 2.5Z" fill="currentColor"/><ellipse cy="5.6" rx="2.8" ry="3.5" fill="url(#winter-lamp-glass)"/></g></g>
+<g transform="translate(112.91 23.36) rotate(0.9)" style="color:#ffcd55;--phase:0.00s"><rect x="-1.8" y="-.5" width="3.6" height="3.5" rx=".9" fill="#867967"/><g class="winter-corner-lamp"><ellipse cy="6" rx="8.5" ry="9" fill="currentColor" opacity=".27" style="filter:blur(3px)"/><path d="M-2.3 2.5h4.6C3.8 4 3.7 7 2.2 9.3s-2.9 2.3-4.4 0S-3.8 4-2.3 2.5Z" fill="currentColor"/><ellipse cy="5.6" rx="2.8" ry="3.5" fill="url(#winter-lamp-glass)"/></g></g>
+<g transform="translate(128.73 22.27) rotate(2.7)" style="color:#49ddac;--phase:-0.60s"><rect x="-1.8" y="-.5" width="3.6" height="3.5" rx=".9" fill="#867967"/><g class="winter-corner-lamp"><ellipse cy="6" rx="8.5" ry="9" fill="currentColor" opacity=".27" style="filter:blur(3px)"/><path d="M-2.3 2.5h4.6C3.8 4 3.7 7 2.2 9.3s-2.9 2.3-4.4 0S-3.8 4-2.3 2.5Z" fill="currentColor"/><ellipse cy="5.6" rx="2.8" ry="3.5" fill="url(#winter-lamp-glass)"/></g></g>
+<g transform="translate(144.55 20.09) rotate(4.5)" style="color:#75b0ff;--phase:-1.20s"><rect x="-1.8" y="-.5" width="3.6" height="3.5" rx=".9" fill="#867967"/><g class="winter-corner-lamp"><ellipse cy="6" rx="8.5" ry="9" fill="currentColor" opacity=".27" style="filter:blur(3px)"/><path d="M-2.3 2.5h4.6C3.8 4 3.7 7 2.2 9.3s-2.9 2.3-4.4 0S-3.8 4-2.3 2.5Z" fill="currentColor"/><ellipse cy="5.6" rx="2.8" ry="3.5" fill="url(#winter-lamp-glass)"/></g></g>
+<g transform="translate(160.36 16.82) rotate(6.4)" style="color:#ff79c5;--phase:-1.80s"><rect x="-1.8" y="-.5" width="3.6" height="3.5" rx=".9" fill="#867967"/><g class="winter-corner-lamp"><ellipse cy="6" rx="8.5" ry="9" fill="currentColor" opacity=".27" style="filter:blur(3px)"/><path d="M-2.3 2.5h4.6C3.8 4 3.7 7 2.2 9.3s-2.9 2.3-4.4 0S-3.8 4-2.3 2.5Z" fill="currentColor"/><ellipse cy="5.6" rx="2.8" ry="3.5" fill="url(#winter-lamp-glass)"/></g></g>
+<g transform="translate(176.18 12.45) rotate(8.2)" style="color:#ff526e;--phase:-2.40s"><rect x="-1.8" y="-.5" width="3.6" height="3.5" rx=".9" fill="#867967"/><g class="winter-corner-lamp"><ellipse cy="6" rx="8.5" ry="9" fill="currentColor" opacity=".27" style="filter:blur(3px)"/><path d="M-2.3 2.5h4.6C3.8 4 3.7 7 2.2 9.3s-2.9 2.3-4.4 0S-3.8 4-2.3 2.5Z" fill="currentColor"/><ellipse cy="5.6" rx="2.8" ry="3.5" fill="url(#winter-lamp-glass)"/></g></g>
+<g transform="translate(192.00 7.00) rotate(-10.0)" style="color:#ffcd55;--phase:-3.00s"><rect x="-1.8" y="-.5" width="3.6" height="3.5" rx=".9" fill="#867967"/><g class="winter-corner-lamp"><ellipse cy="6" rx="8.5" ry="9" fill="currentColor" opacity=".27" style="filter:blur(3px)"/><path d="M-2.3 2.5h4.6C3.8 4 3.7 7 2.2 9.3s-2.9 2.3-4.4 0S-3.8 4-2.3 2.5Z" fill="currentColor"/><ellipse cy="5.6" rx="2.8" ry="3.5" fill="url(#winter-lamp-glass)"/></g></g>
+<g transform="translate(207.82 12.45) rotate(-8.2)" style="color:#49ddac;--phase:0.00s"><rect x="-1.8" y="-.5" width="3.6" height="3.5" rx=".9" fill="#867967"/><g class="winter-corner-lamp"><ellipse cy="6" rx="8.5" ry="9" fill="currentColor" opacity=".27" style="filter:blur(3px)"/><path d="M-2.3 2.5h4.6C3.8 4 3.7 7 2.2 9.3s-2.9 2.3-4.4 0S-3.8 4-2.3 2.5Z" fill="currentColor"/><ellipse cy="5.6" rx="2.8" ry="3.5" fill="url(#winter-lamp-glass)"/></g></g>
+<g transform="translate(223.64 16.82) rotate(-6.4)" style="color:#75b0ff;--phase:-0.60s"><rect x="-1.8" y="-.5" width="3.6" height="3.5" rx=".9" fill="#867967"/><g class="winter-corner-lamp"><ellipse cy="6" rx="8.5" ry="9" fill="currentColor" opacity=".27" style="filter:blur(3px)"/><path d="M-2.3 2.5h4.6C3.8 4 3.7 7 2.2 9.3s-2.9 2.3-4.4 0S-3.8 4-2.3 2.5Z" fill="currentColor"/><ellipse cy="5.6" rx="2.8" ry="3.5" fill="url(#winter-lamp-glass)"/></g></g>
+<g transform="translate(239.45 20.09) rotate(-4.5)" style="color:#ff79c5;--phase:-1.20s"><rect x="-1.8" y="-.5" width="3.6" height="3.5" rx=".9" fill="#867967"/><g class="winter-corner-lamp"><ellipse cy="6" rx="8.5" ry="9" fill="currentColor" opacity=".27" style="filter:blur(3px)"/><path d="M-2.3 2.5h4.6C3.8 4 3.7 7 2.2 9.3s-2.9 2.3-4.4 0S-3.8 4-2.3 2.5Z" fill="currentColor"/><ellipse cy="5.6" rx="2.8" ry="3.5" fill="url(#winter-lamp-glass)"/></g></g>
+<g transform="translate(255.27 22.27) rotate(-2.7)" style="color:#ff526e;--phase:-1.80s"><rect x="-1.8" y="-.5" width="3.6" height="3.5" rx=".9" fill="#867967"/><g class="winter-corner-lamp"><ellipse cy="6" rx="8.5" ry="9" fill="currentColor" opacity=".27" style="filter:blur(3px)"/><path d="M-2.3 2.5h4.6C3.8 4 3.7 7 2.2 9.3s-2.9 2.3-4.4 0S-3.8 4-2.3 2.5Z" fill="currentColor"/><ellipse cy="5.6" rx="2.8" ry="3.5" fill="url(#winter-lamp-glass)"/></g></g>
+<g transform="translate(271.09 23.36) rotate(-0.9)" style="color:#ffcd55;--phase:-2.40s"><rect x="-1.8" y="-.5" width="3.6" height="3.5" rx=".9" fill="#867967"/><g class="winter-corner-lamp"><ellipse cy="6" rx="8.5" ry="9" fill="currentColor" opacity=".27" style="filter:blur(3px)"/><path d="M-2.3 2.5h4.6C3.8 4 3.7 7 2.2 9.3s-2.9 2.3-4.4 0S-3.8 4-2.3 2.5Z" fill="currentColor"/><ellipse cy="5.6" rx="2.8" ry="3.5" fill="url(#winter-lamp-glass)"/></g></g>
+<g transform="translate(286.91 23.36) rotate(0.9)" style="color:#49ddac;--phase:-3.00s"><rect x="-1.8" y="-.5" width="3.6" height="3.5" rx=".9" fill="#867967"/><g class="winter-corner-lamp"><ellipse cy="6" rx="8.5" ry="9" fill="currentColor" opacity=".27" style="filter:blur(3px)"/><path d="M-2.3 2.5h4.6C3.8 4 3.7 7 2.2 9.3s-2.9 2.3-4.4 0S-3.8 4-2.3 2.5Z" fill="currentColor"/><ellipse cy="5.6" rx="2.8" ry="3.5" fill="url(#winter-lamp-glass)"/></g></g>
+<g transform="translate(302.73 22.27) rotate(2.7)" style="color:#75b0ff;--phase:0.00s"><rect x="-1.8" y="-.5" width="3.6" height="3.5" rx=".9" fill="#867967"/><g class="winter-corner-lamp"><ellipse cy="6" rx="8.5" ry="9" fill="currentColor" opacity=".27" style="filter:blur(3px)"/><path d="M-2.3 2.5h4.6C3.8 4 3.7 7 2.2 9.3s-2.9 2.3-4.4 0S-3.8 4-2.3 2.5Z" fill="currentColor"/><ellipse cy="5.6" rx="2.8" ry="3.5" fill="url(#winter-lamp-glass)"/></g></g>
+<g transform="translate(318.55 20.09) rotate(4.5)" style="color:#ff79c5;--phase:-0.60s"><rect x="-1.8" y="-.5" width="3.6" height="3.5" rx=".9" fill="#867967"/><g class="winter-corner-lamp"><ellipse cy="6" rx="8.5" ry="9" fill="currentColor" opacity=".27" style="filter:blur(3px)"/><path d="M-2.3 2.5h4.6C3.8 4 3.7 7 2.2 9.3s-2.9 2.3-4.4 0S-3.8 4-2.3 2.5Z" fill="currentColor"/><ellipse cy="5.6" rx="2.8" ry="3.5" fill="url(#winter-lamp-glass)"/></g></g>
+<g transform="translate(334.36 16.82) rotate(6.4)" style="color:#ff526e;--phase:-1.20s"><rect x="-1.8" y="-.5" width="3.6" height="3.5" rx=".9" fill="#867967"/><g class="winter-corner-lamp"><ellipse cy="6" rx="8.5" ry="9" fill="currentColor" opacity=".27" style="filter:blur(3px)"/><path d="M-2.3 2.5h4.6C3.8 4 3.7 7 2.2 9.3s-2.9 2.3-4.4 0S-3.8 4-2.3 2.5Z" fill="currentColor"/><ellipse cy="5.6" rx="2.8" ry="3.5" fill="url(#winter-lamp-glass)"/></g></g>
+<g transform="translate(350.18 12.45) rotate(8.2)" style="color:#ffcd55;--phase:-1.80s"><rect x="-1.8" y="-.5" width="3.6" height="3.5" rx=".9" fill="#867967"/><g class="winter-corner-lamp"><ellipse cy="6" rx="8.5" ry="9" fill="currentColor" opacity=".27" style="filter:blur(3px)"/><path d="M-2.3 2.5h4.6C3.8 4 3.7 7 2.2 9.3s-2.9 2.3-4.4 0S-3.8 4-2.3 2.5Z" fill="currentColor"/><ellipse cy="5.6" rx="2.8" ry="3.5" fill="url(#winter-lamp-glass)"/></g></g>
+<g transform="translate(366.00 7.00) rotate(-10.0)" style="color:#49ddac;--phase:-2.40s"><rect x="-1.8" y="-.5" width="3.6" height="3.5" rx=".9" fill="#867967"/><g class="winter-corner-lamp"><ellipse cy="6" rx="8.5" ry="9" fill="currentColor" opacity=".27" style="filter:blur(3px)"/><path d="M-2.3 2.5h4.6C3.8 4 3.7 7 2.2 9.3s-2.9 2.3-4.4 0S-3.8 4-2.3 2.5Z" fill="currentColor"/><ellipse cy="5.6" rx="2.8" ry="3.5" fill="url(#winter-lamp-glass)"/></g></g>
+</svg>
 
 <header class="header">
   <div class="brand"><span class="brand-sigil" aria-hidden="true">✦</span> Stars Shop <span class="brand-number">27</span></div>
@@ -774,6 +846,13 @@ html.stars-fullscreen .bottom-nav { padding:5px max(4px,var(--stars-right)) calc
 <section id="profilePage" class="profile-page hidden">
   <div class="user-header"><div class="hero-kicker">ЛИЧНЫЙ КАБИНЕТ</div>
     <div class="user-avatar" id="userAvatar">👤</div>
+    <svg class="winter-hat" viewBox="0 0 98 65" hidden aria-hidden="true">
+<defs><linearGradient id="santa-cap" x1="0" x2="1" y1="0" y2=".8"><stop stop-color="#ff896d"/><stop offset=".55" stop-color="#d74751"/><stop offset="1" stop-color="#8b2548"/></linearGradient><linearGradient id="santa-fluff" x1="0" x2="0" y1="0" y2="1"><stop stop-color="#fff9e7"/><stop offset="1" stop-color="#c6d9eb"/></linearGradient></defs>
+<path d="M23 48C30 22 42 7 60 9c10 1 21 7 26 21-9-2-15-3-21-1 3 6 5 11 6 21-16-6-29-6-48-2Z" fill="url(#santa-cap)" stroke="#ffb2a0" stroke-width="1"/>
+<path d="M61 13c-12 1-18 6-24 20m31-5c-2-5-5-7-9-9" fill="none" stroke="#ffae99" stroke-opacity=".59" stroke-width="2" stroke-linecap="round"/>
+<path d="M20 45c19-7 36-5 52-1 7 2 9 9 5 14-3 4-9 3-14 2-14-3-27-3-42 0-8 1-11-6-8-11 2-3 5-3 7-4Z" fill="url(#santa-fluff)" stroke="#fff8e7"/>
+<circle cx="87" cy="31" r="9" fill="url(#santa-fluff)" stroke="#f9f1e1"/>
+</svg>
     <div class="user-display-name" id="userDisplayName">Пользователь Telegram</div>
     <div class="user-handle" id="userHandle"></div>
   </div>
@@ -800,6 +879,47 @@ html.stars-fullscreen .bottom-nav { padding:5px max(4px,var(--stars-right)) calc
     </button>
   </div>
 
+  <!-- Tree artwork: RainbowDoor / Pixabay Content License, source: https://pixabay.com/illustrations/ai-generated-christmas-tree-9221438/ -->
+  <figure class="winter-profile-art" hidden aria-label="Большая новогодняя ёлка с огоньками">
+    <img class="winter-photo-tree" src="./winter-tree-pixabay.png" decoding="async" alt="">
+    <svg class="winter-tree" viewBox="0 0 360 310" aria-hidden="true" fill="none">
+    <defs>
+    <linearGradient id="tree-drift-snow" x1="0" x2="0" y1="0" y2="1"><stop stop-color="#f8fcff"/><stop offset=".5" stop-color="#c1d9ee"/><stop offset="1" stop-color="#6486a4" stop-opacity=".34"/></linearGradient>
+    <radialGradient id="tree-lantern-halo"><stop stop-color="#fff4b4" stop-opacity=".95"/><stop offset=".24" stop-color="#ffd46c" stop-opacity=".70"/><stop offset=".58" stop-color="#ffb94d" stop-opacity=".28"/><stop offset="1" stop-color="#ffb94d" stop-opacity="0"/></radialGradient></defs>
+    <g class="winter-ground-snow">
+    <ellipse cx="180" cy="304" rx="166" ry="13" fill="#080e18" opacity=".55"/>
+    <path fill="url(#tree-drift-snow)" d="M5 301 C26 297 32 284 49 284 C60 283 66 275 80 273 C97 269 108 284 120 282 C131 280 138 276 149 282 C161 287 168 299 180 298 C192 301 201 287 214 283 C224 278 235 285 245 281 C256 276 264 272 277 276 C287 277 296 287 305 286 C322 283 330 296 355 302 C332 309 315 309 291 310 C276 310 265 307 251 310 C225 315 211 311 187 314 C166 317 147 311 132 313 C115 314 98 309 83 311 C58 313 32 309 5 301Z"/>
+    <path d="M15 302 C42 306 65 301 84 297 C102 293 120 297 139 298 C158 300 165 302 180 302 C201 301 221 294 237 295 C259 296 280 300 299 299 C319 298 338 302 349 303 C325 313 294 307 270 314 C242 317 226 311 205 315 C180 319 162 315 143 316 C116 315 105 310 84 313 C60 315 30 311 15 302Z" fill="url(#tree-drift-snow)" opacity=".91"/>
+    <path d="M33 291 C54 288 64 276 80 275 C95 274 102 282 109 283 M214 285 C225 281 231 286 240 284 C250 282 265 273 277 278 C284 279 297 288 304 288 M81 299 C104 294 125 299 145 300 M221 299 C242 293 261 300 284 301" fill="none" stroke="#f7fcff" stroke-opacity=".59" stroke-width="1.3" stroke-linecap="round"/>
+    <circle cx="110.9" cy="297.5" r="0.51" fill="#fff" opacity="0.40"/><circle cx="207.2" cy="294.8" r="0.48" fill="#fff" opacity="0.30"/><circle cx="57.7" cy="297.3" r="0.61" fill="#fff" opacity="0.24"/><circle cx="133.6" cy="294.5" r="0.50" fill="#fff" opacity="0.39"/><circle cx="291.6" cy="306.1" r="0.51" fill="#fff" opacity="0.30"/><circle cx="297.8" cy="305.1" r="0.46" fill="#fff" opacity="0.53"/><circle cx="300.7" cy="306.4" r="0.34" fill="#fff" opacity="0.31"/><circle cx="275.1" cy="295.3" r="0.36" fill="#fff" opacity="0.25"/><circle cx="262.3" cy="293.6" r="0.31" fill="#fff" opacity="0.46"/><circle cx="49.5" cy="304.4" r="0.27" fill="#fff" opacity="0.59"/><circle cx="64.4" cy="295.2" r="0.46" fill="#fff" opacity="0.51"/><circle cx="175.9" cy="299.3" r="0.35" fill="#fff" opacity="0.55"/><circle cx="86.7" cy="297.4" r="0.62" fill="#fff" opacity="0.38"/><circle cx="41.5" cy="303.9" r="0.27" fill="#fff" opacity="0.38"/><circle cx="130.8" cy="296.1" r="0.30" fill="#fff" opacity="0.57"/><circle cx="278.2" cy="299.9" r="0.38" fill="#fff" opacity="0.37"/><circle cx="104.3" cy="296.1" r="0.47" fill="#fff" opacity="0.51"/><circle cx="53.0" cy="306.2" r="0.67" fill="#fff" opacity="0.43"/><circle cx="194.9" cy="284.0" r="0.34" fill="#fff" opacity="0.25"/><circle cx="57.4" cy="303.4" r="0.33" fill="#fff" opacity="0.49"/><circle cx="267.4" cy="297.1" r="0.56" fill="#fff" opacity="0.45"/><circle cx="217.3" cy="297.7" r="0.55" fill="#fff" opacity="0.29"/><circle cx="335.5" cy="299.7" r="0.30" fill="#fff" opacity="0.32"/><circle cx="279.7" cy="306.7" r="0.71" fill="#fff" opacity="0.28"/><circle cx="143.5" cy="301.4" r="0.28" fill="#fff" opacity="0.38"/><circle cx="200.8" cy="289.1" r="0.38" fill="#fff" opacity="0.41"/><circle cx="65.2" cy="305.5" r="0.46" fill="#fff" opacity="0.29"/><circle cx="178.6" cy="289.9" r="0.54" fill="#fff" opacity="0.25"/><circle cx="138.3" cy="286.3" r="0.52" fill="#fff" opacity="0.41"/><circle cx="272.1" cy="301.0" r="0.48" fill="#fff" opacity="0.46"/><circle cx="123.3" cy="297.3" r="0.42" fill="#fff" opacity="0.40"/><circle cx="152.6" cy="283.2" r="0.33" fill="#fff" opacity="0.44"/><circle cx="61.1" cy="298.6" r="0.63" fill="#fff" opacity="0.41"/><circle cx="265.9" cy="295.5" r="0.23" fill="#fff" opacity="0.39"/><circle cx="261.0" cy="297.8" r="0.41" fill="#fff" opacity="0.55"/><circle cx="138.2" cy="305.5" r="0.59" fill="#fff" opacity="0.30"/><circle cx="223.1" cy="299.3" r="0.52" fill="#fff" opacity="0.48"/><circle cx="146.7" cy="301.1" r="0.52" fill="#fff" opacity="0.52"/><circle cx="262.1" cy="300.0" r="0.49" fill="#fff" opacity="0.31"/><circle cx="52.6" cy="300.7" r="0.47" fill="#fff" opacity="0.37"/><circle cx="178.9" cy="303.3" r="0.65" fill="#fff" opacity="0.56"/><circle cx="65.0" cy="296.1" r="0.65" fill="#fff" opacity="0.54"/><circle cx="88.2" cy="303.4" r="0.25" fill="#fff" opacity="0.37"/><circle cx="220.5" cy="293.5" r="0.65" fill="#fff" opacity="0.31"/><circle cx="70.6" cy="298.9" r="0.36" fill="#fff" opacity="0.50"/><circle cx="238.7" cy="289.0" r="0.32" fill="#fff" opacity="0.25"/><circle cx="323.9" cy="299.0" r="0.32" fill="#fff" opacity="0.34"/><circle cx="159.0" cy="286.3" r="0.58" fill="#fff" opacity="0.42"/><circle cx="130.7" cy="306.2" r="0.50" fill="#fff" opacity="0.49"/><circle cx="124.7" cy="294.8" r="0.68" fill="#fff" opacity="0.29"/><circle cx="325.1" cy="299.6" r="0.24" fill="#fff" opacity="0.38"/><circle cx="285.6" cy="301.1" r="0.46" fill="#fff" opacity="0.24"/><circle cx="189.9" cy="307.0" r="0.63" fill="#fff" opacity="0.54"/><circle cx="40.1" cy="297.9" r="0.38" fill="#fff" opacity="0.51"/><circle cx="201.6" cy="290.1" r="0.26" fill="#fff" opacity="0.34"/><circle cx="226.3" cy="298.6" r="0.68" fill="#fff" opacity="0.45"/><circle cx="242.7" cy="287.2" r="0.38" fill="#fff" opacity="0.27"/><circle cx="113.5" cy="302.7" r="0.49" fill="#fff" opacity="0.50"/><circle cx="303.6" cy="299.1" r="0.43" fill="#fff" opacity="0.24"/><circle cx="202.9" cy="298.1" r="0.71" fill="#fff" opacity="0.35"/><circle cx="102.8" cy="307.0" r="0.25" fill="#fff" opacity="0.33"/><circle cx="219.9" cy="306.1" r="0.35" fill="#fff" opacity="0.39"/><circle cx="267.0" cy="292.4" r="0.25" fill="#fff" opacity="0.33"/><circle cx="257.9" cy="298.1" r="0.66" fill="#fff" opacity="0.33"/><circle cx="258.5" cy="299.9" r="0.71" fill="#fff" opacity="0.51"/><circle cx="214.6" cy="289.3" r="0.44" fill="#fff" opacity="0.27"/><circle cx="56.0" cy="302.4" r="0.70" fill="#fff" opacity="0.43"/><circle cx="112.2" cy="301.9" r="0.62" fill="#fff" opacity="0.59"/><circle cx="313.2" cy="296.6" r="0.42" fill="#fff" opacity="0.32"/><circle cx="320.4" cy="296.3" r="0.34" fill="#fff" opacity="0.42"/><circle cx="126.8" cy="304.7" r="0.29" fill="#fff" opacity="0.42"/><circle cx="303.4" cy="299.0" r="0.42" fill="#fff" opacity="0.53"/><circle cx="308.7" cy="301.0" r="0.59" fill="#fff" opacity="0.45"/><circle cx="130.9" cy="293.3" r="0.33" fill="#fff" opacity="0.49"/><circle cx="301.9" cy="304.1" r="0.53" fill="#fff" opacity="0.35"/><circle cx="328.7" cy="297.3" r="0.55" fill="#fff" opacity="0.29"/><circle cx="185.3" cy="302.3" r="0.67" fill="#fff" opacity="0.45"/><circle cx="325.8" cy="301.5" r="0.49" fill="#fff" opacity="0.25"/><circle cx="66.0" cy="299.7" r="0.61" fill="#fff" opacity="0.52"/><circle cx="146.3" cy="305.6" r="0.27" fill="#fff" opacity="0.42"/><circle cx="106.8" cy="291.5" r="0.41" fill="#fff" opacity="0.50"/><circle cx="67.7" cy="301.9" r="0.57" fill="#fff" opacity="0.41"/><circle cx="209.9" cy="290.2" r="0.40" fill="#fff" opacity="0.27"/><circle cx="194.9" cy="290.1" r="0.59" fill="#fff" opacity="0.49"/><circle cx="222.9" cy="288.2" r="0.57" fill="#fff" opacity="0.43"/><circle cx="190.4" cy="291.6" r="0.54" fill="#fff" opacity="0.27"/><circle cx="306.4" cy="296.9" r="0.58" fill="#fff" opacity="0.26"/><circle cx="190.0" cy="297.4" r="0.53" fill="#fff" opacity="0.48"/><circle cx="123.1" cy="297.0" r="0.68" fill="#fff" opacity="0.39"/><circle cx="271.2" cy="291.9" r="0.39" fill="#fff" opacity="0.26"/><circle cx="55.0" cy="305.1" r="0.48" fill="#fff" opacity="0.41"/><circle cx="235.2" cy="297.9" r="0.56" fill="#fff" opacity="0.53"/><circle cx="226.8" cy="300.9" r="0.34" fill="#fff" opacity="0.49"/><circle cx="151.9" cy="305.3" r="0.65" fill="#fff" opacity="0.33"/><circle cx="128.8" cy="288.9" r="0.36" fill="#fff" opacity="0.26"/><circle cx="238.6" cy="303.0" r="0.58" fill="#fff" opacity="0.41"/><circle cx="288.1" cy="298.0" r="0.37" fill="#fff" opacity="0.23"/><circle cx="290.2" cy="304.4" r="0.70" fill="#fff" opacity="0.45"/><circle cx="29.9" cy="306.5" r="0.56" fill="#fff" opacity="0.56"/><circle cx="30.8" cy="306.7" r="0.28" fill="#fff" opacity="0.33"/><circle cx="54.1" cy="294.7" r="0.36" fill="#fff" opacity="0.41"/><circle cx="166.3" cy="304.2" r="0.34" fill="#fff" opacity="0.42"/><circle cx="100.2" cy="303.1" r="0.28" fill="#fff" opacity="0.51"/><circle cx="304.3" cy="301.2" r="0.67" fill="#fff" opacity="0.50"/><circle cx="266.6" cy="307.0" r="0.69" fill="#fff" opacity="0.33"/><circle cx="269.5" cy="292.3" r="0.47" fill="#fff" opacity="0.42"/><circle cx="125.9" cy="300.6" r="0.72" fill="#fff" opacity="0.29"/><circle cx="84.1" cy="294.2" r="0.24" fill="#fff" opacity="0.58"/><circle cx="267.6" cy="293.0" r="0.32" fill="#fff" opacity="0.39"/><circle cx="289.3" cy="298.5" r="0.45" fill="#fff" opacity="0.54"/><circle cx="47.5" cy="297.1" r="0.56" fill="#fff" opacity="0.48"/><circle cx="158.2" cy="288.3" r="0.33" fill="#fff" opacity="0.54"/><circle cx="280.8" cy="304.9" r="0.43" fill="#fff" opacity="0.35"/><circle cx="25.5" cy="298.2" r="0.36" fill="#fff" opacity="0.52"/><circle cx="112.0" cy="300.9" r="0.33" fill="#fff" opacity="0.53"/><circle cx="77.2" cy="300.1" r="0.51" fill="#fff" opacity="0.28"/><circle cx="283.5" cy="292.2" r="0.44" fill="#fff" opacity="0.38"/><circle cx="138.5" cy="305.3" r="0.50" fill="#fff" opacity="0.34"/><circle cx="180.7" cy="303.1" r="0.71" fill="#fff" opacity="0.36"/><circle cx="323.5" cy="302.0" r="0.29" fill="#fff" opacity="0.60"/><circle cx="26.8" cy="300.8" r="0.39" fill="#fff" opacity="0.29"/><circle cx="78.5" cy="295.0" r="0.40" fill="#fff" opacity="0.31"/><circle cx="97.0" cy="296.0" r="0.68" fill="#fff" opacity="0.29"/><circle cx="95.0" cy="294.8" r="0.64" fill="#fff" opacity="0.49"/><circle cx="159.1" cy="285.0" r="0.56" fill="#fff" opacity="0.25"/><circle cx="145.6" cy="296.5" r="0.38" fill="#fff" opacity="0.23"/></g>
+
+<g class="winter-tree-top-glint"><circle cx="180" cy="31" r="19" fill="url(#tree-lantern-halo)"/><path d="M180 25v12m-6-6h12m-9-3 6 6m0-6-6 6" stroke="#fff1a7" stroke-width=".75" stroke-linecap="round"/></g>
+<g class="winter-tree-glint" style="--tree-step:0.000s"><circle cx="181" cy="50" r="7.5" fill="url(#tree-lantern-halo)"/><circle cx="181" cy="50" r="1.45" fill="#fff8c8"/></g>
+<g class="winter-tree-glint" style="--tree-step:-1.419s"><circle cx="170" cy="76" r="9.2" fill="url(#tree-lantern-halo)"/><circle cx="170" cy="76" r="1.70" fill="#fff8c8"/></g>
+<g class="winter-tree-glint" style="--tree-step:-2.838s"><circle cx="196" cy="91" r="10.9" fill="url(#tree-lantern-halo)"/><circle cx="196" cy="91" r="1.95" fill="#fff8c8"/></g>
+<g class="winter-tree-glint" style="--tree-step:-1.290s"><circle cx="159" cy="105" r="7.5" fill="url(#tree-lantern-halo)"/><circle cx="159" cy="105" r="1.45" fill="#fff8c8"/></g>
+<g class="winter-tree-glint" style="--tree-step:-2.709s"><circle cx="198" cy="121" r="9.2" fill="url(#tree-lantern-halo)"/><circle cx="198" cy="121" r="1.70" fill="#fff8c8"/></g>
+<g class="winter-tree-glint" style="--tree-step:-1.161s"><circle cx="146" cy="132" r="10.9" fill="url(#tree-lantern-halo)"/><circle cx="146" cy="132" r="1.95" fill="#fff8c8"/></g>
+<g class="winter-tree-glint" style="--tree-step:-2.580s"><circle cx="172" cy="145" r="7.5" fill="url(#tree-lantern-halo)"/><circle cx="172" cy="145" r="1.45" fill="#fff8c8"/></g>
+<g class="winter-tree-glint" style="--tree-step:-1.032s"><circle cx="217" cy="146" r="9.2" fill="url(#tree-lantern-halo)"/><circle cx="217" cy="146" r="1.70" fill="#fff8c8"/></g>
+<g class="winter-tree-glint" style="--tree-step:-2.451s"><circle cx="134" cy="161" r="10.9" fill="url(#tree-lantern-halo)"/><circle cx="134" cy="161" r="1.95" fill="#fff8c8"/></g>
+<g class="winter-tree-glint" style="--tree-step:-0.903s"><circle cx="194" cy="165" r="7.5" fill="url(#tree-lantern-halo)"/><circle cx="194" cy="165" r="1.45" fill="#fff8c8"/></g>
+<g class="winter-tree-glint" style="--tree-step:-2.322s"><circle cx="225" cy="181" r="9.2" fill="url(#tree-lantern-halo)"/><circle cx="225" cy="181" r="1.70" fill="#fff8c8"/></g>
+<g class="winter-tree-glint" style="--tree-step:-0.774s"><circle cx="152" cy="187" r="10.9" fill="url(#tree-lantern-halo)"/><circle cx="152" cy="187" r="1.95" fill="#fff8c8"/></g>
+<g class="winter-tree-glint" style="--tree-step:-2.193s"><circle cx="176" cy="197" r="7.5" fill="url(#tree-lantern-halo)"/><circle cx="176" cy="197" r="1.45" fill="#fff8c8"/></g>
+<g class="winter-tree-glint" style="--tree-step:-0.645s"><circle cx="116" cy="205" r="9.2" fill="url(#tree-lantern-halo)"/><circle cx="116" cy="205" r="1.70" fill="#fff8c8"/></g>
+<g class="winter-tree-glint" style="--tree-step:-2.064s"><circle cx="202" cy="212" r="10.9" fill="url(#tree-lantern-halo)"/><circle cx="202" cy="212" r="1.95" fill="#fff8c8"/></g>
+<g class="winter-tree-glint" style="--tree-step:-0.516s"><circle cx="241" cy="217" r="7.5" fill="url(#tree-lantern-halo)"/><circle cx="241" cy="217" r="1.45" fill="#fff8c8"/></g>
+<g class="winter-tree-glint" style="--tree-step:-1.935s"><circle cx="141" cy="231" r="9.2" fill="url(#tree-lantern-halo)"/><circle cx="141" cy="231" r="1.70" fill="#fff8c8"/></g>
+<g class="winter-tree-glint" style="--tree-step:-0.387s"><circle cx="178" cy="236" r="10.9" fill="url(#tree-lantern-halo)"/><circle cx="178" cy="236" r="1.95" fill="#fff8c8"/></g>
+<g class="winter-tree-glint" style="--tree-step:-1.806s"><circle cx="215" cy="244" r="7.5" fill="url(#tree-lantern-halo)"/><circle cx="215" cy="244" r="1.45" fill="#fff8c8"/></g>
+<g class="winter-tree-glint" style="--tree-step:-0.258s"><circle cx="255" cy="246" r="9.2" fill="url(#tree-lantern-halo)"/><circle cx="255" cy="246" r="1.70" fill="#fff8c8"/></g>
+<g class="winter-tree-glint" style="--tree-step:-1.677s"><circle cx="105" cy="251" r="10.9" fill="url(#tree-lantern-halo)"/><circle cx="105" cy="251" r="1.95" fill="#fff8c8"/></g>
+<g class="winter-tree-glint" style="--tree-step:-0.129s"><circle cx="156" cy="263" r="7.5" fill="url(#tree-lantern-halo)"/><circle cx="156" cy="263" r="1.45" fill="#fff8c8"/></g>
+<g class="winter-tree-glint" style="--tree-step:-1.548s"><circle cx="197" cy="269" r="9.2" fill="url(#tree-lantern-halo)"/><circle cx="197" cy="269" r="1.70" fill="#fff8c8"/></g>
+<g class="winter-tree-glint" style="--tree-step:0.000s"><circle cx="230" cy="265" r="10.9" fill="url(#tree-lantern-halo)"/><circle cx="230" cy="265" r="1.95" fill="#fff8c8"/></g>
+    </svg>
+  </figure>
   <footer class="profile-footer">
     <div>© 2026 Stars Shop</div>
     <div class="app-version">v3.4.0</div>
@@ -968,6 +1088,55 @@ root.querySelector('#starsVpnPower').addEventListener('click',()=>{root.querySel
 </div>
 
 <nav class="bottom-nav" aria-label="Разделы магазина">
+<svg class="winter-dock-gifts winter-dock-gifts--left" viewBox="0 0 65 41" aria-hidden="true" focusable="false"><ellipse cx="31" cy="37" rx="28" ry="2.8" fill="#a4b9d0" opacity=".24"/><g transform="translate(24 4) scale(0.88)">
+    <path d="M2 8 21 6l7 4v15l-7 5-19-3z" fill="#337e78" stroke="#244c54" stroke-width=".55"/>
+    <path d="m21 10 7 1v14l-7 5z" fill="#24585f"/>
+    <path d="M1 8 20 5l9 4-8 5-20-2z" fill="#57a49b"/>
+    <path d="M1 12l20 2 8-5v4l-8 5-20-2z" fill="#337e78"/>
+    <path d="M9 13l4 .4v15.2l-4-.6zM9 13l4 .4 12-6.3-4.4-1.4z" fill="#f8da89"/>
+    <path d="M15.5 9.5C10.8 6.6 5.8 3.9 9.6 2.0c2.4-1.3 4.9 2.9 5.9 7.5Zm0 0c1.9-4.8 5.0-8 7-5.8 2.1 2.3-2.7 4.4-7 5.8Zm0 0-4.8 1.9m4.8-1.9 4.8 2.4" fill="none" stroke="#f8da89" stroke-width="1.4" stroke-linecap="round"/>
+    <path d="M4 21l1-1m-1-2 1-1m12 7 1-1m-1-4 1-1" stroke="#f8da89" opacity=".45" stroke-width=".65" stroke-linecap="round"/>
+    </g><g transform="translate(8 5) scale(1.0)">
+    <path d="M2 8 21 6l7 4v15l-7 5-19-3z" fill="#963950" stroke="#60263d" stroke-width=".55"/>
+    <path d="m21 10 7 1v14l-7 5z" fill="#632b4a"/>
+    <path d="M1 8 20 5l9 4-8 5-20-2z" fill="#c45b64"/>
+    <path d="M1 12l20 2 8-5v4l-8 5-20-2z" fill="#963950"/>
+    <path d="M9 13l4 .4v15.2l-4-.6zM9 13l4 .4 12-6.3-4.4-1.4z" fill="#ffe3a0"/>
+    <path d="M15.5 9.5C10.8 6.6 5.8 3.9 9.6 2.0c2.4-1.3 4.9 2.9 5.9 7.5Zm0 0c1.9-4.8 5.0-8 7-5.8 2.1 2.3-2.7 4.4-7 5.8Zm0 0-4.8 1.9m4.8-1.9 4.8 2.4" fill="none" stroke="#ffe3a0" stroke-width="1.4" stroke-linecap="round"/>
+    <path d="M4 21l1-1m-1-2 1-1m12 7 1-1m-1-4 1-1" stroke="#ffe3a0" opacity=".45" stroke-width=".65" stroke-linecap="round"/>
+    </g><g transform="translate(36 15) scale(0.7)">
+    <path d="M2 8 21 6l7 4v15l-7 5-19-3z" fill="#aa7136" stroke="#62452c" stroke-width=".55"/>
+    <path d="m21 10 7 1v14l-7 5z" fill="#754626"/>
+    <path d="M1 8 20 5l9 4-8 5-20-2z" fill="#dca963"/>
+    <path d="M1 12l20 2 8-5v4l-8 5-20-2z" fill="#aa7136"/>
+    <path d="M9 13l4 .4v15.2l-4-.6zM9 13l4 .4 12-6.3-4.4-1.4z" fill="#ffeeb9"/>
+    <path d="M15.5 9.5C10.8 6.6 5.8 3.9 9.6 2.0c2.4-1.3 4.9 2.9 5.9 7.5Zm0 0c1.9-4.8 5.0-8 7-5.8 2.1 2.3-2.7 4.4-7 5.8Zm0 0-4.8 1.9m4.8-1.9 4.8 2.4" fill="none" stroke="#ffeeb9" stroke-width="1.4" stroke-linecap="round"/>
+    <path d="M4 21l1-1m-1-2 1-1m12 7 1-1m-1-4 1-1" stroke="#ffeeb9" opacity=".45" stroke-width=".65" stroke-linecap="round"/>
+    </g><path d="M5 36c8 1 11 .1 15 .8m22 .2c5-1 11 0 16-.5" fill="none" stroke="#eaf5ff" stroke-width="1.3" stroke-linecap="round" opacity=".7"/></svg><svg class="winter-dock-gifts winter-dock-gifts--right" viewBox="0 0 65 41" aria-hidden="true" focusable="false"><ellipse cx="31" cy="37" rx="28" ry="2.8" fill="#a4b9d0" opacity=".24"/><g transform="translate(13 7) scale(0.93)">
+    <path d="M2 8 21 6l7 4v15l-7 5-19-3z" fill="#565d99" stroke="#3d415f" stroke-width=".55"/>
+    <path d="m21 10 7 1v14l-7 5z" fill="#3c426c"/>
+    <path d="M1 8 20 5l9 4-8 5-20-2z" fill="#737fb6"/>
+    <path d="M1 12l20 2 8-5v4l-8 5-20-2z" fill="#565d99"/>
+    <path d="M9 13l4 .4v15.2l-4-.6zM9 13l4 .4 12-6.3-4.4-1.4z" fill="#ffe2a8"/>
+    <path d="M15.5 9.5C10.8 6.6 5.8 3.9 9.6 2.0c2.4-1.3 4.9 2.9 5.9 7.5Zm0 0c1.9-4.8 5.0-8 7-5.8 2.1 2.3-2.7 4.4-7 5.8Zm0 0-4.8 1.9m4.8-1.9 4.8 2.4" fill="none" stroke="#ffe2a8" stroke-width="1.4" stroke-linecap="round"/>
+    <path d="M4 21l1-1m-1-2 1-1m12 7 1-1m-1-4 1-1" stroke="#ffe2a8" opacity=".45" stroke-width=".65" stroke-linecap="round"/>
+    </g><g transform="translate(30 2) scale(1.04)">
+    <path d="M2 8 21 6l7 4v15l-7 5-19-3z" fill="#337e78" stroke="#244c54" stroke-width=".55"/>
+    <path d="m21 10 7 1v14l-7 5z" fill="#24585f"/>
+    <path d="M1 8 20 5l9 4-8 5-20-2z" fill="#57a49b"/>
+    <path d="M1 12l20 2 8-5v4l-8 5-20-2z" fill="#337e78"/>
+    <path d="M9 13l4 .4v15.2l-4-.6zM9 13l4 .4 12-6.3-4.4-1.4z" fill="#f8da89"/>
+    <path d="M15.5 9.5C10.8 6.6 5.8 3.9 9.6 2.0c2.4-1.3 4.9 2.9 5.9 7.5Zm0 0c1.9-4.8 5.0-8 7-5.8 2.1 2.3-2.7 4.4-7 5.8Zm0 0-4.8 1.9m4.8-1.9 4.8 2.4" fill="none" stroke="#f8da89" stroke-width="1.4" stroke-linecap="round"/>
+    <path d="M4 21l1-1m-1-2 1-1m12 7 1-1m-1-4 1-1" stroke="#f8da89" opacity=".45" stroke-width=".65" stroke-linecap="round"/>
+    </g><g transform="translate(7 17) scale(0.69)">
+    <path d="M2 8 21 6l7 4v15l-7 5-19-3z" fill="#aa7136" stroke="#62452c" stroke-width=".55"/>
+    <path d="m21 10 7 1v14l-7 5z" fill="#754626"/>
+    <path d="M1 8 20 5l9 4-8 5-20-2z" fill="#dca963"/>
+    <path d="M1 12l20 2 8-5v4l-8 5-20-2z" fill="#aa7136"/>
+    <path d="M9 13l4 .4v15.2l-4-.6zM9 13l4 .4 12-6.3-4.4-1.4z" fill="#ffeeb9"/>
+    <path d="M15.5 9.5C10.8 6.6 5.8 3.9 9.6 2.0c2.4-1.3 4.9 2.9 5.9 7.5Zm0 0c1.9-4.8 5.0-8 7-5.8 2.1 2.3-2.7 4.4-7 5.8Zm0 0-4.8 1.9m4.8-1.9 4.8 2.4" fill="none" stroke="#ffeeb9" stroke-width="1.4" stroke-linecap="round"/>
+    <path d="M4 21l1-1m-1-2 1-1m12 7 1-1m-1-4 1-1" stroke="#ffeeb9" opacity=".45" stroke-width=".65" stroke-linecap="round"/>
+    </g><path d="M5 36c8 1 11 .1 15 .8m22 .2c5-1 11 0 16-.5" fill="none" stroke="#eaf5ff" stroke-width="1.3" stroke-linecap="round" opacity=".7"/></svg>
   <button id="navShop" class="nav-button active" type="button" aria-current="page" onclick="showPage('shop')"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14l1 13H4L5 8Z M9 9V6a3 3 0 0 1 6 0v3"/></svg><span>Магазин</span></button>
   <button id="navOrders" class="nav-button" type="button" onclick="openOrderHistory()"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4h12v16l-3-2-3 2-3-2-3 2V4Z M9 9h6m-6 4h6"/></svg><span>Заказы</span></button>
   <button id="navSupport" class="nav-button" type="button" onclick="showPage('support')"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 0 1 16 0v4a3 3 0 0 1-3 3h-3 M4 12H3v5h4v-5H4Zm16 0h1v5h-4v-5h3"/></svg><span>Поддержка</span></button>
@@ -2019,6 +2188,50 @@ openBlockWorldInvitation();
     }
     last=end;
   },{capture:true,passive:false});
+})();
+</script>
+
+<script>
+(() => {
+  const snow=document.querySelector(".winter-snow");
+  const tree=document.querySelector(".winter-profile-art");
+  const hat=document.querySelector(".winter-hat");
+  const monthAt=new Intl.DateTimeFormat("en-US",{timeZone:"Asia/Tashkent",month:"numeric"});
+  let winter=null;
+  function refresh() {
+    const month=Number(monthAt.format(new Date()));
+    const active=month===12||month===1||month===2;
+    if (active===winter) return;
+    winter=active;
+    document.documentElement.classList.toggle("is-winter",active);
+    snow.hidden=!active;
+    tree.hidden=!active;
+    hat.toggleAttribute('hidden',!active);
+    snow.replaceChildren();
+    if(!active) return;
+    const flakes=document.createDocumentFragment();
+    for(let i=0;i<37;i++) {
+      const flake=document.createElement("i");
+      // Lightweight CSS depth layering, inspired by Pixel FX Snow. No third-party runtime.
+      const layer = i<19?0:i<32?1:2;
+      const duration=[14,10,7][layer]+(i*11%5);
+      flake.style.setProperty("--x",((i*179%383)/3.83).toFixed(1)+"%");
+      flake.style.setProperty("--duration",duration+"s");
+      flake.style.setProperty("--delay",(-(i*7%duration)-.37)+"s");
+      flake.style.setProperty("--size",[1.45,2.3,3.45][layer]+"px");
+      flake.style.setProperty("--alpha",[".37",".51",".63"][layer]);
+      flake.style.setProperty("--orbit-radius",[3,6,10][layer]+"px");
+      flake.style.setProperty("--orbit-duration",([5.4,4.8,4.1][layer]+(i%4)*.33)+"s");
+      flake.style.setProperty("--orbit-delay",(-(i*11%43)/10)+"s");
+      flake.style.setProperty("--orbit-direction",i%2===0?"normal":"reverse");
+      flake.style.setProperty("--still",(i*43%97)+"%");
+      flakes.appendChild(flake);
+    }
+    snow.appendChild(flakes);
+  }
+  refresh();
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden) refresh()});
+  setInterval(refresh,60000);
 })();
 </script>
 </body>

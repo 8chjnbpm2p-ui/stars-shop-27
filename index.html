@@ -671,8 +671,11 @@ html.is-winter .app{position:relative}
 /* Two finishes for the same faceted ribbon silhouette. */
 .purchase-emblem-defs{position:absolute;pointer-events:none}
 .hero-purchase-emblem{display:none;overflow:visible}
-#shopPage .hero-gift-emoji{display:none;place-self:center;font-size:clamp(43px,13vw,68px);line-height:1;pointer-events:none}
-#shopPage:has(#shopNFTCategory:not(.hidden)) .hero-gift-emoji{display:block}
+#shopPage .hero-gift-illustration{display:none;place-self:center;width:100%;height:auto;overflow:visible;pointer-events:none;filter:drop-shadow(0 1px 9px #a986e858)}
+.gift-bow-glint{opacity:.17;animation:gift-soft-glint 8s ease-in-out infinite}
+@keyframes gift-soft-glint{0%,55%,74%,100%{opacity:.17}65%{opacity:1}}
+@media(prefers-reduced-motion:reduce){.gift-bow-glint{animation:none}}
+#shopPage:has(#shopNFTCategory:not(.hidden)) .hero-gift-illustration{display:block}
 #shopPage .shop-tab{display:flex;align-items:center;justify-content:center;gap:4px}
 #shopPage .shop-tab-emblem{display:block;width:19px;height:19px;flex:0 0 19px;overflow:visible}
 #shopPage:has(#shopStarsCategory:not(.hidden)) .hero-purchase-emblem.purchase-emblem-gold,
@@ -735,6 +738,32 @@ html.is-winter #profilePage .profile-footer{margin-top:9px}
   <linearGradient id="purchase-premium-front" x1="0" y1="1" x2=".98" y2=".05"><stop stop-color="#7ac4ff"/><stop offset=".45" stop-color="#dce8ff"/><stop offset=".73" stop-color="#e3bdff"/><stop offset="1" stop-color="#b67ef4"/></linearGradient>
   <symbol id="purchase-emblem-gold" viewBox="0 0 120 120"><use href="#purchase-star-shell" fill="url(#purchase-gold-base)"/><use href="#purchase-star-ribbon" fill="url(#purchase-gold-front)" stroke="#fff483" stroke-opacity=".46" stroke-width=".7"/></symbol>
   <symbol id="purchase-emblem-premium" viewBox="0 0 120 120"><use href="#purchase-star-shell" fill="url(#purchase-premium-base)"/><use href="#purchase-star-ribbon" fill="url(#purchase-premium-front)" stroke="#d6d7ff" stroke-opacity=".58" stroke-width=".7"/><g fill="#f8f3ff" opacity=".59"><circle cx="41" cy="90" r="1.1"/><circle cx="49" cy="86" r=".75"/><circle cx="65" cy="82" r=".9"/><circle cx="55" cy="93" r=".65"/><circle cx="79" cy="66" r=".8"/><circle cx="55" cy="53" r=".7"/><circle cx="70" cy="59" r=".85"/><circle cx="85" cy="56" r=".75"/></g></symbol>
+
+    <linearGradient id="gift-lilac-front" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#b599f1"/><stop offset=".54" stop-color="#8060ce"/><stop offset="1" stop-color="#4f368f"/></linearGradient>
+    <linearGradient id="gift-lilac-side" x1="0" x2="1" y1="0" y2=".8"><stop stop-color="#7355b6"/><stop offset="1" stop-color="#34255e"/></linearGradient>
+    <linearGradient id="gift-lilac-top" x1=".2" x2=".95" y1="0" y2="1"><stop stop-color="#eddbff"/><stop offset=".6" stop-color="#b58ce8"/><stop offset="1" stop-color="#8662c7"/></linearGradient>
+    <linearGradient id="gift-lilac-lid" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#cfadff"/><stop offset="1" stop-color="#8460c3"/></linearGradient>
+    <linearGradient id="gift-foil" x1=".05" x2=".95" y1="0" y2="1"><stop stop-color="#fff5c3"/><stop offset=".27" stop-color="#ffd879"/><stop offset=".65" stop-color="#c78737"/><stop offset="1" stop-color="#ffe597"/></linearGradient>
+    <linearGradient id="gift-bow" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#fff4b1"/><stop offset=".45" stop-color="#ecb45c"/><stop offset="1" stop-color="#a66026"/></linearGradient>
+  <symbol id="stars-shop-gift-box" viewBox="0 0 124 120">
+  <ellipse cx="65" cy="106" rx="43" ry="7" fill="#100b1f" opacity=".8"/>
+  <path d="M22 51 65 64 105 49l-2 42a6 6 0 0 1-4 5l-30 11a11 11 0 0 1-7 .2L28 96a6 6 0 0 1-4-5Z" fill="url(#gift-lilac-front)" stroke="#d4b8ff" stroke-opacity=".46"/>
+  <path d="M65 64 105 49l-2 42a6 6 0 0 1-4 5l-30 11-4 .8Z" fill="url(#gift-lilac-side)"/>
+  <path d="m43 58 11 3.5v43L43 101Z" fill="url(#gift-foil)"/>
+  <path d="m81 58 11-4v45l-11 4Z" fill="url(#gift-foil)" opacity=".83"/>
+  <path d="m19 47 45 14 44-16-2 13-38 15a9 9 0 0 1-6 .1L22 60a4 4 0 0 1-3-4Z" fill="url(#gift-lilac-lid)"/>
+  <path d="m66 61 42-16-2 13-40 15Z" fill="#66479e"/>
+  <path d="m19 47 43-16 46 14-42 17Z" fill="url(#gift-lilac-top)" stroke="#e8cef9" stroke-opacity=".7" stroke-width=".9" stroke-linejoin="round"/>
+  <path d="m30 43 9-3.5 54 15-12 5Z" fill="url(#gift-foil)"/>
+  <path d="m41 54 10 3.5 44-16-10-3.2Z" fill="url(#gift-foil)"/>
+  <path d="m41 54 10 3.5v11.2l-10-3.6ZM81 56l11-4v11.4l-11 4.2Z" fill="url(#gift-foil)"/>
+  <path d="M62 43c-8 5-11 11-13 18l9-4 4 4c0-6 2-11 5-17Zm5 0c8 2 15 7 19 13l-8-1-2 5c-3-6-6-10-12-14Z" fill="url(#gift-bow)" stroke="#ffdf91" stroke-opacity=".55" stroke-width=".65"/>
+  <path d="M64 44c-9 2-24-1-26-8-3-8 7-13 15-8 5 3 8 9 11 16Zm2 0c6-11 12-16 18-15 8 1 9 9 3 13-4 3-13 4-21 2Z" fill="url(#gift-bow)" stroke="#fff0b0" stroke-opacity=".75" stroke-width="1.1"/>
+  <path d="M59 40c-8-8-16-10-16-5 0 3 8 5 16 5Zm12 1c9 0 16-3 15-6-2-4-10 1-15 6Z" fill="#754724" opacity=".73"/>
+  <path d="M59 42c2-3 7-4 10-1l1 5c-3 3-7 3-10 0Z" fill="url(#gift-foil)" stroke="#fff1b1" stroke-width=".9"/>
+  <path d="m15 69 .8 2.5 2.7.5-2.7.6-.8 2.4-.7-2.4-2.7-.6 2.7-.5Zm94 5 .6 2 2 .5-2 .4-.6 2.1-.6-2.1-2-.4 2-.5Z" fill="#dbc2ff" opacity=".78"/>
+  <path class="gift-bow-glint" d="M77 19v13m-6.5-6.5h13m-9.2-2.7 5.4 5.4m0-5.4-5.4 5.4" fill="none" stroke="#fff1b7" stroke-width="1.35" stroke-linecap="round"/>
+</symbol>
 </defs></svg>
 <div class="winter-snow" aria-hidden="true" hidden></div>
 <div class="app">
@@ -782,7 +811,7 @@ html.is-winter #profilePage .profile-footer{margin-top:9px}
 <section id="shopPage">
   <div id="shopIntro" class="shop-hero">
     <div class="hero-copy"><h1>Магазин</h1><div class="subtitle">Stars, Premium и подарки для Telegram.</div></div>
-    <span class="hero-gift-emoji" aria-hidden="true">🎁</span>
+    <svg class="hero-gift-illustration" viewBox="0 0 124 120" aria-hidden="true" focusable="false"><use href="#stars-shop-gift-box"/></svg>
     <svg class="hero-star hero-purchase-emblem purchase-emblem-gold" viewBox="0 0 120 120" aria-hidden="true" focusable="false"><use href="#purchase-emblem-gold"/></svg>
     <svg class="hero-star hero-purchase-emblem purchase-emblem-premium" viewBox="0 0 120 120" aria-hidden="true" focusable="false"><use href="#purchase-emblem-premium"/></svg>
   </div>
@@ -790,7 +819,7 @@ html.is-winter #profilePage .profile-footer{margin-top:9px}
   <div class="shop-tabs" role="tablist" aria-label="Категории магазина">
     <button id="shopTabStars" class="shop-tab active" type="button" onclick="showShopCategory('stars')"><svg class="shop-tab-emblem purchase-emblem-gold" viewBox="0 0 120 120" aria-hidden="true" focusable="false"><use href="#purchase-emblem-gold"/></svg><span>Звёзды</span></button>
     <button id="shopTabPremium" class="shop-tab" type="button" onclick="showShopCategory('premium')"><svg class="shop-tab-emblem purchase-emblem-premium" viewBox="0 0 120 120" aria-hidden="true" focusable="false"><use href="#purchase-emblem-premium"/></svg><span>Premium</span></button>
-    <button id="shopTabNFT" class="shop-tab" type="button" onclick="showShopCategory('nft')"><span aria-hidden="true">🎁</span><span>Подарки</span></button>
+    <button id="shopTabNFT" class="shop-tab" type="button" onclick="showShopCategory('nft')"><svg class="shop-tab-emblem" viewBox="0 0 124 120" aria-hidden="true" focusable="false"><use href="#stars-shop-gift-box"/></svg><span>Подарки</span></button>
   </div>
 
   <div id="shopStarsCategory" class="shop-category">

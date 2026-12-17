@@ -5,7 +5,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#090d17">
-<title>Stars Shop 27</title>
+<title>Stars Shop</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 
 <style>
@@ -683,6 +683,17 @@ html.is-winter .app{position:relative}
 .purchase-summary-emblem{width:48px;height:48px;flex:0 0 48px;overflow:visible}
 .purchase-emblem-summary>.order-price{margin:0}
 @media(max-width:350px){#shopPage .pack-emblem.purchase-emblem{width:50px;height:50px}}
+/* Rightward tilt, successive half-turns in the same direction. */
+#shopPage #shopStarsCategory .pack-art{background:radial-gradient(ellipse at 50% 67%,#87562e90,#29263c 61%,#171b2b 96%)}
+#shopPage :is(#shopStarsCategory,#shopPremiumCategory) .pack-emblem.purchase-emblem,
+.purchase-summary-emblem{transform-box:view-box;transform-origin:50% 50%;transform:translateY(-1.7px) rotate(8deg)}
+#shopPage .hero-purchase-emblem{transform-box:view-box;transform-origin:50% 50%;transform:rotate(8deg);animation:purchase-hero-turn 40s cubic-bezier(.42,0,.58,1) infinite}
+@keyframes purchase-hero-turn{
+  0%,36%{transform:perspective(340px) rotateZ(8deg) rotateY(0turn)}
+  45%,86%{transform:perspective(340px) rotateZ(8deg) rotateY(.5turn)}
+  95%,100%{transform:perspective(340px) rotateZ(8deg) rotateY(1turn)}
+}
+@media(prefers-reduced-motion:reduce){#shopPage .hero-purchase-emblem{animation:none}}
 /* Keep the garland's aspect ratio and reserve room below Telegram's controls. */
 html.is-winter .app{
   --winter-edge-left:max(env(safe-area-inset-left,0px),var(--stars-left,0px));
@@ -749,7 +760,7 @@ html.is-winter #profilePage .profile-footer{margin-top:9px}
 </svg>
 
 <header class="header">
-  <div class="brand"><span class="brand-sigil" aria-hidden="true">✦</span> Stars Shop <span class="brand-number">27</span></div>
+  <div class="brand"><span class="brand-sigil" aria-hidden="true">✦</span> Stars Shop</div>
   <div class="currency-picker" role="group" aria-label="Валюта витрины">
     <button type="button" data-shop-currency="UZS" aria-label="Узбекские сумы" aria-pressed="true" title="Сумы (UZS)">
       <svg viewBox="0 0 30 20" aria-hidden="true"><path fill="#0099b5" d="M0 0h30v6.2H0z"/><path fill="#ce1126" d="M0 6.2h30v7.6H0z"/><path fill="#fff" d="M0 7h30v6H0z"/><path fill="#1eb53a" d="M0 13.8h30V20H0z"/><path fill="#fff" d="M7 1.1a2.55 2.55 0 1 0 0 4.7 2.55 2.55 0 0 1 0-4.7z"/><path stroke="#fff" stroke-width=".7" stroke-linecap="round" d="M8.2 1.6h.1m2 0h.1m2 0h.1m-6.3 1.6h.1m2 0h.1m2 0h.1m2 0h.1m-8.3 1.6h.1m2 0h.1m2 0h.1m2 0h.1m2 0h.1"/></svg>
@@ -762,7 +773,7 @@ html.is-winter #profilePage .profile-footer{margin-top:9px}
 
 <section id="shopPage">
   <div id="shopIntro" class="shop-hero">
-    <div class="hero-copy"><div class="hero-kicker">STARS SHOP 27</div><h1>Магазин</h1><div class="subtitle">Stars, Premium и подарки для Telegram.</div></div>
+    <div class="hero-copy"><h1>Магазин</h1><div class="subtitle">Stars, Premium и подарки для Telegram.</div></div>
     <svg class="hero-star hero-default-emblem" viewBox="0 0 120 120" aria-hidden="true">
       <defs><linearGradient id="heroGold" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#fff0b3"/><stop offset=".48" stop-color="#f4bd58"/><stop offset="1" stop-color="#b16e27"/></linearGradient></defs>
       <circle cx="60" cy="60" r="46" fill="none" stroke="#a47338" stroke-opacity=".55" stroke-dasharray="2 5"/>

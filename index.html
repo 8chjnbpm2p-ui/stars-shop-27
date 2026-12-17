@@ -10,8 +10,9 @@
 
 <style>
 * { box-sizing: border-box; }
-/* Keep scrolling and pinch zoom; only disable double-tap zoom in the storefront. */
-html, :where(body, body *) { touch-action: manipulation; }
+/* Let the browser scroll and pinch; never opt the storefront into double-tap zoom. */
+html, body, .app, .bottom-nav { touch-action: manipulation; }
+:where(.app *, .bottom-nav *) { touch-action: manipulation; }
 body {
   margin: 0;
   padding: 0;
@@ -568,6 +569,81 @@ html.stars-fullscreen .bottom-nav { padding:5px max(4px,var(--stars-right)) calc
 @media(prefers-reduced-motion:reduce) { .hero-star { animation:none; } }
 </style>
 <link rel="stylesheet" href="./gifts/market.css?v=5">
+
+<style>
+/* The window stays readable from 320px through the native Telegram desktop shell. */
+:root{--shop-gold:#ffd689;--shop-edge:#344363;--shop-ink:#0b101d;--shop-muted:#b7c5df}
+#shopIntro[hidden]{display:none!important}
+.header .brand{font-size:clamp(17px,5vw,22px)}
+.shop-tabs {padding:5px;gap:4px;border:1px solid var(--shop-edge);background:#0e1628;border-radius:17px}
+.shop-tabs .shop-tab {min-height:45px;font-size:clamp(10px,3.2vw,13px);border-radius:12px;padding:4px 3px;color:#c9d6eb}
+.shop-tabs .shop-tab.active {color:#ffe1a6;border:1px solid #805d36;background:linear-gradient(140deg,#402d1f,#231e21)}
+.section-intro{display:grid;grid-template-columns:47px minmax(0,1fr);align-items:center;gap:12px;margin:17px 0 14px;padding:13px;border-radius:19px;border:1px solid var(--shop-edge);background:linear-gradient(115deg,#172640,#111829)}
+.section-intro h2{line-height:1.1;margin:0 0 4px;font-size:clamp(20px,5.5vw,28px);letter-spacing:-.04em}
+.section-intro .subtitle{font-size:12px;margin:0}
+.section-intro .hero-kicker{font-size:9px;margin:0 0 4px}
+.section-crest,.support-emblem{width:47px;height:47px;display:grid;place-items:center;border-radius:15px;border:1px solid #70553a;background:#33281f;color:var(--shop-gold)}
+.section-crest svg,.menu-icon svg{width:26px;height:26px}
+.diamond-intro .section-crest{background:#212c51;border-color:#53649e;color:#b6caff}
+.gift-intro .section-crest{background:#352749;border-color:#745288;color:#ecccfa}
+#shopPage .star-pack,#shopPage .premium-plan {position:relative;text-align:left;overflow:hidden;padding:11px;border-radius:20px;border:1px solid #4c4861;background:linear-gradient(158deg,#211d30,#101827 62%);box-shadow:0 8px 20px #03060a46}
+.star-pack .pack-art{height:65px;display:grid;place-items:center;border:1px solid #6b51334d;border-radius:13px;background:radial-gradient(ellipse at 50% 75%,#85572785,#2c243147 60%,#15182b 91%);}
+.star-pack .pack-art::before {content:"✧";position:absolute;right:23%;top:19px;color:#ffeeb4;font-size:12px}
+.star-pack .pack-250,.star-pack .pack-500{background:radial-gradient(ellipse at 48% 75%,#a2632b88,#352438 65%,#15182b 98%)}
+.pack-emblem{width:44px;height:44px;color:#ffe0a3;fill:#b97830;filter:drop-shadow(0 2px 8px #e99d4563)}
+.pack-100 .pack-emblem{transform:rotate(8deg)}.pack-250 .pack-emblem{transform:rotate(-7deg) scale(1.1)}.pack-500 .pack-emblem{transform:rotate(5deg) scale(1.13)}
+.star-pack .amount {display:flex;align-items:baseline;gap:7px;margin:9px 0 0;font-size:14px;color:#c9d6eb;font-weight:600}
+.star-pack .amount strong{font-size:27px;color:#fff6e3;line-height:1.04;letter-spacing:-.04em}
+#shopPage .star-pack .price,#shopPage .premium-plan .price{margin:7px 0 9px;color:#ffd58b;overflow-wrap:anywhere;font-size:14px}
+#shopPage .star-pack .primary-button,#shopPage .premium-plan .primary-button{min-height:43px;padding:8px;font-size:13px;border-radius:11px}
+#shopPremiumCategory .products{grid-template-columns:1fr;gap:9px}
+#shopPage .premium-plan{display:grid;grid-template-columns:45px minmax(0,1fr) minmax(70px,auto);gap:2px 9px;align-items:center;border-color:#384c76;background:linear-gradient(126deg,#1e3055,#141b2f 72%)}
+.premium-plan .pack-art{grid-row:1 / 3;width:42px;height:42px;display:grid;place-items:center;border-radius:12px;background:#2b3a65}
+.premium-plan .pack-emblem{width:29px;height:29px;fill:#40568c;color:#d5ddff;filter:none}
+.premium-plan .plan-brand{font-size:9px;letter-spacing:.12em;color:#c2d4ff;font-weight:800}
+.premium-plan .amount{font-size:clamp(14px,4vw,18px);margin:0}
+#shopPage .premium-plan .price{grid-column:2;grid-row:2;margin:0}
+#shopPage .premium-plan .primary-button{grid-row:1 / 3;grid-column:3}
+#shopPage .gift-market{--mk-sub:#d0c8e7;--mk-edge:#554669}
+#shopPage .market-list{grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
+#shopPage .market-lot{border-radius:18px;background:linear-gradient(150deg,#272444,#171928)}
+#shopPage .market-lot-art{background:radial-gradient(ellipse at 62% 24%,#695682,#333150 68%,#201c32)}
+#shopPage .market-lot-copy{padding:10px;font-size:13px;gap:5px}
+#shopPage .market-lot-copy small{color:#ead5ff}
+#shopPage .market-form{padding:15px;border-radius:19px;background:linear-gradient(145deg,#282444,#161e32)}
+#shopPage .market-status{background:#1b2034}
+#shopPage .market-pick-any{border-color:#806996;color:#f3ddff;background:#342645}
+#profilePage .user-header{text-align:left;display:grid;grid-template-columns:64px minmax(0,1fr);column-gap:12px;align-items:center;padding:17px;border-radius:22px;border:1px solid #5f4c42;background:radial-gradient(ellipse at 95% 0%,#583523,#211e32 70%);margin-bottom:21px}
+#profilePage .user-header .hero-kicker{grid-column:2;margin:0}
+#profilePage .user-avatar{grid-row:1 / 4;margin:0;width:60px;height:60px;font-size:27px;border:2px solid #c9905f;background:#332942}
+#profilePage .user-display-name{grid-column:2;font-size:clamp(17px,5vw,24px);overflow-wrap:anywhere}
+#profilePage .user-handle{grid-column:2;margin:0;color:#c6c8dd;overflow-wrap:anywhere}
+.profile-section-title{font-size:17px;color:#f5e6c9;margin:0 0 7px}
+#profilePage .profile-menu-card{border-radius:18px;margin-top:8px}
+#profilePage .profile-menu-row{min-height:64px;padding:10px 12px}
+#profilePage .menu-subtitle,#orderPanel .order-stat span{color:var(--shop-muted)}
+#profilePage .vpn-icon{background:#353450;color:#dad9ff}
+#profilePage .game-icon{background:#253860;color:#c2d9ff}
+#purchasePanel,#paymentPanel,#orderPanel,#supportPage{border-radius:22px;border-color:var(--shop-edge);background:linear-gradient(144deg,#1a2540,#111826 75%);padding:16px}
+:is(#purchasePanel,#paymentPanel,#orderPanel) h2{margin:2px 0 12px;font-size:clamp(23px,6vw,29px);letter-spacing:-.035em}
+:is(#purchasePanel,#paymentPanel,#orderPanel) .back-button{color:#b9ccff;min-height:44px}
+:is(#purchasePanel,#paymentPanel) .primary-button{color:#191523;background:linear-gradient(145deg,#ffe5a9,#ecb253)}
+#username,#marketRecipient,#marketWanted,#marketDetails{font-size:16px}
+:is(#purchasePanel,#paymentPanel,#orderPanel,#supportPage) .notice:not(.error):not(.success){background:#24334d;color:#e0e8fc}
+.order-heading{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+#orderPanel .order-heading .secondary-button{width:auto;min-height:42px;margin:0;border-color:#586b93}
+#orderPanel .order-stat{background:#141e33;border-color:#3d4f74}
+#orderPanel .order-stat strong{color:#ffe0a5}
+#supportPage{background:radial-gradient(ellipse at 88% 0%,#39294e,#182341 48%,#111827 100%);padding:19px}
+.support-emblem{margin-bottom:14px;font-size:25px;font-weight:700;color:#eed9ff;background:#392953;border-color:#6d5793}
+#supportPage .support-cta{margin-top:16px;min-height:44px}
+#gameLibrary{background:radial-gradient(ellipse at 50% 10%,#1e2d50,#0a0f1e 65%)}
+#gameLibrary .game-library-eyebrow{color:#ffdc99}
+#gameLibrary .game-library-card{border-color:#50638e;box-shadow:0 9px 24px #02040a70}
+#vpnPage .vpn-card,#vpnPage .vpn-choice{border-color:#70543a}
+#vpnPage .vpn-shell{background:radial-gradient(ellipse at 50% 0%,#3e2d23,#121521 65%,#0c101a)}
+@media (hover:hover){#shopPage :is(.primary-button,.market-lot):hover,.support-cta:hover{filter:brightness(1.09)}}
+</style>
 </head>
 
 <body>
@@ -604,29 +680,21 @@ html.stars-fullscreen .bottom-nav { padding:5px max(4px,var(--stars-right)) calc
   </div>
 
   <div id="shopStarsCategory" class="shop-category">
-    <h2 class="shop-category-title">⭐ Telegram Stars</h2>
+    <div class="section-intro star-intro"><div class="section-crest"><svg class="facet-icon" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 2.5l4.5 10 11 1-8.4 7.7 2.4 11.3L18 27l-9.5 5.5 2.4-11.3-8.4-7.7 11-1L18 2.5Z"/></svg></div><div><p class="hero-kicker">ЗВЁЗДЫ</p><h2 id="shopStarsCategoryTitle">Telegram Stars</h2><p class="subtitle">Выбери пакет и укажи получателя.</p></div></div>
     <div class="products">
-      <div class="card">
-        <div class="star">⭐</div>
-        <div class="amount">50 Stars</div>
+      <div class="card star-pack"><div class="pack-art pack-50"><svg class="pack-emblem" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 2.5l4.5 10 11 1-8.4 7.7 2.4 11.3L18 27l-9.5 5.5 2.4-11.3-8.4-7.7 11-1L18 2.5Z"/></svg></div><div class="amount"><strong>50</strong><span>Stars</span></div>
         <div class="price" data-price-uzs="10500" data-price-rub="75">10 500 сум</div>
         <button class="primary-button" onclick="selectStars(50)">Купить</button>
       </div>
-      <div class="card">
-        <div class="star">⭐</div>
-        <div class="amount">100 Stars</div>
+      <div class="card star-pack"><div class="pack-art pack-100"><svg class="pack-emblem" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 2.5l4.5 10 11 1-8.4 7.7 2.4 11.3L18 27l-9.5 5.5 2.4-11.3-8.4-7.7 11-1L18 2.5Z"/></svg></div><div class="amount"><strong>100</strong><span>Stars</span></div>
         <div class="price" data-price-uzs="21000" data-price-rub="150">21 000 сум</div>
         <button class="primary-button" onclick="selectStars(100)">Купить</button>
       </div>
-      <div class="card">
-        <div class="star">⭐</div>
-        <div class="amount">250 Stars</div>
+      <div class="card star-pack"><div class="pack-art pack-250"><svg class="pack-emblem" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 2.5l4.5 10 11 1-8.4 7.7 2.4 11.3L18 27l-9.5 5.5 2.4-11.3-8.4-7.7 11-1L18 2.5Z"/></svg></div><div class="amount"><strong>250</strong><span>Stars</span></div>
         <div class="price" data-price-uzs="52000" data-price-rub="360">52 000 сум</div>
         <button class="primary-button" onclick="selectStars(250)">Купить</button>
       </div>
-      <div class="card">
-        <div class="star">⭐</div>
-        <div class="amount">500 Stars</div>
+      <div class="card star-pack"><div class="pack-art pack-500"><svg class="pack-emblem" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 2.5l4.5 10 11 1-8.4 7.7 2.4 11.3L18 27l-9.5 5.5 2.4-11.3-8.4-7.7 11-1L18 2.5Z"/></svg></div><div class="amount"><strong>500</strong><span>Stars</span></div>
         <div class="price" data-price-uzs="105000" data-price-rub="720">105 000 сум</div>
         <button class="primary-button" onclick="selectStars(500)">Купить</button>
       </div>
@@ -634,24 +702,17 @@ html.stars-fullscreen .bottom-nav { padding:5px max(4px,var(--stars-right)) calc
   </div>
 
   <div id="shopPremiumCategory" class="shop-category hidden">
-    <h2 class="shop-category-title">💎 Telegram Premium</h2>
-    <div class="subtitle">Выбери срок подписки Telegram Premium.</div>
+    <div class="section-intro diamond-intro"><div class="section-crest"><svg class="facet-icon" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 9l7-6h12l7 6-13 23L5 9Z M5 9h26M12 3l6 29 6-29"/></svg></div><div><p class="hero-kicker">ПОДПИСКА</p><h2 id="shopPremiumCategoryTitle">Telegram Premium</h2><p class="subtitle">Выбери срок и подари Telegram Premium.</p></div></div>
     <div class="products" style="margin-top:14px">
-      <div class="card">
-        <div class="star">💎</div>
-        <div class="amount">3 месяца</div>
+      <div class="card premium-plan"><div class="pack-art"><svg class="pack-emblem" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 9l7-6h12l7 6-13 23L5 9Z M5 9h26M12 3l6 29 6-29"/></svg></div><div class="plan-term"><span class="plan-brand">PREMIUM</span><div class="amount">3 месяца</div></div>
         <div class="price" data-price-uzs="165000" data-price-rub="1120">165 000 сум</div>
         <button class="primary-button" onclick="selectPremium(3)">Купить</button>
       </div>
-      <div class="card">
-        <div class="star">💎</div>
-        <div class="amount">6 месяцев</div>
+      <div class="card premium-plan"><div class="pack-art"><svg class="pack-emblem" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 9l7-6h12l7 6-13 23L5 9Z M5 9h26M12 3l6 29 6-29"/></svg></div><div class="plan-term"><span class="plan-brand">PREMIUM</span><div class="amount">6 месяцев</div></div>
         <div class="price" data-price-uzs="225000" data-price-rub="1530">225 000 сум</div>
         <button class="primary-button" onclick="selectPremium(6)">Купить</button>
       </div>
-      <div class="card">
-        <div class="star">💎</div>
-        <div class="amount">12 месяцев</div>
+      <div class="card premium-plan"><div class="pack-art"><svg class="pack-emblem" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 9l7-6h12l7 6-13 23L5 9Z M5 9h26M12 3l6 29 6-29"/></svg></div><div class="plan-term"><span class="plan-brand">PREMIUM</span><div class="amount">12 месяцев</div></div>
         <div class="price" data-price-uzs="399000" data-price-rub="2710">399 000 сум</div>
         <button class="primary-button" onclick="selectPremium(12)">Купить</button>
       </div>
@@ -663,7 +724,7 @@ html.stars-fullscreen .bottom-nav { padding:5px max(4px,var(--stars-right)) calc
 
   <div id="shopNFTCategory" class="shop-category hidden">
     <section class="gift-market" aria-labelledby="marketTitle">
-      <h2 id="marketTitle" class="market-title">Рынок подарков</h2>
+      <div class="section-intro gift-intro"><div class="section-crest"><svg class="facet-icon" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 14h26v17H5V14Zm-2-5h30v6H3V9ZM18 9v22M18 9C4 9 9-4 18 9Zm0 0c14 0 9-13 0 0Z"/></svg></div><div><p class="hero-kicker">КОЛЛЕКЦИОННЫЕ ПОДАРКИ</p><h2 id="marketTitle">Рынок подарков</h2><p class="subtitle">Выбери лот из витрины или оставь заявку на нужный подарок.</p></div></div>
       <div id="marketList" class="market-list" aria-label="Лоты"></div>
       <p id="marketCatalogStatus" class="market-status" role="status">Загружаю витрину…</p>
       <button id="marketPickAny" type="button" class="market-chip market-pick-any">Запросить другой подарок</button>
@@ -721,15 +782,16 @@ html.stars-fullscreen .bottom-nav { padding:5px max(4px,var(--stars-right)) calc
 </section>
 
 <section id="profilePage" class="profile-page hidden">
-  <div class="user-header">
+  <div class="user-header"><div class="hero-kicker">ЛИЧНЫЙ КАБИНЕТ</div>
     <div class="user-avatar" id="userAvatar">👤</div>
     <div class="user-display-name" id="userDisplayName">Пользователь Telegram</div>
     <div class="user-handle" id="userHandle"></div>
   </div>
 
+  <h2 class="profile-section-title">Разделы профиля</h2>
   <div class="profile-menu-card">
     <button class="profile-menu-row profile-action" type="button" onclick="showPage('game')">
-      <span class="menu-icon game-icon" aria-hidden="true">🎮</span>
+      <span class="menu-icon game-icon" aria-hidden="true"><svg class="facet-icon" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 12h12c6 0 8 7 8 12 0 5-4 5-7 1l-3-3h-8l-3 3c-3 4-7 4-7-1 0-5 2-12 8-12Zm-2 6h7m-3.5-3.5v7M23 18h1m3 3h1"/></svg></span>
       <span class="menu-copy"><span class="menu-title">Наши игры</span><span class="menu-subtitle">Открыть библиотеку игр</span></span>
       <span class="menu-arrow" aria-hidden="true">›</span>
     </button>
@@ -739,7 +801,7 @@ html.stars-fullscreen .bottom-nav { padding:5px max(4px,var(--stars-right)) calc
     <button class="profile-menu-row" type="button"
             onclick="openVpnPage()"
             style="width:100%;border:0;background:transparent;color:inherit;text-align:left">
-      <span class="menu-icon" style="background:#3866b5" aria-hidden="true">⌁</span>
+      <span class="menu-icon vpn-icon" aria-hidden="true"><svg class="facet-icon" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 3l11 4v10c0 6-4 11-11 15C11 28 7 23 7 17V7l11-4Z M13 17l3 3 7-7"/></svg></span>
       <span class="menu-copy">
         <span class="menu-title" style="display:block">VPN</span>
         <span class="menu-subtitle" style="display:block">Собственный VPN-сервис</span>
@@ -750,12 +812,13 @@ html.stars-fullscreen .bottom-nav { padding:5px max(4px,var(--stars-right)) calc
 
   <footer class="profile-footer">
     <div>© 2026 Stars Shop</div>
-    <div class="app-version">v3.3.0</div>
+    <div class="app-version">v3.4.0</div>
   </footer>
 </section>
 
 <section id="supportPage" class="panel support-page hidden" aria-labelledby="supportHeading">
-  <p class="hero-kicker">STARS SHOP 27</p>
+  <div class="support-emblem" aria-hidden="true">?</div>
+  <p class="hero-kicker">ПОМОЩЬ С ЗАКАЗОМ</p>
   <h1 id="supportHeading">Поддержка</h1>
   <p class="subtitle">Если возник вопрос о покупке или оплате, напиши нам в Telegram. Если вопрос про заказ, укажи его номер.</p>
   <a class="primary-button support-cta" href="https://t.me/mr_mirohodec" target="_blank" rel="noopener noreferrer">Открыть чат поддержки</a>
@@ -816,6 +879,7 @@ root.querySelector('#starsVpnPower').addEventListener('click',()=>{root.querySel
 <!-- Форма заказа -->
 <div id="purchasePanel" class="panel hidden">
   <button class="back-button" onclick="closePurchase()">← Назад к пакетам</button>
+  <p class="hero-kicker">ШАГ 1 · ПОЛУЧАТЕЛЬ</p>
   <h2>Оформление заказа</h2>
   <div id="selectedPackage"></div>
 
@@ -863,6 +927,7 @@ root.querySelector('#starsVpnPower').addEventListener('click',()=>{root.querySel
 
 <div id="paymentPanel" class="panel hidden">
   <button id="paymentBack" type="button" class="back-button" onclick="leavePayment()">← К заказам</button>
+  <p class="hero-kicker">ШАГ 2 · ОПЛАТА</p>
   <h2>Оплата заказа</h2>
   <div id="paymentOrderInfo" class="subtitle"></div>
   <div class="notice" id="paymentInstructions">
@@ -885,8 +950,7 @@ root.querySelector('#starsVpnPower').addEventListener('click',()=>{root.querySel
 <div id="orderPanel" class="panel hidden">
   <button class="back-button" type="button" onclick="showPage('shop')">← В магазин</button>
 
-  <h2>Мои заказы</h2>
-  <button class="secondary-button" onclick="loadOrders()">Обновить историю</button>
+  <div class="order-heading"><div><p class="hero-kicker">ИСТОРИЯ ПОКУПОК</p><h2>Мои заказы</h2></div><button class="secondary-button" type="button" onclick="loadOrders()">Обновить</button></div>
 
   <div class="order-stats">
     <div class="order-stat">
@@ -1285,7 +1349,7 @@ function toggleGameNavigation() {
 function showShopCategory(category) {
   const tabs = {stars: "Stars", premium: "Premium", nft: "NFT"};
   if (!Object.hasOwn(tabs, category)) return;
-  document.getElementById("shopIntro").hidden = category === "nft";
+  document.getElementById("shopIntro").hidden = category !== "stars";
   Object.entries(tabs).forEach(([name, id]) => {
     document.getElementById("shop" + id + "Category").classList.toggle("hidden", name !== category);
     document.getElementById("shopTab" + id).classList.toggle("active", name === category);
@@ -1930,6 +1994,41 @@ if (tg) {
 syncStarsFullscreen();
 requestStarsFullscreen();
 openBlockWorldInvitation();
+</script>
+
+<script>
+/* A fallback for WKWebView hosts that still interpret adjacent taps as zoom.
+   Single taps, swipes, text selection and two-finger pinch never get cancelled. */
+(() => {
+  const slop=14, radius=26, delay=360, tapLength=230;
+  let start=null, last=null;
+  const capture={capture:true,passive:true};
+  const allowed=e=>!document.body.classList.contains("game-mode") &&
+    !(e.target instanceof Element && e.target.closest("input,textarea,select,[contenteditable]"));
+  const p=t=>({x:t.clientX,y:t.clientY,id:t.identifier,time:performance.now()});
+  const near=(a,b,n)=>Math.hypot(a.x-b.x,a.y-b.y)<=n;
+  const reset=()=>{start=null;last=null;};
+  document.addEventListener("touchstart",e=>{
+    if (!allowed(e)||e.touches.length!==1) return reset();
+    start=p(e.touches[0]);
+  },capture);
+  document.addEventListener("touchmove",e=>{
+    if (e.touches.length!==1||!start||!near(start,p(e.touches[0]),slop)) reset();
+  },capture);
+  document.addEventListener("touchcancel",reset,capture);
+  document.addEventListener("touchend",e=>{
+    if (!allowed(e)||!start||e.touches.length||e.changedTouches.length!==1) return reset();
+    const end=p(e.changedTouches[0]), first=start;
+    start=null;
+    if (first.id!==end.id||end.time-first.time>tapLength||!near(first,end,slop)) return reset();
+    if (last&&end.time-last.time<=delay&&near(last,end,radius)) {
+      if (e.cancelable) e.preventDefault();
+      last=end;
+      return;
+    }
+    last=end;
+  },{capture:true,passive:false});
+})();
 </script>
 </body>
 </html>

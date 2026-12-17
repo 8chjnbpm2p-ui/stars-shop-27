@@ -668,6 +668,21 @@ html.is-winter #profilePage .user-header{position:relative}
 @keyframes tree-lantern{0%,100%{opacity:.13} 18%{opacity:.34} 38%,49%{opacity:1} 71%{opacity:.23}}
 @media(prefers-reduced-motion:reduce){.winter-tree-glint,.winter-tree-top-glint{animation:none;opacity:.7}}
 html.is-winter .app{position:relative}
+/* Two finishes for the same faceted ribbon silhouette. */
+.purchase-emblem-defs{position:absolute;pointer-events:none}
+.hero-purchase-emblem{display:none;overflow:visible}
+#shopPage:has(#shopStarsCategory:not(.hidden)) .hero-default-emblem,
+#shopPage:has(#shopPremiumCategory:not(.hidden)) .hero-default-emblem{display:none}
+#shopPage:has(#shopStarsCategory:not(.hidden)) .hero-purchase-emblem.purchase-emblem-gold,
+#shopPage:has(#shopPremiumCategory:not(.hidden)) .hero-purchase-emblem.purchase-emblem-premium{display:block}
+#shopPage .pack-emblem.purchase-emblem{width:57px;height:57px;overflow:visible}
+.purchase-emblem-gold,.purchase-emblem-summary[data-emblem="gold"] .purchase-summary-emblem{filter:drop-shadow(0 0 8px #ffd04689)}
+.purchase-emblem-premium,.purchase-emblem-summary[data-emblem="premium"] .purchase-summary-emblem,
+#shopPage .premium-plan .pack-emblem.purchase-emblem-premium{filter:drop-shadow(0 0 9px #a18ff08f)}
+.purchase-emblem-summary{display:flex;align-items:center;gap:12px}
+.purchase-summary-emblem{width:48px;height:48px;flex:0 0 48px;overflow:visible}
+.purchase-emblem-summary>.order-price{margin:0}
+@media(max-width:350px){#shopPage .pack-emblem.purchase-emblem{width:50px;height:50px}}
 /* Keep the garland's aspect ratio and reserve room below Telegram's controls. */
 html.is-winter .app{
   --winter-edge-left:max(env(safe-area-inset-left,0px),var(--stars-left,0px));
@@ -692,6 +707,16 @@ html.is-winter #profilePage .profile-footer{margin-top:9px}
 </head>
 
 <body>
+<svg class="purchase-emblem-defs" width="0" height="0" aria-hidden="true" focusable="false"><defs>
+  <path id="purchase-star-shell" d="M54.4 15.5C56.4 11.2 62.8 11 65.5 15.5c6.1 9.5 9.6 20.6 14.1 29.1 1.3 2.6 3 3 6.2 3.4l19.3 2.4c8.4.9 10.1 6.9 4 13.2L90.8 80.5c-1.2 1.2-1.4 2.4-1.1 4.4l3 19.5c1.3 8.2-3.1 11.2-10.5 7.3L62.4 101.3c-1.9-1-3.1-1-5 .1L39 112.1c-6.8 4-11.3.1-10.2-8l2.7-19.5c.3-2-.3-3.9-1.6-5.2L11 63c-5.7-5.2-3.8-11.3 4.3-12.5l21.1-2.7c3-.4 4-1.4 5.4-4.3z"/>
+  <path id="purchase-star-ribbon" d="M11.2 55.3c2-4.6 15.2-6 28-7.3 24.6-2.7 50.9-.4 66.2 2.5 9.1 1.3 10.3 7.3 3.7 14.2-11.7 12.5-26.7 24.8-42 33.1L37.9 113c-6.3 2.9-10-1.3-8.7-8.5 2.2-14.3 7.1-21.7 17.4-28.3l15.1-9.5c2.3-1.4 2-3-.6-2.5l-23 4.7c-10.2 2-14.8.1-21.4-6-3.5-2.8-6.5-5-5.5-7.6Z"/>
+  <linearGradient id="purchase-gold-base" x1=".2" y1="0" x2=".9" y2="1"><stop stop-color="#ffda62"/><stop offset=".54" stop-color="#ed9d25"/><stop offset="1" stop-color="#ffca44"/></linearGradient>
+  <linearGradient id="purchase-gold-front" x1="0" y1="1" x2=".94" y2=".12"><stop stop-color="#ffff68"/><stop offset=".55" stop-color="#ffdb41"/><stop offset="1" stop-color="#f9b338"/></linearGradient>
+  <linearGradient id="purchase-premium-base" x1=".1" y1="0" x2=".8" y2="1"><stop stop-color="#ead3ff"/><stop offset=".52" stop-color="#a183ec"/><stop offset="1" stop-color="#6285f7"/></linearGradient>
+  <linearGradient id="purchase-premium-front" x1="0" y1="1" x2=".98" y2=".05"><stop stop-color="#7ac4ff"/><stop offset=".45" stop-color="#dce8ff"/><stop offset=".73" stop-color="#e3bdff"/><stop offset="1" stop-color="#b67ef4"/></linearGradient>
+  <symbol id="purchase-emblem-gold" viewBox="0 0 120 120"><use href="#purchase-star-shell" fill="url(#purchase-gold-base)"/><use href="#purchase-star-ribbon" fill="url(#purchase-gold-front)" stroke="#fff483" stroke-opacity=".46" stroke-width=".7"/></symbol>
+  <symbol id="purchase-emblem-premium" viewBox="0 0 120 120"><use href="#purchase-star-shell" fill="url(#purchase-premium-base)"/><use href="#purchase-star-ribbon" fill="url(#purchase-premium-front)" stroke="#d6d7ff" stroke-opacity=".58" stroke-width=".7"/><g fill="#f8f3ff" opacity=".59"><circle cx="41" cy="90" r="1.1"/><circle cx="49" cy="86" r=".75"/><circle cx="65" cy="82" r=".9"/><circle cx="55" cy="93" r=".65"/><circle cx="79" cy="66" r=".8"/><circle cx="55" cy="53" r=".7"/><circle cx="70" cy="59" r=".85"/><circle cx="85" cy="56" r=".75"/></g></symbol>
+</defs></svg>
 <div class="winter-snow" aria-hidden="true" hidden></div>
 <div class="app">
 <svg class="winter-corner-string" viewBox="0 0 384 42" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
@@ -738,13 +763,15 @@ html.is-winter #profilePage .profile-footer{margin-top:9px}
 <section id="shopPage">
   <div id="shopIntro" class="shop-hero">
     <div class="hero-copy"><div class="hero-kicker">STARS SHOP 27</div><h1>Магазин</h1><div class="subtitle">Stars, Premium и подарки для Telegram.</div></div>
-    <svg class="hero-star" viewBox="0 0 120 120" aria-hidden="true">
+    <svg class="hero-star hero-default-emblem" viewBox="0 0 120 120" aria-hidden="true">
       <defs><linearGradient id="heroGold" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#fff0b3"/><stop offset=".48" stop-color="#f4bd58"/><stop offset="1" stop-color="#b16e27"/></linearGradient></defs>
       <circle cx="60" cy="60" r="46" fill="none" stroke="#a47338" stroke-opacity=".55" stroke-dasharray="2 5"/>
       <path d="M60 17l13 27 30 4-22 21 5 30-26-14-26 14 5-30-22-21 30-4z" fill="url(#heroGold)" stroke="#fff0b3"/>
       <path d="M60 17v42L17 48l30-4zm43 31L60 59l26 40-5-30zM60 59L34 99l26-14z" fill="#fff3bc" fill-opacity=".53"/>
       <path d="M97 17v11m-5.5-5.5h11M24 81v9m-4.5-4.5h9" stroke="#ffe6a0" stroke-width="1.5"/>
     </svg>
+    <svg class="hero-star hero-purchase-emblem purchase-emblem-gold" viewBox="0 0 120 120" aria-hidden="true" focusable="false"><use href="#purchase-emblem-gold"/></svg>
+    <svg class="hero-star hero-purchase-emblem purchase-emblem-premium" viewBox="0 0 120 120" aria-hidden="true" focusable="false"><use href="#purchase-emblem-premium"/></svg>
   </div>
 
   <div class="shop-tabs" role="tablist" aria-label="Категории магазина">
@@ -755,19 +782,19 @@ html.is-winter #profilePage .profile-footer{margin-top:9px}
 
   <div id="shopStarsCategory" class="shop-category">
     <div class="products">
-      <div class="card star-pack"><div class="pack-art pack-50"><svg class="pack-emblem" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 2.5l4.5 10 11 1-8.4 7.7 2.4 11.3L18 27l-9.5 5.5 2.4-11.3-8.4-7.7 11-1L18 2.5Z"/></svg></div><div class="amount"><strong>50</strong><span>Stars</span></div>
+      <div class="card star-pack"><div class="pack-art pack-50"><svg class="pack-emblem purchase-emblem purchase-emblem-gold" viewBox="0 0 120 120" aria-hidden="true" focusable="false"><use href="#purchase-emblem-gold"/></svg></div><div class="amount"><strong>50</strong><span>Stars</span></div>
         <div class="price" data-price-uzs="10500" data-price-rub="75">10 500 сум</div>
         <button class="primary-button" onclick="selectStars(50)">Купить</button>
       </div>
-      <div class="card star-pack"><div class="pack-art pack-100"><svg class="pack-emblem" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 2.5l4.5 10 11 1-8.4 7.7 2.4 11.3L18 27l-9.5 5.5 2.4-11.3-8.4-7.7 11-1L18 2.5Z"/></svg></div><div class="amount"><strong>100</strong><span>Stars</span></div>
+      <div class="card star-pack"><div class="pack-art pack-100"><svg class="pack-emblem purchase-emblem purchase-emblem-gold" viewBox="0 0 120 120" aria-hidden="true" focusable="false"><use href="#purchase-emblem-gold"/></svg></div><div class="amount"><strong>100</strong><span>Stars</span></div>
         <div class="price" data-price-uzs="21000" data-price-rub="150">21 000 сум</div>
         <button class="primary-button" onclick="selectStars(100)">Купить</button>
       </div>
-      <div class="card star-pack"><div class="pack-art pack-250"><svg class="pack-emblem" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 2.5l4.5 10 11 1-8.4 7.7 2.4 11.3L18 27l-9.5 5.5 2.4-11.3-8.4-7.7 11-1L18 2.5Z"/></svg></div><div class="amount"><strong>250</strong><span>Stars</span></div>
+      <div class="card star-pack"><div class="pack-art pack-250"><svg class="pack-emblem purchase-emblem purchase-emblem-gold" viewBox="0 0 120 120" aria-hidden="true" focusable="false"><use href="#purchase-emblem-gold"/></svg></div><div class="amount"><strong>250</strong><span>Stars</span></div>
         <div class="price" data-price-uzs="52000" data-price-rub="360">52 000 сум</div>
         <button class="primary-button" onclick="selectStars(250)">Купить</button>
       </div>
-      <div class="card star-pack"><div class="pack-art pack-500"><svg class="pack-emblem" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 2.5l4.5 10 11 1-8.4 7.7 2.4 11.3L18 27l-9.5 5.5 2.4-11.3-8.4-7.7 11-1L18 2.5Z"/></svg></div><div class="amount"><strong>500</strong><span>Stars</span></div>
+      <div class="card star-pack"><div class="pack-art pack-500"><svg class="pack-emblem purchase-emblem purchase-emblem-gold" viewBox="0 0 120 120" aria-hidden="true" focusable="false"><use href="#purchase-emblem-gold"/></svg></div><div class="amount"><strong>500</strong><span>Stars</span></div>
         <div class="price" data-price-uzs="105000" data-price-rub="720">105 000 сум</div>
         <button class="primary-button" onclick="selectStars(500)">Купить</button>
       </div>
@@ -776,15 +803,15 @@ html.is-winter #profilePage .profile-footer{margin-top:9px}
 
   <div id="shopPremiumCategory" class="shop-category hidden">
     <div class="products">
-      <div class="card premium-plan"><div class="pack-art"><svg class="pack-emblem" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 9l7-6h12l7 6-13 23L5 9Z M5 9h26M12 3l6 29 6-29"/></svg></div><div class="amount">3 месяца</div>
+      <div class="card premium-plan"><div class="pack-art"><svg class="pack-emblem purchase-emblem purchase-emblem-premium" viewBox="0 0 120 120" aria-hidden="true" focusable="false"><use href="#purchase-emblem-premium"/></svg></div><div class="amount">3 месяца</div>
         <div class="price" data-price-uzs="165000" data-price-rub="1120">165 000 сум</div>
         <button class="primary-button" onclick="selectPremium(3)">Купить</button>
       </div>
-      <div class="card premium-plan"><div class="pack-art"><svg class="pack-emblem" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 9l7-6h12l7 6-13 23L5 9Z M5 9h26M12 3l6 29 6-29"/></svg></div><div class="amount">6 месяцев</div>
+      <div class="card premium-plan"><div class="pack-art"><svg class="pack-emblem purchase-emblem purchase-emblem-premium" viewBox="0 0 120 120" aria-hidden="true" focusable="false"><use href="#purchase-emblem-premium"/></svg></div><div class="amount">6 месяцев</div>
         <div class="price" data-price-uzs="225000" data-price-rub="1530">225 000 сум</div>
         <button class="primary-button" onclick="selectPremium(6)">Купить</button>
       </div>
-      <div class="card premium-plan"><div class="pack-art"><svg class="pack-emblem" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 9l7-6h12l7 6-13 23L5 9Z M5 9h26M12 3l6 29 6-29"/></svg></div><div class="amount">12 месяцев</div>
+      <div class="card premium-plan"><div class="pack-art"><svg class="pack-emblem purchase-emblem purchase-emblem-premium" viewBox="0 0 120 120" aria-hidden="true" focusable="false"><use href="#purchase-emblem-premium"/></svg></div><div class="amount">12 месяцев</div>
         <div class="price" data-price-uzs="399000" data-price-rub="2710">399 000 сум</div>
         <button class="primary-button" onclick="selectPremium(12)">Купить</button>
       </div>
@@ -998,7 +1025,7 @@ root.querySelector('#starsVpnPower').addEventListener('click',()=>{root.querySel
   <button class="back-button" onclick="closePurchase()">← Назад к пакетам</button>
   <p class="hero-kicker">ШАГ 1 · ПОЛУЧАТЕЛЬ</p>
   <h2>Оформление заказа</h2>
-  <div id="selectedPackage"></div>
+  <div id="purchaseEmblemSummary" class="purchase-emblem-summary"><svg class="purchase-summary-emblem" viewBox="0 0 120 120" aria-hidden="true" focusable="false"><use id="purchaseEmblemUse" href="#purchase-emblem-gold"/></svg><div id="selectedPackage"></div></div>
   <p id="premiumEligibility" class="notice" hidden>Проверим, можно ли подарить подписку этому аккаунту.</p>
 
 
@@ -1592,6 +1619,9 @@ function openPurchase() {
 
   document.getElementById("selectedPackage").textContent = title;
   document.getElementById("selectedPackage").className = "order-price";
+  const emblemKind = selectedProduct === "STARS" ? "gold" : "premium";
+  document.getElementById("purchaseEmblemSummary").dataset.emblem = emblemKind;
+  document.getElementById("purchaseEmblemUse").setAttribute("href", "#purchase-emblem-" + emblemKind);
   document.getElementById("premiumEligibility").hidden = selectedProduct !== "PREMIUM";
 
   document.getElementById("username").value = "";

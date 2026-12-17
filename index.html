@@ -588,6 +588,9 @@ html.stars-fullscreen .bottom-nav { padding:5px max(4px,var(--stars-right)) calc
 .gift-intro .section-crest{background:#352749;border-color:#745288;color:#ecccfa}
 #shopPage .star-pack,#shopPage .premium-plan {position:relative;text-align:left;overflow:hidden;padding:11px;border-radius:20px;border:1px solid #4c4861;background:linear-gradient(158deg,#211d30,#101827 62%);box-shadow:0 8px 20px #03060a46}
 .star-pack .pack-art{height:65px;display:grid;place-items:center;border:1px solid #6b51334d;border-radius:13px;background:radial-gradient(ellipse at 50% 75%,#85572785,#2c243147 60%,#15182b 91%);}
+#shopPage .premium-plan .pack-art{height:65px;display:grid;place-items:center;border:1px solid #6d83bf61;border-radius:13px;background:radial-gradient(ellipse at 50% 75%,#38477f,#211f3f 60%,#16192d 91%);}
+#shopPage .premium-plan .pack-emblem{width:43px;height:43px;color:#d9e3ff;fill:#394a86;filter:drop-shadow(0 2px 8px #788dff73)}
+#shopPage .premium-plan .amount{font-size:clamp(18px,5vw,21px);margin:9px 0 0;line-height:1.15}
 .star-pack .pack-art::before {content:"✧";position:absolute;right:23%;top:19px;color:#ffeeb4;font-size:12px}
 .star-pack .pack-250,.star-pack .pack-500{background:radial-gradient(ellipse at 48% 75%,#a2632b88,#352438 65%,#15182b 98%)}
 .pack-emblem{width:44px;height:44px;color:#ffe0a3;fill:#b97830;filter:drop-shadow(0 2px 8px #e99d4563)}
@@ -596,14 +599,6 @@ html.stars-fullscreen .bottom-nav { padding:5px max(4px,var(--stars-right)) calc
 .star-pack .amount strong{font-size:27px;color:#fff6e3;line-height:1.04;letter-spacing:-.04em}
 #shopPage .star-pack .price,#shopPage .premium-plan .price{margin:7px 0 9px;color:#ffd58b;overflow-wrap:anywhere;font-size:14px}
 #shopPage .star-pack .primary-button,#shopPage .premium-plan .primary-button{min-height:43px;padding:8px;font-size:13px;border-radius:11px}
-#shopPremiumCategory .products{grid-template-columns:1fr;gap:9px}
-#shopPage .premium-plan{display:grid;grid-template-columns:45px minmax(0,1fr) minmax(70px,auto);gap:2px 9px;align-items:center;border-color:#384c76;background:linear-gradient(126deg,#1e3055,#141b2f 72%)}
-.premium-plan .pack-art{grid-row:1 / 3;width:42px;height:42px;display:grid;place-items:center;border-radius:12px;background:#2b3a65}
-.premium-plan .pack-emblem{width:29px;height:29px;fill:#40568c;color:#d5ddff;filter:none}
-.premium-plan .plan-brand{font-size:9px;letter-spacing:.12em;color:#c2d4ff;font-weight:800}
-.premium-plan .amount{font-size:clamp(14px,4vw,18px);margin:0}
-#shopPage .premium-plan .price{grid-column:2;grid-row:2;margin:0}
-#shopPage .premium-plan .primary-button{grid-row:1 / 3;grid-column:3}
 #shopPage .gift-market{--mk-sub:#d0c8e7;--mk-edge:#554669}
 #shopPage .market-list{grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
 #shopPage .market-lot{border-radius:18px;background:linear-gradient(150deg,#272444,#171928)}
@@ -701,23 +696,19 @@ html.stars-fullscreen .bottom-nav { padding:5px max(4px,var(--stars-right)) calc
   </div>
 
   <div id="shopPremiumCategory" class="shop-category hidden">
-    <div class="section-intro diamond-intro"><div class="section-crest"><svg class="facet-icon" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 9l7-6h12l7 6-13 23L5 9Z M5 9h26M12 3l6 29 6-29"/></svg></div><div><p class="hero-kicker">ПОДПИСКА</p><h2 id="shopPremiumCategoryTitle">Telegram Premium</h2><p class="subtitle">Выбери срок и подари Telegram Premium.</p></div></div>
-    <div class="products" style="margin-top:14px">
-      <div class="card premium-plan"><div class="pack-art"><svg class="pack-emblem" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 9l7-6h12l7 6-13 23L5 9Z M5 9h26M12 3l6 29 6-29"/></svg></div><div class="plan-term"><span class="plan-brand">PREMIUM</span><div class="amount">3 месяца</div></div>
+    <div class="products">
+      <div class="card premium-plan"><div class="pack-art"><svg class="pack-emblem" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 9l7-6h12l7 6-13 23L5 9Z M5 9h26M12 3l6 29 6-29"/></svg></div><div class="amount">3 месяца</div>
         <div class="price" data-price-uzs="165000" data-price-rub="1120">165 000 сум</div>
         <button class="primary-button" onclick="selectPremium(3)">Купить</button>
       </div>
-      <div class="card premium-plan"><div class="pack-art"><svg class="pack-emblem" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 9l7-6h12l7 6-13 23L5 9Z M5 9h26M12 3l6 29 6-29"/></svg></div><div class="plan-term"><span class="plan-brand">PREMIUM</span><div class="amount">6 месяцев</div></div>
+      <div class="card premium-plan"><div class="pack-art"><svg class="pack-emblem" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 9l7-6h12l7 6-13 23L5 9Z M5 9h26M12 3l6 29 6-29"/></svg></div><div class="amount">6 месяцев</div>
         <div class="price" data-price-uzs="225000" data-price-rub="1530">225 000 сум</div>
         <button class="primary-button" onclick="selectPremium(6)">Купить</button>
       </div>
-      <div class="card premium-plan"><div class="pack-art"><svg class="pack-emblem" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 9l7-6h12l7 6-13 23L5 9Z M5 9h26M12 3l6 29 6-29"/></svg></div><div class="plan-term"><span class="plan-brand">PREMIUM</span><div class="amount">12 месяцев</div></div>
+      <div class="card premium-plan"><div class="pack-art"><svg class="pack-emblem" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 9l7-6h12l7 6-13 23L5 9Z M5 9h26M12 3l6 29 6-29"/></svg></div><div class="amount">12 месяцев</div>
         <div class="price" data-price-uzs="399000" data-price-rub="2710">399 000 сум</div>
         <button class="primary-button" onclick="selectPremium(12)">Купить</button>
       </div>
-    </div>
-    <div class="notice">
-      Перед оформлением заказа проверяется возможность подарить Premium выбранному аккаунту.
     </div>
   </div>
 
@@ -881,6 +872,7 @@ root.querySelector('#starsVpnPower').addEventListener('click',()=>{root.querySel
   <p class="hero-kicker">ШАГ 1 · ПОЛУЧАТЕЛЬ</p>
   <h2>Оформление заказа</h2>
   <div id="selectedPackage"></div>
+  <p id="premiumEligibility" class="notice" hidden>Проверим, можно ли подарить подписку этому аккаунту.</p>
 
 
   <div style="margin-top:20px">
@@ -1348,7 +1340,6 @@ function toggleGameNavigation() {
 function showShopCategory(category) {
   const tabs = {stars: "Stars", premium: "Premium", nft: "NFT"};
   if (!Object.hasOwn(tabs, category)) return;
-  document.getElementById("shopIntro").hidden = category !== "stars";
   Object.entries(tabs).forEach(([name, id]) => {
     document.getElementById("shop" + id + "Category").classList.toggle("hidden", name !== category);
     document.getElementById("shopTab" + id).classList.toggle("active", name === category);
@@ -1425,6 +1416,7 @@ function openPurchase() {
 
   document.getElementById("selectedPackage").textContent = title;
   document.getElementById("selectedPackage").className = "order-price";
+  document.getElementById("premiumEligibility").hidden = selectedProduct !== "PREMIUM";
 
   document.getElementById("username").value = "";
   document.getElementById("checkMessage").classList.add("hidden");

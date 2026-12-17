@@ -705,7 +705,9 @@ html.is-winter .app{
   --winter-string-height:calc(var(--winter-string-width) * .109375);
 }
 .winter-corner-string{display:none;position:absolute;z-index:2;left:var(--winter-edge-left,0px);right:var(--winter-edge-right,0px);top:0;width:calc(100% - var(--winter-edge-left,0px) - var(--winter-edge-right,0px));height:auto;overflow:hidden;pointer-events:none}
-html.stars-fullscreen .winter-corner-string{top:var(--stars-top)}
+html.stars-fullscreen .winter-corner-string{
+  top:calc(max(env(safe-area-inset-top,0px),var(--stars-device-top,0px)) + max(38px,var(--stars-ui-top,0px)))
+}
 @media(max-width:350px){.winter-corner-string>g:nth-of-type(4n+2){display:none}}
 html.is-winter body:not(.game-mode):not(.vpn-mode) .app>.winter-corner-string{display:block}
 html.is-winter body:not(.game-mode):not(.vpn-mode) .app>.header{transform:none;margin-top:max(0px,calc(var(--winter-string-height) - 11px))}
@@ -734,7 +736,7 @@ html.is-winter #profilePage .profile-footer{margin-top:9px}
 </defs></svg>
 <div class="winter-snow" aria-hidden="true" hidden></div>
 <div class="app">
-<svg class="winter-corner-string" viewBox="0 0 384 42" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+<svg class="winter-corner-string" viewBox="0 5 384 37" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
 <defs><radialGradient id="winter-lamp-glass" cx=".37" cy=".29"><stop stop-color="#fff9df"/><stop offset=".44" stop-color="#fff9df" stop-opacity=".65"/><stop offset="1" stop-color="#fff9df" stop-opacity="0"/></radialGradient></defs>
 <path d="M18 7 Q105 40 192 7 Q279 40 366 7" fill="none" stroke="#a18b64" stroke-width="1.15" stroke-linecap="round"/>
 

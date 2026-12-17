@@ -11,7 +11,7 @@
       "estimateRub": 850,
       "fragment": {
         "ton": 10.0,
-        "checkedAt": "2026-12-17T01:04:39+00:00",
+        "checkedAt": "2026-12-17T01:56:42+00:00",
         "expiresAt": "2027-12-15T10:02:52+00:00"
       },
       "model": "The Hobbit",
@@ -25,7 +25,7 @@
       "estimateRub": 850,
       "fragment": {
         "ton": 10.0,
-        "checkedAt": "2026-12-17T01:04:39+00:00",
+        "checkedAt": "2026-12-17T01:56:42+00:00",
         "expiresAt": "2027-12-16T01:27:07+00:00"
       },
       "model": "Lego",
@@ -34,17 +34,17 @@
     },
     {
       "title": "Easter Egg",
-      "url": "https://fragment.com/gift/easteregg-81208",
+      "url": "https://fragment.com/gift/easteregg-140642",
       "estimateUzs": 110000,
       "estimateRub": 780,
       "fragment": {
         "ton": 9.0,
-        "checkedAt": "2026-12-17T01:04:39+00:00",
-        "expiresAt": "2027-12-12T18:32:32+00:00"
+        "checkedAt": "2026-12-17T01:56:42+00:00",
+        "expiresAt": "2027-12-17T01:49:43+00:00"
       },
-      "model": "Egghead",
-      "background": "Caramel",
-      "symbol": "Sailor Hat"
+      "model": "Chocolate",
+      "background": "Rosewood",
+      "symbol": "Shield"
     },
     {
       "title": "Ice Cream",
@@ -53,7 +53,7 @@
       "estimateRub": 780,
       "fragment": {
         "ton": 9.0,
-        "checkedAt": "2026-12-17T01:04:39+00:00",
+        "checkedAt": "2026-12-17T01:56:42+00:00",
         "expiresAt": "2027-12-16T21:48:34+00:00"
       },
       "model": "Bite-Size",
@@ -67,7 +67,7 @@
       "estimateRub": 780,
       "fragment": {
         "ton": 9.0,
-        "checkedAt": "2026-12-17T01:04:39+00:00",
+        "checkedAt": "2026-12-17T01:56:42+00:00",
         "expiresAt": "2027-12-16T21:48:44+00:00"
       },
       "model": "Spicy Beef",
@@ -81,7 +81,7 @@
       "estimateRub": 780,
       "fragment": {
         "ton": 9.0,
-        "checkedAt": "2026-12-17T01:04:39+00:00",
+        "checkedAt": "2026-12-17T01:56:42+00:00",
         "expiresAt": "2027-12-13T04:51:08+00:00"
       },
       "model": "Refresh",
@@ -95,7 +95,7 @@
       "estimateRub": 780,
       "fragment": {
         "ton": 9.0,
-        "checkedAt": "2026-12-17T01:04:39+00:00",
+        "checkedAt": "2026-12-17T01:56:42+00:00",
         "expiresAt": "2027-12-13T14:31:04+00:00"
       },
       "model": "Iceman",
@@ -109,7 +109,7 @@
       "estimateRub": 780,
       "fragment": {
         "ton": 9.0,
-        "checkedAt": "2026-12-17T01:04:39+00:00",
+        "checkedAt": "2026-12-17T01:56:42+00:00",
         "expiresAt": "2027-12-12T18:34:35+00:00"
       },
       "model": "Strawberry",

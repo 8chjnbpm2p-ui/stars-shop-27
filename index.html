@@ -668,10 +668,17 @@ html.is-winter #profilePage .user-header{position:relative}
 @keyframes tree-lantern{0%,100%{opacity:.13} 18%{opacity:.34} 38%,49%{opacity:1} 71%{opacity:.23}}
 @media(prefers-reduced-motion:reduce){.winter-tree-glint,.winter-tree-top-glint{animation:none;opacity:.7}}
 html.is-winter .app{position:relative}
-.winter-corner-string{display:none;position:absolute;z-index:2;left:0;top:0;width:100%;height:42px;overflow:hidden;pointer-events:none}
+/* Keep the garland's aspect ratio and reserve room below Telegram's controls. */
+html.is-winter .app{
+  --winter-edge-left:max(env(safe-area-inset-left,0px),var(--stars-left,0px));
+  --winter-edge-right:max(env(safe-area-inset-right,0px),var(--stars-right,0px));
+  --winter-string-width:max(0px,calc(min(100vw,480px) - var(--winter-edge-left) - var(--winter-edge-right)));
+  --winter-string-height:calc(var(--winter-string-width) * .109375);
+}
+.winter-corner-string{display:none;position:absolute;z-index:2;left:var(--winter-edge-left,0px);right:var(--winter-edge-right,0px);top:0;width:calc(100% - var(--winter-edge-left,0px) - var(--winter-edge-right,0px));height:auto;overflow:hidden;pointer-events:none}
 html.stars-fullscreen .winter-corner-string{top:var(--stars-top)}
 html.is-winter body:not(.game-mode):not(.vpn-mode) .app>.winter-corner-string{display:block}
-html.is-winter body:not(.game-mode):not(.vpn-mode) .app>.header{transform:none;margin-top:23px}
+html.is-winter body:not(.game-mode):not(.vpn-mode) .app>.header{transform:none;margin-top:max(0px,calc(var(--winter-string-height) - 11px))}
 .winter-corner-lamp{animation:winter-corner-twinkle 3.6s var(--phase) linear infinite}
 @keyframes winter-corner-twinkle{0%,36%,100%{opacity:.29} 42%,61%{opacity:1} 69%{opacity:.48} 76%{opacity:.62} 85%{opacity:.29}}
 @media(prefers-reduced-motion:reduce){.winter-corner-lamp{animation:none;opacity:.85}}
@@ -687,7 +694,7 @@ html.is-winter #profilePage .profile-footer{margin-top:9px}
 <body>
 <div class="winter-snow" aria-hidden="true" hidden></div>
 <div class="app">
-<svg class="winter-corner-string" viewBox="0 0 384 42" preserveAspectRatio="none" aria-hidden="true">
+<svg class="winter-corner-string" viewBox="0 0 384 42" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
 <defs><radialGradient id="winter-lamp-glass" cx=".37" cy=".29"><stop stop-color="#fff9df"/><stop offset=".44" stop-color="#fff9df" stop-opacity=".65"/><stop offset="1" stop-color="#fff9df" stop-opacity="0"/></radialGradient></defs>
 <path d="M18 7 Q105 40 192 7 Q279 40 366 7" fill="none" stroke="#a18b64" stroke-width="1.15" stroke-linecap="round"/>
 

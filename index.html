@@ -566,6 +566,15 @@ html.stars-fullscreen .bottom-nav { padding:5px max(4px,var(--stars-right)) calc
 .bottom-nav .nav-icon { width:21px; height:21px; margin:0; }
 .bottom-nav .nav-button.active { color:#ffe1a0; background:#362b20; box-shadow:inset 0 0 0 1px #7a5c36; }
 .bottom-nav .nav-button:focus-visible,.profile-action:focus-visible,.support-cta:focus-visible { outline:2px solid #9ac4ff; outline-offset:2px; }
+.bottom-nav.nav-sliding,.bottom-nav.nav-sliding .nav-button{touch-action:pan-y pinch-zoom;user-select:none;-webkit-user-select:none}
+.bottom-nav.nav-sliding .nav-button{position:relative;z-index:1}
+.bottom-nav.nav-sliding .nav-button.active{background:transparent;box-shadow:none}
+.bottom-nav .nav-slide-pill{position:absolute;left:0;top:0;width:var(--nav-pill-w,0px);height:var(--nav-pill-h,0px);transform:translate3d(var(--nav-pill-x,0px),var(--nav-pill-y,0px),0);border-radius:13px;background:#362b20;box-shadow:inset 0 0 0 1px #7a5c36;pointer-events:none;z-index:0}
+.bottom-nav.nav-pill-ready .nav-slide-pill{transition:transform .24s cubic-bezier(.22,.72,.28,1),width .17s ease,height .17s ease}
+.bottom-nav.is-dragging .nav-slide-pill{transition:none;background:#443423;box-shadow:inset 0 0 0 1px #b18a4f}
+.bottom-nav.is-dragging .nav-button.active{color:#bac7df}
+.bottom-nav.is-dragging .nav-button.is-swipe-target{color:#ffe1a0}
+@media(prefers-reduced-motion:reduce){.bottom-nav.nav-pill-ready .nav-slide-pill{transition:none}}
 @media(prefers-reduced-motion:reduce) { .hero-star { animation:none; } }
 </style>
 <link rel="stylesheet" href="./gifts/market.css?v=5">
@@ -635,11 +644,11 @@ html.stars-fullscreen .bottom-nav { padding:5px max(4px,var(--stars-right)) calc
 #orderPanel .order-heading .secondary-button{white-space:nowrap;flex:0 0 auto;display:flex;align-items:center;justify-content:center;gap:6px;padding:6px 10px}
 #orderPanel .order-heading svg{width:16px;height:16px}
 #orderPanel .order-stats{margin:0;gap:0;grid-template-columns:repeat(3,minmax(0,1fr));border-radius:18px;border:1px solid #8eb3ff45;overflow:hidden;background:radial-gradient(ellipse at 12% 0,#5678c873,transparent 58%),linear-gradient(140deg,#2b416e,#1c2b4e 60%,#26375c);box-shadow:inset 0 1px 0 #c0d4ff28,0 8px 22px #07132842}
-#orderPanel .order-stat{display:grid;align-content:start;justify-items:center;gap:5px;min-width:0;padding:10px 4px 12px;border:0;border-radius:0;background:none;text-align:center}
+#orderPanel .order-stat{--order-label-size:clamp(10px,2.7vw,12px);display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:30px calc(2.4 * var(--order-label-size)) auto;justify-content:stretch;justify-items:stretch;align-content:start;align-items:start;gap:5px;min-width:0;padding:10px 4px 12px;border:0;border-radius:0;background:none;text-align:center}
 #orderPanel .order-stat+.order-stat{border-left:1px solid #a6c2f436}
-#orderPanel .order-stat svg{width:26px;height:26px;filter:drop-shadow(0 2px 5px #0d162977)}
-#orderPanel .order-stat span{min-height:2.3em;line-height:1.15;max-inline-size:12ch;font-size:clamp(10px,2.6vw,12px);color:#dde8fc}
-#orderPanel .order-stat strong{font-size:clamp(13px,4vw,18px);color:#fff5de;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;line-height:1.15}
+#orderPanel .order-stat svg{display:block;justify-self:center;align-self:center;width:30px;height:30px;filter:drop-shadow(0 2px 5px #0d162977)}
+#orderPanel .order-stat span{display:block;align-self:center;text-align:center;line-height:1.2;font-size:var(--order-label-size);text-wrap:balance;color:#dde8fc}
+#orderPanel .order-stat strong{display:block;text-align:center;min-width:0;font-size:clamp(13px,3.8vw,18px);color:#fff5de;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;text-wrap:balance;line-height:1.15}
 #orderPanel .order-summary-note{margin:8px 1px 13px;color:#b7c4df;font-size:11px;line-height:1.35;overflow-wrap:anywhere}
 #orderPanel .order-switch{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;background:#111a2b;border:1px solid #3c4d72;border-radius:14px}
 #orderPanel .order-switch button{min-height:44px;padding:4px 5px;background:transparent;border:1px solid transparent;border-radius:10px;color:#c5d2eb;font:inherit;font-weight:760;font-size:clamp(11px,3.4vw,14px);line-height:1.2;cursor:pointer}
@@ -648,10 +657,10 @@ html.stars-fullscreen .bottom-nav { padding:5px max(4px,var(--stars-right)) calc
 #orderPanel .order-tab-panel{margin-top:12px}
 #orderPanel .order-tab-panel[hidden]{display:none}
 #orderPanel .order-empty{display:grid;justify-items:center;gap:8px;text-align:center;padding:20px 10px 12px}
-#orderPanel .order-empty svg{width:clamp(104px,29vw,141px);height:auto;filter:drop-shadow(0 6px 14px #101629)}
+#orderPanel .order-empty svg{display:block;width:clamp(100px,27vw,125px);height:auto;filter:drop-shadow(0 9px 13px #8571c04d)}
 #orderPanel .order-empty h3{margin:0;font-size:clamp(17px,5vw,22px);line-height:1.2}
 #orderPanel .order-empty p{max-width:34ch;margin:0;color:#c0cde6;font-size:13px;line-height:1.4}
-#orderPanel .order-empty button{width:auto;min-height:44px;margin:5px 0 0;padding:7px 18px}
+#orderPanel .order-empty button{width:auto;min-height:44px;margin:6px 0 0;padding:7px 18px;background:linear-gradient(140deg,#ffe4a7,#f2bc6d);border:1px solid #ffe8ab;color:#251a18;box-shadow:inset 0 1px 0 #fff3cd3d,0 5px 13px #11182e88}
 #orderPanel .order-heading .secondary-button:disabled{opacity:.66;cursor:wait}
 @media (max-width:360px){#orderPanel .order-heading .secondary-button{padding-inline:7px}#orderPanel .order-summary-note{margin-bottom:10px}#orderPanel .order-empty{padding-top:16px}}
 
@@ -1182,7 +1191,7 @@ root.querySelector('#starsVpnPower').addEventListener('click',()=>{root.querySel
   </div>
   <div class="order-stats" id="orderStats" aria-label="Сводка покупок">
     <div class="order-stat">
-      <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2.7 20 11l9.2 1.2-6.6 6.5 1.5 9.2-8.1-4.4-8.1 4.4 1.5-9.2-6.6-6.5L12 11Z" fill="#ffd374" stroke="#fff0ab" stroke-width="1.3"/><path d="M16 4v12L4 12l8.7-.8Z" fill="#fff0b7"/><path d="M16 16 24 28l-8-4.5-8 4.5Z" fill="#e19a47"/></svg>
+      <svg viewBox="0 0 120 120" width="30" height="30" aria-hidden="true"><use href="#purchase-emblem-gold"/></svg>
       <span>Куплено Stars</span><strong id="totalStarsBought">—</strong>
     </div>
     <div class="order-stat">
@@ -1206,6 +1215,7 @@ root.querySelector('#starsVpnPower').addEventListener('click',()=>{root.querySel
 </div>
 
 <nav class="bottom-nav" aria-label="Разделы магазина">
+  <span class="nav-slide-pill" aria-hidden="true"></span>
 <svg class="winter-dock-gifts winter-dock-gifts--left" viewBox="0 0 65 41" aria-hidden="true" focusable="false"><ellipse cx="31" cy="37" rx="28" ry="2.8" fill="#a4b9d0" opacity=".24"/><g transform="translate(24 4) scale(0.88)">
     <path d="M2 8 21 6l7 4v15l-7 5-19-3z" fill="#337e78" stroke="#244c54" stroke-width=".55"/>
     <path d="m21 10 7 1v14l-7 5z" fill="#24585f"/>
@@ -2154,7 +2164,7 @@ function orderNotice(container, content, isError = false) {
   notice.setAttribute("role", "status");
   container.replaceChildren(notice);
 }
-const orderGiftArt = '<svg width="140" height="103" viewBox="0 0 140 103" fill="none" aria-hidden="true"><defs><linearGradient id="orderGiftBody" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#3d568c"/><stop offset="1" stop-color="#1c274a"/></linearGradient><linearGradient id="orderGiftRibbon" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ffefb7"/><stop offset="1" stop-color="#ce8c3f"/></linearGradient></defs><ellipse cx="70" cy="92" rx="49" ry="7" fill="#0d1527" opacity=".72"/><path d="m29 47 40-15 43 15v39l-42 12-41-13Z" fill="url(#orderGiftBody)" stroke="#8095cb" stroke-width="1.5"/><path d="m29 50 41 14 42-14v36L70 98V64L29 50Z" fill="#162747" opacity=".68"/><path d="m25 45 45-15 46 15v12L70 71 25 56Z" fill="#344a7b" stroke="#9db1e3" stroke-width="1.3"/><path d="M70 60 116 45v12L70 71Z" fill="#35436c"/><path d="m49 38 11-4 37 16v40l-11 3V55Z" fill="url(#orderGiftRibbon)"/><path d="m82 34 10 4-40 15v39l-11-3V49Z" fill="url(#orderGiftRibbon)"/><path d="M70 39c-19-.6-34-13-26-20 7-6 21 7 26 20Zm0 0c19-.6 34-13 26-20-7-6-21 7-26 20Z" fill="#d29947" stroke="#ffe1a0" stroke-width="2.6" stroke-linejoin="round"/><path d="M69 38c-3 12-11 14-18 16m21-16c2 8 8 13 18 16" stroke="#ffe1a0" stroke-width="2.6" stroke-linecap="round"/><path d="M17 61v10m-5-5h10m99-37v14m-7-7h14M31 19v8m-4-4h8m74 49v10m-5-5h10" stroke="#ffda80" stroke-width="1.8" stroke-linecap="round"/><circle cx="22" cy="45" r="1.7" fill="#b3cbff"/><circle cx="124" cy="58" r="1.8" fill="#eec47d"/></svg>';
+const orderGiftArt = '<svg width="124" height="120" viewBox="0 0 124 120" aria-hidden="true"><use href="#stars-shop-gift-box"/></svg>';
 function renderOrderEmpty(container, history, partial) {
   const card = document.createElement("div");
   card.className = "order-empty";
@@ -2163,7 +2173,7 @@ function renderOrderEmpty(container, history, partial) {
     return;
   }
   // Static, authored artwork only. Order data is never interpolated into HTML.
-  card.insertAdjacentHTML("afterbegin", orderGiftArt.replaceAll("orderGift", history ? "orderHistoryGift" : "orderActiveGift"));
+  card.insertAdjacentHTML("afterbegin", orderGiftArt);
   const heading = document.createElement("h3");
   heading.textContent = history ? "Покупок пока нет" : "Нет активных заказов";
   const text = document.createElement("p");
@@ -2434,6 +2444,101 @@ openBlockWorldInvitation();
     void plus.offsetWidth;
     plus.classList.add("is-tap");
   });
+})();
+</script>
+<script>
+(() => {
+  const nav=document.querySelector(".bottom-nav");
+  if(!nav || !window.PointerEvent) return;
+  const choices=Array.from(nav.querySelectorAll(".nav-button"));
+  const pill=nav.querySelector(".nav-slide-pill");
+  if(choices.length!==4 || !pill) return;
+  let drag=null, suppressClickUntil=0, painted=false;
+  function selected(){return choices.findIndex(b=>b.classList.contains("active"))}
+  function measure(){
+    const frame=nav.getBoundingClientRect();
+    if(!frame.width||!frame.height) return null;
+    const left=frame.left+nav.clientLeft, top=frame.top+nav.clientTop;
+    const slots=choices.map(btn=>{
+      const r=btn.getBoundingClientRect();
+      return {x:r.left-left,y:r.top-top,w:r.width,h:r.height};
+    });
+    return slots.every(x=>x.w>0&&x.h>0)?{left,slots}:null;
+  }
+  function paint(slot,x=slot.x){
+    for(const [k,v] of Object.entries({x,y:slot.y,w:slot.w,h:slot.h})){
+      pill.style.setProperty("--nav-pill-"+k,v+"px");
+    }
+  }
+  function mark(i){choices.forEach((btn,n)=>btn.classList.toggle("is-swipe-target",n===i));}
+  function settle(){
+    if(drag?.started) return;
+    const m=measure(), i=selected();
+    if(!m||i<0) return;
+    paint(m.slots[i]);
+    nav.classList.add("nav-sliding");
+    if(!painted){painted=true;requestAnimationFrame(()=>nav.classList.add("nav-pill-ready"))}
+  }
+  function lift(commit){
+    const d=drag;
+    if(!d) return;
+    drag=null;
+    if(d.started){
+      suppressClickUntil=performance.now()+380;
+      nav.classList.remove("is-dragging");
+      mark(-1);
+      if(nav.hasPointerCapture?.(d.id)){
+        try{nav.releasePointerCapture(d.id)}catch{}
+      }
+      if(commit&&d.target!==selected()) choices[d.target].click();
+    }
+    settle();
+  }
+  nav.addEventListener("pointerdown",e=>{
+    if(drag||!e.isPrimary||e.button!==0) return;
+    const btn=e.target.closest?.(".nav-button"), i=choices.indexOf(btn);
+    const m=measure();
+    if(i<0||!m) return;
+    const s=m.slots[i];
+    suppressClickUntil=0;
+    drag={id:e.pointerId,x:e.clientX,y:e.clientY,offset:e.clientX-m.left-s.x,target:i,started:false};
+  });
+  function track(e){
+    if(!drag||drag.id!==e.pointerId) return;
+    const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+    if(!drag.started){
+      if(Math.abs(dy)>10&&Math.abs(dy)>Math.abs(dx)) {lift(false);return}
+      if(Math.abs(dx)<8||Math.abs(dx)<Math.abs(dy)*1.18) return;
+      drag.started=true;
+      nav.classList.add("is-dragging");
+      try{nav.setPointerCapture(e.pointerId)}catch{}
+    }
+    const m=measure();if(!m) {lift(false);return}
+    const avg=m.slots[selected()]||m.slots[0];
+    const x=Math.max(m.slots[0].x,Math.min(m.slots.at(-1).x,e.clientX-m.left-drag.offset));
+    const center=x+avg.w/2;
+    drag.target=m.slots.reduce((best,s,i)=>Math.abs(s.x+s.w/2-center)<Math.abs(m.slots[best].x+m.slots[best].w/2-center)?i:best,0);
+    paint(avg,x);mark(drag.target);
+  }
+  window.addEventListener("pointermove",track,{passive:true});
+  window.addEventListener("pointerup",e=>{
+    if(!drag||e.pointerId!==drag.id)return;
+    if(drag.started)track(e);
+    lift(true);
+  },{passive:true});
+  window.addEventListener("pointercancel",e=>{if(drag&&e.pointerId===drag.id)lift(false)},{passive:true});
+  window.addEventListener("blur",()=>lift(false));
+  nav.addEventListener("lostpointercapture",e=>{if(drag&&e.pointerId===drag.id)lift(false)});
+  nav.addEventListener("click",e=>{
+    if(e.isTrusted&&e.detail>0&&performance.now()<suppressClickUntil){
+      e.preventDefault();e.stopImmediatePropagation();suppressClickUntil=0;
+    }
+  },true);
+  const watcher=new MutationObserver(settle);
+  choices.forEach(btn=>watcher.observe(btn,{attributes:true,attributeFilter:["class"]}));
+  if(window.ResizeObserver)new ResizeObserver(settle).observe(nav);
+  window.addEventListener("resize",settle,{passive:true});
+  settle();
 })();
 </script>
 </body>

@@ -10,8 +10,8 @@
       "estimateUzs": 120000,
       "estimateRub": 850,
       "fragment": {
-        "ton": 10.0,
-        "checkedAt": "2026-12-17T14:58:01+00:00",
+        "ton": 10,
+        "checkedAt": "2026-12-18T05:07:07.926Z",
         "expiresAt": "2027-12-15T10:02:52+00:00"
       },
       "model": "The Hobbit",
@@ -24,8 +24,8 @@
       "estimateUzs": 120000,
       "estimateRub": 850,
       "fragment": {
-        "ton": 10.0,
-        "checkedAt": "2026-12-17T14:58:01+00:00",
+        "ton": 10,
+        "checkedAt": "2026-12-18T05:07:07.926Z",
         "expiresAt": "2027-12-16T01:27:07+00:00"
       },
       "model": "Lego",
@@ -38,8 +38,8 @@
       "estimateUzs": 110000,
       "estimateRub": 780,
       "fragment": {
-        "ton": 9.0,
-        "checkedAt": "2026-12-17T14:58:01+00:00",
+        "ton": 9,
+        "checkedAt": "2026-12-18T05:07:07.926Z",
         "expiresAt": "2027-12-17T01:49:43+00:00"
       },
       "model": "Chocolate",
@@ -52,7 +52,7 @@
       "estimateUzs": 110000,
       "estimateRub": 780,
       "fragment": {
-        "ton": 9.0,
+        "ton": 9,
         "checkedAt": "2026-12-17T14:58:01+00:00",
         "expiresAt": "2027-12-17T04:51:08+00:00"
       },
@@ -66,7 +66,7 @@
       "estimateUzs": 110000,
       "estimateRub": 780,
       "fragment": {
-        "ton": 9.0,
+        "ton": 9,
         "checkedAt": "2026-12-17T14:58:01+00:00",
         "expiresAt": "2027-12-16T21:48:44+00:00"
       },
@@ -80,7 +80,7 @@
       "estimateUzs": 110000,
       "estimateRub": 780,
       "fragment": {
-        "ton": 9.0,
+        "ton": 9,
         "checkedAt": "2026-12-17T14:58:01+00:00",
         "expiresAt": "2027-12-13T04:51:08+00:00"
       },
@@ -94,7 +94,7 @@
       "estimateUzs": 110000,
       "estimateRub": 780,
       "fragment": {
-        "ton": 9.0,
+        "ton": 9,
         "checkedAt": "2026-12-17T14:58:01+00:00",
         "expiresAt": "2027-12-13T14:31:04+00:00"
       },
@@ -108,7 +108,7 @@
       "estimateUzs": 110000,
       "estimateRub": 780,
       "fragment": {
-        "ton": 9.0,
+        "ton": 9,
         "checkedAt": "2026-12-17T14:58:01+00:00",
         "expiresAt": "2027-12-12T18:34:35+00:00"
       },

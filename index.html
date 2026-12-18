@@ -629,6 +629,32 @@ html.stars-fullscreen .bottom-nav { padding:5px max(4px,var(--stars-right)) calc
 #orderPanel .order-heading .secondary-button{width:auto;min-height:42px;margin:0;border-color:#586b93}
 #orderPanel .order-stat{background:#141e33;border-color:#3d4f74}
 #orderPanel .order-stat strong{color:#ffe0a5}
+#orderPanel{padding:clamp(12px,4vw,20px)}
+#orderPanel .order-heading{flex-wrap:nowrap;margin:2px 0 13px;gap:8px}
+#orderPanel .order-heading h2{font-size:clamp(18px,5vw,25px);letter-spacing:.045em;margin:0;line-height:1.2}
+#orderPanel .order-heading .secondary-button{white-space:nowrap;flex:0 0 auto;display:flex;align-items:center;justify-content:center;gap:6px;padding:6px 10px}
+#orderPanel .order-heading svg{width:16px;height:16px}
+#orderPanel .order-stats{margin:0;gap:0;grid-template-columns:repeat(3,minmax(0,1fr));border-radius:18px;border:1px solid #8eb3ff45;overflow:hidden;background:radial-gradient(ellipse at 12% 0,#5678c873,transparent 58%),linear-gradient(140deg,#2b416e,#1c2b4e 60%,#26375c);box-shadow:inset 0 1px 0 #c0d4ff28,0 8px 22px #07132842}
+#orderPanel .order-stat{display:grid;align-content:start;justify-items:center;gap:5px;min-width:0;padding:10px 4px 12px;border:0;border-radius:0;background:none;text-align:center}
+#orderPanel .order-stat+.order-stat{border-left:1px solid #a6c2f436}
+#orderPanel .order-stat svg{width:26px;height:26px;filter:drop-shadow(0 2px 5px #0d162977)}
+#orderPanel .order-stat span{min-height:2.3em;line-height:1.15;max-inline-size:12ch;font-size:clamp(10px,2.6vw,12px);color:#dde8fc}
+#orderPanel .order-stat strong{font-size:clamp(13px,4vw,18px);color:#fff5de;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;line-height:1.15}
+#orderPanel .order-summary-note{margin:8px 1px 13px;color:#b7c4df;font-size:11px;line-height:1.35;overflow-wrap:anywhere}
+#orderPanel .order-switch{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;background:#111a2b;border:1px solid #3c4d72;border-radius:14px}
+#orderPanel .order-switch button{min-height:44px;padding:4px 5px;background:transparent;border:1px solid transparent;border-radius:10px;color:#c5d2eb;font:inherit;font-weight:760;font-size:clamp(11px,3.4vw,14px);line-height:1.2;cursor:pointer}
+#orderPanel .order-switch button[aria-selected=true]{border-color:#b28047;background:linear-gradient(135deg,#674627,#4b3425);color:#fff1cc;box-shadow:inset 0 1px 1px #ffda8a38,0 2px 8px #0a1026}
+#orderPanel .order-switch button:focus-visible,#orderPanel .order-empty button:focus-visible{outline:2px solid #a9c8ff;outline-offset:2px}
+#orderPanel .order-tab-panel{margin-top:12px}
+#orderPanel .order-tab-panel[hidden]{display:none}
+#orderPanel .order-empty{display:grid;justify-items:center;gap:8px;text-align:center;padding:20px 10px 12px}
+#orderPanel .order-empty svg{width:clamp(104px,29vw,141px);height:auto;filter:drop-shadow(0 6px 14px #101629)}
+#orderPanel .order-empty h3{margin:0;font-size:clamp(17px,5vw,22px);line-height:1.2}
+#orderPanel .order-empty p{max-width:34ch;margin:0;color:#c0cde6;font-size:13px;line-height:1.4}
+#orderPanel .order-empty button{width:auto;min-height:44px;margin:5px 0 0;padding:7px 18px}
+#orderPanel .order-heading .secondary-button:disabled{opacity:.66;cursor:wait}
+@media (max-width:360px){#orderPanel .order-heading .secondary-button{padding-inline:7px}#orderPanel .order-summary-note{margin-bottom:10px}#orderPanel .order-empty{padding-top:16px}}
+
 #supportPage{background:radial-gradient(ellipse at 88% 0%,#39294e,#182341 48%,#111827 100%);padding:19px}
 .support-emblem{margin-bottom:14px;font-size:25px;font-weight:700;color:#eed9ff;background:#392953;border-color:#6d5793}
 #supportPage .support-cta{margin-top:16px;min-height:44px}
@@ -1147,29 +1173,34 @@ root.querySelector('#starsVpnPower').addEventListener('click',()=>{root.querySel
 <!-- История покупок -->
 <div id="orderPanel" class="panel hidden">
   <button class="back-button" type="button" onclick="showPage('shop')">← В магазин</button>
-
-  <div class="order-heading"><div><p class="hero-kicker">ИСТОРИЯ ПОКУПОК</p><h2>Мои заказы</h2></div><button class="secondary-button" type="button" onclick="loadOrders()">Обновить</button></div>
-
-  <div class="order-stats">
+  <div class="order-heading">
+    <h2>МОИ ЗАКАЗЫ</h2>
+    <button id="orderRefresh" class="secondary-button" type="button" onclick="loadOrders()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5m10.6-.2A8 8 0 0 0 6 6L4 8m.4 4.2A8 8 0 0 0 18 18l2-2"/></svg>
+      <span>Обновить</span>
+    </button>
+  </div>
+  <div class="order-stats" id="orderStats" aria-label="Сводка покупок">
     <div class="order-stat">
-      <span>Всего куплено Stars</span>
-      <strong id="totalStarsBought">0 ⭐</strong>
+      <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2.7 20 11l9.2 1.2-6.6 6.5 1.5 9.2-8.1-4.4-8.1 4.4 1.5-9.2-6.6-6.5L12 11Z" fill="#ffd374" stroke="#fff0ab" stroke-width="1.3"/><path d="M16 4v12L4 12l8.7-.8Z" fill="#fff0b7"/><path d="M16 16 24 28l-8-4.5-8 4.5Z" fill="#e19a47"/></svg>
+      <span>Куплено Stars</span><strong id="totalStarsBought">—</strong>
     </div>
     <div class="order-stat">
-      <span>Всего потрачено</span>
-      <strong id="totalMoneySpent" data-price-uzs="0">0 сум</strong>
+      <svg viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="m5 9 18-5a2 2 0 0 1 2.4 1.5l1 3" stroke="#ffe3a0" stroke-width="2"/><rect x="3.5" y="8.5" width="24" height="17" rx="4" fill="#e7a950" stroke="#ffdf8c" stroke-width="1.4"/><path d="M22 14h6.6V21H22a3.5 3.5 0 1 1 0-7Z" fill="#ffecb0" stroke="#fff1cd" stroke-width="1.3"/><circle cx="22.1" cy="17.5" r="1.1" fill="#98572d"/></svg>
+      <span>Потрачено</span><strong id="totalMoneySpent">—</strong>
     </div>
     <div class="order-stat">
-      <span>Успешных покупок</span>
-      <strong id="totalSuccessfulOrders">0</strong>
+      <svg viewBox="0 0 32 32" fill="none" aria-hidden="true"><circle cx="16" cy="16" r="12.4" fill="#5bdba7" stroke="#b3ffe0" stroke-width="1.4"/><path d="m10 16.5 4 4 8-9" stroke="#174839" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span>Успешных покупок</span><strong id="totalSuccessfulOrders">—</strong>
     </div>
   </div>
-
-  <h3>Активные заказы</h3>
-  <div id="activeOrdersList"></div>
-
-  <h3 style="margin-top:24px">История покупок</h3>
-  <div id="completedOrdersList"></div>
+  <p id="orderSummaryNote" class="order-summary-note" role="status">Сводка появится после загрузки заказов.</p>
+  <div class="order-switch" role="tablist" aria-label="Раздел заказов">
+    <button id="orderTabActive" type="button" role="tab" aria-controls="orderActivePanel" aria-selected="true" onclick="setOrderTab('active')">Активные</button>
+    <button id="orderTabHistory" type="button" role="tab" aria-controls="orderHistoryPanel" aria-selected="false" tabindex="-1" onclick="setOrderTab('history')">История покупок</button>
+  </div>
+  <div id="orderActivePanel" class="order-tab-panel" role="tabpanel" aria-labelledby="orderTabActive"><div id="activeOrdersList"></div></div>
+  <div id="orderHistoryPanel" class="order-tab-panel" role="tabpanel" aria-labelledby="orderTabHistory" hidden><div id="completedOrdersList"></div></div>
 </div>
 
 </div>
@@ -2044,103 +2075,162 @@ function formatOrderProduct(order) {
   return `Telegram Stars — ${order.quantity || "?"}`;
 }
 
+
+let orderLoadId = 0;
+const orderCompletion = new Set(["SUCCEEDED","COMPLETED"]);
+const orderFailure = new Set(["FAILED","CANCELLED","REJECTED","API_ERROR"]);
+const orderKnownActive = new Set(["WAITING_PAYMENT","NEW","PENDING","PAYMENT_REPORTED","PAID","SUBMITTING","PROCESSING","NEEDS_REVIEW"]);
+
+function setOrderTab(which, focus = false) {
+  const active = which === "active";
+  const left = document.getElementById("orderTabActive");
+  const right = document.getElementById("orderTabHistory");
+  left.setAttribute("aria-selected", String(active));
+  right.setAttribute("aria-selected", String(!active));
+  left.tabIndex = active ? 0 : -1;
+  right.tabIndex = active ? -1 : 0;
+  document.getElementById("orderActivePanel").hidden = !active;
+  document.getElementById("orderHistoryPanel").hidden = active;
+  if (focus) (active ? left : right).focus();
+}
+document.querySelector("#orderPanel [role=tablist]").addEventListener("keydown", event => {
+  const choice = {ArrowLeft:"active", Home:"active", ArrowRight:"history", End:"history"}[event.key];
+  if (!choice) return;
+  event.preventDefault();
+  setOrderTab(choice, true);
+});
+
+function orderNumber(value) {
+  if ((typeof value !== "number" && typeof value !== "string") || String(value).trim() === "") return null;
+  const n = Number(value);
+  return Number.isSafeInteger(n) && n >= 0 ? n : null;
+}
+function orderSummary(rows, historyPartial) {
+  let stars = 0, spent = 0, count = 0, starsUnknown = false, spentUnknown = false, classificationUnknown = false;
+  for (const row of rows) {
+    const state = String(row?.status || "").trim().toUpperCase();
+    if (!orderCompletion.has(state)) {
+      if (!orderKnownActive.has(state) && !orderFailure.has(state)) classificationUnknown = true;
+      continue;
+    }
+    count++;
+    const type = String(row.product || "").trim().toUpperCase();
+    const price = orderNumber(row.price);
+    if (price === null || !Number.isSafeInteger(spent + price)) spentUnknown = true;
+    else spent += price;
+    if (type === "STARS") {
+      const quantity = orderNumber(row.quantity);
+      if (quantity === null || !Number.isSafeInteger(stars + quantity)) starsUnknown = true;
+      else stars += quantity;
+    } else if (!type) starsUnknown = true;
+  }
+  const known = !(historyPartial || classificationUnknown);
+  return {
+    stars: !starsUnknown && (known || stars > 0) ? stars : null,
+    spent: !spentUnknown && (known || spent > 0) ? spent : null,
+    count: known || count > 0 ? count : null,
+    partial: !known || starsUnknown || spentUnknown
+  };
+}
+function setOrderSummary(summary, status) {
+  const stars = document.getElementById("totalStarsBought");
+  const spent = document.getElementById("totalMoneySpent");
+  const count = document.getElementById("totalSuccessfulOrders");
+  stars.textContent = summary?.stars == null ? "—" : summary.stars.toLocaleString("ru-RU");
+  count.textContent = summary?.count == null ? "—" : summary.count.toLocaleString("ru-RU");
+  if (summary?.spent == null) {
+    delete spent.dataset.priceUzs;
+    spent.textContent = "—";
+  } else {
+    spent.dataset.priceUzs = String(summary.spent);
+    spent.textContent = window.StarsDisplay?.formatPrice(summary.spent) ?? (summary.spent.toLocaleString("ru-RU") + " сум");
+  }
+  document.getElementById("orderSummaryNote").textContent = status;
+}
+function orderNotice(container, content, isError = false) {
+  const notice = document.createElement("div");
+  notice.className = "notice" + (isError ? " error" : "");
+  notice.textContent = content;
+  notice.setAttribute("role", "status");
+  container.replaceChildren(notice);
+}
+const orderGiftArt = '<svg width="140" height="103" viewBox="0 0 140 103" fill="none" aria-hidden="true"><defs><linearGradient id="orderGiftBody" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#3d568c"/><stop offset="1" stop-color="#1c274a"/></linearGradient><linearGradient id="orderGiftRibbon" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ffefb7"/><stop offset="1" stop-color="#ce8c3f"/></linearGradient></defs><ellipse cx="70" cy="92" rx="49" ry="7" fill="#0d1527" opacity=".72"/><path d="m29 47 40-15 43 15v39l-42 12-41-13Z" fill="url(#orderGiftBody)" stroke="#8095cb" stroke-width="1.5"/><path d="m29 50 41 14 42-14v36L70 98V64L29 50Z" fill="#162747" opacity=".68"/><path d="m25 45 45-15 46 15v12L70 71 25 56Z" fill="#344a7b" stroke="#9db1e3" stroke-width="1.3"/><path d="M70 60 116 45v12L70 71Z" fill="#35436c"/><path d="m49 38 11-4 37 16v40l-11 3V55Z" fill="url(#orderGiftRibbon)"/><path d="m82 34 10 4-40 15v39l-11-3V49Z" fill="url(#orderGiftRibbon)"/><path d="M70 39c-19-.6-34-13-26-20 7-6 21 7 26 20Zm0 0c19-.6 34-13 26-20-7-6-21 7-26 20Z" fill="#d29947" stroke="#ffe1a0" stroke-width="2.6" stroke-linejoin="round"/><path d="M69 38c-3 12-11 14-18 16m21-16c2 8 8 13 18 16" stroke="#ffe1a0" stroke-width="2.6" stroke-linecap="round"/><path d="M17 61v10m-5-5h10m99-37v14m-7-7h14M31 19v8m-4-4h8m74 49v10m-5-5h10" stroke="#ffda80" stroke-width="1.8" stroke-linecap="round"/><circle cx="22" cy="45" r="1.7" fill="#b3cbff"/><circle cx="124" cy="58" r="1.8" fill="#eec47d"/></svg>';
+function renderOrderEmpty(container, history, partial) {
+  const card = document.createElement("div");
+  card.className = "order-empty";
+  if (partial) {
+    orderNotice(container, "В загруженной части заказов для этого раздела нет.");
+    return;
+  }
+  // Static, authored artwork only. Order data is never interpolated into HTML.
+  card.insertAdjacentHTML("afterbegin", orderGiftArt.replaceAll("orderGift", history ? "orderHistoryGift" : "orderActiveGift"));
+  const heading = document.createElement("h3");
+  heading.textContent = history ? "Покупок пока нет" : "Нет активных заказов";
+  const text = document.createElement("p");
+  text.textContent = history ? "Завершённые покупки появятся здесь." : "Новые заказы и их статусы будут видны здесь.";
+  const action = document.createElement("button");
+  action.type = "button";
+  action.className = "primary-button";
+  action.textContent = "← В магазин";
+  action.addEventListener("click", () => showPage("shop"));
+  card.append(heading,text,action);
+  container.replaceChildren(card);
+}
+
 /* История заказов и статистика */
 async function loadOrders() {
   const completedList = document.getElementById("completedOrdersList");
   const activeList = document.getElementById("activeOrdersList");
+  const refresh = document.getElementById("orderRefresh");
+  const id = ++orderLoadId;
+  const showNotice = (label, error = false) => {
+    orderNotice(activeList,label,error);
+    orderNotice(completedList,label,error);
+  };
 
-  const starsElement = document.getElementById("totalStarsBought");
-  const moneyElement = document.getElementById("totalMoneySpent");
-  const countElement = document.getElementById("totalSuccessfulOrders");
-
-  completedList.innerHTML =
-    '<div class="notice">Загружаю историю...</div>';
-
-  activeList.innerHTML =
-    '<div class="notice">Загружаю активные заказы...</div>';
-
+  setOrderSummary(null, "Сводка появится после загрузки заказов.");
   if (!getInitData()) {
-    completedList.innerHTML =
-      '<div class="notice error">Чтобы увидеть историю, открой мини-приложение кнопкой под сообщением бота в Telegram.</div>';
-
-    activeList.innerHTML = "";
+    refresh.disabled = false;
+    document.getElementById("orderPanel").removeAttribute("aria-busy");
+    showNotice("Чтобы увидеть заказы, открой мини-магазин кнопкой под сообщением бота в Telegram.", true);
     return;
   }
+  refresh.disabled = true;
+  document.getElementById("orderPanel").setAttribute("aria-busy","true");
+  showNotice("Загружаем заказы…");
 
   try {
-    const response = await fetch(`${API_BASE}/api/orders?limit=5000`, {
-      method: "GET",
-      headers: apiHeaders()
+    const limit = 5000;
+    const response = await fetch(API_BASE + "/api/orders?limit=" + limit, {
+      method: "GET", headers: apiHeaders(), cache:"no-store"
     });
-
     const data = await response.json();
-
-    if (!response.ok || data.ok === false) {
-      throw new Error(
-        data.error || data.message || "Не удалось загрузить заказы."
-      );
+    if (id !== orderLoadId) return;
+    if (!response.ok || data?.ok === false || data?.success === false) {
+      if (response.status === 401 || response.status === 403) throw new Error("Открой мини-магазин заново из Telegram.");
+      throw new Error("Не удалось загрузить заказы. Нажми «Обновить».");
     }
-
-    const orders = Array.isArray(data)
-      ? data
-      : (data.orders || data.items || []);
-
-    /*
-      SUCCEEDED — статус успешно выполненного заказа
-      в текущей логике твоего бота.
-    */
-    const completedStatuses = ["SUCCEEDED", "COMPLETED"];
-
-    const failedStatuses = [
-      "FAILED",
-      "CANCELLED",
-      "REJECTED",
-      "API_ERROR"
-    ];
-
-    const completed = orders.filter(order =>
-      completedStatuses.includes(
-        String(order.status || "").toUpperCase()
-      )
-    );
-
-    const active = orders.filter(order => {
-      const status = String(order.status || "").toUpperCase();
-
-      return !completedStatuses.includes(status) &&
-             !failedStatuses.includes(status);
+    const raw = Array.isArray(data) ? data : (data?.orders ?? data?.items);
+    if (!Array.isArray(raw)) throw new Error("Ответ магазина не содержит списка заказов. Нажми «Обновить».");
+    const orders = raw.filter(order => order && typeof order === "object" && !Array.isArray(order));
+    const seenOrders = new Set();
+    const uniqueOrders = orders.filter(order => {
+      const key = String(order.id ?? order.order_id ?? "").trim();
+      if (!key) return true;
+      if (seenOrders.has(key)) return false;
+      seenOrders.add(key);
+      return true;
     });
-
-    /* Подсчёт только реально выполненных покупок */
-    const starsBought = completed.reduce((sum, order) => {
-      const product = String(order.product || "STARS").toUpperCase();
-
-      if (product !== "STARS") {
-        return sum;
-      }
-
-      return sum + Number(order.quantity || 0);
-    }, 0);
-
-    const moneySpent = completed.reduce((sum, order) => {
-      return sum + Number(order.price || 0);
-    }, 0);
-
-    starsElement.textContent =
-      starsBought.toLocaleString("ru-RU") + " ⭐";
-
-    moneyElement.dataset.priceUzs = String(moneySpent);
-    moneyElement.textContent = window.StarsDisplay?.formatPrice(moneySpent) ?? (moneySpent.toLocaleString("ru-RU") + " сум");
-
-    countElement.textContent =
-      completed.length.toLocaleString("ru-RU");
-
-    function renderOrders(container, list, emptyMessage) {
-      container.innerHTML = "";
-
+    const partial = raw.length >= limit || data?.partial === true || data?.has_more === true || Boolean(data?.next_cursor) || (orderNumber(data?.total) ?? 0) > raw.length || uniqueOrders.length !== raw.length;
+    const state = order => String(order.status || "").trim().toUpperCase();
+    const completed = uniqueOrders.filter(order => orderCompletion.has(state(order)));
+    const active = uniqueOrders.filter(order => !orderCompletion.has(state(order)) && !orderFailure.has(state(order)));
+    const summary = orderSummary(uniqueOrders,partial);
+    setOrderSummary(summary, summary.partial ? "Сводка неполная: часть данных недоступна." : "По загруженным завершённым заказам.");
+    function renderOrders(container, list, history) {
+      container.replaceChildren();
       if (!list.length) {
-        container.innerHTML =
-          `<div class="notice">${emptyMessage}</div>`;
+        renderOrderEmpty(container, history, partial || (history && summary.partial));
         return;
       }
 
@@ -2176,10 +2266,14 @@ async function loadOrders() {
 
         const price = document.createElement("p");
         price.className = "order-price";
-        const orderUzs = Number(order.price || 0);
-        price.dataset.priceUzs = String(orderUzs);
-        price.dataset.pricePrefix = "Сумма: ";
-        price.textContent = "Сумма: " + (window.StarsDisplay?.formatPrice(orderUzs) ?? (orderUzs.toLocaleString("ru-RU") + " сум"));
+        const orderUzs = orderNumber(order.price);
+        if (orderUzs == null) {
+          price.textContent = "Сумма: —";
+        } else {
+          price.dataset.priceUzs = String(orderUzs);
+          price.dataset.pricePrefix = "Сумма: ";
+          price.textContent = "Сумма: " + (window.StarsDisplay?.formatPrice(orderUzs) ?? (orderUzs.toLocaleString("ru-RU") + " сум"));
+        }
 
         const date = document.createElement("p");
 
@@ -2209,28 +2303,17 @@ async function loadOrders() {
       });
     }
 
-    renderOrders(
-      completedList,
-      completed,
-      "Завершённых покупок пока нет."
-    );
-
-    renderOrders(
-      activeList,
-      active,
-      "Активных заказов нет."
-    );
-
+    renderOrders(completedList, completed, true);
+    renderOrders(activeList, active, false);
   } catch (error) {
-    completedList.innerHTML = "";
-
-    const notice = document.createElement("div");
-    notice.className = "notice error";
-    notice.textContent =
-      error.message || "Ошибка загрузки истории.";
-
-    completedList.appendChild(notice);
-    activeList.innerHTML = "";
+    if (id !== orderLoadId) return;
+    setOrderSummary(null, "Сводка недоступна.");
+    showNotice(error instanceof SyntaxError ? "Не удалось загрузить заказы. Нажми «Обновить»." : (error.message || "Не удалось загрузить заказы. Нажми «Обновить»."), true);
+  } finally {
+    if (id === orderLoadId) {
+      refresh.disabled = false;
+      document.getElementById("orderPanel").removeAttribute("aria-busy");
+    }
   }
 }
 

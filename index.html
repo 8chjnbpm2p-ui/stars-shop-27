@@ -665,6 +665,13 @@ html.is-winter #profilePage .user-header{position:relative}
 .winter-profile-art::before{content:"";position:absolute;z-index:-1;inset:0;background:radial-gradient(ellipse at 50% 53%,#b7966237 0%,#7e94701a 47%,transparent 74%)}
 .winter-photo-tree{position:absolute;width:110%;height:106%;inset:1% auto auto -5%;object-fit:contain;object-position:center;filter:drop-shadow(0 4px 10px #0006)}
 .winter-tree{position:relative;display:block;width:100%;height:auto;overflow:visible}
+.winter-tree-tap{position:absolute;z-index:2;inset:2% 13% 10%;border:0;background:transparent;border-radius:25px;padding:0;cursor:pointer;pointer-events:auto;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.winter-tree-tap:focus-visible{outline:2px solid #ffe69b;outline-offset:4px}
+.winter-tree-count{display:table;position:relative;margin:0 auto 6px;padding:6px 13px;border:1px solid #e6bf6b60;border-radius:999px;color:#ffe6ad;background:#1d2435;font-size:13px;font-weight:650;line-height:1.25;font-variant-numeric:tabular-nums}
+.winter-tree-plus{position:absolute;left:50%;top:34%;color:#fff2ac;font-size:clamp(22px,6vw,32px);font-weight:850;line-height:1;text-shadow:0 2px 7px #171529,0 0 14px #fbbf40;transform:translate(-50%,0);opacity:0;pointer-events:none}
+.winter-tree-plus.is-tap{animation:winter-tree-pop .48s ease-out both}
+@keyframes winter-tree-pop{0%{opacity:1;transform:translate(-50%,5px)}60%{opacity:1}100%{opacity:0;transform:translate(-50%,-24px)}}
+@media(prefers-reduced-motion:reduce){.winter-tree-plus.is-tap{animation:none;opacity:0}}
 .winter-tree-glint{animation:tree-lantern 3s var(--tree-step) ease-in-out infinite}
 .winter-tree-top-glint{animation:tree-lantern 3s -.55s ease-in-out infinite}
 @keyframes tree-lantern{0%,100%{opacity:.13} 18%{opacity:.34} 38%,49%{opacity:1} 71%{opacity:.23}}
@@ -996,6 +1003,9 @@ html.is-winter #profilePage .profile-footer{margin-top:9px}
 <g class="winter-tree-glint" style="--tree-step:-1.548s"><circle cx="197" cy="269" r="9.2" fill="url(#tree-lantern-halo)"/><circle cx="197" cy="269" r="1.70" fill="#fff8c8"/></g>
 <g class="winter-tree-glint" style="--tree-step:0.000s"><circle cx="230" cy="265" r="10.9" fill="url(#tree-lantern-halo)"/><circle cx="230" cy="265" r="1.95" fill="#fff8c8"/></g>
     </svg>
+    <button type="button" id="winterTreeTap" class="winter-tree-tap" aria-label="Нажать на ёлку: плюс одно касание"></button>
+    <span id="winterTreePlus" class="winter-tree-plus" aria-hidden="true">+1</span>
+    <figcaption class="winter-tree-count">Касания: <output id="winterTreeCount" aria-live="polite">0</output></figcaption>
   </figure>
   <footer class="profile-footer">
     <div>© 2026 Stars Shop</div>
@@ -2244,7 +2254,7 @@ openBlockWorldInvitation();
   let start=null, last=null;
   const capture={capture:true,passive:true};
   const allowed=e=>!document.body.classList.contains("game-mode") &&
-    !(e.target instanceof Element && e.target.closest("input,textarea,select,[contenteditable]"));
+    !(e.target instanceof Element && e.target.closest("input,textarea,select,[contenteditable],#winterTreeTap"));
   const p=t=>({x:t.clientX,y:t.clientY,id:t.identifier,time:performance.now()});
   const near=(a,b,n)=>Math.hypot(a.x-b.x,a.y-b.y)<=n;
   const reset=()=>{start=null;last=null;};
@@ -2312,6 +2322,35 @@ openBlockWorldInvitation();
   refresh();
   document.addEventListener("visibilitychange",()=>{if(!document.hidden) refresh()});
   setInterval(refresh,60000);
+})();
+</script>
+<script>
+(() => {
+  const tap=document.getElementById("winterTreeTap");
+  const counter=document.getElementById("winterTreeCount");
+  const plus=document.getElementById("winterTreePlus");
+  const tree=tap.closest(".winter-profile-art");
+  const now=new Intl.DateTimeFormat("en-US",{timeZone:"Asia/Tashkent",year:"numeric",month:"numeric"}).formatToParts(new Date());
+  const year=Number(now.find(part=>part.type==="year").value);
+  const month=Number(now.find(part=>part.type==="month").value);
+  const key="stars-shop:tree-taps:"+(month===12?year:year-1);
+  const format=new Intl.NumberFormat("ru-RU");
+  let count=0;
+  try {
+    const saved=Number(localStorage.getItem(key));
+    if(Number.isSafeInteger(saved)&&saved>=0) count=saved;
+  } catch {}
+  const show=()=>{counter.textContent=format.format(count)};
+  show();
+  tap.addEventListener("click",()=>{
+    if(tree.hidden || count>=Number.MAX_SAFE_INTEGER) return;
+    count+=1;
+    show();
+    try{localStorage.setItem(key,String(count))}catch{}
+    plus.classList.remove("is-tap");
+    void plus.offsetWidth;
+    plus.classList.add("is-tap");
+  });
 })();
 </script>
 </body>

@@ -632,6 +632,36 @@ html.stars-fullscreen .bottom-nav { padding:5px max(4px,var(--stars-right)) calc
 #supportPage{background:radial-gradient(ellipse at 88% 0%,#39294e,#182341 48%,#111827 100%);padding:19px}
 .support-emblem{margin-bottom:14px;font-size:25px;font-weight:700;color:#eed9ff;background:#392953;border-color:#6d5793}
 #supportPage .support-cta{margin-top:16px;min-height:44px}
+#supportPage.support-chat {padding:0;overflow:hidden;background:radial-gradient(ellipse at 86% 0,#2c2546,#17223b 32%,#111929 67%)}
+#supportPage .ss-chat-head {display:flex;align-items:center;gap:12px;padding:16px;border-bottom:1px solid #91a2cf30}
+#supportPage .ss-chat-head .support-emblem {flex:none;width:42px;height:42px;margin:0}
+#supportPage .ss-chat-head h1 {font-size:20px;line-height:1.2;margin:0 0 4px}
+#supportPage .ss-chat-head p {font-size:12px;line-height:1.4;margin:0;color:#c6cce0}
+#supportPage .ss-chat-status {margin:0;padding:9px 14px;color:#eee3cf;font-size:12px;line-height:1.4;background:#2c2536}
+#supportPage :is(.ss-chat-status,.ss-chat-fallback,.ss-chat-order)[hidden] {display:none}
+#supportPage .ss-chat-log {display:flex;flex-direction:column;gap:9px;min-height:190px;height:clamp(190px,33dvh,380px);overflow:auto;overscroll-behavior-y:contain;padding:14px;scrollbar-width:thin}
+#supportPage .ss-chat-empty {margin:auto 0;text-align:center;color:#b8c8e4;font-size:13px;line-height:1.45}
+#supportPage .ss-chat-date {align-self:center;border:1px solid #8395bc4d;border-radius:999px;padding:3px 10px;font-size:11px;color:#d9e2f5;background:#222d44}
+#supportPage .ss-chat-message {align-self:flex-start;max-width:86%;padding:8px 10px;border:1px solid #7e91bd4e;border-radius:14px 14px 14px 3px;background:#283650;color:#f1f4ff;line-height:1.38;overflow-wrap:anywhere}
+#supportPage .ss-chat-message.is-own {align-self:flex-end;border-color:#e7ad62;border-radius:14px 14px 3px 14px;background:linear-gradient(145deg,#ffe1a2,#f5c06d);color:#20160e}
+#supportPage .ss-chat-name {display:block;margin:0 0 3px;font-size:11px;font-weight:700;color:#ffe3a6}
+#supportPage .ss-chat-body {margin:0;color:inherit;white-space:pre-wrap;font-size:14px}
+#supportPage .ss-chat-meta {display:block;margin:4px 0 0;color:inherit;opacity:.8;font-size:10px;text-align:right}
+#supportPage .ss-chat-form {padding:10px 12px;border-top:1px solid #91a2cf30;background:#151e30}
+#supportPage .ss-chat-compose {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:8px}
+#supportPage .ss-chat-compose textarea {box-sizing:border-box;width:100%;min-height:44px;max-height:109px;resize:vertical;border:1px solid #516183;background:#0f182a;color:#f4f6ff;border-radius:14px;margin:0;padding:11px;font:inherit;font-size:16px;line-height:20px}
+#supportPage .ss-chat-compose textarea::placeholder {color:#acb8d2}
+#supportPage .ss-chat-send {display:grid;place-items:center;width:46px;height:44px;border:0;border-radius:13px;background:#f5c578;color:#20160e;cursor:pointer}
+#supportPage .ss-chat-send svg {width:20px;height:20px}
+#supportPage .ss-chat-send:disabled {opacity:.48;cursor:default}
+#supportPage .ss-chat-order {display:inline-flex;align-items:center;max-width:100%;gap:6px;margin-bottom:6px;padding:2px 7px 2px 9px;border-radius:999px;background:#37304a;color:#f3e4ff;font-size:12px;overflow-wrap:anywhere}
+#supportPage .ss-chat-order button {background:transparent;color:inherit;min-height:34px;min-width:34px;font:inherit;border:0;cursor:pointer}
+#supportPage .ss-chat-fallback {padding:0 12px 12px}
+#supportPage .ss-chat-fallback .support-cta {display:grid;place-items:center;margin:0;line-height:1.2;text-align:center}
+#supportPage .ss-chat-compose :focus-visible,#supportPage .ss-chat-order button:focus-visible {outline:2px solid #9ac4ff;outline-offset:2px}
+#orderPanel .ss-order-help {display:block;margin-top:8px;border:0;padding:6px 0;background:transparent;color:#ffd58e;font:inherit;font-size:13px;cursor:pointer;text-align:left}
+@media(max-height:520px){#supportPage .ss-chat-log{height:190px}}
+
 .profile-menu-row .profile-cover {padding:0;overflow:hidden;border:1px solid #ffffff26;box-shadow:inset 0 0 0 1px #0004}
 .profile-menu-row .profile-cover svg {display:block;width:100%;height:100%}
 #gameLibrary{background:radial-gradient(ellipse at 50% 10%,#1e2d50,#0a0f1e 65%)}
@@ -1003,12 +1033,21 @@ html.is-winter #profilePage .profile-footer{margin-top:9px}
   </footer>
 </section>
 
-<section id="supportPage" class="panel support-page hidden" aria-labelledby="supportHeading">
-  <div class="support-emblem" aria-hidden="true">?</div>
-  <p class="hero-kicker">ПОМОЩЬ С ЗАКАЗОМ</p>
-  <h1 id="supportHeading">Поддержка</h1>
-  <p class="subtitle">Если возник вопрос о покупке или оплате, напиши нам в Telegram. Если вопрос про заказ, укажи его номер.</p>
-  <a class="primary-button support-cta" href="https://t.me/mr_mirohodec" target="_blank" rel="noopener noreferrer">Открыть чат поддержки</a>
+<section id="supportPage" class="panel support-page support-chat hidden" aria-labelledby="supportHeading">
+  <header class="ss-chat-head">
+    <div class="support-emblem" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14v-3a8 8 0 0 1 16 0v3m-13 4H5a2 2 0 0 1-2-2v-2a2 2 0 0 1 2-2h2zm10 0h2a2 2 0 0 0 2-2v-2a2 2 0 0 0-2-2h-2zm2 0c-.5 2-2 3-5 3h-2"/></svg></div>
+    <div><h1 id="supportHeading">Чат с поддержкой</h1><p>Напиши вопрос. Администратор ответит здесь.</p></div>
+  </header>
+  <p id="ssChatStatus" class="ss-chat-status" role="status" hidden></p>
+  <div id="ssChatLog" class="ss-chat-log" role="log" aria-label="Переписка с поддержкой" tabindex="0"><p class="ss-chat-empty">Загружаем переписку…</p></div>
+  <form id="ssChatForm" class="ss-chat-form">
+    <div id="ssChatOrder" class="ss-chat-order" hidden><span id="ssChatOrderLabel"></span><button id="ssChatClearOrder" type="button" aria-label="Убрать номер заказа">✕</button></div>
+    <div class="ss-chat-compose">
+      <textarea id="ssChatInput" rows="1" maxlength="1500" aria-label="Сообщение для поддержки" placeholder="Напиши сообщение…" required disabled></textarea>
+      <button id="ssChatSend" class="ss-chat-send" type="submit" aria-label="Отправить сообщение" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4zM11 13 22 2"/></svg></button>
+    </div>
+  </form>
+  <div id="ssChatFallback" class="ss-chat-fallback" hidden><a class="primary-button support-cta" href="https://t.me/mr_mirohodec" target="_blank" rel="noopener noreferrer">Написать напрямую в Telegram</a></div>
 </section>
 
 <section id="vpnPage" class="profile-page hidden">
@@ -1383,11 +1422,165 @@ function showPage(page) {
   document.getElementById("orderPanel").classList.toggle("hidden", page !== "orders");
 
   setActiveNavigation(page);
+  ssChat.page(page === "support");
   window.scrollTo(0,0);
 
   if (page === "profile") {
     loadTelegramProfile();
   }
+}
+
+
+/* Stars Shop support chat. Telegram identity is validated by the API on every request. */
+const ssChat = (() => {
+  const $ = id => document.getElementById(id);
+  const log = $("ssChatLog"), input = $("ssChatInput"), button = $("ssChatSend"), form = $("ssChatForm");
+  const status = $("ssChatStatus"), fallback = $("ssChatFallback");
+  let order = "", timer = 0, active = false, available = false, sending = false, request = 0, retry = null, oldSignature = null;
+  const dayFormat = new Intl.DateTimeFormat("ru-RU", {day:"numeric", month:"long", year:"numeric"});
+  const timeFormat = new Intl.DateTimeFormat("ru-RU", {hour:"2-digit", minute:"2-digit"});
+  function sync() {
+    input.disabled = !available && !sending;
+    input.readOnly = sending;
+    button.disabled = !available || sending || !input.value.trim();
+    form.setAttribute("aria-busy", String(sending));
+  }
+  function note(text, showFallback = false) {
+    status.textContent = text;
+    status.hidden = !text;
+    fallback.hidden = !showFallback;
+  }
+  function setOrder(value = "") {
+    order = String(value).slice(0, 90);
+    $("ssChatOrderLabel").textContent = order ? "Заказ №" + order : "";
+    $("ssChatOrder").hidden = !order;
+  }
+  function updateLog(messages, force = false) {
+    const signature = JSON.stringify(messages);
+    if (signature === oldSignature && !force) return;
+    const stick = force || oldSignature === null || log.scrollHeight - log.clientHeight - log.scrollTop < 54;
+    const top = log.scrollTop;
+    oldSignature = signature;
+    const fragment = document.createDocumentFragment();
+    if (!messages.length) {
+      const empty = document.createElement("p"); empty.className = "ss-chat-empty";
+      empty.textContent = "Здесь появится переписка. Если вопрос о покупке, укажи номер заказа.";
+      fragment.append(empty);
+    }
+    let lastDay = "";
+    for (const m of messages) {
+      if (!m || typeof m.text !== "string") continue;
+      const stamp = new Date(m.created_at);
+      const validStamp = !Number.isNaN(stamp.getTime());
+      const day = validStamp ? dayFormat.format(stamp) : "";
+      if (day && lastDay !== day) {
+        const date = document.createElement("span"); date.className = "ss-chat-date";
+        date.textContent = day; fragment.append(date); lastDay = day;
+      }
+      const own = (m.sender || m.direction) === "user";
+      const article = document.createElement("article");
+      article.className = "ss-chat-message" + (own ? " is-own" : "");
+      article.setAttribute("aria-label", own ? "Ты" : "Администратор");
+      if (!own) {
+        const name = document.createElement("span"); name.className = "ss-chat-name";
+        name.textContent = "Администратор"; article.append(name);
+      }
+      const body = document.createElement("p"); body.className = "ss-chat-body"; body.textContent = m.text;
+      const meta = document.createElement("small"); meta.className = "ss-chat-meta";
+      meta.textContent = [m.order_id ? "№" + String(m.order_id) : "", validStamp ? timeFormat.format(stamp) : ""].filter(Boolean).join(" · ");
+      article.append(body); if (meta.textContent) article.append(meta); fragment.append(article);
+    }
+    log.replaceChildren(fragment);
+    log.scrollTop = stick ? log.scrollHeight : top;
+  }
+  function unavailable(text) {
+    available = false; note(text, true); sync();
+    if (oldSignature === null) {
+      const p = document.createElement("p");
+      p.className = "ss-chat-empty"; p.textContent = "Переписка внутри магазина недоступна.";
+      log.replaceChildren(p);
+    }
+  }
+  async function api(method, payload) {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 9500);
+    try {
+      const response = await fetch(API_BASE + "/api/support/messages", {
+        method, headers:apiHeaders(), cache:"no-store", signal:controller.signal,
+        ...(payload ? {body:JSON.stringify(payload)} : {})
+      });
+      const data = await response.json().catch(() => null);
+      if (!response.ok || !data || data.ok === false) throw Object.assign(new Error("support_request"), {code:data?.error, status:response.status});
+      return data;
+    } finally { clearTimeout(timeout); }
+  }
+  async function refresh(force = false) {
+    if (!active || sending || document.visibilityState === "hidden") return;
+    if (!getInitData()) {
+      unavailable("Открой мини-магазин кнопкой бота в Telegram, чтобы увидеть переписку.");
+      return;
+    }
+    const attempt = ++request;
+    try {
+      const data = await api("GET");
+      if (!active || attempt !== request) return;
+      if (!Array.isArray(data.messages)) throw new Error("wrong_schema");
+      const wasAvailable = available;
+      available = true;
+      if (!wasAvailable) note("");
+      updateLog(data.messages, force || !wasAvailable);
+      sync();
+    } catch (error) {
+      if (!active || attempt !== request) return;
+      unavailable(error.status === 401 || error.status === 403 ? "Открой мини-магазин заново из Telegram." : "Чат пока недоступен. Можно написать напрямую.");
+    }
+  }
+  input.addEventListener("input", sync);
+  $("ssChatClearOrder").addEventListener("click", () => {setOrder("");retry=null;});
+  form.addEventListener("submit", async event => {
+    event.preventDefault();
+    const text = input.value.trim(), linkedOrder = order;
+    if (!active || !available || sending || !text || text.length > 1500) return;
+    if (!retry || retry.text !== text || retry.order !== linkedOrder) {
+      retry = {text, order:linkedOrder, id:crypto.randomUUID?.() || ("web-" + Date.now() + "-" + Math.random().toString(36).slice(2))};
+    }
+    sending = true; ++request; sync(); note("Отправляем…");
+    try {
+      const data = await api("POST", {text, ...(linkedOrder ? {order_id:linkedOrder} : {}), client_id:retry.id});
+      if (!data.message || typeof data.message.text !== "string") throw new Error("wrong_schema");
+      input.value = ""; retry = null; setOrder("");
+      if (active) {
+        // Always render canonical server history. If polling fails, the delivery is still confirmed.
+        note("Сообщение отправлено.");
+      }
+    } catch (error) {
+      if (active) {
+        if (error.code === "invalid_order") note("Не получилось привязать заказ. Убери его номер и отправь ещё раз.");
+        else if (error.code === "rate_limited") note("Слишком много сообщений. Попробуй чуть позже.");
+        else if (error.status === 401 || error.status === 403) unavailable("Открой мини-магазин заново из Telegram.");
+        else if (error.status === 404 || error.status === 503) unavailable("Чат пока недоступен. Текст остался в поле.");
+        else note("Отправка не подтвердилась. Текст остался в поле. Попробуй ещё раз.", true);
+      }
+    } finally {
+      sending = false; sync();
+      if (!retry) await refresh(true);
+    }
+  });
+  document.addEventListener("visibilitychange", () => { if (active && !document.hidden) refresh(); });
+  return {
+    page(isSupport) {
+      if (isSupport && !active) {
+        active = true; refresh(true);
+        if (getInitData()) timer = setInterval(() => refresh(), 8000);
+      } else if (!isSupport && active) {
+        active = false; ++request; clearInterval(timer); timer = 0; setOrder("");
+      }
+    }, setOrder
+  };
+})();
+function openOrderSupport(order) {
+  showPage("support");
+  ssChat.setOrder(order?.id || order?.order_id || "");
 }
 
 function openVpnPage() {
@@ -2194,6 +2387,14 @@ async function loadOrders() {
           button.textContent = "Вернуться к оплате";
           button.addEventListener("click", () => resumePayment(order, button, hint));
           card.append(button, hint);
+        }
+        if (order.id || order.order_id) {
+          const help = document.createElement("button");
+          help.type = "button";
+          help.className = "ss-order-help";
+          help.textContent = "Вопрос по этому заказу ›";
+          help.addEventListener("click", () => openOrderSupport(order));
+          card.append(help);
         }
         container.appendChild(card);
       });

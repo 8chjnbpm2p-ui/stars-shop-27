@@ -18,6 +18,7 @@ import aiohttp
 from aiohttp import web
 from channel_admin import install_channel_admin
 from blockworld_relay import make_blockworld_relay
+from support_chat import SupportChat
 
 from telegram import (
     Update,
@@ -224,6 +225,8 @@ def init_db():
                 created_at TEXT NOT NULL
             )
         """)
+
+        SupportChat.init_db(conn)
 
         conn.execute("""
             CREATE INDEX IF NOT EXISTS idx_orders_buyer_created
@@ -564,6 +567,16 @@ def api_user_or_error(request):
         )
 
     return user, None
+
+
+miniapp_support = SupportChat(
+    db=db,
+    authenticate=get_webapp_user,
+    admin_chat=admin_id,
+    bot=lambda: telegram_app.bot if telegram_app else None,
+    enabled=lambda: os.getenv("SUPPORT_CHAT_ENABLED") == "1",
+    admin_user=lambda: int(os.getenv("SUPPORT_ADMIN_USER_ID", "") or 0),
+)
 
 
 # Block World: the Metered credential API key stays on the server.
@@ -1816,6 +1829,9 @@ async def support_router(
     if not message:
         return
 
+    if await miniapp_support.handle_admin_reply(update):
+        return
+
     # Ответ администратора на сообщение поддержки доставляется автору.
     target_admin = admin_id()
     if target_admin and message.chat_id == target_admin:
@@ -3043,6 +3059,8 @@ async def main():
         options_handler,
     )
 
+    miniapp_support.register(web_app)
+
     web_app.router.add_post(
         "/api/recipient/check",
         api_check_recipient,
@@ -3163,3 +3181,4 @@ async def main():
 
 if __name__ == "__main__":
     asyncio.run(main())
+

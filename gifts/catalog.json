@@ -11,7 +11,7 @@
       "estimateRub": 850,
       "fragment": {
         "ton": 10,
-        "checkedAt": "2026-12-18T05:07:07.926Z",
+        "checkedAt": "2026-12-18T08:02:31.617Z",
         "expiresAt": "2027-12-15T10:02:52+00:00"
       },
       "model": "The Hobbit",
@@ -25,7 +25,7 @@
       "estimateRub": 850,
       "fragment": {
         "ton": 10,
-        "checkedAt": "2026-12-18T05:07:07.926Z",
+        "checkedAt": "2026-12-18T08:02:31.617Z",
         "expiresAt": "2027-12-16T01:27:07+00:00"
       },
       "model": "Lego",
@@ -39,7 +39,7 @@
       "estimateRub": 780,
       "fragment": {
         "ton": 9,
-        "checkedAt": "2026-12-18T05:07:07.926Z",
+        "checkedAt": "2026-12-18T08:02:31.617Z",
         "expiresAt": "2027-12-17T01:49:43+00:00"
       },
       "model": "Chocolate",
@@ -53,7 +53,7 @@
       "estimateRub": 780,
       "fragment": {
         "ton": 9,
-        "checkedAt": "2026-12-18T06:03:21.013Z",
+        "checkedAt": "2026-12-18T08:02:31.617Z",
         "expiresAt": "2027-12-17T17:31:22+00:00"
       },
       "model": "Cold Steel",
@@ -67,7 +67,7 @@
       "estimateRub": 780,
       "fragment": {
         "ton": 9,
-        "checkedAt": "2026-12-18T06:03:21.013Z",
+        "checkedAt": "2026-12-18T08:02:31.617Z",
         "expiresAt": "2027-12-16T21:48:44+00:00"
       },
       "model": "Spicy Beef",
@@ -76,17 +76,17 @@
     },
     {
       "title": "Lol Pop",
-      "url": "https://fragment.com/gift/lolpop-192382",
-      "estimateUzs": 100000,
-      "estimateRub": 700,
+      "url": "https://fragment.com/gift/lolpop-70605",
+      "estimateUzs": 110000,
+      "estimateRub": 780,
       "fragment": {
-        "ton": 8,
-        "checkedAt": "2026-12-18T06:03:21.013Z",
-        "expiresAt": "2027-12-18T04:52:17+00:00"
+        "ton": 9,
+        "checkedAt": "2026-12-18T08:02:31.617Z",
+        "expiresAt": "2027-12-17T22:46:21+00:00"
       },
-      "model": "Refresh",
+      "model": "Rose Wine",
       "background": "Navy Blue",
-      "symbol": "Palette"
+      "symbol": "Inguz Rune"
     },
     {
       "title": "Vice Cream",
@@ -95,7 +95,7 @@
       "estimateRub": 780,
       "fragment": {
         "ton": 9,
-        "checkedAt": "2026-12-18T06:03:21.013Z",
+        "checkedAt": "2026-12-18T08:02:31.617Z",
         "expiresAt": "2027-12-13T14:31:04+00:00"
       },
       "model": "Iceman",
@@ -109,7 +109,7 @@
       "estimateRub": 780,
       "fragment": {
         "ton": 9,
-        "checkedAt": "2026-12-18T06:03:21.013Z",
+        "checkedAt": "2026-12-18T08:02:31.617Z",
         "expiresAt": "2027-12-17T18:36:17+00:00"
       },
       "model": "Strawberry",

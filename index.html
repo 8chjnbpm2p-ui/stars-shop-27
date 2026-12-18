@@ -2528,7 +2528,7 @@ openBlockWorldInvitation();
   },{passive:true});
   window.addEventListener("pointercancel",e=>{if(drag&&e.pointerId===drag.id)lift(false)},{passive:true});
   window.addEventListener("blur",()=>lift(false));
-  nav.addEventListener("lostpointercapture",e=>{if(drag&&e.pointerId===drag.id)lift(false)});
+  nav.addEventListener("lostpointercapture",e=>{if(e.target===nav&&drag&&e.pointerId===drag.id)lift(false)});
   nav.addEventListener("click",e=>{
     if(e.isTrusted&&e.detail>0&&performance.now()<suppressClickUntil){
       e.preventDefault();e.stopImmediatePropagation();suppressClickUntil=0;

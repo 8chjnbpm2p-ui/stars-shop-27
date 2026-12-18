@@ -1,7 +1,7 @@
 {
   "pricing": {
     "uzsPerGram": 10000,
-    "rubUzs": 146.04
+    "rubUzs": 145.93
   },
   "lots": [
     {
@@ -48,17 +48,17 @@
     },
     {
       "title": "Ice Cream",
-      "url": "https://fragment.com/gift/icecream-122758",
+      "url": "https://fragment.com/gift/icecream-41390",
       "estimateUzs": 110000,
       "estimateRub": 780,
       "fragment": {
         "ton": 9,
-        "checkedAt": "2026-12-17T14:58:01+00:00",
-        "expiresAt": "2027-12-17T04:51:08+00:00"
+        "checkedAt": "2026-12-18T06:03:21.013Z",
+        "expiresAt": "2027-12-17T17:31:22+00:00"
       },
-      "model": "Bite-Size",
-      "background": "Roman Silver",
-      "symbol": "Fenrir"
+      "model": "Cold Steel",
+      "background": "Aquamarine",
+      "symbol": "Sea Dragon"
     },
     {
       "title": "Instant Ramen",
@@ -67,7 +67,7 @@
       "estimateRub": 780,
       "fragment": {
         "ton": 9,
-        "checkedAt": "2026-12-17T14:58:01+00:00",
+        "checkedAt": "2026-12-18T06:03:21.013Z",
         "expiresAt": "2027-12-16T21:48:44+00:00"
       },
       "model": "Spicy Beef",
@@ -77,12 +77,12 @@
     {
       "title": "Lol Pop",
       "url": "https://fragment.com/gift/lolpop-192382",
-      "estimateUzs": 110000,
-      "estimateRub": 780,
+      "estimateUzs": 100000,
+      "estimateRub": 700,
       "fragment": {
-        "ton": 9,
-        "checkedAt": "2026-12-17T14:58:01+00:00",
-        "expiresAt": "2027-12-13T04:51:08+00:00"
+        "ton": 8,
+        "checkedAt": "2026-12-18T06:03:21.013Z",
+        "expiresAt": "2027-12-18T04:52:17+00:00"
       },
       "model": "Refresh",
       "background": "Navy Blue",
@@ -95,7 +95,7 @@
       "estimateRub": 780,
       "fragment": {
         "ton": 9,
-        "checkedAt": "2026-12-17T14:58:01+00:00",
+        "checkedAt": "2026-12-18T06:03:21.013Z",
         "expiresAt": "2027-12-13T14:31:04+00:00"
       },
       "model": "Iceman",
@@ -109,8 +109,8 @@
       "estimateRub": 780,
       "fragment": {
         "ton": 9,
-        "checkedAt": "2026-12-17T14:58:01+00:00",
-        "expiresAt": "2027-12-12T18:34:35+00:00"
+        "checkedAt": "2026-12-18T06:03:21.013Z",
+        "expiresAt": "2027-12-17T18:36:17+00:00"
       },
       "model": "Strawberry",
       "background": "Pistachio",

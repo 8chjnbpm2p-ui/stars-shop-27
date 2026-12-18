@@ -1,7 +1,7 @@
 {
   "pricing": {
     "uzsPerGram": 10000,
-    "rubUzs": 145.93
+    "rubUzs": 145.74
   },
   "lots": [
     {
@@ -11,7 +11,7 @@
       "estimateRub": 850,
       "fragment": {
         "ton": 10,
-        "checkedAt": "2026-12-18T18:05:17.000Z",
+        "checkedAt": "2026-12-18T21:01:34.000Z",
         "expiresAt": "2027-12-15T10:02:52+00:00"
       },
       "model": "The Hobbit",
@@ -25,7 +25,7 @@
       "estimateRub": 850,
       "fragment": {
         "ton": 10,
-        "checkedAt": "2026-12-18T18:05:17.000Z",
+        "checkedAt": "2026-12-18T21:01:34.000Z",
         "expiresAt": "2027-12-16T01:27:07+00:00"
       },
       "model": "Lego",
@@ -39,7 +39,7 @@
       "estimateRub": 780,
       "fragment": {
         "ton": 9,
-        "checkedAt": "2026-12-18T18:05:17.000Z",
+        "checkedAt": "2026-12-18T21:01:34.000Z",
         "expiresAt": "2027-12-17T01:49:43+00:00"
       },
       "model": "Chocolate",
@@ -53,7 +53,7 @@
       "estimateRub": 780,
       "fragment": {
         "ton": 9,
-        "checkedAt": "2026-12-18T18:05:17.000Z",
+        "checkedAt": "2026-12-18T21:01:34.000Z",
         "expiresAt": "2027-12-17T17:31:22+00:00"
       },
       "model": "Cold Steel",
@@ -67,7 +67,7 @@
       "estimateRub": 780,
       "fragment": {
         "ton": 9,
-        "checkedAt": "2026-12-18T18:05:17.000Z",
+        "checkedAt": "2026-12-18T21:01:34.000Z",
         "expiresAt": "2027-12-16T21:48:44+00:00"
       },
       "model": "Spicy Beef",
@@ -81,7 +81,7 @@
       "estimateRub": 780,
       "fragment": {
         "ton": 9,
-        "checkedAt": "2026-12-18T18:05:17.000Z",
+        "checkedAt": "2026-12-18T21:01:34.000Z",
         "expiresAt": "2027-12-17T22:46:21+00:00"
       },
       "model": "Rose Wine",
@@ -95,8 +95,8 @@
       "estimateRub": 780,
       "fragment": {
         "ton": 9,
-        "checkedAt": "2026-12-18T18:05:17.000Z",
-        "expiresAt": "2027-12-13T14:31:04+00:00"
+        "checkedAt": "2026-12-18T21:01:34.000Z",
+        "expiresAt": "2027-12-18T19:44:19+00:00"
       },
       "model": "Iceman",
       "background": "Chocolate",
@@ -109,7 +109,7 @@
       "estimateRub": 850,
       "fragment": {
         "ton": 10,
-        "checkedAt": "2026-12-18T18:05:17.000Z",
+        "checkedAt": "2026-12-18T21:01:34.000Z",
         "expiresAt": "2027-12-17T06:04:14+00:00"
       },
       "model": "Gemstone",

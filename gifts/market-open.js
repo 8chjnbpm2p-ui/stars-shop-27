@@ -10,6 +10,46 @@
   const wantedField=field("marketWanted");
   const detailsField=field("marketDetails");
   const selfButton=field("marketUseMyAccount");
+  const draftBox=field("marketDraft");
+  const draftText=field("marketDraftText");
+  const draftCopy=field("marketDraftCopy");
+  const draftStatus=field("marketDraftStatus");
+  let draftRevision=0;
+
+  function copyDraftSync(message) {
+    if (!draftText || typeof document.execCommand!=="function") return false;
+    const active=document.activeElement;
+    try {
+      draftText.focus({preventScroll:true});
+      draftText.select();
+      draftText.setSelectionRange(0,message.length);
+      const copied=document.execCommand("copy");
+      if(copied && active!==draftText)active?.focus({preventScroll:true});
+      return copied;
+    } catch { return false; }
+  }
+  function copyPreparedDraft(message, explicit=false) {
+    if (!draftText || !draftStatus) return;
+    const revision=draftRevision;
+    const report=copied=>{
+      if(revision!==draftRevision)return;
+      draftStatus.textContent=copied
+        ? "Текст скопирован. Если чат пустой, нажми «Вставить»."
+        : explicit ? "Выдели готовый текст и нажми «Скопировать»." : "";
+    };
+    if(copyDraftSync(message)){report(true);return;}
+    try {
+      if(typeof navigator.clipboard?.writeText==="function"){
+        navigator.clipboard.writeText(message).then(()=>report(true),()=>report(false));
+        return;
+      }
+    } catch {}
+    report(false);
+  }
+  draftCopy?.addEventListener("click",()=>{
+    if(draftText?.value)copyPreparedDraft(draftText.value,true);
+  });
+
   let lots=[];
   let selection = null;
   let loadedAt = 0;
@@ -48,7 +88,13 @@
     return el;
   }
 
-  function wipeDraft() {error.hidden=true;}
+  function wipeDraft() {
+    error.hidden=true;
+    draftRevision++;
+    if(draftBox)draftBox.hidden=true;
+    if(draftText)draftText.value="";
+    if(draftStatus)draftStatus.textContent="";
+  }
   for (const input of [recipientField,wantedField,detailsField]) input.addEventListener("input",wipeDraft);
   function showError(message, input) {
     error.textContent=message;
@@ -90,6 +136,14 @@
     const message="Здравствуйте! Хочу заказать подарок\nПодарок: "+target+"\nПолучатель: @"+recipient;
     const link="https://t.me/mr_mirohodec?text="+encodeURIComponent(message);
     const session=window.Telegram?.WebApp;
+    if(draftBox && draftText){
+      draftText.value=message;
+      draftBox.hidden=false;
+      // Telegram iOS may discard ?text= on direct Mini App launches.
+      if(session?.platform==="ios" || /iPhone|iPad|iPod/i.test(navigator.userAgent??"")){
+        copyPreparedDraft(message);
+      }
+    }
     if (session?.platform && session.platform!=="unknown" && typeof session.openTelegramLink==="function") {
       try {session.openTelegramLink(link);return;} catch { /* Link fallback. */ }
     }

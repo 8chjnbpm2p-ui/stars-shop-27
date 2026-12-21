@@ -10,6 +10,7 @@ import logging
 import asyncio
 import sqlite3
 
+from collections import OrderedDict
 from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import parse_qsl
@@ -51,6 +52,9 @@ logging.basicConfig(
 )
 
 logger = logging.getLogger(__name__)
+# Telegram Bot API URLs include the bot token; do not record routine HTTP traffic.
+logging.getLogger("httpx").setLevel(logging.WARNING)
+logging.getLogger("httpcore").setLevel(logging.WARNING)
 
 BOT_TOKEN = os.getenv("BOT_TOKEN", "")
 ADMIN_CHAT_ID = os.getenv("ADMIN_CHAT_ID", "")
@@ -479,7 +483,22 @@ def verify_telegram_init_data(init_data):
         return None
 
 
+def update_order_status_if(order_id, previous, status):
+    with db() as conn:
+        result = conn.execute(
+            "UPDATE orders SET status = ? WHERE id = ? AND status = ?",
+            (status, order_id, previous),
+        )
+        return result.rowcount == 1
+
+
 def get_webapp_user(request):
+    if "webapp_user" not in request:
+        request["webapp_user"] = _authenticate_webapp_user(request)
+    return request["webapp_user"]
+
+
+def _authenticate_webapp_user(request):
     authorization = request.headers.get(
         "Authorization",
         "",
@@ -503,6 +522,50 @@ def get_webapp_user(request):
 # HTTP / CORS
 # =========================================================
 
+# Per-verified-account request quotas, isolated by operation. In-memory state
+# is bounded and is local to this single service process.
+def shop_quota_key(path, method):
+    if method != "POST":
+        return None
+    if path == "/api/recipient/check":
+        return "recipient"
+    if path == "/api/orders":
+        return "order"
+    if re.fullmatch(r"/api/orders/[^/]+/paid", path):
+        return "payment_report"
+    return None
+
+
+class ShopQuota:
+    limits = {"recipient": 20, "order": 6, "payment_report": 10}
+    window = 60  # Keep expirations ordered for bounded, constant-time eviction.
+
+    def __init__(self, max_entries=12000):
+        self.entries = OrderedDict()
+        self.max_entries = max_entries
+
+    def consume(self, operation, user_id, now=None):
+        now = time.monotonic() if now is None else now
+        key = (operation, user_id)
+        maximum = self.limits[operation]
+        count, expires = self.entries.get(key, (0, now + self.window))
+        if now >= expires:
+            self.entries.pop(key)
+            count, expires = 0, now + self.window
+        if count >= maximum:
+            return max(1, int(expires - now + 0.999))
+        if key not in self.entries and len(self.entries) >= self.max_entries:
+            oldest, (_, oldest_expiry) = next(iter(self.entries.items()))
+            if oldest_expiry > now:
+                return 1
+            self.entries.pop(oldest)
+        self.entries[key] = (count + 1, expires)
+        return 0
+
+
+SHOP_QUOTA = web.AppKey("shop_quota", ShopQuota)
+
+
 @web.middleware
 async def api_middleware(request, handler):
     origin = request.headers.get(
@@ -511,17 +574,25 @@ async def api_middleware(request, handler):
     )
 
     if origin and origin != SHOP_ORIGIN:
-        return web.json_response(
-            {"error": "Origin not allowed"},
-            status=403,
-        )
-
-    if request.method == "OPTIONS":
+        response = web.json_response({"error": "Origin not allowed"}, status=403)
+    elif request.method == "OPTIONS":
         response = web.Response(status=204)
-
     else:
         try:
-            response = await handler(request)
+            operation = shop_quota_key(request.path, request.method)
+            user = get_webapp_user(request) if operation else None
+            retry_after = (
+                request.app[SHOP_QUOTA].consume(operation, user["id"])
+                if user else 0
+            )
+            if retry_after:
+                response = web.json_response(
+                    {"error": "Слишком много запросов. Попробуй чуть позже."},
+                    status=429,
+                    headers={"Retry-After": str(retry_after)},
+                )
+            else:
+                response = await handler(request)
 
         except web.HTTPException as exc:
             response = exc
@@ -533,6 +604,12 @@ async def api_middleware(request, handler):
                 {"error": "Внутренняя ошибка сервера"},
                 status=500,
             )
+
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    if request.path.startswith("/api/"):
+        response.headers.setdefault("Cache-Control", "no-store")
+    if origin:
+        response.headers.setdefault("Vary", "Origin")
 
     if origin == SHOP_ORIGIN:
         response.headers["Access-Control-Allow-Origin"] = SHOP_ORIGIN
@@ -1027,9 +1104,8 @@ async def ifragment_request(method, path, **kwargs):
 
             if response.status < 200 or response.status >= 300:
                 logger.error(
-                    "iFragment API error %s: %s",
+                    "iFragment API error %s",
                     response.status,
-                    body[:1000],
                 )
 
                 raise RuntimeError(
@@ -1544,10 +1620,7 @@ async def api_report_payment(request):
             "Не удалось отправить заявку администратору"
         )
 
-        update_order(
-            order_id,
-            "WAITING_PAYMENT",
-        )
+        update_order_status_if(order_id, "PAYMENT_REPORTED", "WAITING_PAYMENT")
 
         return web.json_response(
             {
@@ -2363,10 +2436,7 @@ async def buyer_paid_action(
             "Не удалось отправить заявку администратору"
         )
 
-        update_order(
-            order_id,
-            "WAITING_PAYMENT",
-        )
+        update_order_status_if(order_id, "PAYMENT_REPORTED", "WAITING_PAYMENT")
 
         await query.message.reply_text(
             "Не удалось отправить заявку. Попробуй ещё раз."
@@ -2438,10 +2508,9 @@ async def admin_order_action(
         return
 
     if action == "reject":
-        update_order(
-            order_id,
-            "REJECTED",
-        )
+        if not update_order_status_if(order_id, expected_status, "REJECTED"):
+            await query.message.reply_text("Заказ уже обработан.")
+            return
 
         await query.edit_message_text(
             f"❌ Заказ {order_id} отклонён."
@@ -2498,7 +2567,9 @@ async def admin_order_action(
         return
 
     if action == "manual_done":
-        update_order(order_id, "SUCCEEDED")
+        if not update_order_status_if(order_id, expected_status, "SUCCEEDED"):
+            await query.message.reply_text("Заказ уже обработан.")
+            return
         await query.edit_message_text(
             f"🎉 Заказ {order_id} отмечен как выполненный вручную."
         )
@@ -3036,6 +3107,8 @@ async def main():
         ],
         client_max_size=1024 * 1024,
     )
+
+    web_app[SHOP_QUOTA] = ShopQuota()
 
     web_app.router.add_route(
         "OPTIONS",

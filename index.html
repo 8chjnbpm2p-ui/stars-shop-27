@@ -577,7 +577,7 @@ html.stars-fullscreen .bottom-nav { padding:5px max(4px,var(--stars-right)) calc
 @media(prefers-reduced-motion:reduce){.bottom-nav.nav-pill-ready .nav-slide-pill{transition:none}}
 @media(prefers-reduced-motion:reduce) { .hero-star { animation:none; } }
 </style>
-<link rel="stylesheet" href="./gifts/market.css?v=5">
+<link rel="stylesheet" href="./gifts/market.css?v=6">
 
 <style>
 /* The window stays readable from 320px through the native Telegram desktop shell. */
@@ -951,28 +951,35 @@ body.vpn-mode #vpnPage,body.vpn-mode #vpnPage .vpn-shell{background:#faf9f6!impo
       <div id="marketList" class="market-list" aria-label="Лоты"></div>
       <p id="marketCatalogStatus" class="market-status" role="status">Загружаю витрину…</p>
       <button id="marketPickAny" type="button" class="market-chip market-pick-any">Запросить другой подарок</button>
-      <form id="marketRequest" class="market-form" novalidate hidden>
-        <div class="market-form-title"><span aria-hidden="true">↗</span><h3>Кому отправить подарок?</h3></div>
-        <p id="marketSelection"></p>
+      <dialog id="marketGiftDialog" aria-labelledby="marketGiftHeading">
+      <form id="marketRequest" class="market-form" novalidate>
+        <div class="amber-sheet-grip" aria-hidden="true"></div>
+        <div class="amber-sheet-head"><h2 id="marketGiftHeading">Оформление заказа</h2><button id="marketClose" class="amber-sheet-close" type="button" aria-label="Закрыть">×</button></div>
+        <div class="market-sheet-product"><span id="marketSheetArt" class="market-sheet-art" aria-hidden="true"></span><div><strong id="marketSelection"></strong><small id="marketSheetSubtitle"></small></div></div>
+        <div class="amber-recipient-switch" role="group" aria-label="Получатель"><button id="marketSelf" type="button" aria-pressed="false">Себе</button><button id="marketFriend" type="button" aria-pressed="true">Другу</button></div>
         <div id="marketPreferences" hidden>
           <label for="marketWanted">Какой подарок ищешь?</label>
           <input id="marketWanted" type="text" maxlength="80" autocomplete="off" placeholder="Коллекция или название подарка">
           <label for="marketDetails">Пожелания <span class="market-optional">необязательно</span></label>
           <input id="marketDetails" type="text" maxlength="120" autocomplete="off" placeholder="Модель, фон, узор или номер">
         </div>
-        <label for="marketRecipient">Получатель в Telegram</label>
-        <input id="marketRecipient" type="text" maxlength="33" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="@username">
-        <button id="marketUseMyAccount" type="button" class="market-chip market-self">Этот аккаунт</button>
+        <div id="marketOwnRecipient" class="market-own-recipient" hidden><span class="market-own-avatar" id="marketOwnAvatar">👤</span><div><strong id="marketOwnName"></strong><small id="marketOwnHandle"></small></div></div>
+        <div id="marketRecipientFields">
+          <label for="marketRecipient">Telegram username получателя</label>
+          <input id="marketRecipient" type="text" maxlength="33" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="@username">
+        </div>
+        <div class="market-sheet-total"><span>Ориентировочная цена</span><strong id="marketSheetPrice">По запросу</strong></div>
+        <p id="marketError" class="market-error" role="alert" hidden></p>
         <button class="market-button" type="submit">Открыть заявку в Telegram</button>
-        <p class="market-note">Заявка заполнится сама. Если Telegram откроет пустой чат, вставь готовый текст.</p>
+        <p class="market-note">Наличие подтвердим в чате до оплаты.</p>
         <div id="marketDraft" hidden>
           <label for="marketDraftText">Готовый текст заявки</label>
           <textarea id="marketDraftText" rows="5" readonly spellcheck="false" style="box-sizing:border-box;width:100%;padding:10px;border-radius:10px;background:#151d32;color:#fff;border:1px solid #566480;font:inherit;resize:vertical"></textarea>
           <button id="marketDraftCopy" class="market-chip" type="button">Скопировать заявку</button>
           <p id="marketDraftStatus" class="market-note" role="status"></p>
         </div>
-        <p id="marketError" class="market-error" role="alert" hidden></p>
       </form>
+      </dialog>
     </section>
   </div>
 </section>
@@ -1320,7 +1327,7 @@ root.querySelector('#starsVpnPower').addEventListener('click',()=>{root.querySel
         onclick="toggleGameNavigation()">☰</button>
 
 <script src="./shop-display.js?v=2"></script>
-<script src="./gifts/market-open.js?v=8"></script>
+<script src="./gifts/market-open.js?v=9"></script>
 <script>
 const API_BASE = "https://starsshopbot27.onrender.com";
 const SUPPORT_USERNAME = "@mr_mirohodec";

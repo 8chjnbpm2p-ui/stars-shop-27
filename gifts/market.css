@@ -52,3 +52,33 @@
 .market-title{font-size:clamp(23px,6vw,30px);line-height:1.16;margin:2px 0 12px}
 .market-self{margin-top:9px;width:100%;min-height:44px}
 #shopIntro[hidden],.market-status[hidden]{display:none}
+
+/* Keep collectible artwork entirely visible, including its original backdrop. */
+#shopPage .market-lot .market-lot-art{display:block;position:relative;height:auto;aspect-ratio:1/1;min-height:0;overflow:hidden;background:#f7f6f2}
+#shopPage .market-lot .market-lot-art img{position:absolute;inset:0;width:100%;height:100%;min-width:0;min-height:0;object-fit:contain;object-position:center;display:block}
+#shopPage .market-lot .market-lot-art .market-noart{position:absolute;inset:0;display:grid;place-items:center}
+#shopPage #marketGiftDialog{box-sizing:border-box;position:fixed;inset:auto 0 0;margin:0 auto;width:min(100%,480px);max-width:none;max-height:calc(100dvh - max(60px,env(safe-area-inset-top)));overflow:auto;overscroll-behavior:contain;border:0;padding:0;border-radius:27px 27px 0 0;background:white;color:#242426;box-shadow:0 -3px 24px #00000018}
+#shopPage #marketGiftDialog::backdrop{background:#18151055;backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
+body:has(#marketGiftDialog[open]){overflow:hidden}
+#shopPage #marketGiftDialog .market-form{box-sizing:border-box;margin:0;padding:10px 18px calc(18px + env(safe-area-inset-bottom));border:0;border-radius:27px 27px 0 0;background:white;color:#242426}
+#marketGiftDialog .amber-sheet-grip{width:37px;height:4px;border-radius:6px;background:#d7d6d3;margin:2px auto 11px}
+#marketGiftDialog .amber-sheet-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+#marketGiftDialog .amber-sheet-head h2{margin:0;font-size:clamp(21px,5.5vw,25px);letter-spacing:-.035em}
+#marketGiftDialog .amber-sheet-close{border:0;margin:0;min-height:40px;width:40px;height:40px;flex:0 0 40px;border-radius:50%;background:#f4f3ef;color:#666;font-size:27px;font-weight:400;line-height:1;padding:0;display:grid;place-items:center}
+#marketGiftDialog .market-sheet-product{display:flex;align-items:center;gap:13px;background:#f8f7f3;padding:13px;border-radius:18px;min-height:79px}
+#marketGiftDialog .market-sheet-art{display:grid;place-items:center;flex:0 0 64px;width:64px;height:64px;border-radius:12px;overflow:hidden;font-size:28px}
+#marketGiftDialog .market-sheet-art img{width:100%;height:100%;min-width:0;min-height:0;object-fit:contain}
+#shopPage #marketGiftDialog #marketSelection{display:block;margin:0;font-size:18px;font-weight:700;color:#242426}
+#marketGiftDialog .market-sheet-product small,#marketGiftDialog .market-own-recipient small{display:block;margin-top:4px;font-size:13px;color:#6e6d68}
+#marketGiftDialog .amber-recipient-switch{display:grid;grid-template-columns:1fr 1fr;gap:3px;background:#f2f1ee;border-radius:14px;padding:3px;margin:13px 0}
+#marketGiftDialog .amber-recipient-switch button{border:0;background:none;color:#666;font:inherit;font-size:15px;min-height:42px;border-radius:11px}
+#marketGiftDialog .amber-recipient-switch button[aria-pressed=true]{background:white;color:#242426;font-weight:700;box-shadow:0 1px 4px #0000000d}
+#marketGiftDialog .market-own-recipient{display:flex;align-items:center;gap:12px;border:1px solid #e6e3dd;border-radius:18px;padding:12px}
+#marketGiftDialog .market-own-avatar{display:grid;place-items:center;width:46px;height:46px;flex:0 0 46px;border-radius:50%;overflow:hidden;background:#fff3d4}
+#marketGiftDialog .market-own-avatar img{width:100%;height:100%;object-fit:cover}
+#shopPage #marketGiftDialog input,#shopPage #marketGiftDialog textarea{background:#fff!important;color:#242426!important;border:1px solid #dedbd5!important;border-radius:12px}
+#marketGiftDialog .market-sheet-total{display:flex;justify-content:space-between;align-items:center;gap:12px;border-top:1px solid #e6e3dd;margin-top:16px;padding:14px 0 4px;font-size:15px}
+#marketGiftDialog .market-sheet-total strong{font-size:18px;text-align:right}
+#shopPage #marketGiftDialog .market-button{min-height:48px;border-radius:14px;background:var(--amber-gold,#ffbf35);color:#32240c}
+#shopPage #marketGiftDialog .market-error{background:#fff2f1;color:#a42323;padding:9px 11px;border-radius:10px}
+#shopPage #marketGiftDialog .market-note{font-size:12px;color:#6e6d68;line-height:1.45;text-align:center}

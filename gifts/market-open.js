@@ -9,7 +9,11 @@
   const error = field("marketError");
   const wantedField=field("marketWanted");
   const detailsField=field("marketDetails");
-  const selfButton=field("marketUseMyAccount");
+  const dialog=field("marketGiftDialog");
+  const selfButton=field("marketSelf");
+  const friendButton=field("marketFriend");
+  let selfSelected=false;
+  const ownUser=()=>{const app=window.Telegram?.WebApp;const user=app?.initData?app.initDataUnsafe?.user:null;return typeof user?.username==="string" && /^[A-Za-z0-9_]{5,32}$/.test(user.username)?user:null;};
   const draftBox=field("marketDraft");
   const draftText=field("marketDraftText");
   const draftCopy=field("marketDraftCopy");
@@ -101,23 +105,37 @@
     error.hidden=false;
     input.focus();
   }
-  selfButton.addEventListener("click", () => {
+  function pickRecipient(self) {
     wipeDraft();
-    const session=window.Telegram?.WebApp;
-    const username=session?.initData ? session.initDataUnsafe?.user?.username : null;
-    if (typeof username!=="string" || !/^[A-Za-z0-9_]{5,32}$/.test(username)) {
-      error.textContent=session?.initData
-        ? "У этого аккаунта нет @username. Можно указать другого получателя."
-        : "Открой магазин из Telegram или введи @username вручную.";
+    const user=self?ownUser():null;
+    selfSelected=Boolean(user);
+    selfButton.setAttribute("aria-pressed",String(selfSelected));
+    friendButton.setAttribute("aria-pressed",String(!selfSelected));
+    field("marketRecipientFields").hidden=selfSelected;
+    field("marketOwnRecipient").hidden=!selfSelected;
+    recipientField.value=user?"@"+user.username:"";
+    if(user){
+      field("marketOwnName").textContent=[user.first_name,user.last_name].filter(Boolean).join(" ")||"Мой аккаунт";
+      field("marketOwnHandle").textContent="@"+user.username;
+      const avatar=field("marketOwnAvatar");avatar.textContent="👤";
+      if(typeof user.photo_url==="string" && /^https:\/\//i.test(user.photo_url)){
+        const img=node("img");img.alt="";img.src=user.photo_url;
+        img.addEventListener("error",()=>{avatar.textContent="👤";});avatar.replaceChildren(img);
+      }
+    } else if(self){
+      error.textContent="Открой магазин из Telegram с @username или укажи получателя вручную.";
       error.hidden=false;
-      return;
     }
-    recipientField.value="@"+username;
-  });
+  }
+  selfButton.addEventListener("click",()=>pickRecipient(true));
+  friendButton.addEventListener("click",()=>pickRecipient(false));
+  field("marketClose").addEventListener("click",()=>dialog.close());
+  dialog.addEventListener("click",e=>{if(e.target===dialog && (e.clientY<dialog.getBoundingClientRect().top || e.clientX<dialog.getBoundingClientRect().left || e.clientX>dialog.getBoundingClientRect().right))dialog.close();});
+  dialog.addEventListener("close",()=>{selection=null;wipeDraft();for(const option of list.querySelectorAll(".market-lot"))option.setAttribute("aria-pressed","false");});
   form.addEventListener("submit", event => {
     event.preventDefault();
     wipeDraft();
-    if (!selection || form.hidden) return;
+    if (!selection || !dialog.open) return;
     const {lot,title}=selection;
     if (lot && !visibleLots().some(item=>item.lot.url===lot.url)) {
       showError("Лот больше не подтверждён. Выбери другой подарок.",recipientField);
@@ -127,7 +145,7 @@
     const wanted=lot ? title : clean(wantedField.value,80);
     const details=lot ? "" : clean(detailsField.value,120);
     if (!wanted) {showError("Напиши название или коллекцию подарка.",wantedField);return;}
-    const recipient=recipientField.value.trim().replace(/^@/,"");
+    const recipient=(selfSelected ? ownUser()?.username || "" : recipientField.value.trim().replace(/^@/,""));
     if (!/^[a-zA-Z0-9_]{5,32}$/.test(recipient)) {
       showError("Введи Telegram username: от 5 до 32 букв, цифр или знаков подчёркивания.",recipientField);
       return;
@@ -150,16 +168,22 @@
     window.location.assign(link);
   });
 
-  function openRequest(title,lot=null,button=null) {
+  function openRequest(title,lot=null,button=null,row=null) {
     wipeDraft();
     for (const option of list.querySelectorAll(".market-lot")) option.setAttribute("aria-pressed",String(option===button));
     selection={lot,title};
-    field("marketSelection").textContent=lot?title+" · № "+lot.id:"Подбор на Fragment";
+    field("marketSelection").textContent=lot?title:"Подбор подарка";
+    field("marketSheetSubtitle").textContent=lot?"№ "+lot.id:"Telegram";
+    const art=field("marketSheetArt");art.replaceChildren();
+    const image=button?.querySelector(".market-lot-art img");
+    if(image){const img=node("img");img.alt="";img.src=image.src;img.addEventListener("error",()=>{art.textContent="🎁";});art.append(img);}
+    else {const img=node("img");img.alt="";img.src="./design/amber/art/extra0.webp";art.append(img);}
+    field("marketSheetPrice").textContent=row?.fragment && price(row)!==null ? (window.StarsDisplay?.formatPrice(row.estimateUzs,row.estimateRub) ?? new Intl.NumberFormat("ru").format(row.estimateUzs)+" сум") : "По запросу";
     field("marketPreferences").hidden=Boolean(lot);
     wantedField.value=lot?"":title;detailsField.value="";
-    form.hidden=false;
-    form.scrollIntoView({block:"nearest"});
-    if (lot) selfButton.focus({preventScroll:true});
+    pickRecipient(Boolean(ownUser()));
+    if(!dialog.open)dialog.showModal();
+    dialog.scrollTop=0;
   }
   field("marketPickAny").addEventListener("click",()=>openRequest(""));
   function price(row) {if(Number.isSafeInteger(row.estimateUzs)&&row.estimateUzs>0&&row.estimateUzs<=100000000)return row.estimateUzs;return Number.isSafeInteger(row.stars)&&row.stars>0&&row.stars<=1000000?row.stars:null;}
@@ -167,7 +191,7 @@
     list.replaceChildren();
     const current=visibleLots();
     for (const {row,lot} of current) display(row,lot);
-    if(selection?.lot&&!current.some(item=>item.lot.url===selection.lot.url)){selection=null;form.hidden=true;wipeDraft();}
+    if(selection?.lot&&!current.some(item=>item.lot.url===selection.lot.url)){selection=null;if(dialog.open)dialog.close();wipeDraft();}
     const status=field("marketCatalogStatus");
     status.hidden=Boolean(current.length);
     status.textContent=current.length?"":"Подтверждённых лотов пока нет. Можно запросить подбор без оплаты.";
@@ -200,7 +224,7 @@
     } else content.append(node("small","","Цена по запросу"));
     content.append(node("small","","Проверить наличие"));
     button.append(art,content);
-    button.addEventListener("click",()=>openRequest(title,lot,button));
+    button.addEventListener("click",()=>openRequest(title,lot,button,row));
     list.append(button);
   }
 

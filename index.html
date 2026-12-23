@@ -770,7 +770,7 @@ html.is-winter #profilePage .profile-footer{margin-top:9px}
 @media(prefers-reduced-motion:reduce){.winter-bulb,.winter-topstar{animation:none}}
 @media(prefers-reduced-motion:reduce){.winter-snow i{top:var(--still);animation:none;will-change:auto}.winter-snow i::before{animation:none}}
 </style>
-<link rel="stylesheet" href="./design/amber/theme.css?v=1">
+<link rel="stylesheet" href="./design/amber/theme.css?v=2">
 </head>
 
 <body>
@@ -932,15 +932,15 @@ html.is-winter #profilePage .profile-footer{margin-top:9px}
   <div id="gameLibrary" class="game-library-screen">
   <button class="back-button game-profile-back" type="button" onclick="showPage('profile')">← В профиль</button>
     <div class="game-library-heading">
-      <span class="game-library-eyebrow">STARS SHOP • ARCADE</span>
+      <span class="game-library-eyebrow">STARS SHOP</span>
       <h2>Наши игры</h2>
       <p>Выбирай приключение и отправляйся в свой мир.</p>
     </div>
     <button class="game-library-card game-library-card-main" type="button" onclick="openLibraryGame()" aria-label="Играть">
-      <span class="game-library-art"><img src="https://i.postimg.cc/9XB6yqdN/F4B1DA8C-65AC-42F4-850B-9A851BEA25FF.webp?v=202611141925" alt=""></span>
+      <span class="game-library-art"><img src="https://i.postimg.cc/9XB6yqdN/F4B1DA8C-65AC-42F4-850B-9A851BEA25FF.webp?v=202611141925" alt="Приключение Lo"></span><span class="amber-game-caption"><strong>Приключение Lo</strong><span>Играть ›</span></span>
     </button>
     <button class="game-library-card block-world-card" type="button" onclick="openLibraryGame2(event)" aria-label="Играть в Block World">
-      <span class="game-library-art"><img src="./game2/cover.svg?v=3" alt="Block World"></span>
+      <span class="game-library-art"><img src="./game2/cover.svg?v=3" alt="Block World"></span><span class="amber-game-caption"><strong>Block World</strong><span>Играть ›</span></span>
     </button>
   </div>
   <div id="libraryGameFrame" class="library-game-frame hidden">
@@ -976,30 +976,25 @@ html.is-winter #profilePage .profile-footer{margin-top:9px}
     <div class="user-handle" id="userHandle"></div>
   </div>
 
-  <h2 class="profile-section-title">Разделы профиля</h2>
-  <div class="profile-menu-card">
+  <div class="profile-menu-card amber-profile-links">
     <button class="profile-menu-row profile-action" type="button" onclick="showPage('game')">
-      <span class="menu-icon game-icon profile-cover" aria-hidden="true"><svg viewBox="0 0 56 56" aria-hidden="true" focusable="false"><defs><linearGradient id="ss-pad" x2="1" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#ddd2ff"/><stop offset="1" stop-color="#778bd9"/></linearGradient><radialGradient id="ss-arcade"><stop stop-color="#313a69"/><stop offset="1" stop-color="#14182c"/></radialGradient><pattern id="ss-grid" width="7" height="7" patternUnits="userSpaceOnUse"><path d="M7 0H0V7" fill="none" stroke="#8dabdb" stroke-opacity=".23" stroke-width=".75"/></pattern></defs><rect width="56" height="56" rx="12" fill="url(#ss-arcade)"/><rect x="1" y="1" width="54" height="54" rx="11" fill="url(#ss-grid)"/><path d="M10 13l4-2 4 2v5l-4 2-4-2Zm30 26 4-2 4 2v5l-4 2-4-2Z" fill="#8c9ade" opacity=".58"/><path d="M10 13l4 2 4-2m-4 2v5m26 19 4 2 4-2m-4 2v5" fill="none" stroke="#cbd5ff" stroke-width=".8"/><path d="M20 20h16c7 0 11 15 6 17-3.7 1.4-6.1-2.2-8.2-4H22.2c-2.1 1.8-4.5 5.4-8.2 4-5-2-1-17 6-17z" fill="url(#ss-pad)" stroke="#c2caff" stroke-width="1.3"/><path d="M16.5 26.5h8m-4-4v8" stroke="#252d52" stroke-width="2" stroke-linecap="round"/><circle cx="35.4" cy="24.7" r="1.7" fill="#30355f"/><circle cx="39.2" cy="28.5" r="1.7" fill="#3b4672"/><path d="M42 11v6m-3-3h6m-37 27v5m-2.5-2.5h5" stroke="#aeb6ee" stroke-linecap="round"/></svg></span>
-      <span class="menu-copy"><span class="menu-title">Наши игры</span><span class="menu-subtitle">Открыть библиотеку игр</span></span>
+      <span class="menu-icon game-icon profile-cover" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M6 7h12a4 4 0 0 1 3.9 3.3l1 5.2a2.6 2.6 0 0 1-4.5 2.2L15 15H9l-3.4 2.7a2.6 2.6 0 0 1-4.5-2.2l1-5.2A4 4 0 0 1 6 7Z"/><path d="M6 10v5m-2.5-2.5h5M16 11h.01M19 14h.01"/></svg></span>
+      <span class="menu-copy"><span class="menu-title">Игра</span></span>
       <span class="menu-arrow" aria-hidden="true">›</span>
     </button>
-  </div>
-
-  <div class="profile-menu-card">
     <button class="profile-menu-row" type="button"
             onclick="openVpnPage()"
             style="width:100%;border:0;background:transparent;color:inherit;text-align:left">
-      <span class="menu-icon vpn-icon profile-cover" aria-hidden="true"><svg viewBox="0 0 56 56" aria-hidden="true" focusable="false"><defs><radialGradient id="ss-vpn-bg"><stop stop-color="#73502e"/><stop offset="1" stop-color="#211921"/></radialGradient><linearGradient id="ss-vpn-plate" x2="1" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#fff2bc"/><stop offset=".56" stop-color="#e6b96b"/><stop offset="1" stop-color="#9e652b"/></linearGradient></defs><rect width="56" height="56" rx="12" fill="url(#ss-vpn-bg)"/><circle cx="28" cy="28" r="19" fill="none" stroke="#dbb272" stroke-opacity=".25" stroke-dasharray="2 3"/><ellipse cx="28" cy="29" rx="23" ry="9" transform="rotate(-27 28 29)" fill="none" stroke="#e9bd6a" stroke-width="1" stroke-opacity=".38"/><path d="M28 12l12 4.5v10c0 7-4.2 12.1-12 17-7.8-4.9-12-10-12-17v-10Z" fill="url(#ss-vpn-plate)" stroke="#fff0b3" stroke-width="1.2"/><path d="M28 14v26c6.9-4.5 10.3-8.6 10.3-14v-8.2z" fill="#95602e" opacity=".33"/><path d="m22.5 26.5 4 4 7-8" fill="none" stroke="#4a2c19" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M7.7 35.4c2.6 4.4 14 2.8 24.7-2.8S50 19.9 48 16" fill="none" stroke="#f6cd7e" stroke-width="1.4" stroke-linecap="round"/><circle cx="45" cy="23" r="1.9" fill="#ffe7a2"/><path d="M43 9v5m-2.5-2.5h5m-34 29v5m-2.5-2.5h5" stroke="#ffdb92" stroke-width="1.1" stroke-linecap="round"/></svg></span>
+      <span class="menu-icon vpn-icon profile-cover" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M12 2 21 6v6c0 5-4 8-9 10-5-2-9-5-9-10V6z"/><rect x="8" y="10" width="8" height="7" rx="1.5"/><path d="M10 10V8a2 2 0 0 1 4 0v2"/></svg></span>
       <span class="menu-copy">
         <span class="menu-title" style="display:block">VPN</span>
-        <span class="menu-subtitle" style="display:block">Собственный VPN-сервис</span>
       </span>
       <span class="menu-arrow" aria-hidden="true">›</span>
     </button>
   </div>
 
   <h2 class="profile-section-title amber-settings-title">Настройки</h2>
-  <div class="profile-menu-card amber-settings-card"><div class="amber-setting-label">Валюта</div>
+  <div class="profile-menu-card amber-settings-card"><div class="amber-setting-row"><span class="amber-settings-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="15" rx="3"/><path d="M21 11h-6a3 3 0 0 0 0 6h6M6 5l11-3"/></svg></span><div class="amber-setting-label">Валюта</div>
   <div class="currency-picker" role="group" aria-label="Валюта витрины">
     <button type="button" data-shop-currency="UZS" aria-label="Узбекские сумы" aria-pressed="true" title="Сумы (UZS)">
       <svg viewBox="0 0 30 20" aria-hidden="true"><path fill="#0099b5" d="M0 0h30v6.2H0z"/><path fill="#ce1126" d="M0 6.2h30v7.6H0z"/><path fill="#fff" d="M0 7h30v6H0z"/><path fill="#1eb53a" d="M0 13.8h30V20H0z"/><path fill="#fff" d="M7 1.1a2.55 2.55 0 1 0 0 4.7 2.55 2.55 0 0 1 0-4.7z"/><path stroke="#fff" stroke-width=".7" stroke-linecap="round" d="M8.2 1.6h.1m2 0h.1m2 0h.1m-6.3 1.6h.1m2 0h.1m2 0h.1m2 0h.1m-8.3 1.6h.1m2 0h.1m2 0h.1m2 0h.1m2 0h.1"/></svg>
@@ -1007,7 +1002,8 @@ html.is-winter #profilePage .profile-footer{margin-top:9px}
     <button type="button" data-shop-currency="RUB" aria-label="Российские рубли" aria-pressed="false" title="Рубли (RUB)">
       <svg viewBox="0 0 30 20" aria-hidden="true"><path fill="#fff" d="M0 0h30v20H0z"/><path fill="#0039a6" d="M0 6.67h30v13.33H0z"/><path fill="#d52b1e" d="M0 13.33h30V20H0z"/></svg>
     </button>
-  </div>
+  </div></div>
+    <label class="amber-setting-row"><span class="amber-settings-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg></span><span class="amber-setting-label">Язык</span><select id="amberLanguage" aria-label="Язык"><option value="ru">Русский</option><option value="uz">O‘zbekcha</option></select></label>
   </div>
 
   <!-- Tree artwork: RainbowDoor / Pixabay Content License, source: https://pixabay.com/illustrations/ai-generated-christmas-tree-9221438/ -->
@@ -1130,11 +1126,10 @@ root.querySelector('#starsVpnPower').addEventListener('click',()=>{root.querySel
 </section>
 
 <!-- Форма заказа -->
-<div id="purchasePanel" class="panel hidden">
-  <button class="back-button" onclick="closePurchase()">← Назад к пакетам</button>
-  <p class="hero-kicker">ШАГ 1 · ПОЛУЧАТЕЛЬ</p>
-  <h2>Оформление заказа</h2>
+<div id="purchasePanel" class="panel hidden" role="dialog" aria-modal="true" aria-labelledby="amberCheckoutHeading">
+  <div class="amber-sheet-grip" aria-hidden="true"></div><div class="amber-sheet-head"><h2 id="amberCheckoutHeading">Оформление заказа</h2><button class="back-button amber-sheet-close" aria-label="Закрыть" onclick="closePurchase()">×</button></div>
   <div id="purchaseEmblemSummary" class="purchase-emblem-summary"><svg class="purchase-summary-emblem" viewBox="0 0 120 120" aria-hidden="true" focusable="false"><use id="purchaseEmblemUse" href="#purchase-emblem-gold"/></svg><div id="selectedPackage"></div></div>
+  <div class="amber-recipient-switch" role="group" aria-label="Получатель"><button id="amberSelf" type="button" aria-pressed="false" onclick="amberPickRecipient(true)">Себе</button><button id="amberFriend" type="button" aria-pressed="true" onclick="amberPickRecipient(false)">Другу</button></div>
   <p id="premiumEligibility" class="notice" hidden>Проверим, можно ли подарить подписку этому аккаунту.</p>
 
 
@@ -1167,6 +1162,7 @@ root.querySelector('#starsVpnPower').addEventListener('click',()=>{root.querySel
     <div id="profileMessage" class="notice"></div>
   </div>
 
+  <div class="amber-checkout-total"><span>Итого</span><strong id="amberCheckoutTotal">—</strong></div><p class="amber-real-payment-note">Оплата в сумах. Сумма проверяется при оформлении.</p>
   <button id="checkButton" class="primary-button"
           style="margin-top:18px" onclick="checkUsername()">
     Проверить username
@@ -1204,13 +1200,13 @@ root.querySelector('#starsVpnPower').addEventListener('click',()=>{root.querySel
 <div id="orderPanel" class="panel hidden">
   <button class="back-button" type="button" onclick="showPage('shop')">← В магазин</button>
   <div class="order-heading">
-    <h2>МОИ ЗАКАЗЫ</h2>
+    <h2>Заказы</h2>
     <button id="orderRefresh" class="secondary-button" type="button" onclick="loadOrders()">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5m10.6-.2A8 8 0 0 0 6 6L4 8m.4 4.2A8 8 0 0 0 18 18l2-2"/></svg>
       <span>Обновить</span>
     </button>
   </div>
-  <div class="order-stats" id="orderStats" aria-label="Сводка покупок">
+  <details class="amber-order-summary"><summary>Статистика покупок</summary><div class="order-stats" id="orderStats" aria-label="Сводка покупок">
     <div class="order-stat">
       <svg viewBox="0 0 120 120" width="30" height="30" aria-hidden="true"><use href="#purchase-emblem-gold"/></svg>
       <span>Куплено Stars</span><strong id="totalStarsBought">—</strong>
@@ -1224,7 +1220,7 @@ root.querySelector('#starsVpnPower').addEventListener('click',()=>{root.querySel
       <span>Успешных покупок</span><strong id="totalSuccessfulOrders">—</strong>
     </div>
   </div>
-  <p id="orderSummaryNote" class="order-summary-note" role="status">Сводка появится после загрузки заказов.</p>
+  <p id="orderSummaryNote" class="order-summary-note" role="status">Сводка появится после загрузки заказов.</p></details>
   <div class="order-switch" role="tablist" aria-label="Раздел заказов">
     <button id="orderTabActive" type="button" role="tab" aria-controls="orderActivePanel" aria-selected="true" onclick="setOrderTab('active')">Активные</button>
     <button id="orderTabHistory" type="button" role="tab" aria-controls="orderHistoryPanel" aria-selected="false" tabindex="-1" onclick="setOrderTab('history')">История покупок</button>
@@ -1756,11 +1752,45 @@ function openPurchase() {
   recipientUsername = "";
   currentOrder = null;
 
-  document.getElementById("purchasePanel").scrollIntoView({
-    behavior: "smooth"
-  });
+  const tile = document.querySelector(selectedProduct === "STARS"
+      ? '#shopStarsCategory button[onclick="selectStars(' + selectedQuantity + ')"]'
+      : '#shopPremiumCategory button[onclick="selectPremium(' + selectedMonths + ')"]')?.closest(".card");
+  const price = Number(tile?.querySelector("[data-price-uzs]")?.dataset.priceUzs);
+  document.getElementById("amberCheckoutTotal").textContent = Number.isFinite(price) ? new Intl.NumberFormat("ru-RU").format(price) + " сум" : "—";
+  amberPickRecipient(Boolean(tg?.initDataUnsafe?.user?.username && getInitData()));
+  document.getElementById("purchasePanel").scrollTop = 0;
 }
 
+function amberPickRecipient(self) {
+  document.getElementById("amberSelf").setAttribute("aria-pressed", String(self));
+  document.getElementById("amberFriend").setAttribute("aria-pressed", String(!self));
+  if (self && tg?.initDataUnsafe?.user?.username && getInitData()) {
+    useMyAccount();
+    return;
+  }
+  if (self) {
+    document.getElementById("amberSelf").setAttribute("aria-pressed", "false");
+    document.getElementById("amberFriend").setAttribute("aria-pressed", "true");
+  }
+  document.getElementById("username").value = "";
+  recipientChecked = false;
+  recipientUsername = "";
+  document.getElementById("checkMessage").classList.add("hidden");
+  document.getElementById("createOrderButton").classList.add("hidden");
+  document.getElementById("profilePreview").classList.add("hidden");
+  document.getElementById("checkButton").classList.remove("hidden");
+}
+document.getElementById("username").addEventListener("input", () => {
+  recipientChecked = false;
+  recipientUsername = "";
+  document.getElementById("checkMessage").classList.add("hidden");
+  document.getElementById("createOrderButton").classList.add("hidden");
+  document.getElementById("profilePreview").classList.add("hidden");
+  document.getElementById("checkButton").classList.remove("hidden");
+  const self = Boolean(tg?.initDataUnsafe?.user?.username && normalizeUsername(document.getElementById("username").value) === tg.initDataUnsafe.user.username);
+  document.getElementById("amberSelf").setAttribute("aria-pressed", String(self));
+  document.getElementById("amberFriend").setAttribute("aria-pressed", String(!self));
+});
 function closePurchase() {
   document.getElementById("purchasePanel").classList.add("hidden");
   document.getElementById("paymentPanel").classList.add("hidden");
@@ -1778,6 +1808,9 @@ function useMyAccount() {
   }
 
   document.getElementById("username").value = "@" + user.username;
+  document.getElementById("amberSelf").setAttribute("aria-pressed", "true");
+  document.getElementById("amberFriend").setAttribute("aria-pressed", "false");
+  document.getElementById("checkButton").classList.remove("hidden");
 
   recipientChecked = false;
   recipientUsername = "";
@@ -2278,6 +2311,10 @@ async function loadOrders() {
 
         const title = document.createElement("strong");
         title.textContent = formatOrderProduct(order);
+        const art = document.createElement("span");
+        art.className = "amber-order-art";
+        art.dataset.kind = String(order.product ?? order.product_type ?? order.type ?? "").toUpperCase().includes("PREMIUM") || /Premium/i.test(title.textContent) ? "premium" : "stars";
+        art.setAttribute("aria-hidden","true");
 
         const recipient = document.createElement("p");
         const recipientName = normalizeUsername(String(order.username ?? ""));
@@ -2323,7 +2360,7 @@ async function loadOrders() {
             : "Дата: " + parsedDate.toLocaleString("ru-RU");
         }
 
-        card.append(top, recipient, price);
+        card.append(art, top, price, recipient);
         if (date.textContent) card.append(date);
         if (step >= 0) card.append(track);
         if (String(order.status || "").toUpperCase() === "WAITING_PAYMENT" && (order.id || order.order_id)) {
@@ -2411,7 +2448,7 @@ openBlockWorldInvitation();
   let winter=null;
   function refresh() {
     const month=Number(monthAt.format(new Date()));
-    const active=month===12||month===1||month===2;
+    const active=false; // The holiday decorations have been retired; keep stored counters untouched.
     if (active===winter) return;
     winter=active;
     document.documentElement.classList.toggle("is-winter",active);
@@ -2569,5 +2606,6 @@ openBlockWorldInvitation();
   settle();
 })();
 </script>
+<script src="./design/amber/language.js?v=1"></script>
 </body>
 </html>

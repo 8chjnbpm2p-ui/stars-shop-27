@@ -1350,9 +1350,9 @@ function createItemVisual(itemId, className = "item-icon") {
   const item = items[id];
   const art = document.createElement("span");
   art.className = className + " lo-art";
-  // Until an original asset is cleared, preserve the pre-update item artwork.
-  if (item) art.textContent = item.icon || item.name;
-  else art.innerHTML = window.LoItemArt?.sprite(id) || "";
+  const baseId = item?.baseItemId || id;
+  art.innerHTML = window.LoWorkshopArt?.sprite(baseId, item?.upgradeLevel || 0, item?.evolutionTier || 0)
+    || window.LoItemArt?.sprite(baseId, item?.upgradeLevel || 0, item?.evolutionTier || 0) || "";
   art.setAttribute("role", "img");
   art.setAttribute("aria-label", item?.name || "Игровой предмет");
   return art;

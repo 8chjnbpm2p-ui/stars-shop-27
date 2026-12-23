@@ -1,0 +1,93 @@
+/* The approved Lo workshop visual skin, isolated from game rules and storage. */
+@font-face{font-family:LoInter;src:url(assets/workshop/Inter_400Regular.woff) format('woff');font-weight:400;font-display:swap}
+@font-face{font-family:LoInter;src:url(assets/workshop/Inter_700Bold.woff) format('woff');font-weight:700 900;font-display:swap}
+@font-face{font-family:LoNunito;src:url(assets/workshop/Nunito_700Bold.woff) format('woff');font-weight:700 900;font-display:swap}
+:root{--lo-gold:#ffd271;--lo-cream:#fff2cd;--lo-muted:#c9bce6;--lo-edge:#6b5496;--lo-night:#130f27;--lo-surface:#251d40}
+html{background:#130f25!important; color-scheme:dark}
+body[data-world]{--bg:#130f25!important;--panel:#251d40!important;--panel-light:#372957!important;--border:#6b5496!important;--text:#fff8ed;--muted:#c9bce6;--purple-light:#d7afff;--gold:#ffd271;min-height:100svh;padding:0 12px max(24px,env(safe-area-inset-bottom));background:linear-gradient(180deg,#150d2b00 8%,#130f25d9 43%,#130f25 70%),url(assets/workshop/valley.webp) top center/min(100%,740px) auto no-repeat,#130f25!important;color:#fff8ed;font:400 15px/1.4 LoInter,system-ui,sans-serif}
+.game-container{width:min(100%,450px);max-width:450px;margin:0 auto;padding-top:env(safe-area-inset-top,0px)}
+.top,.top-title{background:none!important;border:0!important;box-shadow:none!important;border-radius:0!important;padding:0!important;margin:0!important;text-align:center;display:block!important}
+body[data-world] .game-title{margin:0!important;padding:0;display:grid;place-items:center;height:clamp(78px,23vw,119px);font-size:0;text-shadow:none!important}
+.game-title img{width:98%;height:100%;max-height:120px;object-fit:contain;display:block;filter:drop-shadow(0 4px 4px #120b2f7a)}
+.game-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0 0 15px}
+body[data-world] .game-tabs .nav-button{min-height:74px;padding:6px 2px;border:1.5px solid #705891;border-radius:13px;background:linear-gradient(#372957,#251d41);box-shadow:0 0 0 2px #140d28,0 4px 0 1px #130b24,inset 0 2px #745a9155,inset 0 -3px #211535;color:#f5eafa;display:flex;flex-direction:column;justify-content:center;gap:4px;font-size:13px;font-weight:700;text-shadow:0 2px #180e2e}
+body[data-world] .game-tabs .nav-button.active{color:#41220c;text-shadow:0 1px #ffe484;background:linear-gradient(#ffe599,#ffcb59 55%,#f3a937);border-color:#ffecab;box-shadow:0 0 0 2px #441a23,0 4px 0 1px #9e501e,0 6px 0 1px #180d26,inset 0 2px #fffaca,inset 0 -3px #d7802b}
+.game-tabs .lo-ui-art{width:40px;height:40px}
+.workshop-sprite{display:block;position:relative;flex:none;width:100%;height:100%;aspect-ratio:1;background-image:url(assets/workshop/items.webp);background-size:1200% 1100%;background-position:var(--loot-x) var(--loot-y);background-repeat:no-repeat;pointer-events:none}
+.lo-art,.item-drag-ghost{position:relative}
+.lo-art .workshop-sprite,.item-drag-ghost .workshop-sprite{width:100%;height:100%;max-width:100%;max-height:100%}
+.lo-art.item-icon{width:82%;height:82%;filter:drop-shadow(0 4px 2px #10091f9c)}
+.workshop-item-level{position:absolute;pointer-events:none;bottom:0;right:0;color:#fff2b0;background:#30233c;border:1px solid #ffcb70;border-radius:7px;padding:2px 4px;font:800 11px/1.1 LoInter,system-ui,sans-serif}
+.lo-recipe-art .workshop-item-level{font-size:8px}
+body[data-world] .game-currencies{gap:10px;margin:0 0 14px}
+body[data-world] .game-currencies .currency{background:linear-gradient(120deg,#42304d,#221a34 75%);border:1.5px solid #ac8158;box-shadow:0 0 0 2px #1b1027,0 3px 0 1px #170e26,inset 0 2px #ffffff0f;gap:8px;min-height:63px;padding:8px 10px}
+body[data-world] .game-currencies .currency-anti{background:linear-gradient(120deg,#442460,#211936 75%);border-color:#925abd}
+.game-currencies .currency-icon{width:47px;height:47px;flex:0 0 47px;object-fit:contain;filter:drop-shadow(0 3px 2px #151028)}
+.game-currencies .currency-name{color:#ffde93;font-size:12px;line-height:1.1}
+.game-currencies .currency-anti .currency-name{color:#d7afff}
+.game-currencies .currency-value{font-size:23px;font-weight:900;color:#fff3d5}
+.game-currencies .currency-anti .currency-value{color:#f2e5ff}
+.lo-field-tools{margin:12px 0 9px;max-width:none;padding:0 2px}
+.lo-field-label{color:#fff0d1;font:800 19px/1.15 LoNunito,LoInter,system-ui,sans-serif;letter-spacing:0;text-transform:none}
+.lo-pair-button{min-height:34px;border-radius:9px;background:linear-gradient(#513a74,#3a2958);border:1px solid #8062a3;box-shadow:0 2px 0 1px #191029;color:#efe1ff;font-size:12px}
+body[data-world] .board-wrapper{border:2px solid #936cb4;background:linear-gradient(150deg,#362750,#241c3e 57%);border-radius:18px;padding:12px;box-shadow:0 0 0 2px #130c23,inset 0 2px 0 #b89adc47,inset 0 -4px #1b1232,0 4px 0 1px #170e2e}
+.board{gap:9px}
+body[data-world] .board-cell{border:2px solid #715795;border-radius:12%;background:radial-gradient(ellipse at 50% 42%,#58437a,#382d57 75%,#2c2149);box-shadow:0 0 0 1.6px #110b21,0 3px 0 1px #171027,inset 0 -3px 0 #221737,inset 0 2px 0 #a48cd14a}
+body[data-world] .board-cell.empty{border:1px solid #493664;background:#1c1634;box-shadow:0 0 0 1.6px #150e2a,0 3px 0 1px #4d3868,inset 0 4px 6px #100a23a6}
+body[data-world] .board-cell.empty::after{color:#66547d;font-size:25px;opacity:1}
+body[data-world] .board-cell.selected,body[data-world] .board-cell.drop-target{background:radial-gradient(#795045,#523851)!important;border-color:#ffda7b;outline-color:#ffda7b}
+body[data-world] .board-cell.lo-pair-target{outline:2px solid #ffd47a;background:radial-gradient(#644786,#483264);box-shadow:inset 0 0 0 2px #ffb94e60}
+.board-cell.lo-pair-target::before{background:#ffdf86;border-radius:0;transform:rotate(45deg);box-shadow:0 0 6px #ffdc8d70}
+body[data-world] .summon-buttons{gap:11px;margin-top:15px}
+body[data-world] .summon-buttons .primary-button{min-height:70px;border-radius:13px;font:800 16px/1.15 LoNunito,LoInter,sans-serif}
+body[data-world] .summon-button{background:linear-gradient(#ffe599,#ffcb59 55%,#f3a937);color:#482911;border:1.5px solid #ffecab;box-shadow:0 3px 0 1px #9e501e,0 5px 0 1px #180d26,inset 0 2px #fffaca}
+body[data-world] .anti-summon-button{background:linear-gradient(#9b68d1,#6f3ea9 70%,#512b8c);color:#fff4ff;border:1.5px solid #ceacfc;box-shadow:0 3px 0 1px #43235f,0 5px 0 1px #180d26,inset 0 2px #e1c5ff77}
+.summon-button small{color:#663512!important}.anti-summon-button small{color:#f9ebff!important}
+.summon-icon .lo-ui-art{width:35px;height:35px}
+.lo-expedition{background:linear-gradient(95deg,#3d2a58,#251933 90%);border-color:#82609b;box-shadow:0 0 0 2px #140c25,0 3px 0 1px #130c23,inset 0 2px #bb97ed21;margin-top:20px}
+.lo-expedition-symbol .lo-ui-art{width:39px;height:39px}
+.lo-expedition h2,.section-heading h2,.profile-card h3,.modal-card h2,.modal-card h3{font-family:LoNunito,LoInter,system-ui,sans-serif;font-weight:800;letter-spacing:-.02em;text-shadow:0 2px #130e24}
+.section-heading{text-align:left;margin:16px 1px}
+.section-heading h2{font-size:26px;margin-bottom:4px;color:#fff2cd}
+.section-heading p{font-size:14px;color:#d6cbea}
+body[data-world] .world-card[data-world]{display:grid;grid-template-columns:minmax(0,1fr) auto;min-height:0;position:relative;isolation:isolate;background:linear-gradient(145deg,#33264e,#211a36);border:1.5px solid #8b6caf;border-radius:16px;box-shadow:0 3px 0 #130d23;overflow:hidden;padding:0;text-align:left}
+body[data-world] .world-card[data-world]::after{display:none}
+body[data-world] .world-card[data-world] .world-cover{position:relative;inset:auto;grid-column:1/-1;grid-row:1;display:block;width:100%;height:auto;aspect-ratio:1.75;object-fit:cover;max-width:none;border-radius:0;z-index:0}
+body[data-world] .world-card[data-world] h3{grid-column:1/-1;grid-row:2;position:static;z-index:1;text-align:left;margin:12px 15px 5px;color:#fff2cd;font:800 20px/1.15 LoNunito,LoInter,sans-serif;text-shadow:none}
+body[data-world] .world-card[data-world] .world-content{grid-column:1/-1;grid-row:3;position:static;margin:0;padding:3px 15px 15px;color:#d6cbea;text-shadow:none;font-size:13px;line-height:1.45}
+body[data-world] .world-card[data-world] .world-content p{font-size:13px;color:#d6cbea}
+body[data-world] .world-card[data-world] .world-status{position:absolute;top:11px;right:11px;z-index:3;background:#211736ed!important;border:1px solid #af92c9;border-radius:9px;color:#f5eaff!important;font-size:12px;padding:6px 9px}
+body[data-world] .world-card[data-world].world-card-active{border:2px solid #ffcf78;box-shadow:0 0 0 1px #6c4b35,0 4px 0 #130d23}
+body[data-world] .world-card[data-world].world-card-active .world-status{background:#ffcf78!important;color:#41220c!important;border-color:#ffedb3}
+body[data-world] .world-card[data-world].locked .world-cover{filter:brightness(.85) saturate(.8)}
+body[data-world] .world-card[data-world] .world-number{background:#1c142eeb;top:11px;left:11px;z-index:3}
+.world-chapter-card{background:linear-gradient(#372957,#251d41);border-color:#8464ac}
+.world-chapter-card .world-illustrated-title{font-family:LoNunito,LoInter,sans-serif}
+body[data-world] .quest-card,body[data-world] .profile-card,body[data-world] .modal-card{border:1.5px solid #785996;background:linear-gradient(150deg,#362750,#241c3e 58%);box-shadow:0 0 0 2px #130c23,inset 0 2px #b89adc27,0 4px 0 #170e2e;border-radius:17px}
+body[data-world] .quest-card-completed{opacity:.85}
+body[data-world] .quest-card-locked{background:linear-gradient(145deg,#2a223d,#1f1832)}
+body[data-world] .quest-card .primary-button:not(:disabled),body[data-world] .modal-card .primary-button:not(:disabled){border-color:#ffeca8;background:linear-gradient(#ffe599,#ffcb59 55%,#f3a937);color:#41220c;box-shadow:0 2px 0 #9e501e}
+body[data-world] .profile-card{padding:14px}
+.profile-identity{border:1px solid #d6a667!important;border-radius:13px;background:linear-gradient(105deg,#59425c,#382844);padding:12px!important;gap:14px!important;margin-bottom:14px!important}
+.profile-identity .profile-avatar{border-color:#ffcf78!important;background:#2a203d!important}
+.profile-identity .avatar-change-button{background:#2b2046;color:#ffe6af;border-color:#9a79c1}
+.profile-nickname-mini strong{font:800 19px/1.2 LoNunito,LoInter,sans-serif;color:#fff2cd}
+.profile-nickname-mini small{font-size:12px;color:#ffe0a5}
+.profile-nickname-mini span{font-size:10px}
+.profile-card .profile-stat{background:#211934;border:1px solid #554174;border-radius:10px;margin-top:8px;padding:10px;gap:8px;min-width:0;color:#e9dff7}
+.profile-card .profile-stat strong{color:#fff0c4;text-align:right;overflow-wrap:anywhere}
+.profile-divider{border-color:#584174;margin:14px 0}
+.profile-group-title{margin:10px 0;color:#fff2cd}
+.workshop-profile-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.workshop-profile-stats .profile-stat{display:flex;flex-direction:column-reverse;align-items:center;justify-content:center;text-align:center;padding:8px 4px;margin:0}
+.workshop-profile-stats .profile-stat strong{font-size:20px;text-align:center}
+.workshop-profile-stats .profile-stat span{font-size:11px;line-height:1.3;overflow-wrap:normal;color:#d6c5e7}
+.profile-coin{display:flex;align-items:center;gap:8px}
+.profile-coin img{width:27px;height:27px;object-fit:contain}
+.game-friends-panel h3{display:flex;gap:8px;align-items:center}
+.game-friends-panel h3 [data-lo-art]{width:30px;height:30px;display:inline-flex}
+.game-friends-panel h3 .lo-ui-art{width:30px;height:30px}
+body[data-world] .game-friends-panel,body[data-world] .nickname-edit-menu{background:linear-gradient(145deg,#322449,#201831);border:1px solid #785996;border-radius:13px}
+body[data-world] .game-friend-search-row input,body[data-world] .game-nickname-row input{font-size:16px;border-color:#785996}
+@media(max-width:360px){.game-tabs{gap:5px}body[data-world] .game-tabs .nav-button{min-height:64px;font-size:12px}.game-tabs .lo-ui-art{width:34px;height:34px}.game-currencies .currency-icon{width:35px;height:35px;flex-basis:35px}.game-currencies .currency-value{font-size:20px}.lo-field-label{font-size:17px}.board{gap:7px}body[data-world] .board-wrapper{padding:9px}body[data-world] .summon-buttons .primary-button{min-height:62px;font-size:14px}.workshop-profile-stats .profile-stat span{font-size:10px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}

@@ -1051,7 +1051,7 @@ document.addEventListener('blockworld:start',()=>{
   Object.assign(itemDurability,maxDurability);
   saveInventory();
   renderInventory();
-  savedWorldMeta={id:'world_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,7),name:worldName,gameMode,worldRadius,seed:nextSeed,generator:7,dimension,createdAt:Date.now()};activeWorldId=savedWorldMeta.id;
+  savedWorldMeta={id:'world_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,7),name:worldName,gameMode,worldRadius,seed:nextSeed,generator:8,dimension,createdAt:Date.now()};activeWorldId=savedWorldMeta.id;
   worldStorage.setItem(worldMetaKey,JSON.stringify(savedWorldMeta));worldStorage.setItem('stars_blockworld_achievements_v1','[]');worldStorage.setItem('stars_blockworld_xp_v1','0');for(const k of achievementStatKeys)worldStorage.setItem('stars_blockworld_stat_'+k,'0');unlockedAchievements=[];experience=0;loadAchievementStats({});playerHealth=20;playerHunger=20;renderAchievements();updateSurvivalHud();
   rebuildWorld();saveWorldState();
   if(blocks.size<1000)throw new Error('Сгенерировано слишком мало блоков: '+blocks.size);
@@ -2163,9 +2163,9 @@ function terrainNoise(x,z,scale,salt){const a=x/scale,b=z/scale,i=Math.floor(a),
 function biomeAt(x,z){if(isNetherWorld())return terrainNoise(x,z,32,871)>.52?'crimson':'basalt';if(!seededTerrain){const v=worldHash(Math.floor(x/26),Math.floor(z/26),51);return v<.30?'desert':v<.68?'taiga':'plains'}const moisture=terrainNoise(x,z,70,51),elevation=terrainNoise(x,z,90,55);return elevation>.70?'mountains':moisture<.30?'desert':moisture>.57?'taiga':'plains'}
 function rawHeightAt(x,z){if(isNetherWorld()){const broad=terrainNoise(x,z,29,872),detail=terrainNoise(x,z,10,873);const h=Math.round(-7+broad*20+detail*5);return Math.max(Math.hypot(x,z)<13?7:-7,Math.min(20,h))}if(!seededTerrain){const broad=Math.sin(x*.075)*2.2+Math.cos(z*.082)*1.8+Math.sin((x+z)*.047)*1.25,detail=Math.sin(x*.31+z*.17)*.65+Math.cos(z*.27-x*.13)*.55,b=biomeAt(x,z);return Math.max(3,Math.min(13,Math.floor(5.2+broad+detail+(b==='mountains'?3:b==='desert'?-1:0))))}const broad=terrainNoise(x,z,58,11),detail=terrainNoise(x,z,16,12),rough=terrainNoise(x,z,5,13),b=biomeAt(x,z);if(savedWorldMeta?.generator>=6){const mountain=Math.max(0,(terrainNoise(x,z,90,55)-.54)/.46);return Math.max(-3,Math.min(24,Math.round(-3+broad*15+detail*3+rough*.75+mountain*7)))}return Math.max(-3,Math.min(24,Math.floor(-4+broad*15+detail*5+rough*2+(b==='mountains'?5:b==='desert'?-1:0))))}
 const SEA_LEVEL=5,NETHER_LAVA_LEVEL=5,NETHER_BOTTOM=-28;
-function netherTerrain(x,y,z,h,biome){if(y<NETHER_BOTTOM)return null;if(y===NETHER_BOTTOM)return 'bedrock';if(y>h)return y<=NETHER_LAVA_LEVEL?'nether_lava':null;const grain=worldHash(x*3+y,z*3-y,875);if(savedWorldMeta?.generator===7){if(y<h){const ore=oreVeinType(x,y,z);if(ore)return ore}}else{if(y<h&&y>=h-10&&grain>.986)return 'quartz_ore';if(y<h&&grain>.976)return 'coal_ore';if(y<h-2&&grain>.969)return 'iron_ore'}if(y>=h-1&&grain>.966)return 'glowstone';if(y===h&&biome==='crimson')return 'nether_moss';if(y>h-5&&biome==='basalt')return 'basalt';return 'netherrack'}
-function villageAt(x,z,padding=0){return villagePlans.find(v=>Math.abs(x-v.x)<=(savedWorldMeta?.generator>=4?20:13)+padding&&Math.abs(z-v.z)<=(savedWorldMeta?.generator>=4?16:11)+padding)||null}
-function heightAt(x,z){const v=villageAt(x,z);if(v)return v.y;const h=rawHeightAt(x,z);if(!(savedWorldMeta?.generator>=6))return h;let best=null;for(const p of villagePlans){const d=Math.max(Math.abs(x-p.x)-20,Math.abs(z-p.z)-16);if(d>0&&d<16&&(!best||d<best.d))best={p,d}}if(!best)return h;const t=best.d/16;return Math.round(best.p.y+(h-best.p.y)*t*t*(3-2*t))}
+function netherTerrain(x,y,z,h,biome){if(y<NETHER_BOTTOM)return null;if(y===NETHER_BOTTOM)return 'bedrock';if(y>h)return y<=NETHER_LAVA_LEVEL?'nether_lava':null;const grain=worldHash(x*3+y,z*3-y,875);if(savedWorldMeta?.generator>=7){if(y<h){const ore=oreVeinType(x,y,z);if(ore)return ore}}else{if(y<h&&y>=h-10&&grain>.986)return 'quartz_ore';if(y<h&&grain>.976)return 'coal_ore';if(y<h-2&&grain>.969)return 'iron_ore'}if(y>=h-1&&grain>.966)return 'glowstone';if(y===h&&biome==='crimson')return 'nether_moss';if(y>h-5&&biome==='basalt')return 'basalt';return 'netherrack'}
+function villageAt(x,z,padding=0){return villagePlans.find(v=>Math.abs(x-v.x)<=(v.large?30:savedWorldMeta?.generator>=4?20:13)+padding&&Math.abs(z-v.z)<=(v.large?27:savedWorldMeta?.generator>=4?16:11)+padding)||null}
+function heightAt(x,z){const v=villageAt(x,z);if(v)return v.y;const h=rawHeightAt(x,z);if(!(savedWorldMeta?.generator>=6))return h;let best=null;for(const p of villagePlans){const d=Math.max(Math.abs(x-p.x)-(p.large?30:20),Math.abs(z-p.z)-(p.large?27:16));if(d>0&&d<16&&(!best||d<best.d))best={p,d}}if(!best)return h;const t=best.d/16;return Math.round(best.p.y+(h-best.p.y)*t*t*(3-2*t))}
 function isCaveBlock(x,y,z,surfaceY){if(y>=surfaceY-3||y<=worldMinY+3||y>surfaceY-5)return false;const phase=seededTerrain?(terrainSeed%4096)*.017:0,n=Math.sin(x*.19+y*.31+z*.17+phase)*Math.cos(z*.23-y*.27+x*.11-phase),wide=Math.sin(x*.075+y*.12+phase)*Math.cos(z*.08-y*.14);return n>.67&&wide>-.2}
 
 // Generator 7 keeps the existing terrain and village layout, but grows ores
@@ -2233,7 +2233,7 @@ function oreVeinType(x,y,z){
  const i=((y-cy*height)*side+oz-cz*side)*side+ox-cx*side;
  return data?.cells.has(i)?data.type:null
 }
-function terrainType(x,y,z,h=heightAt(x,z),biome=biomeAt(x,z)){if(x< -worldRadius||x>=worldRadius||z< -worldRadius||z>=worldRadius||y<worldMinY||y>=worldMaxY)return null;if(isNetherWorld())return netherTerrain(x,y,z,h,biome);if(y===worldMinY)return 'bedrock';if(y>h)return seededTerrain&&y<=SEA_LEVEL?'water':null;if(isCaveBlock(x,y,z,h))return !seededTerrain&&y===0?'stone':null;let type=y===h?(biome==='desert'||h<=4||(seededTerrain&&h<=SEA_LEVEL)?'sand':'grass'):y>h-3?'dirt':'stone';if(type==='stone'){if(isObsidianPocket(x,y,z))return 'obsidian';if(savedWorldMeta?.generator===7)type=oreVeinType(x,y,z)||type;else{const ore=worldHash(x*3+y,z*3-y,y< -3?19:9);if(y>-12&&ore>.988)type='coal_ore';else if(y<=-8&&y>-34&&ore>.982)type='iron_ore';else if(y<=-5&&y>-30&&ore>.978)type='gold_ore';else if(y<=-28&&y>-53&&ore>.988)type='redstone_ore';else if(y<=-30&&y>-57&&ore>.989)type='lapis_ore';else if(y<=-48&&ore>.996)type='diamond_ore'}}
+function terrainType(x,y,z,h=heightAt(x,z),biome=biomeAt(x,z)){if(x< -worldRadius||x>=worldRadius||z< -worldRadius||z>=worldRadius||y<worldMinY||y>=worldMaxY)return null;if(isNetherWorld())return netherTerrain(x,y,z,h,biome);if(y===worldMinY)return 'bedrock';if(y>h)return seededTerrain&&y<=SEA_LEVEL?'water':null;if(isCaveBlock(x,y,z,h))return !seededTerrain&&y===0?'stone':null;let type=y===h?(biome==='desert'||h<=4||(seededTerrain&&h<=SEA_LEVEL)?'sand':'grass'):y>h-3?'dirt':'stone';if(type==='stone'){if(isObsidianPocket(x,y,z))return 'obsidian';if(savedWorldMeta?.generator>=7)type=oreVeinType(x,y,z)||type;else{const ore=worldHash(x*3+y,z*3-y,y< -3?19:9);if(y>-12&&ore>.988)type='coal_ore';else if(y<=-8&&y>-34&&ore>.982)type='iron_ore';else if(y<=-5&&y>-30&&ore>.978)type='gold_ore';else if(y<=-28&&y>-53&&ore>.988)type='redstone_ore';else if(y<=-30&&y>-57&&ore>.989)type='lapis_ore';else if(y<=-48&&ore>.996)type='diamond_ore'}}
  // Small deposits in untouched stone and shore layers. Never generate unsupported gravel.
  const shore=y===h-1&&h<=5&&worldHash(Math.floor(x/3),Math.floor(z/3),963)>.77;
  const pocket=type==='stone'&&y>worldMinY+5&&y<h-4&&worldHash(Math.floor(x/3)+Math.floor(y/2)*73,Math.floor(z/3),964)>.966&&worldHash(x+y,z-y,965)>.32;
@@ -2248,7 +2248,100 @@ function planVillageWell(put){
   else{put(x,-3,z,'stone');for(let y=-2;y<=0;y++)put(x,y,z,'water')}
  }
 }
-function planVillages(){villagePlans=[];villageBlocks.clear();villageByChunk.clear();if(isNetherWorld()||![3,4,5,6,7].includes(savedWorldMeta?.generator))return;const enhanced=savedWorldMeta.generator>=4,spawn=pickSpawn(),candidates=[];for(let x=-worldRadius+(enhanced?24:17);x<=worldRadius-(enhanced?24:17);x+=8)for(let z=-worldRadius+(enhanced?20:15);z<=worldRadius-(enhanced?20:15);z+=8){const distance=Math.hypot(x-spawn.x,z-spawn.z);if(distance<(enhanced?28:20)||distance>Math.min(worldRadius*1.1,100)||Math.abs(x-spawn.x)<(enhanced?24:16)&&Math.abs(z-spawn.z)<(enhanced?20:14))continue;const h=rawHeightAt(x,z);if(h<=SEA_LEVEL||h>21)continue;let min=Infinity,max=-Infinity;for(const dx of [-12,0,12])for(const dz of [-10,0,10]){const n=rawHeightAt(x+dx,z+dz);min=Math.min(min,n);max=Math.max(max,n)}const score=distance+(max-min)*(savedWorldMeta.generator>=6?15:7)+Math.max(0,SEA_LEVEL+1-min)*12+worldHash(x,z,928)*8;candidates.push({x,z,y:Math.max(SEA_LEVEL+1,h),score})}candidates.sort((a,b)=>a.score-b.score);if(!candidates.length)return;for(const c of candidates){if(villagePlans.some(v=>Math.hypot(c.x-v.x,c.z-v.z)<(enhanced?60:52)))continue;villagePlans.push({...c,id:villagePlans.length+1});if(villagePlans.length>=(worldRadius>=128?2:1))break}for(const v of villagePlans){const put=(dx,dy,dz,type)=>{const x=v.x+dx,y=v.y+dy,z=v.z+dz,k=key(x,y,z),e={x,y,z,type};villageBlocks.set(k,e);const ck=chunkKey(x,z);if(!villageByChunk.has(ck))villageByChunk.set(ck,new Map());villageByChunk.get(ck).set(k,e)};
+
+// Generation 8: a new deterministic village layout for new worlds only.
+const townHomes=[[-22,-10],[-8,-10],[8,-10],[22,-10],[-22,10],[-8,10],[8,10],[22,10]];
+function planVillageTown(v,put){
+ const path=(x,z)=>{if(Math.abs(x)>3||Math.abs(z)>3)put(x,0,z,'gravel')};
+ for(let x=-29;x<=29;x++)for(let z=-1;z<=1;z++)path(x,z);
+ for(let z=-17;z<=17;z++)for(let x=-1;x<=1;x++)path(x,z);
+ // Central square and a covered well.
+ for(let x=-3;x<=3;x++)for(let z=-3;z<=3;z++)put(x,0,z,'stone');
+ planVillageWell(put);
+ for(const x of [-2,2])for(const z of [-2,2]){put(x,2,z,'fence');put(x,3,z,'fence')}
+ for(let x=-3;x<=3;x++)for(let z=-3;z<=3;z++)put(x,4,z,'planks');
+ // Gabled houses: foundations, timber frames, recessed glass and true stair roofs.
+ function building(hx,hz,w,d,wallH,style,role){
+  const front=hz<0?1:-1,stone=style===2,roof=stone||style===1?'stone':'wood',walls=stone?'stone':'planks';
+  for(let x=-w;x<=w;x++)for(let z=-d;z<=d;z++){
+   const edge=Math.abs(x)===w||Math.abs(z)===d,corner=Math.abs(x)===w&&Math.abs(z)===d;
+   put(hx+x,0,hz+z,edge?'stone':'planks');
+   if(!edge)continue;
+   for(let y=1;y<=wallH;y++){
+    if(x===0&&z===front*d&&y<=2){put(hx+x,y,hz+z,y===1?'door_z_bottom':'door_z_top');continue}
+    const window=y===2&&((Math.abs(x)===w&&z===0)||(Math.abs(z)===d&&Math.abs(x)===w-2&&x!==0));
+    put(hx+x,y,hz+z,window?'glass':corner?'wood':y===1&&style===1?'stone':walls)
+   }
+  }
+  for(let x=-w-1;x<=w+1;x++){
+   const yy=wallH+1+w+1-Math.abs(x);
+   for(let z=-d-1;z<=d+1;z++)put(hx+x,yy,hz+z,x===0?(roof==='stone'?'stone':'planks'):roof+'_stairs_'+(x<0?'px':'nx'));
+   if(Math.abs(x)<=w)for(const z of [-d,d])for(let y=wallH+1;y<yy;y++)put(hx+x,y,hz+z,x===0?'wood':walls)
+  }
+  // Furnishings stay away from the doorway and its walking lane.
+  put(hx,0,hz+front*(d+1),'stone');
+  for(const sign of [-1,1])put(hx+sign,2,hz+front*(d-1),'torch_'+(front===1?'nz':'pz'));
+  if(role==='library'){
+   for(const x of [-w+1,w-1])for(let z=-d+1;z<=d-1;z++)for(let y=1;y<=2;y++)put(hx+x,y,hz+z,'bookshelf');
+   put(hx,1,hz-front*(d-1),'crafting_table');
+  }else if(role==='smith'){
+   put(hx-w+1,1,hz,'furnace');put(hx-w+1,1,hz-front,'furnace');put(hx+w-1,1,hz,'anvil');put(hx+w-1,1,hz-front,'crafting_table');
+   for(let y=wallH+1;y<=wallH+4;y++)put(hx+w-1,y,hz-front*(d-1),'stone');
+  }else{
+   const back=-front,dir=back===1?'pz':'nz';
+   put(hx+1,1,hz,'bed_'+dir+'_foot');put(hx+1,1,hz+back,'bed_'+dir+'_head');
+   put(hx-w+1,1,hz-back,'crafting_table');put(hx-w+1,1,hz+back,'chest');
+   if(style!==0)put(hx+w-1,1,hz-back,'furnace');
+  }
+  for(let z=hz+front*(d+2);front>0?z<=-1:z>=1;z+=front)for(let x=hx-1;x<=hx+1;x++)path(x,z);
+  for(const dx of [-w+1,w-1]){put(hx+dx,1,hz+front*(d+1),'flower_box');put(hx+dx,2,hz+front*(d+1),'flower')}
+ }
+ townHomes.forEach(([x,z],i)=>{
+  const n=Math.floor(worldHash(v.x+x,v.z+z,1218)*3);
+  building(x,z,i%3===0?4:3,i%2===0?3:4,3,n,'home')
+ });
+ building(0,-20,4,4,3,0,'library');
+ building(0,20,4,4,3,2,'smith');
+ // Four cultivated plots with irrigated rows and open gates.
+ for(const sx of [-1,1])for(const sz of [-1,1]){
+  const gx=sx*15,gz=sz*21;
+  for(let x=-4;x<=4;x++)for(let z=-3;z<=3;z++){
+   if(Math.abs(x)===4||Math.abs(z)===3){if(!(x===0&&z===-sz*3))put(gx+x,1,gz+z,Math.abs(z)===3?'fence_x':'fence_z');continue}
+   put(gx+x,0,gz+z,x===0?(z===-sz*2?'stone':'water'):'farmland');
+   if(x!==0)put(gx+x,1,gz+z,sx<0?'wheat_crop':sz<0?'carrot_crop':'potato_crop')
+  }
+  for(let z=sz*16;sz>0?z<=sz*18:z>=sz*18;z+=sz)path(gx,z);
+  for(let x=0;sx>0?x<=gx:x>=gx;x+=sx)path(x,sz*16)
+ }
+ // Small covered market stalls and streetlights.
+ for(const [sx,col] of [[-15,'market_red'],[15,'market_blue']]){
+  for(let x=-2;x<=2;x++)for(let z=-1;z<=1;z++){put(sx+x,0,z+4,'planks');put(sx+x,3,z+4,x%2===0?col:'wool')}
+  for(const x of [-2,2])for(const z of [3,5])for(let y=1;y<=2;y++)put(sx+x,y,z,'fence');
+  for(let x=-1;x<=1;x++)put(sx+x,1,5,'planks');put(sx,2,5,'lantern')
+ }
+ for(const x of [-27,-19,-5,5,19,27])for(const z of [-3,3]){
+  put(x,1,z,'stone');put(x,2,z,'fence');put(x,3,z,'lantern')
+ }
+}
+function planLargeVillages(){
+ const spawn=pickSpawn(),candidates=[];
+ for(let x=-worldRadius+32;x<=worldRadius-32;x+=8)for(let z=-worldRadius+29;z<=worldRadius-29;z+=8){
+  const distance=Math.hypot(x-spawn.x,z-spawn.z);
+  if(worldRadius>=128&&distance>Math.min(worldRadius*1.1,150))continue;
+  const h=rawHeightAt(x,z);if(h>20)continue;
+  let min=Infinity,max=-Infinity,wet=0;
+  for(const dx of [-24,-12,0,12,24])for(const dz of [-21,0,21]){const n=rawHeightAt(x+dx,z+dz);min=Math.min(min,n);max=Math.max(max,n);if(n<=SEA_LEVEL)wet++}
+  const score=Math.abs(distance-55)*.65+(max-min)*12+wet*13+Math.max(0,SEA_LEVEL+1-h)*24+(Math.abs(x-spawn.x)<32&&Math.abs(z-spawn.z)<29?38:0)+worldHash(x,z,928)*5;
+  candidates.push({x,z,y:Math.max(SEA_LEVEL+1,h),score,large:true})
+ }
+ candidates.sort((a,b)=>a.score-b.score);
+ for(const c of candidates){if(villagePlans.some(v=>Math.abs(c.x-v.x)<70&&Math.abs(c.z-v.z)<64))continue;
+  const v={...c,id:villagePlans.length+1};villagePlans.push(v);
+  planVillageTown(v,(dx,dy,dz,type)=>{const x=v.x+dx,y=v.y+dy,z=v.z+dz,k=key(x,y,z),e={x,y,z,type};villageBlocks.set(k,e);const ck=chunkKey(x,z);if(!villageByChunk.has(ck))villageByChunk.set(ck,new Map());villageByChunk.get(ck).set(k,e)});
+  if(villagePlans.length>=(worldRadius>=128?2:1))break
+ }
+}
+function planVillages(){villagePlans=[];villageBlocks.clear();villageByChunk.clear();if(isNetherWorld()||![3,4,5,6,7,8].includes(savedWorldMeta?.generator))return;if(savedWorldMeta.generator===8){planLargeVillages();return}const enhanced=savedWorldMeta.generator>=4,spawn=pickSpawn(),candidates=[];for(let x=-worldRadius+(enhanced?24:17);x<=worldRadius-(enhanced?24:17);x+=8)for(let z=-worldRadius+(enhanced?20:15);z<=worldRadius-(enhanced?20:15);z+=8){const distance=Math.hypot(x-spawn.x,z-spawn.z);if(distance<(enhanced?28:20)||distance>Math.min(worldRadius*1.1,100)||Math.abs(x-spawn.x)<(enhanced?24:16)&&Math.abs(z-spawn.z)<(enhanced?20:14))continue;const h=rawHeightAt(x,z);if(h<=SEA_LEVEL||h>21)continue;let min=Infinity,max=-Infinity;for(const dx of [-12,0,12])for(const dz of [-10,0,10]){const n=rawHeightAt(x+dx,z+dz);min=Math.min(min,n);max=Math.max(max,n)}const score=distance+(max-min)*(savedWorldMeta.generator>=6?15:7)+Math.max(0,SEA_LEVEL+1-min)*12+worldHash(x,z,928)*8;candidates.push({x,z,y:Math.max(SEA_LEVEL+1,h),score})}candidates.sort((a,b)=>a.score-b.score);if(!candidates.length)return;for(const c of candidates){if(villagePlans.some(v=>Math.hypot(c.x-v.x,c.z-v.z)<(enhanced?60:52)))continue;villagePlans.push({...c,id:villagePlans.length+1});if(villagePlans.length>=(worldRadius>=128?2:1))break}for(const v of villagePlans){const put=(dx,dy,dz,type)=>{const x=v.x+dx,y=v.y+dy,z=v.z+dz,k=key(x,y,z),e={x,y,z,type};villageBlocks.set(k,e);const ck=chunkKey(x,z);if(!villageByChunk.has(ck))villageByChunk.set(ck,new Map());villageByChunk.get(ck).set(k,e)};
  for(let x=-12;x<=12;x++)for(let z=-10;z<=10;z++)if(Math.abs(z)<=1||Math.abs(x)<=1)put(x,0,z,'stone');
  for(const [hx,hz,roof] of [[-8,-6,'planks'],[8,-6,'wood'],[-8,6,'wood'],[8,6,'planks']]){const front=hz<0?1:-1;for(let x=-3;x<=3;x++)for(let z=-3;z<=3;z++){put(hx+x,0,hz+z,'planks');for(let y=1;y<=3;y++){const edge=Math.abs(x)===3||Math.abs(z)===3;if(!edge)continue;if(x===0&&z===front*3&&y<=2){if(enhanced)put(hx+x,y,hz+z,y===1?'door_z_bottom':'door_z_top');continue}if(y===2&&((Math.abs(x)===3&&z===0)||(Math.abs(z)===3&&Math.abs(x)===2))){if(enhanced)put(hx+x,y,hz+z,'glass');continue}put(hx+x,y,hz+z,Math.abs(x)===3&&Math.abs(z)===3?'wood':'planks')}}for(let y=0;y<4;y++)for(let x=-4+y;x<=4-y;x++)for(let z=-4;z<=4;z++)if(Math.abs(x)===4-y||Math.abs(z)===4||y===3)put(hx+x,4+y,hz+z,roof);put(hx-2,1,hz,'crafting_table');put(hx+2,1,hz,'furnace');put(hx,1,hz+front*4,'torch')}
  for(const [x,z] of [[-4,-2],[4,-2],[-4,2],[4,2]]){put(x,1,z,'wood');put(x,2,z,'wood');put(x,3,z,enhanced?'lantern':'torch')}
@@ -2262,7 +2355,7 @@ function planVillages(){villagePlans=[];villageBlocks.clear();villageByChunk.cle
  }
  planVillageWell(put);
  }}
-function spawnPoint(){const p=pickSpawn();return {x:p.x,y:Math.max(heightAt(p.x,p.z),seededTerrain?SEA_LEVEL:-99)+2.15,z:p.z}}
+function spawnPoint(){let p=pickSpawn();const v=villageAt(p.x,p.z);if(v?.large)p={x:v.x,z:v.z+7};return {x:p.x,y:Math.max(heightAt(p.x,p.z),seededTerrain?SEA_LEVEL:-99)+2.15,z:p.z}}
 function generateNetherTree(x,z,h,clip){const trunk=3+Math.floor(worldHash(x,z,876)*2);const place=(x,y,z,t)=>{if(clip(x,z)&&y<worldMaxY&&!blocks.has(key(x,y,z)))addBlock(x,y,z,t)};for(let i=1;i<=trunk;i++)place(x,h+i,z,'crimson_stem');for(let dx=-2;dx<=2;dx++)for(let dz=-2;dz<=2;dz++){if(Math.abs(dx)+Math.abs(dz)<=3)place(x+dx,h+trunk,z+dz,'wart_block');if(Math.abs(dx)+Math.abs(dz)<=1)place(x+dx,h+trunk+1,z+dz,'wart_block')}}
 function generateCactus(x,z,h){const height=2+Math.floor(worldHash(x,z,77)*3);for(let y=1;y<=height;y++)addBlock(x,h+y,z,'cactus');}
 function generateTree(x,z,h,clip=null,grown=''){
@@ -2467,7 +2560,7 @@ function nudgeMobContact(feet,x,z,stepX,stepZ,amount){
  const golemClearance={golem:true,radius:.83},golemCenterSupport={golem:true,radius:.08};
  function golemStandingSpot(v,x,z,base,down,up,players,self=null){
   const r=golemClearance.radius;
-  if(Math.abs(x)>=worldRadius-r||Math.abs(z)>=worldRadius-r||v&&(Math.abs(x-v.x)>19||Math.abs(z-v.z)>15))return null;
+  if(Math.abs(x)>=worldRadius-r||Math.abs(z)>=worldRadius-r||v&&(Math.abs(x-v.x)>(v.large?29:19)||Math.abs(z-v.z)>(v.large?26:15)))return null;
   for(const a of [-r,r])for(const b of [-r,r])if(!isChunkLoadedAt(x+a,z+b))return null;
   const y=mobFloor(golemClearance,x,z,base-down,base+up);
   if(!Number.isFinite(y)||!Number.isFinite(mobFloor(golemCenterSupport,x,z,y-.06,y+.02))||mobHitsBlocks(golemClearance,x,y,z))return null;
@@ -2546,16 +2639,16 @@ function mobBlast(x,y,z){if(![x,y,z].every(Number.isFinite))return;const feet=pl
 let lastVillageUpdate=-Infinity;
 const residentHouseOffsets=[[-8,-6],[8,-6],[-8,6],[8,6]];
 function residentCell(x,y,z){return loadedChunks.has(chunkKey(x,z))?blocks.get(key(x,y,z))?.userData.type||null:virtualBlockType(x,y,z)}
-function residentHouse(v,i){const [dx,dz]=residentHouseOffsets[i%4];return {x:v.x+dx,z:v.z+dz,back:dz<0?-1:1}}
+function residentHouse(v,i){const houses=v.large?townHomes:residentHouseOffsets;const [dx,dz]=houses[i%houses.length];return {x:v.x+dx,z:v.z+dz,back:dz<0?-1:1}}
 function residentBed(v,i){const h=residentHouse(v,i),y=v.y+1;for(const dx of [1,-1,0])for(const dz of [h.back,0]){const x=h.x+dx,z=h.z+dz,t=residentCell(x,y,z);if(!bedType(t)||!t.endsWith('_foot'))continue;const dir=t.split('_')[1],[bx,bz]=blockDirections[dir];if(residentCell(x+bx,y,z+bz)==='bed_'+dir+'_head')return {x,y,z,dx:bx,dz:bz}}return null}
-function ensureVillageBeds(v){if(worldRole()==='client'||!savedWorldMeta)return;const done=new Set(Array.isArray(savedWorldMeta.residentBedsV1)?savedWorldMeta.residentBedsV1:[]);let changed=false;for(let i=0;i<4;i++){const marker=v.id+'_'+i;if(done.has(marker))continue;const h=residentHouse(v,i),y=v.y+1;if(residentBed(v,i)){done.add(marker);changed=true;continue}const dir=h.back<0?'nz':'pz';let placement=null;for(const dx of [1,-1]){const x=h.x+dx,z=h.z;const cells=[[x,z],[x,z+h.back]];if(cells.every(([a,b])=>isChunkLoadedAt(a,b)&&residentCell(a,y-1,b)==='planks'&&!residentCell(a,y,b)&&!residentCell(a,y+1,b)&&!worldEditMap.has(key(a,y,b))&&!worldEditMap.has(key(a,y+1,b))&&![camera.position,...[...remotePlayers.values()].map(g=>g.position)].some(p=>Math.abs(p.x-a)<.7&&Math.abs(p.z-b)<.7&&Math.abs(p.y-y)<2.5))){placement=[{op:'add',x,y,z,type:'bed_'+dir+'_foot'},{op:'add',x,y,z:z+h.back,type:'bed_'+dir+'_head'}];break}}if(!placement)continue;const accepted=applyOnlineBlockDelta(placement);if(accepted.length===2){done.add(marker);changed=true;if(worldRole()==='host'&&onlineWorldReady)onlineBroadcast({type:'world-edits',delta:accepted})}}if(changed){savedWorldMeta.residentBedsV1=[...done];persistWorldEdits();saveWorldRecord()}}
+function ensureVillageBeds(v){if(worldRole()==='client'||!savedWorldMeta)return;const done=new Set(Array.isArray(savedWorldMeta.residentBedsV1)?savedWorldMeta.residentBedsV1:[]);let changed=false;for(let i=0;i<(v.large?townHomes.length:4);i++){const marker=v.id+'_'+i;if(done.has(marker))continue;const h=residentHouse(v,i),y=v.y+1;if(residentBed(v,i)){done.add(marker);changed=true;continue}const dir=h.back<0?'nz':'pz';let placement=null;for(const dx of [1,-1]){const x=h.x+dx,z=h.z;const cells=[[x,z],[x,z+h.back]];if(cells.every(([a,b])=>isChunkLoadedAt(a,b)&&residentCell(a,y-1,b)==='planks'&&!residentCell(a,y,b)&&!residentCell(a,y+1,b)&&!worldEditMap.has(key(a,y,b))&&!worldEditMap.has(key(a,y+1,b))&&![camera.position,...[...remotePlayers.values()].map(g=>g.position)].some(p=>Math.abs(p.x-a)<.7&&Math.abs(p.z-b)<.7&&Math.abs(p.y-y)<2.5))){placement=[{op:'add',x,y,z,type:'bed_'+dir+'_foot'},{op:'add',x,y,z:z+h.back,type:'bed_'+dir+'_head'}];break}}if(!placement)continue;const accepted=applyOnlineBlockDelta(placement);if(accepted.length===2){done.add(marker);changed=true;if(worldRole()==='host'&&onlineWorldReady)onlineBroadcast({type:'world-edits',delta:accepted})}}if(changed){savedWorldMeta.residentBedsV1=[...done];persistWorldEdits();saveWorldRecord()}}
 function villageMobData(id){
  return savedWorldMeta?.villageMobs?.[id]||null;
 }
 function sanitizedVillageMobData(data){
  const entries=[];
- if(data&&typeof data==='object')for(const [id,v] of Object.entries(data).slice(0,10)){
-  if(!/^(?:g[12]|v[12]_[0-3])$/.test(id)||!Number.isFinite(v?.hp))continue;
+ if(data&&typeof data==='object')for(const [id,v] of Object.entries(data).slice(0,18)){
+  if(!/^(?:g[12]|v[12]_[0-7])$/.test(id)||!Number.isFinite(v?.hp))continue;
   const hp=Math.max(0,Math.min(id.startsWith('g')?100:20,v.hp));
   entries.push([id,{hp,...(Number.isFinite(v.returns)?{returns:Math.max(0,v.returns)}:{})}]);
  }
@@ -2573,10 +2666,10 @@ function tickVillageResidents(now){
  lastVillageUpdate=now;
  const players=[camera.position,...(worldRole()==='host'?[...remotePlayers.values()].map(g=>g.position):[])];
  for(const v of villagePlans){
-  const near=players.some(p=>Math.hypot(p.x-v.x,p.z-v.z)<35);
+  const near=players.some(p=>Math.hypot(p.x-v.x,p.z-v.z)<(v.large?48:35));
   if(near)ensureVillageBeds(v);
-  for(const [i,dx,dz] of [[0,-5,0],[1,5,0],[2,0,-5],[3,0,5],[4,2,2]]){
-   const golem=i===4,id=golem?'g'+v.id:'v'+v.id+'_'+i,data=villageMobData(id);
+  for(const [i,dx,dz] of (v.large?[[8,3,4],...townHomes.map(([x,z],i)=>[i,x,z>0?2:-2])]:[[0,-5,0],[1,5,0],[2,0,-5],[3,0,5],[4,2,2]])){
+   const golem=i===(v.large?8:4),id=golem?'g'+v.id:'v'+v.id+'_'+i,data=villageMobData(id);
    const m=mobs.find(m=>m.id===id);
    if(!near){if(m&&!golem)removeMob(m);continue}
    if(m){
@@ -2603,7 +2696,7 @@ function tickVillageResidents(now){
  }
 }
 function residentWalkable(v,x,z,allowDoors=true){
- if(Math.abs(x-v.x)>19||Math.abs(z-v.z)>15)return false;
+ if(Math.abs(x-v.x)>(v.large?29:19)||Math.abs(z-v.z)>(v.large?26:15))return false;
  const y=v.y,floor=residentCell(x,y,z);if(!floor||floor==='water'||!solidBlockAt(x,y,z))return false;
  for(const yy of [y+1,y+2]){const t=residentCell(x,yy,z);if(!t)continue;if(allowDoors&&/^door_[xz]_/.test(t))continue;if(t==='water'||solidBlockAt(x,yy,z))return false}
  return true
@@ -2612,7 +2705,7 @@ function residentPath(v,sx,sz,gx,gz,walkable=residentWalkable){
  const start=[Math.round(sx),Math.round(sz)],goal=[Math.round(gx),Math.round(gz)],code=(x,z)=>x+','+z,first=code(...start),target=code(...goal);
  if(first===target)return [];if(!walkable(v,...goal))return [];
  const queue=[start],parents=new Map([[first,null]]),tested=new Map();const canWalk=(x,z)=>{const k=code(x,z);if(!tested.has(k))tested.set(k,walkable(v,x,z));return tested.get(k)};let head=0;
- while(head<queue.length&&head<1400){const [x,z]=queue[head++],k=code(x,z);if(k===target){const path=[];let p=k;while(p!==first){path.push(p.split(',').map(Number));p=parents.get(p)}return path.reverse()}
+ while(head<queue.length&&head<(v.large?3500:1400)){const [x,z]=queue[head++],k=code(x,z);if(k===target){const path=[];let p=k;while(p!==first){path.push(p.split(',').map(Number));p=parents.get(p)}return path.reverse()}
  for(const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+dx,nz=z+dz,n=code(nx,nz);if(parents.has(n)||!canWalk(nx,nz))continue;parents.set(n,k);queue.push([nx,nz])}}
  return [];
 }
@@ -2634,7 +2727,7 @@ function residentSetSleep(m,b){
 function residentWake(m){const b=m.residentBed;m.residentSleeping=false;m.residentBed=null;m.g.rotation.x=0;if(b){const spots=[[b.x-b.dz,b.z+b.dx],[b.x+b.dz,b.z-b.dx],[b.x-b.dx,b.z-b.dz]];const q=spots.find(([x,z])=>residentWalkable(m.home,x,z)&&!residentOccupied(m,x,z));if(q){m.g.position.set(q[0],m.home.y+.5,q[1])}else m.g.position.y=m.home.y+.5}m.navPath=[];m.navGoal=null;m.navNext=0;m.navPause=0}
 function residentChooseRoute(m,night,now){const v=m.home,g=m.g.position,b=night?residentBed(v,m.residentIndex||0):null,h=residentHouse(v,m.residentIndex||0),candidates=[];
  if(night){if(b&&!residentPlayerOnBed(b)){for(const [x,z] of [[b.x-b.dz,b.z+b.dx],[b.x+b.dz,b.z-b.dx],[b.x-b.dx,b.z-b.dz]])candidates.push([x,z]);}candidates.push([h.x,h.z],[h.x,h.z-h.back],[h.x-1,h.z-h.back],[h.x+1,h.z-h.back]);}
- else{const work=[[[-13,0],[-12,0],[-14,0]],[[0,10],[0,11],[-1,10]],[[5,0],[6,0],[5,-1]],[[-5,0],[-6,0],[-5,-1]]][m.residentIndex||0];if(Math.random()<.35)for(const [x,z] of work)candidates.push([v.x+x,v.z+z]);for(let i=0;i<18;i++){const a=Math.random()*Math.PI*2,r=3+Math.random()*9;candidates.push([Math.round(g.x+Math.cos(a)*r),Math.round(g.z+Math.sin(a)*r)])}}
+ else{const work=[[[-13,0],[-12,0],[-14,0]],[[0,10],[0,11],[-1,10]],[[5,0],[6,0],[5,-1]],[[-5,0],[-6,0],[-5,-1]]][(m.residentIndex||0)%4];if(Math.random()<.35)for(const [x,z] of work)candidates.push([v.x+x,v.z+z]);for(let i=0;i<18;i++){const a=Math.random()*Math.PI*2,r=3+Math.random()*9;candidates.push([Math.round(g.x+Math.cos(a)*r),Math.round(g.z+Math.sin(a)*r)])}}
  const startX=Math.round(g.x),startZ=Math.round(g.z);for(const [x,z] of candidates){if(!residentWalkable(v,x,z)||residentOccupied(m,x,z))continue;if(x===startX&&z===startZ){if(night){m.navPath=[];m.navGoal=[x,z];return true}continue}const path=residentPath(v,g.x,g.z,x,z,(v,a,b)=>residentWalkable(v,a,b)&&(night||!residentOccupied(m,a,b)));if(path.length){m.navPath=path;m.navGoal=[x,z];return true}}
  m.navPath=[];m.navGoal=null;return false
 }
@@ -2695,7 +2788,7 @@ function nearestNpcFor(m,range){
  let closest=null,best=range;
  for(const o of mobs){
   if(o===m||o.health<=0||(m.golem?!o.hostile:!o.resident&&!o.golem))continue;
-  if(m.golem&&m.home&&Math.hypot(o.g.position.x-m.home.x,o.g.position.z-m.home.z)>18)continue;
+  if(m.golem&&m.home&&Math.hypot(o.g.position.x-m.home.x,o.g.position.z-m.home.z)>(m.home.large?33:18))continue;
   const q=o.g.position,d=p.distanceTo(q);if(d>=best||!mobLineTo(m,o))continue;
   best=d;closest=o;
  }
@@ -2792,7 +2885,7 @@ function tickMobs(dt){
   if(m.golem)tickGolemAttack(m,npc,now);
   m.turn-=dt;m.avoidFor=Math.max(0,(m.avoidFor||0)-dt);if(m.turn<=0&&!m.hostile){m.turn=2+Math.random()*4;m.targetDir=Math.random()*6.28}
   let speed=m.hostile?.72:m.golem?.59:.36;
-  if(m.golem&&m.home&&Math.hypot(here.x-m.home.x,here.z-m.home.z)>11)m.targetDir=Math.atan2(m.home.z-here.z,m.home.x-here.x);
+  if(m.golem&&m.home&&Math.hypot(here.x-m.home.x,here.z-m.home.z)>(m.home.large?25:11))m.targetDir=Math.atan2(m.home.z-here.z,m.home.x-here.x);
   const pushed=m.hitPush>0;
   if(pushed){if(m.type==='skeleton')cancelSkeletonDraw(m,now);m.hitPush=Math.max(0,m.hitPush-dt);speed=m.hitStrength||3.8;m.dir=m.targetDir=m.hitDir}
   else if(m.golem&&npc){if(!m.avoidFor)m.targetDir=Math.atan2(focus.z-here.z,focus.x-here.x);speed=focus.dist>1.48?1.9:0}
@@ -2858,7 +2951,7 @@ function streamChunks(force=false){
 }
 function rebuildWorld(state=null){state=migrateOreState(state);edits=edits.map(migrateOrePacket);clearArrowBurn();clearPlayerHit();resetMetabolism(state?.hungerEffort);closeSurvivalStation();otherDimension=state?.otherDimension||null;furnacePending=null;clearProjectiles();closeChest();chestPending=null;chestStates.clear();if(Array.isArray(state?.chests))for(const [k,s] of state.chests){if(typeof k==='string'&&Array.isArray(s))chestStates.set(k,Array.from({length:27},(_,i)=>cleanChestSlot(s[i])))}sleepingPlayers.clear();wakeLocal();renderSleepStatus(0,0);furnaceOpen=false;setFurnaceState();furnaceStates.clear();if(Array.isArray(state?.furnaces))for(const [k,s] of state.furnaces){if(typeof k==='string'&&s&&typeof s==='object')furnaceStates.set(k,{...s,lit:!!s.burn})}worldDays=Math.max(1,Math.floor(Number(state?.worldDays)||1));dayTime=Number(state?.dayTime)||0;
  closeVillageTrade();if(breaking)cancelBreak();resetGameplayInput();achievementLastX=achievementLastZ=null;achievementWalkRemainder=0;achievementNightSeen=false;achSwimFraction=achCoopFraction=0;chunkStreamReady=false;for(const d of drops)scene.remove(d);drops.length=0;for(const m of blocks.values())scene.remove(m);blocks.clear();blockChunks.clear();loadedChunks.clear();chunkBaseKeys.clear();granularQueue.clear();lastGranularStep=-Infinity;dirtyWorldKeys.clear();worldEditMap.clear();torchBlocks.clear();worldFires.clear();lastFireTick=lastFireHurt=-Infinity;portalBlocks.clear();liquidSources.clear();disturbedFluidSources.clear();fluidRender.clear();fluidTarget.clear();fluidDirty=false;lastFluidTick=-Infinity;caneGrowth.clear();cropGrowth.clear();grassGrowth.clear();saplingGrowthTimers.clear();leafDecayTimers.clear();baseTreeIds.clear();treeCanopies.clear();treeTrunks.clear();treeDecayChecks.clear();visibleBlocks.length=0;visibilityQueue=[];visibilityReady=false;visibilityDirty=true;for(const m of [...mobs])removeMob(m);mobNight=false;lastVillageUpdate=-Infinity;lastCaveCheck=lastCaveShade=-Infinity;nextCaveSpawnAt=null;caveShade=caveShadeTarget=0;
- oreVeinCells.clear();seededTerrain=[2,3,4,5,6,7].includes(savedWorldMeta?.generator);terrainSeed=seedNumber(savedWorldMeta?.seed||'');planVillages();worldBaseTypes=new Map();for(const e of edits)if(e&&Number.isInteger(e.x)&&Number.isInteger(e.y)&&Number.isInteger(e.z)&&e.x>=-worldRadius&&e.x<worldRadius&&e.z>=-worldRadius&&e.z<worldRadius&&e.y>=worldMinY&&e.y<worldMaxY)worldEditMap.set(key(e.x,e.y,e.z),e);
+ oreVeinCells.clear();seededTerrain=[2,3,4,5,6,7,8].includes(savedWorldMeta?.generator);terrainSeed=seedNumber(savedWorldMeta?.seed||'');planVillages();worldBaseTypes=new Map();for(const e of edits)if(e&&Number.isInteger(e.x)&&Number.isInteger(e.y)&&Number.isInteger(e.z)&&e.x>=-worldRadius&&e.x<worldRadius&&e.z>=-worldRadius&&e.z<worldRadius&&e.y>=worldMinY&&e.y<worldMaxY)worldEditMap.set(key(e.x,e.y,e.z),e);
  for(const [k,e] of worldEditMap){if(e.op==='add'&&e.type?.endsWith('_sprout'))cropGrowth.set(k,worldNow()+cropDelay());if(e.op==='add'&&e.type==='oak_sapling')saplingGrowthTimers.set(k,20+Math.random()*20)}if(state?.growth){for(const [k,t] of state.growth.crops||[])if(typeof k==='string'&&Number.isFinite(t))cropGrowth.set(k,worldNow()+Math.max(0,t));for(const [k,t] of state.growth.saplings||[])if(typeof k==='string'&&Number.isFinite(t))saplingGrowthTimers.set(k,Math.max(0,t));for(const [k,t] of state.growth.grass||[])if(typeof k==='string'&&Number.isFinite(t))grassGrowth.set(k,worldNow()+Math.max(0,t))}
  const p=spawnPoint();camera.position.set(Number.isFinite(state?.x)?THREE.MathUtils.clamp(state.x,-worldRadius+.75,worldRadius-.75):p.x,Number.isFinite(state?.y)?state.y:p.y,Number.isFinite(state?.z)?THREE.MathUtils.clamp(state.z,-worldRadius+.75,worldRadius-.75):p.z);yaw=0;pitch=0;chunkStreamReady=true;streamChunks(true);dirtyWorldKeys.clear();edits=[...worldEditMap.values()];persistWorldEdits();updateLook();spawnAnimals();for(const d of (Array.isArray(state?.groundDrops)?state.groundDrops:[]).slice(0,250))receiveDrop(d);updateBlockVisibility();batchesDirty=true
 }

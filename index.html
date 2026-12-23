@@ -771,6 +771,14 @@ html.is-winter #profilePage .profile-footer{margin-top:9px}
 @media(prefers-reduced-motion:reduce){.winter-snow i{top:var(--still);animation:none;will-change:auto}.winter-snow i::before{animation:none}}
 </style>
 <link rel="stylesheet" href="./design/amber/theme.css?v=4">
+<style id="amber-surface-correction">
+/* The legacy #gameLibrary had its own dark gradient. Keep every non-playing surface light, including Telegram fullscreen insets. */
+html:not(.amber-game-running),html:not(.amber-game-running) body,html:not(.amber-game-running) body .app{background:#faf9f6!important;color:#222326}
+html:not(.amber-game-running) body.game-mode #gamePage,body #gameLibrary.game-library-screen{background:#faf9f6!important;color:#222326}
+body.vpn-mode #vpnPage,body.vpn-mode #vpnPage .vpn-shell{background:#faf9f6!important;color:#222326}
+#gameLibrary .amber-service-bar,#vpnPage .amber-service-bar{background:transparent;color:#222326}
+#gameLibrary .amber-service-brand,#vpnPage .amber-service-brand{color:#222326}
+</style>
 </head>
 
 <body>
@@ -1279,7 +1287,27 @@ const API_BASE = "https://starsshopbot27.onrender.com";
 const SUPPORT_USERNAME = "@mr_mirohodec";
 
 const tg = window.Telegram?.WebApp;
-
+const amberOriginalChrome = {
+  header: tg?.headerColor || tg?.themeParams?.header_bg_color || "#101522",
+  background: tg?.backgroundColor || tg?.themeParams?.bg_color || "#101522",
+  bottom: tg?.bottomBarColor || tg?.themeParams?.bottom_bar_bg_color || "#101522"
+};
+function syncAmberSurfaces() {
+  const playing = document.body.classList.contains("game-mode") &&
+    ["libraryGameFrame","libraryGameFrame2"].some(id => {
+      const el = document.getElementById(id);
+      return el && !el.classList.contains("hidden");
+    });
+  document.documentElement.classList.toggle("amber-game-running", playing);
+  if (!tg) return;
+  const set = (method, color, minVersion) => {
+    try { if (typeof tg[method] === "function" && (!tg.isVersionAtLeast || tg.isVersionAtLeast(minVersion))) tg[method](color); }
+    catch (_) { /* CSS still supplies the light safe-area fallback. */ }
+  };
+  set("setHeaderColor", playing ? amberOriginalChrome.header : "#faf9f6", "6.9");
+  set("setBackgroundColor", playing ? amberOriginalChrome.background : "#faf9f6", "6.1");
+  set("setBottomBarColor", playing ? amberOriginalChrome.bottom : "#fffdfa", "7.10");
+}
 if (tg) {
   tg.ready();
   tg.expand();
@@ -1433,6 +1461,7 @@ function showPage(page) {
   document.getElementById("orderPanel").classList.toggle("hidden", page !== "orders");
 
   setActiveNavigation(page);
+  syncAmberSurfaces();
   window.scrollTo(0,0);
 
   if (page === "profile") {
@@ -1452,10 +1481,12 @@ function openLibraryGame() {
   document.getElementById("gameLibrary").classList.add("hidden");
   document.getElementById("libraryGameFrame2").classList.add("hidden");
   document.getElementById("libraryGameFrame").classList.remove("hidden");
+  syncAmberSurfaces();
 }
 function closeLibraryGame() {
   document.getElementById("libraryGameFrame").classList.add("hidden");
   document.getElementById("gameLibrary").classList.remove("hidden");
+  syncAmberSurfaces();
 }
 let bwFrameWidth=0;
 let bwComposer=null,bwComposerClosingUntil=0;
@@ -1577,6 +1608,7 @@ function syncStarsFullscreen() {
     }
   }
   if (full) starsFullscreenSeen = true;
+  syncAmberSurfaces();
 }
 function requestStarsFullscreen(fromGameTap = false) {
   if (!hasMiniAppHost || starsFullscreenPending || starsFullscreenSeen || starsFullscreenUnsupported ||
@@ -1609,6 +1641,7 @@ function openLibraryGame2(event) {
   document.getElementById("gameLibrary").classList.add("hidden");
   document.getElementById("libraryGameFrame").classList.add("hidden");
   document.getElementById("libraryGameFrame2").classList.remove("hidden");
+  syncAmberSurfaces();
   syncBlockWorldFrame();
   if (event?.isTrusted) requestStarsFullscreen(true);
   fetchBlockWorldInviteBot();
@@ -1621,6 +1654,7 @@ function closeLibraryGame2() {
   document.body.classList.remove("block-world-mode");
   document.getElementById("libraryGameFrame2").classList.add("hidden");
   document.getElementById("gameLibrary").classList.remove("hidden");
+  syncAmberSurfaces();
 }
 function toggleGameNavigation() {
   if (!document.body.classList.contains("game-mode")) return;

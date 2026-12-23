@@ -992,7 +992,7 @@ body.vpn-mode #vpnPage,body.vpn-mode #vpnPage .vpn-shell{background:#faf9f6!impo
   </div>
   <div id="libraryGameFrame" class="library-game-frame hidden">
     <iframe
-      src="./game/game.html?v=20261223-compact-v3"
+      src="./game/game.html?v=20261223-back-v4"
       title="Приключение Lo"
       loading="lazy"
       allow="clipboard-read; clipboard-write"
@@ -1316,9 +1316,7 @@ root.querySelector('#starsVpnPower').addEventListener('click',()=>{root.querySel
   <button id="navSupport" class="nav-button" type="button" onclick="showPage('support')"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 0 1 16 0v4a3 3 0 0 1-3 3h-3 M4 12H3v5h4v-5H4Zm16 0h1v5h-4v-5h3"/></svg><span>Поддержка</span></button>
   <button id="navProfile" class="nav-button" type="button" onclick="showPage('profile')"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-7 8v-1a7 7 0 0 1 14 0v1"/></svg><span>Профиль</span></button>
 </nav>
-<button id="gameNavToggle" class="game-nav-toggle" type="button"
-        aria-label="Открыть меню разделов" aria-expanded="false"
-        onclick="toggleGameNavigation()">☰</button>
+
 
 <script src="./shop-display.js?v=2"></script>
 <script src="./gifts/market-open.js?v=10"></script>
@@ -1483,12 +1481,6 @@ function showPage(page) {
   document.body.classList.toggle("game-mode", page === "game");
   document.body.classList.toggle("vpn-mode", page === "vpn");
   document.body.classList.remove("game-nav-open");
-  const gameNavToggle = document.getElementById("gameNavToggle");
-  if (gameNavToggle) {
-    gameNavToggle.textContent = "☰";
-    gameNavToggle.setAttribute("aria-expanded", "false");
-    gameNavToggle.setAttribute("aria-label", "Открыть меню разделов");
-  }
 
   document.getElementById("shopPage").classList.toggle("hidden", page !== "shop");
   document.getElementById("gamePage").classList.toggle("hidden", page !== "game");
@@ -1696,17 +1688,6 @@ function closeLibraryGame2() {
   document.getElementById("gameLibrary").classList.remove("hidden");
   syncAmberSurfaces();
 }
-function toggleGameNavigation() {
-  if (!document.body.classList.contains("game-mode")) return;
-  const isOpen = document.body.classList.toggle("game-nav-open");
-  const button = document.getElementById("gameNavToggle");
-  if (button) {
-    button.textContent = isOpen ? "×" : "☰";
-    button.setAttribute("aria-expanded", String(isOpen));
-    button.setAttribute("aria-label", isOpen ? "Закрыть меню разделов" : "Открыть меню разделов");
-  }
-}
-
 function showShopCategory(category) {
   const tabs = {stars: "Stars", premium: "Premium", nft: "NFT"};
   if (!Object.hasOwn(tabs, category)) return;

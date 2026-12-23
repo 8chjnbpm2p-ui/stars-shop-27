@@ -10,6 +10,15 @@
   <link rel="stylesheet" href="workshop.css?v=2">
   <link rel="icon" href="assets/workshop/icon.svg">
   <link rel="preload" href="assets/workshop/items.webp" as="image">
+<style>
+/* One text-only navigation control, only inside the shop's game library. */
+#loBackToGames[hidden]{display:none!important}
+#loBackToGames:not([hidden]){display:flex;align-items:center;gap:6px;justify-content:flex-start;box-sizing:border-box;width:max-content;min-height:32px;padding:3px 4px;margin:0 0 1px;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;color:#fff5e5;text-shadow:0 1px 4px #130b26;font:700 14px/1.25 LoInter,system-ui,sans-serif;cursor:pointer}
+#loBackToGames span{font-size:19px;line-height:1}
+#loBackToGames:focus-visible{outline:2px solid #ffd271;outline-offset:2px}
+body.lo-in-library[data-world] #homePage .board-wrapper{max-width:min(100%,clamp(220px,calc(100svh - 318px),430px))}
+@media(max-height:720px){body.lo-in-library[data-world] #homePage .board-wrapper{max-width:min(100%,clamp(220px,calc(100svh - 293px),395px))}}
+</style>
 </head>
 
 <body>
@@ -18,6 +27,7 @@
 
     <!-- ШАПКА -->
     <header class="top">
+      <button id="loBackToGames" class="lo-back-to-games" type="button" hidden aria-label="Назад к играм"><span aria-hidden="true">←</span> Назад</button>
       <div class="top-title">
         <h1 class="game-title"><img src="assets/workshop/title.svg" alt="Приключение Lo"></h1>
       </div>
@@ -407,5 +417,8 @@
       </div>
     </div>
 
+<script>
+(()=>{const back=document.getElementById("loBackToGames");function enableBack(){try{if(window.parent===window||typeof window.parent.showPage!=="function")return;back.hidden=false;document.body.classList.add("lo-in-library");}catch(_){}}enableBack();window.addEventListener("load",enableBack,{once:true});back.addEventListener("click",()=>{try{window.parent.showPage("game")}catch(_){}})})();
+</script>
 </body>
 </html>

@@ -1,22 +1,22 @@
 {
   "pricing": {
     "uzsPerGram": 10000,
-    "rubUzs": 145.74
+    "rubUzs": 146.08
   },
   "lots": [
     {
       "title": "Big Year",
-      "url": "https://fragment.com/gift/bigyear-21634",
+      "url": "https://fragment.com/gift/bigyear-13786",
       "estimateUzs": 110000,
       "estimateRub": 780,
       "fragment": {
         "ton": 9,
-        "checkedAt": "2026-12-21T15:00:41.805Z",
-        "expiresAt": "2027-12-20T10:05:53+00:00"
+        "checkedAt": "2026-12-23T15:42:20.675Z",
+        "expiresAt": "2027-12-22T09:34:58+00:00"
       },
-      "model": "The Hobbit",
-      "background": "Desert Sand",
-      "symbol": "Bull of Heaven"
+      "model": "Frankenstein",
+      "background": "Camo Green",
+      "symbol": "Hamburger"
     },
     {
       "title": "Chill Flame",
@@ -25,7 +25,7 @@
       "estimateRub": 850,
       "fragment": {
         "ton": 10,
-        "checkedAt": "2026-12-21T15:00:42.450Z",
+        "checkedAt": "2026-12-23T15:42:20.675Z",
         "expiresAt": "2027-12-16T01:27:07+00:00"
       },
       "model": "Lego",
@@ -34,31 +34,31 @@
     },
     {
       "title": "Easter Egg",
-      "url": "https://fragment.com/gift/easteregg-120136",
+      "url": "https://fragment.com/gift/easteregg-117505",
       "estimateUzs": 110000,
       "estimateRub": 780,
       "fragment": {
         "ton": 9,
-        "checkedAt": "2026-12-21T15:00:43.028Z",
-        "expiresAt": "2027-12-20T09:53:58+00:00"
+        "checkedAt": "2026-12-23T15:42:20.675Z",
+        "expiresAt": "2027-12-23T13:19:21+00:00"
       },
-      "model": "OS Shell",
-      "background": "Coral Red",
-      "symbol": "Horseshoe"
+      "model": "Ladybird",
+      "background": "Orange",
+      "symbol": "Ushanka"
     },
     {
       "title": "Ice Cream",
-      "url": "https://fragment.com/gift/icecream-41390",
+      "url": "https://fragment.com/gift/icecream-194902",
       "estimateUzs": 110000,
       "estimateRub": 780,
       "fragment": {
         "ton": 9,
-        "checkedAt": "2026-12-21T15:00:43.557Z",
-        "expiresAt": "2027-12-21T08:16:30+00:00"
+        "checkedAt": "2026-12-23T15:42:20.675Z",
+        "expiresAt": "2027-12-23T13:29:40+00:00"
       },
-      "model": "Cold Steel",
-      "background": "Aquamarine",
-      "symbol": "Sea Dragon"
+      "model": "Bubbles",
+      "background": "Persimmon",
+      "symbol": "Love Letter"
     },
     {
       "title": "Instant Ramen",
@@ -67,7 +67,7 @@
       "estimateRub": 780,
       "fragment": {
         "ton": 9,
-        "checkedAt": "2026-12-21T15:00:44.072Z",
+        "checkedAt": "2026-12-23T15:42:20.675Z",
         "expiresAt": "2027-12-16T21:48:44+00:00"
       },
       "model": "Spicy Beef",
@@ -81,8 +81,8 @@
       "estimateRub": 780,
       "fragment": {
         "ton": 9,
-        "checkedAt": "2026-12-21T15:00:44.615Z",
-        "expiresAt": "2027-12-17T22:46:21+00:00"
+        "checkedAt": "2026-12-23T15:42:20.675Z",
+        "expiresAt": "2027-12-22T22:52:38+00:00"
       },
       "model": "Rose Wine",
       "background": "Navy Blue",
@@ -90,17 +90,17 @@
     },
     {
       "title": "Vice Cream",
-      "url": "https://fragment.com/gift/vicecream-352030",
-      "estimateUzs": 100000,
-      "estimateRub": 700,
+      "url": "https://fragment.com/gift/vicecream-214087",
+      "estimateUzs": 110000,
+      "estimateRub": 780,
       "fragment": {
-        "ton": 8,
-        "checkedAt": "2026-12-21T15:00:45.150Z",
-        "expiresAt": "2027-12-21T11:57:13+00:00"
+        "ton": 9,
+        "checkedAt": "2026-12-23T15:42:20.675Z",
+        "expiresAt": "2027-12-23T14:16:10+00:00"
       },
-      "model": "Porcelain",
-      "background": "Pacific Cyan",
-      "symbol": "Winged Helmet"
+      "model": "Sub-Zero",
+      "background": "Jade Green",
+      "symbol": "Jumbo Pencil"
     },
     {
       "title": "Xmas Stocking",
@@ -109,8 +109,8 @@
       "estimateRub": 850,
       "fragment": {
         "ton": 10,
-        "checkedAt": "2026-12-21T15:00:45.750Z",
-        "expiresAt": "2027-12-17T06:04:14+00:00"
+        "checkedAt": "2026-12-23T15:42:20.675Z",
+        "expiresAt": "2027-12-21T17:46:16+00:00"
       },
       "model": "Gemstone",
       "background": "Malachite",

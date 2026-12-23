@@ -15,6 +15,7 @@
 button{font:inherit;color:#fff;border:1px solid var(--line);background:#17243ddd;border-radius:12px;padding:9px 12px;font-weight:750}
 #top{z-index:40;pointer-events:none}#exit,#gameMenuBtn{pointer-events:auto}#gameMenuBtn{width:44px;height:44px;padding:0;display:grid;place-items:center;font-size:25px;line-height:1;background:#101827e8;border:1px solid #ffffff55;border-radius:12px;box-shadow:0 5px 18px #0005}
 #chatToggle{display:block;position:fixed;z-index:45;right:10px;top:64px;width:42px;height:42px;padding:0;border-radius:10px;background:#101827e8;font-size:21px}#gameChat{display:none;position:fixed;z-index:46;right:10px;top:112px;width:min(300px,82vw);height:min(300px,42vh);padding:8px;background:#101827ed;border:1px solid #ffffff44;border-radius:12px;flex-direction:column;gap:8px}#gameChat.open{display:flex}#chatMessages{flex:1;overflow:auto;display:flex;flex-direction:column;gap:5px;font-size:13px;overflow-wrap:anywhere}#chatForm{display:flex;gap:5px}#chatInput{min-width:0;flex:1;padding:8px;outline:none;border:1px solid #ffffff44;border-radius:8px;background:#263449;color:#fff}#chatForm button{padding:6px 10px}#chatInput{user-select:text!important;-webkit-user-select:text!important;touch-action:pan-y!important;pointer-events:auto!important}#chatForm,#chatForm button{pointer-events:auto!important}#recipeSearch{user-select:text!important;-webkit-user-select:text!important;touch-action:pan-y!important;pointer-events:auto!important}#crosshair{position:fixed;left:50%;top:50%;width:18px;height:18px;transform:translate(-50%,-50%);pointer-events:none}
+body.bw-front-camera #crosshair{visibility:hidden}
 #crosshair:before,#crosshair:after{content:"";position:absolute;background:#fff;box-shadow:0 1px 3px #000}
 #crosshair:before{width:2px;height:18px;left:8px}#crosshair:after{height:2px;width:18px;top:8px}
 #help,.controls-hint,.control-hint,.keyboard-hint,.controls-help,.desktop-help{display:none!important}
@@ -1132,6 +1133,8 @@ document.addEventListener('blockworld:continue',()=>{
 });
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x8cccf0);scene.fog=new THREE.Fog(0x8cccf0,12,34);
 const camera=new THREE.PerspectiveCamera(74,innerWidth/innerHeight,.1,100);camera.position.set(0,2.3,7);
+// Physics, saving, multiplayer and block-ray casts always use the eye camera.
+const thirdPersonCamera=new THREE.PerspectiveCamera();let perspectiveMode=0,localAvatar=null;
 const isMobileDevice=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||matchMedia('(max-width: 700px)').matches;const renderer=new THREE.WebGLRenderer({antialias:!isMobileDevice,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,isMobileDevice?1:1.5));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=!isMobileDevice;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=false;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;root.appendChild(renderer.domElement);
 const hemi=new THREE.HemisphereLight(0xe5f4ff,0x586b42,1.95);scene.add(hemi);
  const fillLight=new THREE.DirectionalLight(0xc7ddff,.28);fillLight.position.set(8,10,5);scene.add(fillLight);
@@ -1146,8 +1149,9 @@ function renderWorldAndHand(now){portalSurfaceTexture.offset.set(0,(now*.00022)%
  waterMat.color.setHex(0x499ed2).multiplyScalar(.36+.64*light);
  const oldRoll=camera.rotation.z, hurt=reduceCombatMotion.matches?0:Math.max(0,playerHurtUntil-worldNow())/240;
  camera.rotation.z=oldRoll+Math.sin(worldNow()*.055)*.023*hurt;
- try{renderer.render(scene,camera)}finally{camera.rotation.z=oldRoll}
- if(!arm.visible)return;
+ const activeCamera=thirdPersonViewCamera(now);
+ try{renderer.render(scene,activeCamera)}finally{camera.rotation.z=oldRoll}
+ if(activeCamera!==camera||!arm.visible)return;
  viewModelHemi.intensity=.82+hemi.intensity*.66;
  viewModelKey.intensity=.45+light*.72;
  viewModelCamera.projectionMatrix.copy(camera.projectionMatrix);
@@ -3268,8 +3272,8 @@ function updateRemoteArmor(g,data){const equipment=cleanPlayerArmor(data),signat
 let lastFirstPersonArmor=null,firstPersonArmorGroup=null;
 function syncFirstPersonArmor(){const id=cleanPlayerArmor(equippedArmor).chestplate;if(id===lastFirstPersonArmor)return;lastFirstPersonArmor=id;if(firstPersonArmorGroup){firstPersonArmorGroup.removeFromParent();firstPersonArmorGroup=null}if(!id)return;const q=new THREE.Group();q.position.copy(sleeve.position);q.rotation.copy(sleeve.rotation);arm.add(q);firstPersonArmorGroup=q;const mat=armorSurface(baseTool(id).split('_')[0],true);armorBox(q,mat,.195,.32,.217,0,-.015,0,true)}
 function disposeRemoteSkin(g){for(const m of g?.userData?.customSkinMaterials||[])disposeSkinMaterials(m)}
-function makeRemotePlayer(id,skinId='steve',payload=null){
- const existing=remotePlayers.get(id);
+function makeRemotePlayer(id,skinId='steve',payload=null,isLocal=false){
+ const existing=isLocal?localAvatar:remotePlayers.get(id);
  let atlas=null,customPayload='';
  if(skinId==='custom'){
   if(payload&&payload!==existing?.userData.skinPayload){atlas=decodeSkinAtlas(payload);if(atlas)customPayload=payload}
@@ -3279,7 +3283,7 @@ function makeRemotePlayer(id,skinId='steve',payload=null){
  if(existing&&existing.userData.skinId===chosen&&!atlas)return existing;
  if(existing&&atlas&&existing.userData.skinPayload===customPayload)return existing;
  const oldPos=existing?.position.clone(),oldYaw=existing?.rotation.y;
- if(existing){for(const ar of existing.userData.armorGroups||[])ar.removeFromParent();disposeRemoteSkin(existing);scene.remove(existing)}
+ if(existing){for(const ar of existing.userData.armorGroups||[])ar.removeFromParent();disposeRemoteSkin(existing);if(isLocal){existing.traverse(o=>{if(o.isMesh)o.geometry.dispose()});for(const m of existing.userData.hitMaterials||[])if(!Array.isArray(m)&&!m.map)m.dispose()}scene.remove(existing)}
  const g=new THREE.Group(),hitMaterials=[],customMats=[],mat=color=>{const m=new THREE.MeshLambertMaterial({color});hitMaterials.push(m);return m};
  const palettes={
   steve:{skin:0xd6a078,shirt:0x2877b9,trim:0x1d5688,pants:0x243d79,shoe:0x34383e,hair:0x493126},
@@ -3309,7 +3313,7 @@ function makeRemotePlayer(id,skinId='steve',payload=null){
  g.scale.setScalar(.89);
  g.userData.limbs={arms,legs,phase:0,moving:false};g.userData.hitMaterials=hitMaterials;g.userData.customSkinMaterials=customMats;g.userData.skinId=chosen;g.userData.skinPayload=customPayload;updateRemoteArmor(g,existing?.userData.armor);
  if(oldPos)g.position.copy(oldPos);if(Number.isFinite(oldYaw))g.rotation.y=oldYaw;
- scene.add(g);remotePlayers.set(id,g);return g;
+ scene.add(g);if(isLocal)localAvatar=g;else remotePlayers.set(id,g);return g;
 }
 function flashRemotePlayer(id){const g=remotePlayers.get(id);if(g)g.userData.redUntil=worldNow()+250}
 function tickRemotePlayerFlash(g,now){
@@ -4613,6 +4617,54 @@ function closeWorkbench(){try{if(parent!==window)parent.closeBlockWorldComposer?
 let toastTimer;function toast(t){const el=document.querySelector('#toast');el.textContent=t;el.style.opacity='1';clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.style.opacity='0',1300)}
 let yaw=0,pitch=0,sprinting=false;const keys={};document.querySelector('#deathRespawn')?.addEventListener('click',()=>{{const p=playerRespawnPoint();camera.position.set(p.x,p.y,p.z);streamChunks(true)};playerHealth=20;playerHunger=20;resetMetabolism();velocityY=0;playerDead=false;document.querySelector('#deathScreen').classList.remove('open');saveInventory();renderInventory();updateSurvivalHud();toast('Ты возродился')});document.querySelector('#deathMenu')?.addEventListener('click',()=>{saveWorldState();document.querySelector('#deathScreen').classList.remove('open');document.querySelector('#mainMenu').classList.remove('hidden');document.body.classList.add('menu-open');playerDead=false;playerHealth=20;playerHunger=20;resetMetabolism();saveWorldState()});const move={forward:false,back:false,left:false,right:false,jump:false};const isTouch=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0;const desktopLockBtn=document.querySelector('#desktopLockBtn');function requestDesktopPointerLock(){if(isTouch)return;const req=renderer.domElement.requestPointerLock?.();if(req&&typeof req.catch==='function')req.catch(()=>toast('Браузер не разрешил захват мыши'));}desktopLockBtn.addEventListener('click',()=>{unlockGameAudio();requestDesktopPointerLock()});document.addEventListener('pointerlockchange',()=>{const locked=document.pointerLockElement===renderer.domElement;desktopLockBtn.textContent=locked?'Мышь включена':'Включить мышь';desktopLockBtn.style.opacity=locked?'.72':'1'});document.addEventListener('mousemove',e=>{if(isTouch||document.pointerLockElement!==renderer.domElement||document.querySelector('#inventory')?.classList.contains('open'))return;yaw-=e.movementX*lookSensitivity;pitch=THREE.MathUtils.clamp(pitch-e.movementY*lookSensitivity,-1.56,1.56);updateLook()});
 function updateLook(){camera.rotation.order='YXZ';camera.rotation.y=yaw;camera.rotation.x=pitch}
+
+function nextPerspective(mode){return (mode+1)%3}
+// Walk the short optical segment, keeping the render camera out of solid voxels.
+function unobstructedCameraDistance(eye,dir,desired,isSolid){
+ const radius=.13,step=.08;
+ for(let d=step;d<=desired+step*.5;d+=step){
+  const t=Math.min(d,desired),x=eye.x+dir.x*t,y=eye.y+dir.y*t,z=eye.z+dir.z*t;
+  for(const dx of [-radius,radius])for(const dy of [-radius,radius])for(const dz of [-radius,radius])
+   if(isSolid(Math.round(x+dx),Math.round(y+dy),Math.round(z+dz)))return Math.max(0,t-.20);
+ }
+ return desired;
+}
+let localWalkSwing=0,localAvatarMoving=false;
+function thirdPersonViewCamera(now){
+ if(localAvatar)localAvatar.visible=false;
+ if(!perspectiveMode||localSleeping||playerDead){return camera}
+ camera.updateMatrixWorld(true);
+ const direction=camera.getWorldDirection(new THREE.Vector3()).multiplyScalar(perspectiveMode===1?-1:1);
+ const eye=camera.position,dist=unobstructedCameraDistance(eye,direction,4.1,solidBlockAt);
+ // A very close wall would put the lens inside the head; gracefully use the eye view.
+ if(dist<.85)return camera;
+ const avatar=makeRemotePlayer(null,playerSkinId,playerSkinId==='custom'?customSkinPayload:null,true);
+ avatar.visible=true;avatar.position.copy(eye);avatar.position.y-=EYE_HEIGHT;avatar.rotation.set(0,yaw,0,'YXZ');
+ updateRemoteArmor(avatar,equippedArmor);
+ const limbs=avatar.userData.limbs,swing=localAvatarMoving?localWalkSwing*.62:0;
+ limbs.arms[0].rotation.x=swing;limbs.arms[1].rotation.x=-swing;
+ limbs.legs[0].rotation.x=-swing;limbs.legs[1].rotation.x=swing;
+ if(now<attackUntil)limbs.arms[0].rotation.x=-.95;
+ if(playerHurtUntil>now)avatar.userData.redUntil=playerHurtUntil;
+ tickRemotePlayerFlash(avatar,now);
+ thirdPersonCamera.projectionMatrix.copy(camera.projectionMatrix);
+ thirdPersonCamera.projectionMatrixInverse.copy(camera.projectionMatrixInverse);
+ thirdPersonCamera.position.copy(eye).addScaledVector(direction,dist);
+ thirdPersonCamera.lookAt(eye);
+ thirdPersonCamera.updateMatrixWorld(true);
+ return thirdPersonCamera;
+}
+function handlePerspectiveKey(e){
+ if(e.code!=='F5'||e.ctrlKey||e.metaKey||e.altKey||e.shiftKey||!chunkStreamReady||document.body.classList.contains('menu-open'))return;
+ e.preventDefault();e.stopImmediatePropagation();
+ if(e.repeat||touchBlocked()||e.target?.closest?.('input,textarea,select,[contenteditable=true]'))return;
+ perspectiveMode=nextPerspective(perspectiveMode);
+ document.body.classList.toggle('bw-front-camera',perspectiveMode===2);
+ cancelBreak();
+ toast(['Вид от первого лица','Вид от третьего лица (сзади)','Вид от третьего лица (спереди)'][perspectiveMode]);
+}
+document.addEventListener('keydown',handlePerspectiveKey,true);
+
 const mineProgress=document.querySelector('#mineProgress'),mineFill=mineProgress.querySelector('span');
 restoreItemSlots(savedWorlds.find(w=>w.id===activeWorldId)?.itemSlots);loadAchievementStats();reconcileAchievements();renderInventory();renderAchievements();
 document.querySelector('#inventoryBtn').style.display=isTouch?'block':'none';
@@ -4840,11 +4892,11 @@ let achSwimFraction=0,achCoopFraction=0;function trackAdventure(dt,underWater){i
  const phase=hour>=5&&hour<7?'Рассвет':hour>=7&&hour<18?'День':hour>=18&&hour<20?'Закат':'Ночь';
  return 'Часы: '+String(hour).padStart(2,'0')+':'+String(minute%60).padStart(2,'0')+' · '+phase
 }
-let lastWorldInfo=0;function updateWorldInfo(now){if(now-lastWorldInfo<500)return;lastWorldInfo=now;const p=camera.position;if(gameMode==='survival'&&!playerDead&&!document.body.classList.contains('menu-open')){const y=Math.floor(p.y-EYE_HEIGHT);if(y<=-30)unlockAchievement('deep_30');if(y<=-50)unlockAchievement('deep_50');if(y>=20)unlockAchievement('high_20');if(villageAt(p.x,p.z))unlockAchievement('village_visit');const biome=biomeAt(Math.round(p.x),Math.round(p.z));if(!isNetherWorld())unlockAchievement('biome_'+biome);if(['plains','taiga','desert','mountains'].every(b=>unlockedAchievements.includes('biome_'+b)))unlockAchievement('all_biomes')}document.querySelector('#worldInfoHud').textContent='XYZ: '+Math.floor(p.x)+' / '+Math.floor(p.y-EYE_HEIGHT)+' / '+Math.floor(p.z)+'\nДни: '+worldDays+(isNetherWorld()?' · Ад':'')+(heldItem()==='clock'?'\n'+worldClockReadout():'')+(villagePlans.length?'\nДеревня: '+villagePlans.slice().sort((a,b)=>Math.hypot(a.x-p.x,a.z-p.z)-Math.hypot(b.x-p.x,b.z-p.z))[0].x+' / '+villagePlans.slice().sort((a,b)=>Math.hypot(a.x-p.x,a.z-p.z)-Math.hypot(b.x-p.x,b.z-p.z))[0].z:'')}
+let lastWorldInfo=0;function updateWorldInfo(now){if(now-lastWorldInfo<500)return;lastWorldInfo=now;const p=camera.position;if(gameMode==='survival'&&!playerDead&&!document.body.classList.contains('menu-open')){const y=Math.floor(p.y-EYE_HEIGHT);if(y<=-30)unlockAchievement('deep_30');if(y<=-50)unlockAchievement('deep_50');if(y>=20)unlockAchievement('high_20');if(villageAt(p.x,p.z))unlockAchievement('village_visit');const biome=biomeAt(Math.round(p.x),Math.round(p.z));if(!isNetherWorld())unlockAchievement('biome_'+biome);if(['plains','taiga','desert','mountains'].every(b=>unlockedAchievements.includes('biome_'+b)))unlockAchievement('all_biomes')}document.querySelector('#worldInfoHud').textContent='XYZ: '+Math.floor(p.x)+' / '+Math.floor(p.y-EYE_HEIGHT)+' / '+Math.floor(p.z)+'\nДни: '+worldDays+(isNetherWorld()?' · Ад':'')+(heldItem()==='clock'?'\n'+worldClockReadout():'')}
 function tick(){requestAnimationFrame(tick);const dt=Math.min(clock.getDelta(),.06);if(syncSoloPause()||!chunkStreamReady||portalTravelFrame())return;if(tradeResidentId){const m=mobs.find(m=>m.id===tradeResidentId);if(!m||m.g.position.distanceTo(camera.position)>5||playerDead||document.body.classList.contains('menu-open'))closeVillageTrade()}const inputBlocked=!!touchBlocked();if(inputBlocked&&!inputWasBlocked)resetGameplayInput();inputWasBlocked=inputBlocked;if(bowDraw&&(inputBlocked||bowDraw.item!==heldItem()||bowDraw.slot!==selected))cancelBowDraw();if(!inputBlocked){const actionNow=worldNow();tickHeldAction(actionNow);tickDesktopMine(actionNow)}streamChunks();tickGranular(worldNow());tickFluids(worldNow());tickWorldFire(worldNow());tickCrops(worldNow());tickSurvivalBlocks(worldNow());if(!inputBlocked&&tickPortal(worldNow()))return;tickGrass(worldNow());onlineTick();if(!chunkStreamReady)return;tickRemoteMining();tickSleepVotes();if(chestOpenKey&&!validChestAccess(chestOpenKey,camera.position.clone().add(new THREE.Vector3(0,-EYE_HEIGHT,0))))closeChest();updateWorldInfo(worldNow());for(const [id,g] of remotePlayers){const nowRemote=worldNow(),isLying=applyRemoteSleepPose(g,sleepingPlayers.get(id),nowRemote);tickRemotePlayerFlash(g,nowRemote);const dx=g.position.x-camera.position.x,dz=g.position.z-camera.position.z;g.visible=dx*dx+dz*dz<=renderDistance*renderDistance&&isChunkLoadedAt(g.position.x,g.position.z);const limbs=g.userData.limbs;if(limbs){const swing=!isLying&&limbs.moving?Math.sin(worldNow()*.012+limbs.phase)*.62:0;limbs.arms[0].rotation.x=swing;limbs.arms[1].rotation.x=-swing;limbs.legs[0].rotation.x=-swing;limbs.legs[1].rotation.x=swing}}updateClouds(dt);if(worldRole()!=='client')updateWeatherCycle();updateFurnace(dt);if((workbenchOpen||furnaceOpen)&&workbenchBlockPos&&(!blocks.has(workbenchBlockKey)||Math.hypot(camera.position.x-workbenchBlockPos.x,camera.position.z-workbenchBlockPos.z)>6.5)){closeWorkbench();document.querySelector('#inventory').classList.remove('open','furnace-mode');document.body.classList.remove('inventory-open');toast('Ты отошёл от верстака')}updateWeather(dt);updateBlockParticles(dt);if(worldRole()!=='client'){updateLeafDecay(dt);updateSaplingGrowth(dt)}tickMobs(dt);tickProjectiles(dt);checkCactusDamage();checkNetherLava();checkBlockFire(worldNow());tickHazardFlames(worldNow());tickPlayerMobHit(worldNow());if(breaking){const hit=target(center);if(inputBlocked||heldItem()!==breaking.held||hit?.object!==breaking.mesh){cancelBreak()}else{const p=(worldNow()-breaking.started)/breaking.duration;mineFill.style.transform='scaleX('+Math.min(1,p)+')';if(p>=1)finishBreak();else{setCrackStage(localCrack,p);if(worldNow()>=nextMiningSwing){nextMiningSwing=worldNow()+290;attackUntil=worldNow()+190}}}}{const nextDayTime=dayTime+dt/1200;if(dayTime<dawnPhase&&nextDayTime>=dawnPhase&&worldRole()!=='client')worldDays++;dayTime=nextDayTime%1;}if(!isNetherWorld()&&isOverworldNight()&&!playerDead&&!document.body.classList.contains('menu-open'))achievementNightSeen=true;else if(achievementNightSeen&&!isOverworldNight()){bumpAchievementCounter('nights');achievementNightSeen=false}const angle=dayTime*Math.PI*2+Math.PI/2;const sx=Math.cos(angle)*38,sy=Math.sin(angle)*30,sz=-18;sun.target.position.copy(camera.position);sun.position.set(camera.position.x+sx,camera.position.y+sy,camera.position.z+sz);sun.target.updateMatrixWorld();moonLight.position.set(camera.position.x-sx,camera.position.y-sy,camera.position.z-sz);moonSprite.position.set(camera.position.x-sx,camera.position.y-sy,camera.position.z-sz);sunSprite.position.set(camera.position.x+sx,camera.position.y+sy,camera.position.z+sz);const daylight=skyDaylight();const weatherDim=weatherMode==='rain'?.62:1;sun.intensity=(.12+2.15*daylight)*weatherDim;moonLight.intensity=.08+.42*(1-daylight);hemi.intensity=(.38+1.42*daylight)*weatherDim;const skyDay=new THREE.Color(weatherMode==='rain'?0x526879:0x8cccf0),skyNight=new THREE.Color(0x071126);scene.background.copy(skyNight).lerp(skyDay,daylight);scene.fog.color.copy(scene.background);scene.fog.near=weatherMode==='rain'?7:Math.max(6,renderDistance*.65);scene.fog.far=weatherMode==='rain'?renderDistance:renderDistance+5;sunSprite.material.opacity=Math.max(.15,daylight);moonSprite.material.opacity=1-daylight;const infernal=isNetherWorld();fillLight.intensity=.28;const deepCave=!infernal&&updateCaveLighting(dt,worldNow());sunSprite.visible=moonSprite.visible=!infernal&&!deepCave;for(const c of clouds)c.visible=!infernal&&!deepCave;if(infernal){scene.background.setHex(0x3a131c);scene.fog.color.copy(scene.background);scene.fog.near=4;scene.fog.far=renderDistance+3;hemi.intensity=1.26;sun.intensity=.65;moonLight.intensity=.05}const inWater=playerInWater(camera.position.x,camera.position.y-EYE_HEIGHT,camera.position.z)||(infernal&&isLavaAtFeet(camera.position.x,camera.position.y-EYE_HEIGHT,camera.position.z)),underWater=waterAt(camera.position.x,camera.position.y,camera.position.z);const jumpLabel=inWater?'↑ Всплыть':ladderContact(camera.position.x,camera.position.y-EYE_HEIGHT,camera.position.z)?'↑ Лезть':'↑ Прыжок';if(jumpBtn.textContent!==jumpLabel)jumpBtn.textContent=jumpLabel;if(underWater){scene.fog.color.set(deepCave?0x071322:0x24699f);scene.fog.near=.5;scene.fog.far=deepCave?7:10}updateWaterHud(underWater,dt);trackAdventure(dt,underWater);const keyF=Number(!!(keys.KeyW||keys.ArrowUp||move.forward))-Number(!!(keys.KeyS||keys.ArrowDown||move.back)),keyS=Number(!!(keys.KeyD||keys.ArrowRight||move.right))-Number(!!(keys.KeyA||keys.ArrowLeft||move.left));const f=inputBlocked?0:THREE.MathUtils.clamp(keyF-joystickY,-1,1),s=inputBlocked?0:THREE.MathUtils.clamp(keyS+joystickX,-1,1);const dir=new THREE.Vector3(s,0,-f),amount=Math.min(1,dir.length());const moving=amount>.001;const sprintingNow=!inputBlocked&&moving&&(gameMode==='creative'||playerHunger>6)&&(sprinting||keys.ShiftLeft||keys.ShiftRight||(autoSprint&&isTouch&&f>.85));let effort=0;if(moving){const startX=camera.position.x,startZ=camera.position.z;walkCycle+=dt*amount*(sprintingNow?13:9);dir.normalize().applyAxisAngle(new THREE.Vector3(0,1,0),yaw);const speed=dt*amount*(sprintingNow?4.45:3.15)*(inWater?Math.min(1,.55+enchantRank(equippedArmor.boots,'depth')*.15):1)*(worldNow()<swiftnessUntil?1.28:1),nx=THREE.MathUtils.clamp(camera.position.x+dir.x*speed,-worldRadius,worldRadius),nz=THREE.MathUtils.clamp(camera.position.z+dir.z*speed,-worldRadius,worldRadius);tryMoveAxis('x',nx);tryMoveAxis('z',nz);effort=movementEffort(Math.hypot(camera.position.x-startX,camera.position.z-startZ),sprintingNow,inWater)}tickMetabolism(dt,effort,!inputBlocked&&!document.hidden);if(!localSleeping){tickPlayerHit(dt);const ground=floorAt(camera.position.x,camera.position.z)+EYE_HEIGHT,swimNow=playerInWater(camera.position.x,camera.position.y-EYE_HEIGHT,camera.position.z),jumpHeld=!inputBlocked&&(move.jump||keys.Space),ladderNow=!swimNow&&ladderContact(camera.position.x,camera.position.y-EYE_HEIGHT,camera.position.z),climbUp=ladderNow&&(jumpHeld||(moving&&dir.x*ladderNow.dx+dir.z*ladderNow.dz<-.12));if(!ladderNow&&!swimNow&&jumpHeld&&camera.position.y<=ground+.06&&velocityY<=0){velocityY=6.3;bumpAchievementCounter('jumps','jump_25',25)}if(ladderNow){velocityY=inputBlocked?0:climbUp?2.65:-.98}else if(swimNow){const nearSurface=!waterAt(camera.position.x,camera.position.y-EYE_HEIGHT+1,camera.position.z);if(jumpHeld)velocityY=Math.min(4.1,Math.max(1.2,velocityY+10*dt));else velocityY=Math.max(-1.1,Math.min(nearSurface?.4:1.0,velocityY-1.7*dt))}else velocityY-=17*dt;let nextY=camera.position.y+velocityY*dt;if(velocityY<=0&&nextY<=ground){const impact=velocityY;const landedFromAir=camera.position.y>ground+.08;let respawned=false;if(landedFromAir)landingTimer=.22;if(!swimNow&&impact<-10&&gameMode==='survival'){const fallDamage=Math.max(1,Math.floor((Math.abs(impact)-10)/2));playerHealth=Math.max(0,playerHealth-protectedDamage(Math.max(0,fallDamage-armorDefense()*.5),'fall'));toast('Урон от падения: '+fallDamage);if(playerHealth===0){respawnPlayer();nextY=camera.position.y;respawned=true}updateSurvivalHud()}if(!respawned)nextY=ground;velocityY=0}else if(velocityY>0&&collidesAt(camera.position.x,nextY-EYE_HEIGHT,camera.position.z)){velocityY=0;nextY=camera.position.y}camera.position.y=nextY}else applyLocalSleepPose();if(achievementLastX!==null){const distance=Math.hypot(camera.position.x-achievementLastX,camera.position.z-achievementLastZ);if(distance<2&&!playerDead)achievementWalkRemainder+=distance;while(achievementWalkRemainder>=1){achievementWalkRemainder-=1;bumpAchievementCounter('walked','walk_500',500)}}achievementLastX=camera.position.x;achievementLastZ=camera.position.z;updateDroppedItems(dt);landingTimer=Math.max(0,landingTimer-dt);
 const airborne=camera.position.y>floorAt(camera.position.x,camera.position.z)+EYE_HEIGHT+.08;
 const jumpPose=airborne?1:0,landPose=landingTimer>0?landingTimer/.22:0;
-const walkAmount=moving&&!airborne?1:0,walkSwing=Math.sin(walkCycle)*walkAmount;
+const walkAmount=moving&&!airborne?1:0,walkSwing=Math.sin(walkCycle)*walkAmount;localWalkSwing=walkSwing;localAvatarMoving=!!walkAmount;
 arm.visible=!localSleeping;updateHeldTool();updateHandPose(worldNow(),walkSwing,moving,airborne,sprintingNow,jumpPose,landPose);
 // В этой версии используется только видимая правая рука от первого лица; лишние ссылки на отсутствующие конечности удалены.
 updateLook();const now=worldNow();if(visibilityDirty||now-lastCullAt>(isMobileDevice?500:350)){updateBlockVisibility();lastCullAt=now}processBlockVisibilityQueue();refreshRenderBatches();const lowQuality=Number(document.querySelector('#graphicsSetting')?.value||1.3)<=1;renderFrameCounter++;const renderInterval=1000/Math.max(30,Math.min(120,desiredFPS));if(now-lastRenderAt>=renderInterval-.7){renderWorldAndHand(now);lastRenderAt=now}}

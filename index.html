@@ -972,12 +972,6 @@ body.vpn-mode #vpnPage,body.vpn-mode #vpnPage .vpn-shell{background:#faf9f6!impo
         <p id="marketError" class="market-error" role="alert" hidden></p>
         <button class="market-button" type="submit">Открыть заявку в Telegram</button>
         <p class="market-note">Наличие подтвердим в чате до оплаты.</p>
-        <div id="marketDraft" hidden>
-          <label for="marketDraftText">Готовый текст заявки</label>
-          <textarea id="marketDraftText" rows="5" readonly spellcheck="false" style="box-sizing:border-box;width:100%;padding:10px;border-radius:10px;background:#151d32;color:#fff;border:1px solid #566480;font:inherit;resize:vertical"></textarea>
-          <button id="marketDraftCopy" class="market-chip" type="button">Скопировать заявку</button>
-          <p id="marketDraftStatus" class="market-note" role="status"></p>
-        </div>
       </form>
       </dialog>
     </section>
@@ -1327,7 +1321,7 @@ root.querySelector('#starsVpnPower').addEventListener('click',()=>{root.querySel
         onclick="toggleGameNavigation()">☰</button>
 
 <script src="./shop-display.js?v=2"></script>
-<script src="./gifts/market-open.js?v=9"></script>
+<script src="./gifts/market-open.js?v=10"></script>
 <script>
 const API_BASE = "https://starsshopbot27.onrender.com";
 const SUPPORT_USERNAME = "@mr_mirohodec";

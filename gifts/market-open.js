@@ -14,45 +14,38 @@
   const friendButton=field("marketFriend");
   let selfSelected=false;
   const ownUser=()=>{const app=window.Telegram?.WebApp;const user=app?.initData?app.initDataUnsafe?.user:null;return typeof user?.username==="string" && /^[A-Za-z0-9_]{5,32}$/.test(user.username)?user:null;};
-  const draftBox=field("marketDraft");
-  const draftText=field("marketDraftText");
-  const draftCopy=field("marketDraftCopy");
-  const draftStatus=field("marketDraftStatus");
-  let draftRevision=0;
-
+  // Copy from a temporary, invisible control inside the modal so that iOS
+  // can use its synchronous clipboard path without showing a draft or selection.
   function copyDraftSync(message) {
-    if (!draftText || typeof document.execCommand!=="function") return false;
+    if(typeof document.execCommand!=="function") return false;
     const active=document.activeElement;
+    const buffer=document.createElement("textarea");
+    buffer.value=message;
+    buffer.readOnly=true;
+    buffer.tabIndex=-1;
+    buffer.setAttribute("aria-hidden","true");
+    buffer.style.cssText="position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;pointer-events:none;font-size:16px;padding:0;border:0";
+    form.append(buffer);
     try {
-      draftText.focus({preventScroll:true});
-      draftText.select();
-      draftText.setSelectionRange(0,message.length);
-      const copied=document.execCommand("copy");
-      if(copied && active!==draftText)active?.focus({preventScroll:true});
-      return copied;
+      buffer.focus({preventScroll:true});
+      buffer.select();
+      buffer.setSelectionRange(0,message.length);
+      return document.execCommand("copy");
     } catch { return false; }
+    finally {
+      buffer.blur();
+      buffer.remove();
+      active?.focus({preventScroll:true});
+    }
   }
-  function copyPreparedDraft(message, explicit=false) {
-    if (!draftText || !draftStatus) return;
-    const revision=draftRevision;
-    const report=copied=>{
-      if(revision!==draftRevision)return;
-      draftStatus.textContent=copied
-        ? "Текст скопирован. Если чат пустой, нажми «Вставить»."
-        : explicit ? "Выдели готовый текст и нажми «Скопировать»." : "";
-    };
-    if(copyDraftSync(message)){report(true);return;}
+  function copyPreparedDraft(message) {
+    if(copyDraftSync(message))return;
     try {
       if(typeof navigator.clipboard?.writeText==="function"){
-        navigator.clipboard.writeText(message).then(()=>report(true),()=>report(false));
-        return;
+        void navigator.clipboard.writeText(message).catch(()=>{});
       }
     } catch {}
-    report(false);
   }
-  draftCopy?.addEventListener("click",()=>{
-    if(draftText?.value)copyPreparedDraft(draftText.value,true);
-  });
 
   let lots=[];
   let selection = null;
@@ -94,10 +87,6 @@
 
   function wipeDraft() {
     error.hidden=true;
-    draftRevision++;
-    if(draftBox)draftBox.hidden=true;
-    if(draftText)draftText.value="";
-    if(draftStatus)draftStatus.textContent="";
   }
   for (const input of [recipientField,wantedField,detailsField]) input.addEventListener("input",wipeDraft);
   function showError(message, input) {
@@ -154,14 +143,9 @@
     const message="Здравствуйте! Хочу заказать подарок\nПодарок: "+target+"\nПолучатель: @"+recipient;
     const link="https://t.me/mr_mirohodec?text="+encodeURIComponent(message);
     const session=window.Telegram?.WebApp;
-    if(draftBox && draftText){
-      draftText.value=message;
-      draftBox.hidden=false;
-      // Telegram iOS may discard ?text= on direct Mini App launches.
-      if(session?.platform==="ios" || /iPhone|iPad|iPod/i.test(navigator.userAgent??"")){
-        copyPreparedDraft(message);
-      }
-    }
+    // Telegram iOS may discard the prefilled text. Copy automatically as
+    // a fallback, then open the chat immediately with the original draft link.
+    copyPreparedDraft(message);
     if (session?.platform && session.platform!=="unknown" && typeof session.openTelegramLink==="function") {
       try {session.openTelegramLink(link);return;} catch { /* Link fallback. */ }
     }

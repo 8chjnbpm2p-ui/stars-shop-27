@@ -779,6 +779,46 @@ body.vpn-mode #vpnPage,body.vpn-mode #vpnPage .vpn-shell{background:#faf9f6!impo
 #gameLibrary .amber-service-bar,#vpnPage .amber-service-bar{background:transparent;color:#222326}
 #gameLibrary .amber-service-brand,#vpnPage .amber-service-brand{color:#222326}
 </style>
+<style id="amber-payment-polish">
+#paymentPanel:not(.hidden){padding:10px 18px calc(18px + env(safe-area-inset-bottom));max-height:calc(100dvh - max(20px,env(safe-area-inset-top)));background:#fff}
+#paymentPanel [hidden]{display:none!important}
+#paymentPanel .amber-sheet-grip{width:37px;height:4px;border-radius:8px;background:#d7d6d3;margin:2px auto 12px}
+#paymentPanel .amber-sheet-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:13px}
+#paymentPanel .amber-sheet-head h2{font-size:clamp(23px,6vw,27px);letter-spacing:-.04em;margin:0}
+#paymentPanel .amber-sheet-close{width:39px;height:39px;min-height:39px;border-radius:50%;background:#f2f1ed;color:#6c6a65;border:0;font-size:27px;display:grid;place-items:center;line-height:1;padding:0}
+#paymentPanel .amber-pay-summary{display:flex;align-items:center;gap:12px;background:#f8f7f3;padding:12px 14px;border-radius:17px}
+#paymentPanel .amber-pay-art{width:48px;height:48px;flex:0 0 48px;background:url(./design/amber/art/s0.webp) center/contain no-repeat}
+#paymentPanel .amber-pay-summary[data-kind=premium] .amber-pay-art{background-image:url(./design/amber/art/extra3.webp)}
+#paymentPanel .amber-pay-summary strong{display:block;font-size:17px;letter-spacing:-.025em;color:#222326;line-height:1.3}
+#paymentPanel .amber-pay-summary small{display:block;margin-top:3px;font-size:13px;color:#6b6a67;overflow-wrap:anywhere}
+#paymentPanel .amber-pay-total{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:14px 0;padding:0 2px;font-size:16px;color:#222326}
+#paymentPanel .amber-pay-total strong{font-size:24px;letter-spacing:-.035em}
+#paymentPanel .amber-pay-card{border:1px solid #eae8e2;border-radius:19px;padding:15px 14px;background:#fff;box-shadow:0 2px 6px #23180508;margin-bottom:9px;color:#222326}
+#paymentPanel .amber-pay-card-head{display:flex;align-items:center;gap:10px;padding-bottom:12px}
+#paymentPanel .amber-card-symbol{display:grid;place-items:center;width:40px;height:40px;flex:0 0 40px;background:#fff3d4;color:#98630c;border-radius:12px}
+#paymentPanel .amber-card-symbol svg{width:24px;height:24px}
+#paymentPanel .amber-pay-card-head strong{display:block;font-size:16px;font-weight:700;letter-spacing:-.02em}
+#paymentPanel .amber-pay-card small{display:block;color:#77756f;font-size:13px;line-height:1.4;margin-top:2px}
+#paymentPanel .amber-pay-number{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#f8f7f3;border-radius:13px;padding:12px}
+#paymentPanel .amber-pay-number strong{display:block;font-size:clamp(17px,4.5vw,21px);font-weight:700;letter-spacing:.035em;white-space:normal;overflow-wrap:anywhere;font-variant-numeric:tabular-nums;margin-top:4px}
+#paymentPanel .amber-pay-copy-icon{width:38px;height:38px;flex:0 0 38px;border-radius:11px;display:grid;place-items:center;background:#fff1ca;border:0;color:#a36c0e;padding:0}
+#paymentPanel .amber-pay-copy-icon svg{width:21px;height:21px}
+#paymentPanel .amber-pay-holder{padding:12px 12px 2px;display:grid;gap:4px}
+#paymentPanel .amber-pay-holder strong{font-size:16px;font-weight:600;overflow-wrap:anywhere}
+#paymentPanel .amber-pay-full{margin:0 0 8px;border:0}
+#paymentPanel .amber-pay-full summary{display:flex;align-items:center;justify-content:space-between;gap:5px;color:#686862;font-size:14px;font-weight:500;padding:10px 2px;list-style:none;cursor:pointer}
+#paymentPanel .amber-pay-full summary::-webkit-details-marker{display:none}
+#paymentPanel .amber-pay-full[open] summary span{transform:rotate(180deg)}
+#paymentPanel .payment-details{margin:0 0 8px;padding:13px;background:#f8f7f3;border:1px solid #eae8e2;border-radius:13px;white-space:pre-wrap;overflow-wrap:anywhere;color:#333;font-size:14px;line-height:1.5}
+#paymentPanel .amber-pay-copy-all{display:flex;width:100%;align-items:center;justify-content:center;gap:8px;border:1px solid #ead9a8;border-radius:13px;background:#fff8e7;color:#83580e;padding:11px 9px;font:inherit;font-size:14px;font-weight:600;min-height:43px}
+#paymentPanel .amber-pay-copy-all svg{width:18px;height:18px}
+#paymentPanel .amber-copy-feedback{font-size:13px;color:#6b6a65;text-align:center;margin:6px 0 0}
+#paymentPanel .amber-pay-warning{display:flex;align-items:flex-start;gap:8px;margin:13px 0 12px;padding:12px;border-radius:12px;background:#fff7e1;color:#6c5526;font-size:13px;line-height:1.45}
+#paymentPanel .amber-pay-warning svg{width:18px;height:18px;flex:0 0 18px;color:#a97517;margin-top:1px}
+#paymentPanel #paidButton{margin:0;min-height:48px;background:#ffbf35;color:#32240c;border:0;border-radius:14px;font-size:16px;font-weight:700}
+#paymentPanel .payment-support{color:#94651b}
+@media(max-width:350px){#paymentPanel .amber-pay-number{padding:10px 8px}#paymentPanel .amber-pay-copy-icon{width:32px;height:34px;flex-basis:32px}#paymentPanel .amber-pay-number strong{font-size:16px;letter-spacing:0}#paymentPanel .amber-pay-total strong{font-size:21px}}
+</style>
 </head>
 
 <body>
@@ -1164,24 +1204,22 @@ root.querySelector('#starsVpnPower').addEventListener('click',()=>{root.querySel
   </button>
 </div>
 
-<div id="paymentPanel" class="panel hidden">
-  <button id="paymentBack" type="button" class="back-button" onclick="leavePayment()">← К заказам</button>
-  <p class="hero-kicker">ШАГ 2 · ОПЛАТА</p>
-  <h2>Оплата заказа</h2>
-  <div id="paymentOrderInfo" class="subtitle"></div>
-  <div class="notice" id="paymentInstructions">
-    Переведи точную сумму по указанным реквизитам. После перевода нажми
-    «Я оплатил». Заказ будет передан администратору для проверки.
+<div id="paymentPanel" class="panel hidden" role="dialog" aria-modal="true" aria-labelledby="amberPaymentHeading">
+  <div class="amber-sheet-grip" aria-hidden="true"></div>
+  <div class="amber-sheet-head"><h2 id="amberPaymentHeading">Оплата заказа</h2><button id="paymentBack" type="button" class="amber-sheet-close" onclick="leavePayment()" aria-label="Закрыть">×</button></div>
+  <div class="amber-pay-summary" id="amberPaySummary"><span class="amber-pay-art" aria-hidden="true"></span><div><strong id="paymentOrderInfo"></strong><small id="amberPayRecipient"></small></div></div>
+  <div class="amber-pay-total"><span>Итого</span><strong id="amberPayAmount">—</strong></div>
+  <div id="amberCardPayment" class="amber-pay-card" hidden>
+    <div class="amber-pay-card-head"><span class="amber-card-symbol" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 10h18M7 15h4"/></svg></span><div><strong>Перевод на карту</strong><small>Реквизиты для оплаты</small></div></div>
+    <div class="amber-pay-number"><div><small>Номер карты</small><strong id="amberPayCardNumber"></strong></div><button id="amberCopyCard" class="amber-pay-copy-icon" type="button" onclick="copyPaymentCardNumber()" aria-label="Скопировать номер карты"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg></button></div>
+    <div class="amber-pay-holder"><small>Получатель</small><strong id="amberPayHolder"></strong></div>
   </div>
-  <div id="paymentDetails" class="payment-details"></div>
+  <details id="amberPayFull" class="amber-pay-full" hidden><summary>Все реквизиты и условия <span aria-hidden="true">⌄</span></summary><div id="paymentDetails" class="payment-details"></div></details>
+  <button id="copyPaymentButton" type="button" class="amber-pay-copy-all" onclick="copyPaymentDetails()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>Скопировать реквизиты</button>
+  <p id="amberCopyFeedback" class="amber-copy-feedback" role="status" aria-live="polite" hidden></p>
   <a id="paymentSupport" class="payment-support" href="https://t.me/mr_mirohodec" target="_blank" rel="noopener noreferrer" hidden>Уточнить реквизиты в поддержке ↗</a>
-  <button id="copyPaymentButton" class="small-button" onclick="copyPaymentDetails()">
-    Скопировать реквизиты
-  </button>
-  <button id="paidButton" class="primary-button"
-          style="margin-top:16px" onclick="reportPayment()">
-    Я оплатил
-  </button>
+  <div class="amber-pay-warning"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 2.8 19a1 1 0 0 0 .9 1.5h16.6a1 1 0 0 0 .9-1.5L12 3Z"/><path d="M12 9v5m0 3h.01"/></svg><span id="paymentInstructions">Не отправляй деньги повторно. После перевода нажми «Я оплатил» и дождись проверки.</span></div>
+  <button id="paidButton" class="primary-button" type="button" onclick="reportPayment()">Я оплатил</button>
   <div id="paymentMessage" class="notice hidden"></div>
 </div>
 
@@ -2013,6 +2051,22 @@ async function createOrder() {
   }
 }
 
+// The card is parsed solely for display. Never replace or synthesize payment credentials.
+function parseAmberPaymentCard(raw) {
+  const lines = String(raw || "").replace(/\r\n?/g,"\n").split("\n").map(line=>line.trim());
+  function field(re) {
+    const matches = lines.map((line,i)=>({match:line.match(re),i})).filter(x=>x.match);
+    if (matches.length !== 1) return "";
+    const hit=matches[0], inline=hit.match[1].trim();
+    return inline || (lines[hit.i+1] || "").trim();
+  }
+  const candidate=field(/^номер карты\s*:\s*(.*)$/i);
+  const holder=field(/^получатель\s*:\s*(.*)$/i);
+  if (!/^[0-9][0-9 -]{14,30}[0-9]$/.test(candidate) || !holder || holder.length>120 || /:/.test(holder)) return null;
+  const number=candidate.replace(/[ -]/g,"");
+  if (!/^\d{16,19}$/.test(number)) return null;
+  return {number,holder};
+}
 function showExistingPayment(order, details, fromHistory) {
   currentOrder = order;
   currentPaymentDetails = typeof details === "string" ? details.trim() : "";
@@ -2024,16 +2078,24 @@ function showExistingPayment(order, details, fromHistory) {
   const username = normalizeUsername(String(order.username ?? ""));
   const price = Number(order.price);
   const knownPrice = Number.isFinite(price) && price > 0;
-  document.getElementById("paymentOrderInfo").textContent =
-    formatOrderProduct(order) + (username ? " · @" + username : "") +
-    (knownPrice ? " · " + price.toLocaleString("ru-RU") + " сум" : "");
-  document.getElementById("paymentBack").textContent = fromHistory ? "← К заказам" : "← В магазин";
+  document.getElementById("paymentOrderInfo").textContent = formatOrderProduct(order);
+  document.getElementById("amberPaySummary").dataset.kind = String(order.product || "").toUpperCase() === "PREMIUM" ? "premium" : "stars";
+  document.getElementById("amberPayRecipient").textContent = username ? "@" + username : "";
+  document.getElementById("amberPayAmount").textContent = knownPrice ? price.toLocaleString("ru-RU") + " сум" : "—";
+  document.getElementById("paymentBack").setAttribute("aria-label",fromHistory ? "← К заказам" : "← В магазин");
+  const parsed = parseAmberPaymentCard(currentPaymentDetails);
+  document.getElementById("amberCardPayment").hidden = !parsed;
+  document.getElementById("amberPayCardNumber").textContent = parsed ? parsed.number.match(/.{1,4}/g).join(" ") : "";
+  document.getElementById("amberPayHolder").textContent = parsed ? parsed.holder : "";
+  const full = document.getElementById("amberPayFull");
   document.getElementById("paymentDetails").textContent = currentPaymentDetails;
-  document.getElementById("paymentDetails").hidden = !currentPaymentDetails;
+  full.hidden = !currentPaymentDetails;
+  full.open = !parsed && Boolean(currentPaymentDetails); // Unknown instructions stay fully visible.
   document.getElementById("copyPaymentButton").hidden = !currentPaymentDetails;
   document.getElementById("paymentSupport").hidden = !!currentPaymentDetails;
+  const feedback=document.getElementById("amberCopyFeedback");feedback.hidden=true;feedback.textContent="";
   document.getElementById("paymentInstructions").textContent = currentPaymentDetails
-    ? "Переведи точную сумму по указанным реквизитам. После перевода нажми «Я оплатил»."
+    ? "Не отправляй деньги повторно. После перевода нажми «Я оплатил» и дождись проверки."
     : "Реквизиты для этого заказа не доступны в текущем сеансе. Уточни их в поддержке. Если уже перевёл деньги, не плати повторно.";
   const paid = document.getElementById("paidButton");
   paid.disabled = false;
@@ -2041,7 +2103,7 @@ function showExistingPayment(order, details, fromHistory) {
   const message = document.getElementById("paymentMessage");
   message.textContent = "";
   message.className = "notice hidden";
-  paymentPanel.scrollIntoView({behavior: "smooth"});
+  paymentPanel.scrollTop = 0;
 }
 
 function leavePayment() {
@@ -2080,24 +2142,27 @@ async function resumePayment(order, button, hint) {
   }
 }
 
+async function amberCopyPaymentText(value) {
+  const feedback=document.getElementById("amberCopyFeedback");
+  let ok=false;
+  if(value) {
+    try { await navigator.clipboard.writeText(value); ok=true; }
+    catch {
+      const field=document.createElement("textarea");
+      field.value=value;field.readOnly=true;field.style.cssText="position:fixed;left:-9999px;top:0;opacity:0";
+      document.body.appendChild(field);field.focus();field.select();field.setSelectionRange(0,value.length);
+      try {ok=document.execCommand("copy")===true;} catch (_) {} finally {field.remove();}
+    }
+  }
+  feedback.hidden=false;
+  feedback.textContent=ok?"Скопировано":"Не удалось скопировать. Выдели текст вручную.";
+}
 async function copyPaymentDetails() {
-  if (!currentPaymentDetails) {
-    alert("Реквизиты оплаты отсутствуют.");
-    return;
-  }
-
-  try {
-    await navigator.clipboard.writeText(currentPaymentDetails);
-    alert("Реквизиты скопированы.");
-  } catch {
-    const field = document.createElement("textarea");
-    field.value = currentPaymentDetails;
-    document.body.appendChild(field);
-    field.select();
-    document.execCommand("copy");
-    field.remove();
-    alert("Реквизиты скопированы.");
-  }
+  await amberCopyPaymentText(currentPaymentDetails);
+}
+async function copyPaymentCardNumber() {
+  const parsed=parseAmberPaymentCard(currentPaymentDetails);
+  if(parsed) await amberCopyPaymentText(parsed.number);
 }
 
 async function reportPayment() {
@@ -2657,7 +2722,7 @@ openBlockWorldInvitation();
   settle();
 })();
 </script>
-<script src="./design/amber/language.js?v=3"></script>
+<script src="./design/amber/language.js?v=4"></script>
 <script>
 (() => {
  const sheet=document.getElementById("amberSettingsSheet"), select=document.getElementById("amberLanguage"), title=document.getElementById("amberSettingsTitle"), currency=document.getElementById("amberCurrencyOptions"), language=document.getElementById("amberLanguageOptions");

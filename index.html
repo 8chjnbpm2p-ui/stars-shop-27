@@ -770,7 +770,7 @@ html.is-winter #profilePage .profile-footer{margin-top:9px}
 @media(prefers-reduced-motion:reduce){.winter-bulb,.winter-topstar{animation:none}}
 @media(prefers-reduced-motion:reduce){.winter-snow i{top:var(--still);animation:none;will-change:auto}.winter-snow i::before{animation:none}}
 </style>
-<link rel="stylesheet" href="./design/amber/theme.css?v=3">
+<link rel="stylesheet" href="./design/amber/theme.css?v=4">
 </head>
 
 <body>
@@ -930,17 +930,14 @@ html.is-winter #profilePage .profile-footer{margin-top:9px}
 
 <section id="gamePage" class="hidden game-library">
   <div id="gameLibrary" class="game-library-screen">
-  <button class="back-button game-profile-back" type="button" onclick="showPage('profile')">← В профиль</button>
-    <div class="game-library-heading">
-      <span class="game-library-eyebrow">STARS SHOP</span>
-      <h2>Наши игры</h2>
-      <p>Выбирай приключение и отправляйся в свой мир.</p>
-    </div>
+  <div class="amber-service-bar"><button class="back-button game-profile-back" type="button" onclick="showPage('profile')">‹ Профиль</button><div class="amber-service-brand"><img src="./design/amber/art/logo.svg" alt="">Stars Shop</div><button type="button" class="amber-service-info" onclick="document.getElementById('amberGameInfo').showModal()" aria-label="Об играх">ⓘ</button></div>
+    <div class="amber-service-hero amber-games-hero"><div><h2>Наши игры</h2><p>Открой портал или построй свой мир</p></div><span class="amber-service-art amber-art-pad" aria-hidden="true"></span></div>
+    <dialog id="amberGameInfo" class="amber-service-dialog"><h2>Об играх</h2><p>Выбери игру и нажми «Играть». Обе игры открываются прямо в магазине.</p><form method="dialog"><button class="primary-button">Понятно</button></form></dialog>
     <button class="game-library-card game-library-card-main" type="button" onclick="openLibraryGame()" aria-label="Играть">
-      <span class="game-library-art"><img src="https://i.postimg.cc/9XB6yqdN/F4B1DA8C-65AC-42F4-850B-9A851BEA25FF.webp?v=202611141925" alt="Приключение Lo"></span><span class="amber-game-caption"><strong>Приключение Lo</strong><span>Играть ›</span></span>
+      <span class="game-library-art"><img src="./design/amber/art/lo-cover.webp" alt="Приключение Lo"></span><span class="amber-game-caption"><span class="amber-game-name"><strong>Приключение Lo</strong><small>Фэнтези</small></span><span class="amber-play-action"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="currentColor"><path d="M6.7 4.9a1.4 1.4 0 0 1 2.2-1.3l11 7a1.5 1.5 0 0 1 0 2.6l-11 7.1a1.4 1.4 0 0 1-2.2-1.2Z"/></svg>Играть</span></span>
     </button>
     <button class="game-library-card block-world-card" type="button" onclick="openLibraryGame2(event)" aria-label="Играть в Block World">
-      <span class="game-library-art"><img src="./game2/cover.svg?v=3" alt="Block World"></span><span class="amber-game-caption"><strong>Block World</strong><span>Играть ›</span></span>
+      <span class="game-library-art"><img src="./game2/cover.svg?v=3" alt="Block World"></span><span class="amber-game-caption"><span class="amber-game-name"><strong>Block World</strong><small>Песочница</small></span><span class="amber-play-action"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="currentColor"><path d="M6.7 4.9a1.4 1.4 0 0 1 2.2-1.3l11 7a1.5 1.5 0 0 1 0 2.6l-11 7.1a1.4 1.4 0 0 1-2.2-1.2Z"/></svg>Играть</span></span>
     </button>
   </div>
   <div id="libraryGameFrame" class="library-game-frame hidden">
@@ -976,21 +973,9 @@ html.is-winter #profilePage .profile-footer{margin-top:9px}
     <div class="user-handle" id="userHandle"></div>
   </div>
 
-  <div class="profile-menu-card amber-profile-links">
-    <button class="profile-menu-row profile-action" type="button" onclick="showPage('game')">
-      <span class="menu-icon game-icon profile-cover" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M6 7h12a4 4 0 0 1 3.9 3.3l1 5.2a2.6 2.6 0 0 1-4.5 2.2L15 15H9l-3.4 2.7a2.6 2.6 0 0 1-4.5-2.2l1-5.2A4 4 0 0 1 6 7Z"/><path d="M6 10v5m-2.5-2.5h5M16 11h.01M19 14h.01"/></svg></span>
-      <span class="menu-copy"><span class="menu-title">Игра</span></span>
-      <span class="menu-arrow" aria-hidden="true">›</span>
-    </button>
-    <button class="profile-menu-row" type="button"
-            onclick="openVpnPage()"
-            style="width:100%;border:0;background:transparent;color:inherit;text-align:left">
-      <span class="menu-icon vpn-icon profile-cover" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M12 2 21 6v6c0 5-4 8-9 10-5-2-9-5-9-10V6z"/><rect x="8" y="10" width="8" height="7" rx="1.5"/><path d="M10 10V8a2 2 0 0 1 4 0v2"/></svg></span>
-      <span class="menu-copy">
-        <span class="menu-title" style="display:block">VPN</span>
-      </span>
-      <span class="menu-arrow" aria-hidden="true">›</span>
-    </button>
+  <div class="amber-destinations">
+    <button class="amber-destination" type="button" onclick="showPage('game')"><span class="amber-service-art amber-art-pad" aria-hidden="true"></span><span class="amber-destination-label"><strong>Игры</strong><span aria-hidden="true">›</span></span></button>
+    <button class="amber-destination" type="button" onclick="openVpnPage()"><span class="amber-service-art amber-art-shield" aria-hidden="true"></span><span class="amber-destination-label"><strong>Stars VPN</strong><span aria-hidden="true">›</span></span></button>
   </div>
 
   <h2 class="profile-section-title amber-settings-title">Настройки</h2>
@@ -1086,24 +1071,26 @@ body.vpn-mode #vpnPage{padding:0;min-height:100dvh;background:radial-gradient(el
 #vpnPage .vpn-tabs button[aria-pressed=true]{color:#e8c77d;font-weight:bold}
 #vpnPage button:focus-visible{outline:2px solid #e8c77d;outline-offset:3px}
 </style>
-<button class="back-button" type="button" onclick="showPage('profile')">← Назад в профиль</button>
+<div class="amber-service-bar"><button class="back-button" type="button" onclick="showPage('profile')">‹ Профиль</button><div class="amber-service-brand"><img src="./design/amber/art/logo.svg" alt="">Stars Shop</div><button type="button" class="amber-service-info" data-vpn-open="account" aria-label="О Stars VPN">ⓘ</button></div>
 <div class="vpn-shell">
-<div class="vpn-row"><div><h1>STARS <span class="vpn-gold">VPN</span></h1></div><span class="vpn-gold">✦ BETA</span></div>
 <div data-vpn-panel="home">
-<div style="text-align:center;padding:12px 0 4px"><div class="vpn-muted">● НЕ ПОДКЛЮЧЕНО</div><button type="button" class="vpn-power" id="starsVpnPower" aria-label="Информация о подключении"><svg width="52" height="52" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M24 5v19M13 12a17 17 0 1 0 22 0"/></svg></button><strong>Не подключено</strong><p class="vpn-muted" id="starsVpnMessage" role="status">Сервер готовится к запуску.</p></div>
-<button type="button" class="vpn-card vpn-choice" data-vpn-open="servers"><span class="vpn-muted">Выбранная локация</span><div class="vpn-row"><strong id="starsVpnLocation">🇺🇿 Узбекистан</strong><span class="vpn-gold">›</span></div></button>
-<div class="vpn-card vpn-row"><div>↓ Загрузка<br><strong>— Мбит/с</strong></div><div>↑ Отдача<br><strong>— Мбит/с</strong></div></div>
-<div class="vpn-card vpn-row"><span>Протокол</span><strong class="vpn-gold">WireGuard</strong></div>
-<div class="vpn-card vpn-row"><div><strong>Текущее устройство</strong><br><span class="vpn-muted">Где открыт Stars VPN</span></div><div><strong class="vpn-gold" data-current-device>Определяем…</strong><span class="vpn-muted" data-device-app></span></div></div>
+  <div class="amber-service-hero"><div><h1>Stars VPN <span class="amber-vpn-beta">Beta</span></h1><p class="amber-vpn-state">Не подключено</p></div><span class="amber-service-art amber-art-shield" aria-hidden="true"></span></div>
+  <div class="amber-vpn-connect">
+    <div class="amber-vpn-map"><button type="button" class="vpn-power" id="starsVpnPower" aria-label="Информация о подключении"><svg width="52" height="52" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M24 5v19M13 12a17 17 0 1 0 22 0"/></svg></button></div>
+    <button type="button" class="amber-vpn-country vpn-choice" data-vpn-open="servers"><span class="amber-vpn-country-icon" aria-hidden="true">◎</span><span><small class="vpn-muted">Выбранная локация</small><strong id="starsVpnLocation">🇺🇿 Узбекистан</strong></span><span class="vpn-gold" aria-hidden="true">›</span></button>
+  </div>
+  <div class="amber-vpn-speeds"><div class="amber-vpn-metric"><span class="amber-vpn-icon" aria-hidden="true">↓</span><div><small>Загрузка</small><strong>— Мбит/с</strong></div></div><div class="amber-vpn-metric"><span class="amber-vpn-icon" aria-hidden="true">↑</span><div><small>Отдача</small><strong>— Мбит/с</strong></div></div></div>
+  <div class="amber-vpn-settings"><div><span class="amber-vpn-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></span><span>Протокол</span><strong>WireGuard</strong></div><div><span class="amber-vpn-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="6" y="3" width="12" height="18" rx="3"/><path d="M11 18h2"/></svg></span><span>Устройство</span><span class="amber-device"><strong data-current-device>Определяем…</strong><small class="vpn-muted" data-device-app></small></span></div></div>
+  <p class="vpn-muted amber-vpn-message" id="starsVpnMessage" role="status">Сервер готовится к запуску.</p>
 </div>
-<div data-vpn-panel="servers" hidden><h2>Серверы</h2><p class="vpn-muted">Планируемые локации. Доступных серверов пока нет.</p>
+<div data-vpn-panel="servers" hidden><div class="amber-service-hero"><div><h2>Серверы</h2><p>Выбери локацию для Stars VPN</p></div><span class="amber-service-art amber-art-globe" aria-hidden="true"></span></div><p class="vpn-muted">Планируемые локации. Доступных серверов пока нет.</p>
 <button type="button" class="vpn-card vpn-choice" data-vpn-location="🇺🇿 Узбекистан">🇺🇿 Узбекистан · локальный тест</button>
 <button type="button" class="vpn-card vpn-choice" data-vpn-location="🇳🇱 Нидерланды">🇳🇱 Нидерланды · планируется</button>
 <button type="button" class="vpn-card vpn-choice" data-vpn-location="🇩🇪 Германия">🇩🇪 Германия · планируется</button>
 <button type="button" class="vpn-card vpn-choice" data-vpn-location="🇵🇱 Польша">🇵🇱 Польша · планируется</button></div>
-<div data-vpn-panel="plans" hidden><h2>✦ Подписка</h2><p class="vpn-muted">Продажи ещё не открыты. Цены не утверждены.</p><div class="vpn-card">7 дней · скоро</div><div class="vpn-card">30 дней · скоро</div><div class="vpn-card">90 дней · скоро</div><div class="vpn-card">365 дней · скоро</div></div>
-<div data-vpn-panel="account" hidden><h2>Мой VPN</h2><div class="vpn-card">Подписка не активирована</div><div class="vpn-card vpn-row"><div><strong>Текущее устройство</strong><br><span class="vpn-muted">Где открыт Stars VPN</span></div><div><strong class="vpn-gold" data-current-device>Определяем…</strong><span class="vpn-muted" data-device-app></span></div></div><div class="vpn-card"><strong>Как подключиться</strong><p class="vpn-muted">После запуска сервера потребуется конфигурация и приложение WireGuard. Telegram не включает системный VPN напрямую.</p></div><a class="vpn-gold" href="https://t.me/mr_mirohodec" target="_blank" rel="noopener noreferrer">Поддержка ›</a></div>
-<nav class="vpn-tabs" aria-label="Разделы VPN"><button type="button" data-vpn-open="home" aria-pressed="true">◉<br>Главная</button><button type="button" data-vpn-open="servers" aria-pressed="false">◎<br>Серверы</button><button type="button" data-vpn-open="plans" aria-pressed="false">✦<br>Подписка</button><button type="button" data-vpn-open="account" aria-pressed="false">☷<br>Профиль</button></nav>
+<div data-vpn-panel="plans" hidden><div class="amber-service-hero"><div><h2>Подписка</h2><p>Stars VPN</p></div><span class="amber-service-art amber-art-crown" aria-hidden="true"></span></div><p class="vpn-muted">Продажи ещё не открыты. Цены не утверждены.</p><div class="vpn-card">7 дней · скоро</div><div class="vpn-card">30 дней · скоро</div><div class="vpn-card">90 дней · скоро</div><div class="vpn-card">365 дней · скоро</div></div>
+<div data-vpn-panel="account" hidden><div class="amber-service-hero"><div><h2>Мой VPN</h2><p>Настройки подключения</p></div><span class="amber-service-art amber-art-shield" aria-hidden="true"></span></div><div class="vpn-card">Подписка не активирована</div><div class="vpn-card vpn-row"><div><strong>Текущее устройство</strong><br><span class="vpn-muted">Где открыт Stars VPN</span></div><div><strong class="vpn-gold" data-current-device>Определяем…</strong><span class="vpn-muted" data-device-app></span></div></div><div class="vpn-card"><strong>Как подключиться</strong><p class="vpn-muted">После запуска сервера потребуется конфигурация и приложение WireGuard. Telegram не включает системный VPN напрямую.</p></div><a class="vpn-gold" href="https://t.me/mr_mirohodec" target="_blank" rel="noopener noreferrer">Поддержка ›</a></div>
+<nav class="vpn-tabs" aria-label="Разделы VPN"><button type="button" data-vpn-open="home" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10 12 3l9 7v10h-6v-6H9v6H3z"/></svg><span>Главная</span></button><button type="button" data-vpn-open="servers" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3.5" width="18" height="7" rx="2"/><rect x="3" y="13.5" width="18" height="7" rx="2"/><path d="M7 7h.1M7 17h.1M14 7h3m-3 10h3"/></svg><span>Серверы</span></button><button type="button" data-vpn-open="plans" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 6 5 5 4-7 4 7 5-5-2 13H5z"/><path d="M6 22h12"/></svg><span>Подписка</span></button><button type="button" data-vpn-open="account" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span>Профиль</span></button></nav>
 <p class="vpn-muted" style="text-align:center">Предварительная версия · VPN ещё не запущен</p>
 </div>
 <script>
@@ -1111,7 +1098,10 @@ body.vpn-mode #vpnPage{padding:0;min-height:100dvh;background:radial-gradient(el
 const root=document.getElementById('vpnPage');
 function open(name){root.querySelectorAll('[data-vpn-panel]').forEach(p=>{p.hidden=p.dataset.vpnPanel!==name});root.querySelectorAll('.vpn-tabs button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.vpnOpen===name)))}
 root.querySelectorAll('[data-vpn-open]').forEach(b=>b.addEventListener('click',()=>open(b.dataset.vpnOpen)));
-root.querySelectorAll('[data-vpn-location]').forEach(b=>b.addEventListener('click',()=>{root.querySelector('#starsVpnLocation').textContent=b.dataset.vpnLocation;open('home')}));
+const locations=[...root.querySelectorAll('[data-vpn-location]')];
+function markLocation(choice){locations.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.vpnLocation===choice)))}
+markLocation('🇺🇿 Узбекистан');
+locations.forEach(b=>b.addEventListener('click',()=>{root.querySelector('#starsVpnLocation').textContent=b.dataset.vpnLocation;markLocation(b.dataset.vpnLocation);open('home')}));
 root.querySelector('#starsVpnPower').addEventListener('click',()=>{root.querySelector('#starsVpnMessage').textContent='Подключение станет доступно после настройки сервера и WireGuard.'});
 })();
 </script>
@@ -2633,7 +2623,7 @@ openBlockWorldInvitation();
   settle();
 })();
 </script>
-<script src="./design/amber/language.js?v=2"></script>
+<script src="./design/amber/language.js?v=3"></script>
 <script>
 (() => {
  const sheet=document.getElementById("amberSettingsSheet"), select=document.getElementById("amberLanguage"), title=document.getElementById("amberSettingsTitle"), currency=document.getElementById("amberCurrencyOptions"), language=document.getElementById("amberLanguageOptions");

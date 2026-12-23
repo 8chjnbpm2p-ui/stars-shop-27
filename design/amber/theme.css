@@ -274,3 +274,85 @@ body:has(#amberSettingsSheet:not(.hidden))::before{content:"";position:fixed;z-i
 #shopPage .shop-tab .amber-gift-emblem{width:24px;height:24px;object-fit:contain}
 #orderPanel .amber-order-art[data-kind=gift]{background-image:url(art/extra0.webp)}
 #orderPanel .order-empty .amber-order-empty-art{display:none}
+
+/* Adopt the approved Sites v4 service layout, leaving actual games and VPN state intact. */
+.amber-service-art{display:block;flex:none;aspect-ratio:1;background:url(art/services.webp) no-repeat;background-size:200% 200%;pointer-events:none;filter:drop-shadow(0 6px 5px #8c551015)}
+.amber-art-pad{background-position:0 0}.amber-art-shield{background-position:100% 0}.amber-art-globe{background-position:0 100%}.amber-art-crown{background-position:100% 100%}
+#profilePage .amber-destinations{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px;margin:0 0 18px}
+#profilePage .amber-destination{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0;padding:10px 14px 14px;background:white;border:1px solid var(--amber-edge);border-radius:19px;box-shadow:var(--amber-shadow);color:var(--amber-ink);font:inherit;cursor:pointer;text-align:left}
+#profilePage .amber-destination .amber-service-art{width:clamp(84px,22vw,112px)}
+#profilePage .amber-destination-label{width:100%;display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:17px;letter-spacing:-.03em}
+#profilePage .amber-destination-label span{font-size:24px;font-weight:400;color:#a7a5a0;line-height:1}
+.amber-service-bar{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:5px;min-height:49px;margin:0 0 13px}
+#gameLibrary .amber-service-bar .back-button,#vpnPage .amber-service-bar .back-button{justify-self:start;min-height:42px;margin:0;padding:6px 0;color:var(--amber-muted);background:none;border:0;font-size:14px;white-space:nowrap}
+.amber-service-brand{display:flex;align-items:center;gap:6px;font-weight:700;font-size:18px;white-space:nowrap;color:var(--amber-ink);letter-spacing:-.04em}
+.amber-service-brand img{height:25px;width:25px;display:block}
+.amber-service-info{justify-self:end;display:grid;place-items:center;width:40px;height:42px;background:none;border:0;color:#797975;font-size:24px}
+.amber-service-hero{display:flex;position:relative;isolation:isolate;align-items:center;justify-content:space-between;overflow:hidden;min-height:clamp(108px,14dvh,140px);margin:0 0 13px;padding:17px 19px;border:0;border-radius:21px;background:linear-gradient(113deg,#fff5de,#fff0cc 54%,#ffe4a3);color:var(--amber-ink)}
+.amber-service-hero>div:first-child{width:65%;min-width:0;z-index:1}
+.amber-service-hero h1,.amber-service-hero h2{font-size:clamp(24px,6.7vw,30px);line-height:1.15;letter-spacing:-.04em;margin:0;font-weight:700}
+.amber-service-hero p{font-size:clamp(14px,3.8vw,16px);color:#65573e;margin:7px 0 0;line-height:1.35}
+.amber-service-hero .amber-service-art{width:min(34vw,15dvh,136px);margin-right:-6px}
+.amber-vpn-beta{display:inline-block;padding:4px 7px;background:#ffdfa0;color:#82500b;font-size:12px;font-weight:600;border-radius:7px;letter-spacing:0;vertical-align:middle}
+.amber-vpn-state{display:flex;align-items:center;gap:7px}
+.amber-vpn-state::before{content:"";width:7px;height:7px;border-radius:50%;background:#938976}
+body.game-mode:has(#gameLibrary:not(.hidden)) #gameLibrary{padding-inline:16px;max-width:480px;margin:0 auto}
+body.game-mode:has(#gameLibrary:not(.hidden)) .bottom-nav{display:grid;width:100%;max-width:480px;background:#fffdfa;border:0;border-top:1px solid var(--amber-edge);border-radius:0;box-shadow:none;bottom:0}
+body.game-mode:has(#gameLibrary:not(.hidden)) .bottom-nav .nav-button{background:transparent;color:#717276}
+body.game-mode:has(#gameLibrary:not(.hidden)) .bottom-nav .nav-button.active{color:var(--amber-ink);font-weight:700;box-shadow:none}
+body.game-mode:has(#gameLibrary:not(.hidden)) .bottom-nav .nav-button.active svg{color:#d98e04;fill:#ffedc5}
+body.game-mode:has(#gameLibrary:not(.hidden)) .bottom-nav .nav-slide-pill{background:transparent;box-shadow:none}
+body.game-mode:has(#gameLibrary:not(.hidden)) .game-nav-toggle{display:none!important}
+#gameLibrary .game-library-card .game-library-art{aspect-ratio:1.96;position:relative;overflow:hidden;height:auto}
+#gameLibrary .game-library-card .game-library-art img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#gameLibrary .amber-game-caption{padding:13px 14px;gap:9px}
+#gameLibrary .amber-game-name{min-width:0;display:block}
+#gameLibrary .amber-game-name strong{display:block;font-size:clamp(16px,4.5vw,19px);letter-spacing:-.02em;color:var(--amber-ink);line-height:1.25}
+#gameLibrary .amber-game-name small{display:block;color:var(--amber-muted);font-size:13px;font-weight:400;margin-top:3px}
+#gameLibrary .amber-game-caption .amber-play-action{display:flex;align-items:center;gap:5px;min-height:41px;padding:0 13px;background:var(--amber-gold);color:#32240c;border-radius:13px;white-space:nowrap;font-size:14px;font-weight:700}
+.amber-service-dialog{width:min(94%,420px);border:0;border-radius:23px;background:white;color:var(--amber-ink);padding:22px;box-shadow:0 12px 68px #19110221}
+.amber-service-dialog::backdrop{background:#1b18124f;backdrop-filter:blur(3px)}
+.amber-service-dialog h2{margin:0 0 13px;letter-spacing:-.035em}
+.amber-service-dialog p{color:var(--amber-muted);line-height:1.5}
+.amber-service-dialog button{background:var(--amber-gold);color:#32240c;margin-top:12px}
+body.vpn-mode #vpnPage .amber-service-bar{padding:0 16px;margin:0 0 9px}
+body.vpn-mode #vpnPage .vpn-shell{padding:0 16px calc(91px + env(safe-area-inset-bottom))}
+body.vpn-mode #vpnPage [data-vpn-panel][hidden]{display:none!important}
+body.vpn-mode #vpnPage :is(.amber-vpn-connect,.amber-vpn-speeds,.amber-vpn-settings){background:white;border:1px solid var(--amber-edge);border-radius:19px;box-shadow:var(--amber-shadow);margin:0 0 13px;overflow:hidden}
+body.vpn-mode #vpnPage .amber-vpn-connect{padding:0 17px}
+body.vpn-mode #vpnPage .amber-vpn-map{display:grid;place-items:center;isolation:isolate;position:relative;min-height:clamp(154px,21.8dvh,208px)}
+body.vpn-mode #vpnPage .amber-vpn-map::before{content:"";position:absolute;inset:7% -2%;z-index:-1;background:center/contain no-repeat url(art/world-dots.svg);opacity:.68;pointer-events:none}
+body.vpn-mode #vpnPage #starsVpnPower{width:clamp(96px,13.7dvh,126px);height:clamp(96px,13.7dvh,126px);margin:0;border:7px solid #fff;background:linear-gradient(#ffcf5c,#ffba27);color:#3f2d08;box-shadow:0 0 0 1px #ecce883d,0 7px 19px #b371092b,0 1px 3px #a5620815,inset 0 -2px 3px #d1830b21;transition:transform .15s}
+body.vpn-mode #vpnPage #starsVpnPower svg{width:47%;height:47%}
+body.vpn-mode #vpnPage #starsVpnPower:active{transform:scale(.95)}
+body.vpn-mode #vpnPage .amber-vpn-country{display:flex;align-items:center;gap:12px;padding:12px 0;min-height:73px;background:none;border:0;border-top:1px solid var(--amber-edge);color:var(--amber-ink)}
+body.vpn-mode #vpnPage .amber-vpn-country>span:nth-child(2){flex:1;min-width:0;display:grid;gap:3px}
+.amber-vpn-country strong{font-size:17px;letter-spacing:-.025em;line-height:1.25}
+.amber-vpn-country .vpn-gold{font-size:24px}
+.amber-vpn-country-icon,.amber-vpn-icon{display:grid;place-items:center;flex:none;width:36px;height:36px;border-radius:12px;background:#fff3d4;color:#976111;font-size:23px;font-weight:600}
+.amber-vpn-icon svg{width:23px;height:23px}
+body.vpn-mode #vpnPage .amber-vpn-speeds{display:flex;align-items:center;padding:17px 6px}
+.amber-vpn-metric{display:flex;align-items:center;gap:10px;justify-content:center;flex:1;min-width:0}
+.amber-vpn-metric+.amber-vpn-metric{border-left:1px solid var(--amber-edge)}
+.amber-vpn-metric small{display:block;font-size:13px;color:var(--amber-muted);margin-bottom:4px}
+.amber-vpn-metric strong{font-size:15px;white-space:nowrap;color:var(--amber-ink)}
+body.vpn-mode #vpnPage .amber-vpn-settings{padding:0 17px}
+.amber-vpn-settings>div{display:flex;gap:12px;align-items:center;min-height:56px;padding:8px 0}
+.amber-vpn-settings>div+div{border-top:1px solid var(--amber-edge)}
+.amber-vpn-settings>div>span:nth-child(2){flex:1;font-size:15px}
+.amber-vpn-settings strong{font-size:14px;text-align:right;font-weight:700}
+.amber-vpn-settings .amber-device{display:grid;justify-items:end;text-align:right;gap:1px}
+.amber-vpn-settings .amber-device small{font-size:11px}
+body.vpn-mode #vpnPage .amber-vpn-message{text-align:center;margin:8px auto;font-size:13px}
+body.vpn-mode #vpnPage [data-vpn-location]{position:relative;margin:0;padding:15px 46px 15px 16px;border-radius:0;border:0;border-bottom:1px solid var(--amber-edge);background:white;box-shadow:none;font-size:15px;min-height:59px}
+body.vpn-mode #vpnPage [data-vpn-location]:first-of-type{border-radius:19px 19px 0 0}
+body.vpn-mode #vpnPage [data-vpn-location]:last-of-type{border-radius:0 0 19px 19px;border:0}
+body.vpn-mode #vpnPage [data-vpn-location]::after{content:"";position:absolute;top:50%;right:16px;transform:translateY(-50%);width:22px;height:22px;border:1px solid #d4d1ca;border-radius:50%}
+body.vpn-mode #vpnPage [data-vpn-location][aria-pressed=true]::after{content:"✓";display:grid;place-items:center;background:var(--amber-gold);border-color:var(--amber-gold);font-weight:700;color:#553901}
+body.vpn-mode #vpnPage .vpn-tabs{padding:4px 8px calc(5px + env(safe-area-inset-bottom));gap:0;min-height:58px}
+body.vpn-mode #vpnPage .vpn-tabs button{display:grid;justify-items:center;gap:3px;padding:5px 0;font-size:11px;line-height:1.2}
+body.vpn-mode #vpnPage .vpn-tabs svg{width:24px;height:24px}
+body.vpn-mode #vpnPage .vpn-tabs button[aria-pressed=true]{color:var(--amber-ink)}
+body.vpn-mode #vpnPage .vpn-tabs button[aria-pressed=true] svg{color:#d98e04;fill:#ffedc5}
+@media(max-width:365px){.amber-service-brand{font-size:16px;gap:4px}.amber-service-brand img{width:22px;height:22px}#gameLibrary .amber-service-bar .back-button,#vpnPage .amber-service-bar .back-button{font-size:12px}.amber-vpn-metric{gap:5px}.amber-vpn-icon{width:31px;height:31px;font-size:20px}.amber-vpn-metric strong{font-size:14px}#profilePage .amber-destination-label{font-size:15px}.amber-service-hero{padding-inline:14px}.amber-service-hero h1,.amber-service-hero h2{font-size:23px}}
+@media(max-height:780px) and (max-width:550px){.amber-service-hero{min-height:101px;padding-block:13px}body.vpn-mode #vpnPage .amber-vpn-map{min-height:clamp(117px,20dvh,155px)}body.vpn-mode #vpnPage #starsVpnPower{width:clamp(85px,13dvh,100px);height:clamp(85px,13dvh,100px);border-width:6px}.amber-vpn-settings>div{min-height:48px}body.vpn-mode #vpnPage .amber-vpn-speeds{padding-block:12px}}

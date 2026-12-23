@@ -91,3 +91,10 @@ body[data-world] .game-friends-panel,body[data-world] .nickname-edit-menu{backgr
 body[data-world] .game-friend-search-row input,body[data-world] .game-nickname-row input{font-size:16px;border-color:#785996}
 @media(max-width:360px){.game-tabs{gap:5px}body[data-world] .game-tabs .nav-button{min-height:64px;font-size:12px}.game-tabs .lo-ui-art{width:34px;height:34px}.game-currencies .currency-icon{width:35px;height:35px;flex-basis:35px}.game-currencies .currency-value{font-size:20px}.lo-field-label{font-size:17px}.board{gap:7px}body[data-world] .board-wrapper{padding:9px}body[data-world] .summon-buttons .primary-button{min-height:62px;font-size:14px}.workshop-profile-stats .profile-stat span{font-size:10px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+
+/* Keep profile fallback visible and labels aligned in the published UI. */
+#profileAvatarFallback:not([hidden]){display:grid!important;place-items:center;width:100%!important;height:100%!important;min-width:0!important;min-height:0!important}
+#profileAvatarFallback:not([hidden]) .lo-ui-art{display:flex;width:72%!important;height:72%!important;min-width:0;min-height:0}
+#profileAvatarFrame img[hidden],#profileAvatarFallback[hidden]{display:none!important}
+.profile-card .profile-stat:not(.workshop-profile-stats .profile-stat){display:flex;justify-content:space-between;align-items:center}
+.section-heading p{text-shadow:0 1px 3px #130c25,0 0 6px #130c25;color:#fff4e1}

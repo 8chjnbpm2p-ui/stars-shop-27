@@ -20,8 +20,8 @@ try{
  const cell=i=>page.locator('.board-cell[data-index="'+i+'"]');
  assert.equal(await page.locator("#mergeBoard .item-icon .workshop-sprite").count(),6);
  assert.equal(await page.locator("#mergeBoard .item-icon").count(),6);
- assert.equal(await page.locator(".currency-skint img").getAttribute("src"),"assets/workshop/skint.webp");
- assert.equal(await page.locator(".currency-anti img").getAttribute("src"),"assets/workshop/anti-skint.webp");
+ assert.equal(await page.locator(".currency-skint img").getAttribute("src"),"https://i.postimg.cc/VLRYxRHq/IMG-1746.webp?v=20261112a");
+ assert.equal(await page.locator(".currency-anti img").getAttribute("src"),"https://i.postimg.cc/0jvL2THf/IMG-1749.webp?v=20261112a");
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
  const art=await page.evaluate(()=>{
   const ids=Object.keys(items), sprites=ids.map(id=>window.LoWorkshopArt.sprite(id));
@@ -33,7 +33,7 @@ try{
  const saveKey=await page.evaluate(()=>SAVE_KEY);assert.equal(saveKey,"merge_worlds_save_v3");
  await page.locator('[data-page="worldsPage"]').tap();
  assert.equal(await page.locator(".world-cover").count(),9);
- await page.locator(".world-cover").evaluateAll(nodes=>Promise.all(nodes.map(n=>{n.loading="eager";return n.decode()})));
+ assert.deepEqual(await page.locator(".world-cover").evaluateAll(nodes=>nodes.map(n=>n.getAttribute("src"))),["https://i.postimg.cc/YCyCNW2F/IMG-1762.webp?v=20261112","https://i.postimg.cc/5NbBTZBq/IMG-1763.webp","https://i.postimg.cc/c4Fnj64G/IMG-1764.webp","https://i.postimg.cc/Kz9bFXKj/IMG-1766.webp","https://i.postimg.cc/wMZdyhQR/IMG-1765.webp","https://i.postimg.cc/pXFwc5Bj/IMG-1767.webp","https://i.postimg.cc/BbsmhtZ2/IMG-1770.webp","https://i.postimg.cc/BQShH8Vb/IMG-1768.webp","https://i.postimg.cc/Nfdd4g3r/IMG-1769.webp"]); // Remote covers are intentionally blocked in the isolated fixture.
  assert.equal(await page.locator(".world-card[data-world='1']").getAttribute("aria-current"),"true");
  assert.equal(await page.locator(".world-card.locked[data-world]").count(),8);
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));

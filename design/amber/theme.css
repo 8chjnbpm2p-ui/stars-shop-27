@@ -269,3 +269,8 @@ body:has(#amberSettingsSheet:not(.hidden))::before{content:"";position:fixed;z-i
 #orderPanel .order-empty{background:transparent;border:0;box-shadow:none;margin:12px 0;padding:14px;color:var(--amber-muted)}
 #orderPanel .order-empty svg,#orderPanel .order-empty button{display:none}
 @media(max-width:365px){#orderPanel .amber-order-row{grid-template-columns:37px minmax(0,1fr) auto 10px;gap:6px;padding:10px 9px}#orderPanel .amber-order-row .amber-order-art{width:37px;height:37px}#orderPanel .amber-order-row .order-price{font-size:13px}}
+
+#shopPage .hero-gift-illustration{display:none!important}
+#shopPage .shop-tab .amber-gift-emblem{width:24px;height:24px;object-fit:contain}
+#orderPanel .amber-order-art[data-kind=gift]{background-image:url(art/extra0.webp)}
+#orderPanel .order-empty .amber-order-empty-art{display:none}

@@ -848,7 +848,7 @@ html.is-winter #profilePage .profile-footer{margin-top:9px}
 <section id="shopPage">
   <div id="shopIntro" class="shop-hero">
     <div class="hero-copy"><h1>Магазин</h1><div class="subtitle">Stars, Premium и подарки для Telegram.</div></div>
-    <svg class="hero-gift-illustration" viewBox="0 0 124 120" aria-hidden="true" focusable="false"><use href="#stars-shop-gift-box"/></svg>
+    <img class="hero-gift-illustration" src="./design/amber/art/extra0.webp" alt="" aria-hidden="true">
     <svg class="hero-star hero-purchase-emblem purchase-emblem-gold" viewBox="0 0 120 120" aria-hidden="true" focusable="false"><use href="#purchase-emblem-gold"/></svg>
     <svg class="hero-star hero-purchase-emblem purchase-emblem-premium" viewBox="0 0 120 120" aria-hidden="true" focusable="false"><use href="#purchase-emblem-premium"/></svg>
   </div>
@@ -856,7 +856,7 @@ html.is-winter #profilePage .profile-footer{margin-top:9px}
   <div class="shop-tabs" role="tablist" aria-label="Категории магазина">
     <button id="shopTabStars" class="shop-tab active" type="button" onclick="showShopCategory('stars')"><svg class="shop-tab-emblem purchase-emblem-gold" viewBox="0 0 120 120" aria-hidden="true" focusable="false"><use href="#purchase-emblem-gold"/></svg><span>Звёзды</span></button>
     <button id="shopTabPremium" class="shop-tab" type="button" onclick="showShopCategory('premium')"><svg class="shop-tab-emblem purchase-emblem-premium" viewBox="0 0 120 120" aria-hidden="true" focusable="false"><use href="#purchase-emblem-premium"/></svg><span>Premium</span></button>
-    <button id="shopTabNFT" class="shop-tab" type="button" onclick="showShopCategory('nft')"><svg class="shop-tab-emblem" viewBox="0 0 124 120" aria-hidden="true" focusable="false"><use href="#stars-shop-gift-box"/></svg><span>Подарки</span></button>
+    <button id="shopTabNFT" class="shop-tab" type="button" onclick="showShopCategory('nft')"><img class="shop-tab-emblem amber-gift-emblem" src="./design/amber/art/extra0.webp" alt="" aria-hidden="true"><span>Подарки</span></button>
   </div>
 
   <div id="shopStarsCategory" class="shop-category">
@@ -2243,7 +2243,7 @@ function orderNotice(container, content, isError = false) {
   notice.setAttribute("role", "status");
   container.replaceChildren(notice);
 }
-const orderGiftArt = '<svg width="124" height="120" viewBox="0 0 124 120" aria-hidden="true"><use href="#stars-shop-gift-box"/></svg>';
+const orderGiftArt = '<img class="amber-order-empty-art" src="./design/amber/art/extra0.webp" alt="" aria-hidden="true">';
 function renderOrderEmpty(container, history, partial) {
   const card = document.createElement("div");
   card.className = "order-empty";
@@ -2331,7 +2331,8 @@ async function loadOrders() {
         title.textContent = formatOrderProduct(order);
         const art = document.createElement("span");
         art.className = "amber-order-art";
-        art.dataset.kind = String(order.product ?? order.product_type ?? order.type ?? "").toUpperCase().includes("PREMIUM") || /Premium/i.test(title.textContent) ? "premium" : "stars";
+        const productKind=String(order.product ?? order.product_type ?? order.type ?? "").toUpperCase();
+        art.dataset.kind = /PREMIUM/.test(productKind) || /Premium/i.test(title.textContent) ? "premium" : /GIFT|NFT/.test(productKind) ? "gift" : "stars";
         art.setAttribute("aria-hidden","true");
 
         const recipient = document.createElement("p");

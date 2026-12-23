@@ -4,7 +4,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#090d17">
+<meta name="theme-color" content="#faf9f6">
 <title>Stars Shop</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 
@@ -770,6 +770,7 @@ html.is-winter #profilePage .profile-footer{margin-top:9px}
 @media(prefers-reduced-motion:reduce){.winter-bulb,.winter-topstar{animation:none}}
 @media(prefers-reduced-motion:reduce){.winter-snow i{top:var(--still);animation:none;will-change:auto}.winter-snow i::before{animation:none}}
 </style>
+<link rel="stylesheet" href="./design/amber/theme.css?v=1">
 </head>
 
 <body>
@@ -841,15 +842,7 @@ html.is-winter #profilePage .profile-footer{margin-top:9px}
 </svg>
 
 <header class="header">
-  <div class="brand"><span class="brand-sigil" aria-hidden="true">✦</span> Stars Shop</div>
-  <div class="currency-picker" role="group" aria-label="Валюта витрины">
-    <button type="button" data-shop-currency="UZS" aria-label="Узбекские сумы" aria-pressed="true" title="Сумы (UZS)">
-      <svg viewBox="0 0 30 20" aria-hidden="true"><path fill="#0099b5" d="M0 0h30v6.2H0z"/><path fill="#ce1126" d="M0 6.2h30v7.6H0z"/><path fill="#fff" d="M0 7h30v6H0z"/><path fill="#1eb53a" d="M0 13.8h30V20H0z"/><path fill="#fff" d="M7 1.1a2.55 2.55 0 1 0 0 4.7 2.55 2.55 0 0 1 0-4.7z"/><path stroke="#fff" stroke-width=".7" stroke-linecap="round" d="M8.2 1.6h.1m2 0h.1m2 0h.1m-6.3 1.6h.1m2 0h.1m2 0h.1m2 0h.1m-8.3 1.6h.1m2 0h.1m2 0h.1m2 0h.1m2 0h.1"/></svg>
-    </button>
-    <button type="button" data-shop-currency="RUB" aria-label="Российские рубли" aria-pressed="false" title="Рубли (RUB)">
-      <svg viewBox="0 0 30 20" aria-hidden="true"><path fill="#fff" d="M0 0h30v20H0z"/><path fill="#0039a6" d="M0 6.67h30v13.33H0z"/><path fill="#d52b1e" d="M0 13.33h30V20H0z"/></svg>
-    </button>
-  </div>
+  <div class="brand"><img class="amber-logo" src="./design/amber/art/logo.svg" alt="" width="34" height="34"> Stars Shop</div>
 </header>
 
 <section id="shopPage">
@@ -969,6 +962,7 @@ html.is-winter #profilePage .profile-footer{margin-top:9px}
 </section>
 
 <section id="profilePage" class="profile-page hidden">
+  <h1 class="amber-page-title">Профиль</h1>
   <div class="user-header"><div class="hero-kicker">ЛИЧНЫЙ КАБИНЕТ</div>
     <div class="user-avatar" id="userAvatar">👤</div>
     <svg class="winter-hat" viewBox="0 0 98 65" hidden aria-hidden="true">
@@ -1002,6 +996,18 @@ html.is-winter #profilePage .profile-footer{margin-top:9px}
       </span>
       <span class="menu-arrow" aria-hidden="true">›</span>
     </button>
+  </div>
+
+  <h2 class="profile-section-title amber-settings-title">Настройки</h2>
+  <div class="profile-menu-card amber-settings-card"><div class="amber-setting-label">Валюта</div>
+  <div class="currency-picker" role="group" aria-label="Валюта витрины">
+    <button type="button" data-shop-currency="UZS" aria-label="Узбекские сумы" aria-pressed="true" title="Сумы (UZS)">
+      <svg viewBox="0 0 30 20" aria-hidden="true"><path fill="#0099b5" d="M0 0h30v6.2H0z"/><path fill="#ce1126" d="M0 6.2h30v7.6H0z"/><path fill="#fff" d="M0 7h30v6H0z"/><path fill="#1eb53a" d="M0 13.8h30V20H0z"/><path fill="#fff" d="M7 1.1a2.55 2.55 0 1 0 0 4.7 2.55 2.55 0 0 1 0-4.7z"/><path stroke="#fff" stroke-width=".7" stroke-linecap="round" d="M8.2 1.6h.1m2 0h.1m2 0h.1m-6.3 1.6h.1m2 0h.1m2 0h.1m2 0h.1m-8.3 1.6h.1m2 0h.1m2 0h.1m2 0h.1m2 0h.1"/></svg>
+    </button>
+    <button type="button" data-shop-currency="RUB" aria-label="Российские рубли" aria-pressed="false" title="Рубли (RUB)">
+      <svg viewBox="0 0 30 20" aria-hidden="true"><path fill="#fff" d="M0 0h30v20H0z"/><path fill="#0039a6" d="M0 6.67h30v13.33H0z"/><path fill="#d52b1e" d="M0 13.33h30V20H0z"/></svg>
+    </button>
+  </div>
   </div>
 
   <!-- Tree artwork: RainbowDoor / Pixabay Content License, source: https://pixabay.com/illustrations/ai-generated-christmas-tree-9221438/ -->
@@ -1055,10 +1061,19 @@ html.is-winter #profilePage .profile-footer{margin-top:9px}
 </section>
 
 <section id="supportPage" class="panel support-page hidden" aria-labelledby="supportHeading">
-  <div class="support-emblem" aria-hidden="true">?</div>
-  <p class="hero-kicker">ПОМОЩЬ С ЗАКАЗОМ</p>
-  <h1 id="supportHeading">Поддержка</h1>
-  <p class="subtitle">Если возник вопрос о покупке или оплате, напиши нам в Telegram. Если вопрос про заказ, укажи его номер.</p>
+  <div class="amber-support-hero">
+    <div><h1 id="supportHeading">Поддержка</h1><p class="subtitle">Ответы на вопросы о покупках и заказах</p></div>
+    <img src="./design/amber/art/extra1.webp" alt="">
+  </div>
+  <h2 class="amber-faq-title">Частые вопросы</h2>
+  <div class="amber-faq">
+    <details><summary>Как купить звёзды?</summary><p>Открой вкладку «Звёзды», выбери пакет и укажи получателя. Проверь имя пользователя и сумму перед оформлением заказа.</p></details>
+    <details><summary>Можно отправить подарок другу?</summary><p>Да. Выбери подарок на витрине, укажи Telegram получателя и открой заявку.</p></details>
+    <details><summary>Как сменить валюту?</summary><p>Открой «Профиль» → «Настройки» → «Валюта». Валюта витрины не меняет валюту фактического заказа.</p></details>
+    <details><summary>Где посмотреть заказ?</summary><p>Открой «Заказы» в нижнем меню. Там будут активные заказы и история покупок.</p></details>
+    <details><summary>Как происходит оплата?</summary><p>Следуй указаниям в оформленном заказе. Нажимай «Я оплатил» только после фактического перевода. Статус можно проверить в заказах.</p></details>
+  </div>
+  <p class="subtitle amber-support-copy">Если вопрос остался, напиши нам в Telegram. По заказу укажи его номер.</p>
   <a class="primary-button support-cta" href="https://t.me/mr_mirohodec" target="_blank" rel="noopener noreferrer">Открыть чат поддержки</a>
 </section>
 
@@ -1643,6 +1658,13 @@ function toggleGameNavigation() {
 function showShopCategory(category) {
   const tabs = {stars: "Stars", premium: "Premium", nft: "NFT"};
   if (!Object.hasOwn(tabs, category)) return;
+  const banner = document.getElementById("shopIntro");
+  const headings = {stars: ["Магазин", "Stars, Premium и подарки для Telegram."], premium: ["Premium", "Больше возможностей в Telegram."], nft: ["Подарки", "Порадуй близких в Telegram."]};
+  if (banner) {
+    banner.dataset.amberCategory = category;
+    banner.querySelector("h1").textContent = headings[category][0];
+    banner.querySelector(".subtitle").textContent = headings[category][1];
+  }
   Object.entries(tabs).forEach(([name, id]) => {
     document.getElementById("shop" + id + "Category").classList.toggle("hidden", name !== category);
     document.getElementById("shopTab" + id).classList.toggle("active", name === category);

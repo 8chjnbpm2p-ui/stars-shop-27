@@ -98,3 +98,23 @@ body[data-world] .game-friend-search-row input,body[data-world] .game-nickname-r
 #profileAvatarFrame img[hidden],#profileAvatarFallback[hidden]{display:none!important}
 .profile-card .profile-stat:not(.workshop-profile-stats .profile-stat){display:flex;justify-content:space-between;align-items:center}
 .section-heading p{text-shadow:0 1px 3px #130c25,0 0 6px #130c25;color:#fff4e1}
+
+/* Compact workshop: original currency icons, same gameplay, no daily panel. */
+body[data-world] .game-title{height:clamp(46px,13vw,65px);margin:0 0 4px!important}
+.game-title img{width:min(80%,320px);height:100%;max-height:65px;object-fit:contain}
+.game-tabs{gap:7px;margin-bottom:10px}
+body[data-world] .game-tabs .nav-button{min-height:57px;padding:4px 2px;gap:3px}
+.game-tabs .lo-ui-art{width:29px;height:29px}
+body[data-world] .game-currencies{gap:8px;margin-bottom:8px}
+body[data-world] .game-currencies .currency{min-height:48px;padding:5px 8px;gap:6px}
+.game-currencies .currency-icon{width:36px;height:36px;flex-basis:36px}
+.game-currencies .currency-value{font-size:20px}
+.lo-field-tools{margin:8px 0 7px}
+.lo-field-label{font-size:17px}
+.lo-pair-button{min-height:30px;padding:4px 10px}
+body[data-world] #homePage .board-wrapper{width:100%;max-width:min(100%,clamp(235px,calc(100svh - 285px),430px));margin:0 auto;padding:9px}
+body[data-world] #homePage .board{gap:7px}
+body[data-world] .summon-buttons{gap:10px;margin-top:9px}
+body[data-world] .summon-buttons .primary-button{min-height:70px;padding:7px 5px;gap:3px}
+.summon-buttons .summon-currency-icon{display:block;width:31px;height:31px;object-fit:contain;filter:drop-shadow(0 2px 2px #140e2470);flex:0 0 31px}
+@media(max-height:720px){body[data-world] .game-title{height:43px}.game-tabs .lo-ui-art{width:25px;height:25px}body[data-world] .game-tabs .nav-button{min-height:49px;padding:3px 2px}body[data-world] .game-currencies .currency{min-height:44px}.game-currencies .currency-icon{width:31px;height:31px;flex-basis:31px}body[data-world] #homePage .board-wrapper{max-width:min(100%,clamp(235px,calc(100svh - 260px),395px));padding:7px}body[data-world] .summon-buttons .primary-button{min-height:64px}.summon-buttons .summon-currency-icon{width:26px;height:26px;flex-basis:26px}}

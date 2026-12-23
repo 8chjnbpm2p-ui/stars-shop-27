@@ -1133,9 +1133,9 @@ root.querySelector('#starsVpnPower').addEventListener('click',()=>{root.querySel
   <p id="premiumEligibility" class="notice" hidden>Проверим, можно ли подарить подписку этому аккаунту.</p>
 
 
-  <div style="margin-top:20px">
+  <div id="amberRecipientFields" style="margin-top:20px">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:9px">
-      <label class="input-label" style="margin:0">Telegram username получателя</label>
+      <label class="input-label" for="username" style="margin:0">Telegram username получателя</label>
       
     </div>
 
@@ -1406,6 +1406,7 @@ const paymentDetailsThisPage = new Map();
 let paymentOpenedFromHistory = false;
 let recipientChecked = false;
 let recipientUsername = "";
+let recipientCheckGeneration = 0;
 
 function setActiveNavigation(page) {
   const active = {shop:"navShop", orders:"navOrders", support:"navSupport", profile:"navProfile", vpn:"navProfile", game:"navProfile"}[page];
@@ -1759,15 +1760,17 @@ function openPurchase() {
 }
 
 function amberPickRecipient(self) {
-  document.getElementById("amberSelf").setAttribute("aria-pressed", String(self));
-  document.getElementById("amberFriend").setAttribute("aria-pressed", String(!self));
-  if (self && tg?.initDataUnsafe?.user?.username && getInitData()) {
+  ++recipientCheckGeneration;
+  const own = Boolean(self && tg?.initDataUnsafe?.user?.username && getInitData());
+  document.getElementById("amberSelf").setAttribute("aria-pressed", String(own));
+  document.getElementById("amberFriend").setAttribute("aria-pressed", String(!own));
+  document.getElementById("amberRecipientFields").hidden = own;
+  const check = document.getElementById("checkButton");
+  check.disabled = false;
+  check.textContent = "Проверить username";
+  if (own) {
     useMyAccount();
     return;
-  }
-  if (self) {
-    document.getElementById("amberSelf").setAttribute("aria-pressed", "false");
-    document.getElementById("amberFriend").setAttribute("aria-pressed", "true");
   }
   document.getElementById("username").value = "";
   recipientChecked = false;
@@ -1778,17 +1781,21 @@ function amberPickRecipient(self) {
   document.getElementById("checkButton").classList.remove("hidden");
 }
 document.getElementById("username").addEventListener("input", () => {
+  ++recipientCheckGeneration;
+  document.getElementById("checkButton").disabled = false;
+  document.getElementById("checkButton").textContent = "Проверить username";
   recipientChecked = false;
   recipientUsername = "";
   document.getElementById("checkMessage").classList.add("hidden");
   document.getElementById("createOrderButton").classList.add("hidden");
   document.getElementById("profilePreview").classList.add("hidden");
   document.getElementById("checkButton").classList.remove("hidden");
-  const self = Boolean(tg?.initDataUnsafe?.user?.username && normalizeUsername(document.getElementById("username").value) === tg.initDataUnsafe.user.username);
-  document.getElementById("amberSelf").setAttribute("aria-pressed", String(self));
-  document.getElementById("amberFriend").setAttribute("aria-pressed", String(!self));
+  document.getElementById("amberSelf").setAttribute("aria-pressed", "false");
+  document.getElementById("amberFriend").setAttribute("aria-pressed", "true");
 });
 function closePurchase() {
+  ++recipientCheckGeneration;
+  recipientChecked = false;
   document.getElementById("purchasePanel").classList.add("hidden");
   document.getElementById("paymentPanel").classList.add("hidden");
   document.getElementById("shopPage").scrollIntoView({
@@ -1851,6 +1858,7 @@ async function checkUsername() {
     return;
   }
 
+  const requestGeneration = ++recipientCheckGeneration;
   const button = document.getElementById("checkButton");
   button.disabled = true;
   button.textContent = "Проверяем...";
@@ -1871,6 +1879,7 @@ async function checkUsername() {
     });
 
     const data = await response.json();
+    if (requestGeneration !== recipientCheckGeneration) return;
 
     if (!response.ok || data.ok === false) {
       throw new Error(
@@ -1902,18 +1911,20 @@ async function checkUsername() {
     document.getElementById("createOrderButton").classList.remove("hidden");
 
   } catch (error) {
-    showCheckMessage(
+    if (requestGeneration === recipientCheckGeneration) showCheckMessage(
       error.message || "Ошибка проверки. Попробуй ещё раз.",
       "error"
     );
   } finally {
-    button.disabled = false;
-    button.textContent = "Проверить username";
+    if (requestGeneration === recipientCheckGeneration) {
+      button.disabled = false;
+      button.textContent = "Проверить username";
+    }
   }
 }
 
 async function createOrder() {
-  if (!recipientChecked || !recipientUsername) {
+  if (!recipientChecked || !recipientUsername || normalizeUsername(document.getElementById("username").value) !== recipientUsername) {
     showCheckMessage("Сначала проверь username получателя.", "error");
     return;
   }

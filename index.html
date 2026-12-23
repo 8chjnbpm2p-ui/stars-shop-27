@@ -2091,7 +2091,7 @@ function showExistingPayment(order, details, fromHistory) {
   document.getElementById("paymentDetails").textContent = currentPaymentDetails;
   full.hidden = !currentPaymentDetails;
   full.open = !parsed && Boolean(currentPaymentDetails); // Unknown instructions stay fully visible.
-  document.getElementById("copyPaymentButton").hidden = !currentPaymentDetails;
+  document.getElementById("copyPaymentButton").hidden = !currentPaymentDetails || Boolean(parsed);
   document.getElementById("paymentSupport").hidden = !!currentPaymentDetails;
   const feedback=document.getElementById("amberCopyFeedback");feedback.hidden=true;feedback.textContent="";
   document.getElementById("paymentInstructions").textContent = currentPaymentDetails

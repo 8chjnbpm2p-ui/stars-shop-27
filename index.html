@@ -770,7 +770,7 @@ html.is-winter #profilePage .profile-footer{margin-top:9px}
 @media(prefers-reduced-motion:reduce){.winter-bulb,.winter-topstar{animation:none}}
 @media(prefers-reduced-motion:reduce){.winter-snow i{top:var(--still);animation:none;will-change:auto}.winter-snow i::before{animation:none}}
 </style>
-<link rel="stylesheet" href="./design/amber/theme.css?v=2">
+<link rel="stylesheet" href="./design/amber/theme.css?v=3">
 </head>
 
 <body>
@@ -994,16 +994,8 @@ html.is-winter #profilePage .profile-footer{margin-top:9px}
   </div>
 
   <h2 class="profile-section-title amber-settings-title">Настройки</h2>
-  <div class="profile-menu-card amber-settings-card"><div class="amber-setting-row"><span class="amber-settings-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="15" rx="3"/><path d="M21 11h-6a3 3 0 0 0 0 6h6M6 5l11-3"/></svg></span><div class="amber-setting-label">Валюта</div>
-  <div class="currency-picker" role="group" aria-label="Валюта витрины">
-    <button type="button" data-shop-currency="UZS" aria-label="Узбекские сумы" aria-pressed="true" title="Сумы (UZS)">
-      <svg viewBox="0 0 30 20" aria-hidden="true"><path fill="#0099b5" d="M0 0h30v6.2H0z"/><path fill="#ce1126" d="M0 6.2h30v7.6H0z"/><path fill="#fff" d="M0 7h30v6H0z"/><path fill="#1eb53a" d="M0 13.8h30V20H0z"/><path fill="#fff" d="M7 1.1a2.55 2.55 0 1 0 0 4.7 2.55 2.55 0 0 1 0-4.7z"/><path stroke="#fff" stroke-width=".7" stroke-linecap="round" d="M8.2 1.6h.1m2 0h.1m2 0h.1m-6.3 1.6h.1m2 0h.1m2 0h.1m2 0h.1m-8.3 1.6h.1m2 0h.1m2 0h.1m2 0h.1m2 0h.1"/></svg>
-    </button>
-    <button type="button" data-shop-currency="RUB" aria-label="Российские рубли" aria-pressed="false" title="Рубли (RUB)">
-      <svg viewBox="0 0 30 20" aria-hidden="true"><path fill="#fff" d="M0 0h30v20H0z"/><path fill="#0039a6" d="M0 6.67h30v13.33H0z"/><path fill="#d52b1e" d="M0 13.33h30V20H0z"/></svg>
-    </button>
-  </div></div>
-    <label class="amber-setting-row"><span class="amber-settings-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg></span><span class="amber-setting-label">Язык</span><select id="amberLanguage" aria-label="Язык"><option value="ru">Русский</option><option value="uz">O‘zbekcha</option></select></label>
+  <div class="profile-menu-card amber-settings-card"><div class="amber-setting-row" data-amber-row="currency"><span class="amber-settings-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="15" rx="3"/><path d="M21 11h-6a3 3 0 0 0 0 6h6M6 5l11-3"/></svg></span><div class="amber-setting-label">Валюта</div>
+  <button type="button" class="amber-setting-opener" data-amber-setting-open="currency"><span id="amberCurrencyValue">UZS</span><span aria-hidden="true">›</span></button></div><div class="amber-setting-row" data-amber-row="language"><span class="amber-settings-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg></span><span class="amber-setting-label">Язык</span><button type="button" class="amber-setting-opener" data-amber-setting-open="language"><span id="amberLangValue">Русский</span><span aria-hidden="true">›</span></button></div>
   </div>
 
   <!-- Tree artwork: RainbowDoor / Pixabay Content License, source: https://pixabay.com/illustrations/ai-generated-christmas-tree-9221438/ -->
@@ -1124,6 +1116,8 @@ root.querySelector('#starsVpnPower').addEventListener('click',()=>{root.querySel
 })();
 </script>
 </section>
+
+<div id="amberSettingsSheet" class="amber-settings-sheet hidden" role="dialog" aria-modal="true" aria-labelledby="amberSettingsTitle"><div class="amber-sheet-grip" aria-hidden="true"></div><div class="amber-sheet-head"><h2 id="amberSettingsTitle">Валюта</h2><button type="button" class="amber-sheet-close" aria-label="Закрыть" id="amberCloseSettings">×</button></div><div id="amberCurrencyOptions"><button class="amber-setting-option" type="button" data-shop-currency="RUB" aria-pressed="false"><svg viewBox="0 0 30 20" aria-hidden="true"><path fill="#fff" d="M0 0h30v20H0z"/><path fill="#0039a6" d="M0 6.67h30v13.33H0z"/><path fill="#d52b1e" d="M0 13.33h30V20H0z"/></svg><span>Российский рубль</span><span class="amber-option-code">RUB</span><span class="amber-option-check" aria-hidden="true">✓</span></button><button class="amber-setting-option" type="button" data-shop-currency="UZS" aria-pressed="true"><svg viewBox="0 0 30 20" aria-hidden="true"><path fill="#0099b5" d="M0 0h30v6.2H0z"/><path fill="#ce1126" d="M0 6.2h30v7.6H0z"/><path fill="#fff" d="M0 7h30v6H0z"/><path fill="#1eb53a" d="M0 13.8h30V20H0z"/><path fill="#fff" d="M7 1.1a2.55 2.55 0 1 0 0 4.7 2.55 2.55 0 0 1 0-4.7z"/><path stroke="#fff" stroke-width=".7" stroke-linecap="round" d="M8.2 1.6h.1m2 0h.1m2 0h.1m-6.3 1.6h.1m2 0h.1m2 0h.1m2 0h.1m-8.3 1.6h.1m2 0h.1m2 0h.1m2 0h.1m2 0h.1"/></svg><span>Узбекский сум</span><span class="amber-option-code">UZS</span><span class="amber-option-check" aria-hidden="true">✓</span></button></div><div id="amberLanguageOptions" hidden><button class="amber-setting-option" type="button" data-amber-language="ru" aria-pressed="true"><svg viewBox="0 0 30 20" aria-hidden="true"><path fill="#fff" d="M0 0h30v20H0z"/><path fill="#0039a6" d="M0 6.67h30v13.33H0z"/><path fill="#d52b1e" d="M0 13.33h30V20H0z"/></svg><span>Русский</span><span class="amber-option-check" aria-hidden="true">✓</span></button><button class="amber-setting-option" type="button" data-amber-language="uz" aria-pressed="false"><svg viewBox="0 0 30 20" aria-hidden="true"><path fill="#0099b5" d="M0 0h30v6.2H0z"/><path fill="#ce1126" d="M0 6.2h30v7.6H0z"/><path fill="#fff" d="M0 7h30v6H0z"/><path fill="#1eb53a" d="M0 13.8h30V20H0z"/><path fill="#fff" d="M7 1.1a2.55 2.55 0 1 0 0 4.7 2.55 2.55 0 0 1 0-4.7z"/><path stroke="#fff" stroke-width=".7" stroke-linecap="round" d="M8.2 1.6h.1m2 0h.1m2 0h.1m-6.3 1.6h.1m2 0h.1m2 0h.1m2 0h.1m-8.3 1.6h.1m2 0h.1m2 0h.1m2 0h.1m2 0h.1"/></svg><span>O‘zbekcha</span><span class="amber-option-check" aria-hidden="true">✓</span></button></div><select id="amberLanguage" aria-label="Язык" hidden><option value="ru">Русский</option><option value="uz">O‘zbekcha</option></select></div>
 
 <!-- Форма заказа -->
 <div id="purchasePanel" class="panel hidden" role="dialog" aria-modal="true" aria-labelledby="amberCheckoutHeading">
@@ -1768,8 +1762,14 @@ function amberPickRecipient(self) {
   const check = document.getElementById("checkButton");
   check.disabled = false;
   check.textContent = "Проверить username";
+  check.classList.remove("hidden");
+  const pay = document.getElementById("createOrderButton");
+  pay.disabled = false;
+  pay.textContent = "Перейти к оплате";
+  pay.classList.add("hidden");
   if (own) {
     useMyAccount();
+    void checkUsername();
     return;
   }
   document.getElementById("username").value = "";
@@ -1788,6 +1788,8 @@ document.getElementById("username").addEventListener("input", () => {
   recipientUsername = "";
   document.getElementById("checkMessage").classList.add("hidden");
   document.getElementById("createOrderButton").classList.add("hidden");
+  document.getElementById("createOrderButton").disabled = false;
+  document.getElementById("createOrderButton").textContent = "Перейти к оплате";
   document.getElementById("profilePreview").classList.add("hidden");
   document.getElementById("checkButton").classList.remove("hidden");
   document.getElementById("amberSelf").setAttribute("aria-pressed", "false");
@@ -1860,11 +1862,16 @@ async function checkUsername() {
 
   const requestGeneration = ++recipientCheckGeneration;
   const button = document.getElementById("checkButton");
+  const pay = document.getElementById("createOrderButton");
+  const checkingSelf = document.getElementById("amberSelf").getAttribute("aria-pressed") === "true";
   button.disabled = true;
   button.textContent = "Проверяем...";
-
+  document.getElementById("checkMessage").classList.add("hidden");
   recipientChecked = false;
-  document.getElementById("createOrderButton").classList.add("hidden");
+  pay.classList.toggle("hidden",!checkingSelf);
+  pay.disabled = true;
+  pay.textContent = checkingSelf ? "Проверяем..." : "Перейти к оплате";
+  button.classList.toggle("hidden",checkingSelf);
   document.getElementById("profilePreview").classList.add("hidden");
 
   try {
@@ -1903,22 +1910,24 @@ async function checkUsername() {
       data.message ||
       "Получателя можно использовать для оформления заказа.";
 
-    showCheckMessage(
-      "Получатель проверен. Можно переходить к оплате.",
-      "success"
-    );
-
-    document.getElementById("createOrderButton").classList.remove("hidden");
+    document.getElementById("checkMessage").classList.add("hidden");
+    button.classList.add("hidden");
+    pay.textContent = "Перейти к оплате";
+    pay.disabled = false;
+    pay.classList.remove("hidden");
 
   } catch (error) {
-    if (requestGeneration === recipientCheckGeneration) showCheckMessage(
-      error.message || "Ошибка проверки. Попробуй ещё раз.",
-      "error"
-    );
+    if (requestGeneration === recipientCheckGeneration) {
+      pay.classList.add("hidden");
+      pay.disabled = false;
+      pay.textContent = "Перейти к оплате";
+      button.classList.remove("hidden");
+      showCheckMessage(error.message || "Ошибка проверки. Попробуй ещё раз.", "error");
+    }
   } finally {
     if (requestGeneration === recipientCheckGeneration) {
       button.disabled = false;
-      button.textContent = "Проверить username";
+      button.textContent = checkingSelf ? "Повторить проверку" : "Проверить username";
     }
   }
 }
@@ -2124,6 +2133,7 @@ async function reportPayment() {
 
 async function openOrderHistory() {
   showPage("orders");
+  setOrderTab("active");
   await loadOrders();
 }
 
@@ -2244,9 +2254,9 @@ function renderOrderEmpty(container, history, partial) {
   // Static, authored artwork only. Order data is never interpolated into HTML.
   card.insertAdjacentHTML("afterbegin", orderGiftArt);
   const heading = document.createElement("h3");
-  heading.textContent = history ? "Покупок пока нет" : "Нет активных заказов";
+  heading.textContent = "Заказов пока нет";
   const text = document.createElement("p");
-  text.textContent = history ? "Завершённые покупки появятся здесь." : "Новые заказы и их статусы будут видны здесь.";
+  text.textContent = "Новые заказы появятся здесь.";
   const action = document.createElement("button");
   action.type = "button";
   action.className = "primary-button";
@@ -2314,8 +2324,8 @@ async function loadOrders() {
       }
 
       list.forEach(order => {
-        const card = document.createElement("div");
-        card.className = "order-card";
+        const card = document.createElement("details");
+        card.className = "order-card amber-compact-order";
 
         const title = document.createElement("strong");
         title.textContent = formatOrderProduct(order);
@@ -2335,7 +2345,7 @@ async function loadOrders() {
         status.textContent = label;
         const top = document.createElement("div");
         top.className = "order-top";
-        top.append(title, status);
+        top.append(title);
         const track = document.createElement("div");
         track.className = "order-track";
         track.setAttribute("aria-label", "Этапы заказа");
@@ -2351,11 +2361,11 @@ async function loadOrders() {
         price.className = "order-price";
         const orderUzs = orderNumber(order.price);
         if (orderUzs == null) {
-          price.textContent = "Сумма: —";
+          price.textContent = "—";
         } else {
           price.dataset.priceUzs = String(orderUzs);
-          price.dataset.pricePrefix = "Сумма: ";
-          price.textContent = "Сумма: " + (window.StarsDisplay?.formatPrice(orderUzs) ?? (orderUzs.toLocaleString("ru-RU") + " сум"));
+          price.dataset.pricePrefix = "";
+          price.textContent = window.StarsDisplay?.formatPrice(orderUzs) ?? (orderUzs.toLocaleString("ru-RU") + " сум");
         }
 
         const date = document.createElement("p");
@@ -2364,13 +2374,20 @@ async function loadOrders() {
           const parsedDate = new Date(order.created_at);
 
           date.textContent = Number.isNaN(parsedDate.getTime())
-            ? "Дата: " + order.created_at
-            : "Дата: " + parsedDate.toLocaleString("ru-RU");
+            ? String(order.created_at)
+            : parsedDate.toLocaleDateString("ru-RU",{day:"numeric",month:"long",year:"numeric"});
         }
 
-        card.append(art, top, price, recipient);
-        if (date.textContent) card.append(date);
-        if (step >= 0) card.append(track);
+        const summaryRow = document.createElement("summary");
+        summaryRow.className = "amber-order-row";
+        const sub = document.createElement("div"); sub.className = "amber-order-sub";
+        if (date.textContent) sub.append(date);
+        sub.append(status); top.append(sub);
+        const arrow = document.createElement("span"); arrow.className = "amber-order-chevron"; arrow.textContent = "›"; arrow.setAttribute("aria-hidden","true");
+        summaryRow.append(art,top,price,arrow);
+        const detail = document.createElement("div"); detail.className = "amber-order-detail"; detail.append(recipient);
+        if (step >= 0) detail.append(track);
+        card.append(summaryRow,detail);
         if (String(order.status || "").toUpperCase() === "WAITING_PAYMENT" && (order.id || order.order_id)) {
           const button = document.createElement("button");
           const hint = document.createElement("p");
@@ -2380,14 +2397,15 @@ async function loadOrders() {
           button.className = "secondary-button order-resume";
           button.textContent = "Вернуться к оплате";
           button.addEventListener("click", () => resumePayment(order, button, hint));
-          card.append(button, hint);
+          detail.append(button, hint);
         }
         container.appendChild(card);
       });
     }
 
-    renderOrders(completedList, completed, true);
-    renderOrders(activeList, active, false);
+    completedList.replaceChildren();
+    const combined = uniqueOrders.slice().sort((a,b)=>(Date.parse(b.created_at)||0)-(Date.parse(a.created_at)||0));
+    renderOrders(activeList, combined, false);
   } catch (error) {
     if (id !== orderLoadId) return;
     setOrderSummary(null, "Сводка недоступна.");
@@ -2614,6 +2632,20 @@ openBlockWorldInvitation();
   settle();
 })();
 </script>
-<script src="./design/amber/language.js?v=1"></script>
+<script src="./design/amber/language.js?v=2"></script>
+<script>
+(() => {
+ const sheet=document.getElementById("amberSettingsSheet"), select=document.getElementById("amberLanguage"), title=document.getElementById("amberSettingsTitle"), currency=document.getElementById("amberCurrencyOptions"), language=document.getElementById("amberLanguageOptions");
+ const close=()=>{sheet.classList.add("hidden");};
+ function sync(){const selected=currency.querySelector('[aria-pressed="true"]');document.getElementById("amberCurrencyValue").textContent=selected?.dataset.shopCurrency||"UZS";document.getElementById("amberLangValue").textContent=select.value==="uz"?"O‘zbekcha":"Русский";language.querySelectorAll("[data-amber-language]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.amberLanguage===select.value)));}
+ function open(kind){sync();title.textContent=kind==="currency"?"Валюта":"Язык";currency.hidden=kind!=="currency";language.hidden=kind!=="language";sheet.classList.remove("hidden");}
+ document.querySelectorAll("[data-amber-setting-open]").forEach(b=>b.addEventListener("click",()=>open(b.dataset.amberSettingOpen)));
+ document.querySelectorAll("[data-amber-row]").forEach(row=>row.addEventListener("click",e=>{if(!e.target.closest("button"))open(row.dataset.amberRow);}));
+ currency.querySelectorAll("[data-shop-currency]").forEach(b=>b.addEventListener("click",()=>{sync();close();}));
+ language.querySelectorAll("[data-amber-language]").forEach(b=>b.addEventListener("click",()=>{select.value=b.dataset.amberLanguage;select.dispatchEvent(new Event("change",{bubbles:true}));sync();close();}));
+ document.getElementById("amberCloseSettings").addEventListener("click",close);
+ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!sheet.classList.contains("hidden"))close();});sync();
+})();
+</script>
 </body>
 </html>

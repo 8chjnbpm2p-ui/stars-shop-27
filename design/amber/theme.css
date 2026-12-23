@@ -215,3 +215,57 @@ body:has(#purchasePanel:not(.hidden))::before{content:"";position:fixed;z-index:
 #paymentPanel:not(.hidden){position:fixed;z-index:100;bottom:0;left:50%;transform:translateX(-50%);width:min(100%,480px);max-height:calc(100dvh - max(20px,env(safe-area-inset-top)));overflow:auto;overscroll-behavior:contain;border:0;border-radius:27px 27px 0 0;margin:0;padding:20px 18px calc(18px + env(safe-area-inset-bottom));background:white;box-shadow:0 -3px 24px #00000018}
 body:has(#paymentPanel:not(.hidden)){overflow:hidden}
 body:has(#paymentPanel:not(.hidden))::before{content:"";position:fixed;z-index:99;inset:0;background:#18151055;backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
+
+/* Amber v3 — native-style setting sheets and minimal order summaries. */
+#profilePage .amber-setting-row[data-amber-row]{cursor:pointer}
+#profilePage .amber-setting-opener{display:flex;align-items:center;justify-content:flex-end;gap:10px;background:none;border:0;padding:10px 0;color:var(--amber-muted);font:inherit;font-size:15px}
+#profilePage .amber-setting-opener span[aria-hidden]{font-size:25px;line-height:1;color:#a7a5a0}
+#amberSettingsSheet:not(.hidden){position:fixed;z-index:100;bottom:0;left:50%;transform:translateX(-50%);width:min(100%,480px);max-height:calc(100dvh - max(20px,env(safe-area-inset-top)));overflow:auto;overscroll-behavior:contain;background:white;color:var(--amber-ink);padding:10px 18px calc(18px + env(safe-area-inset-bottom));border-radius:27px 27px 0 0;box-shadow:0 -3px 24px #00000018}
+body:has(#amberSettingsSheet:not(.hidden)){overflow:hidden}
+body:has(#amberSettingsSheet:not(.hidden))::before{content:"";position:fixed;z-index:99;inset:0;background:#18151055;backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
+#amberSettingsSheet .amber-sheet-grip{width:37px;height:4px;border-radius:6px;background:#d7d6d3;margin:2px auto 14px}
+#amberSettingsSheet .amber-sheet-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
+#amberSettingsSheet .amber-sheet-head h2{font-size:25px;letter-spacing:-.035em;margin:0}
+#amberSettingsSheet .amber-sheet-close{margin:0;width:40px;height:40px;min-height:40px;background:#f4f3ef;border:0;border-radius:50%;color:#666;font-size:27px;font-weight:400;display:grid;place-items:center}
+#amberSettingsSheet .amber-setting-option{border:0;background:white;color:var(--amber-ink);font:inherit;display:flex;align-items:center;text-align:left;width:100%;gap:12px;padding:17px 0;min-height:65px;font-size:16px}
+#amberSettingsSheet .amber-setting-option+.amber-setting-option{border-top:1px solid var(--amber-edge)}
+#amberSettingsSheet .amber-setting-option svg{flex:0 0 29px;width:29px;height:20px;border-radius:4px;box-shadow:0 0 0 1px #e6e3db}
+#amberSettingsSheet .amber-setting-option>span:nth-child(2){flex:1;min-width:0}
+#amberSettingsSheet .amber-option-code{color:var(--amber-muted);font-size:15px}
+#amberSettingsSheet .amber-option-check{width:17px;flex:0 0 17px;font-size:21px;color:#bd8225;font-weight:700;opacity:0}
+#amberSettingsSheet .amber-setting-option[aria-pressed=true] .amber-option-check{opacity:1}
+#amberSettingsSheet [hidden]{display:none!important}
+#purchasePanel #profileMessage{background:none;color:#25774e;font-size:13px;font-weight:500;margin:8px 0 0;padding:0;display:flex;align-items:center;gap:7px;line-height:1.4}
+#purchasePanel #profileMessage::before{content:"";width:17px;height:17px;flex:0 0 17px;border-radius:50%;background:#e5f5eb center/12px 12px no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%2325774e' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3 8 3 3 7-7'/%3E%3C/svg%3E")}
+#purchasePanel #profilePreview{padding:13px;border-radius:18px}
+#purchasePanel #profilePreview .profile-name{color:var(--amber-ink);font-size:16px}
+#purchasePanel #profilePreview .profile-username{font-size:13px}
+#purchasePanel #profilePreview .avatar{border-radius:50%}
+#purchasePanel .amber-checkout-total{margin-top:13px}
+#purchasePanel #createOrderButton{margin-top:12px!important}
+#orderPanel .amber-order-summary,#orderPanel .order-switch,#orderPanel #orderHistoryPanel{display:none!important}
+#orderPanel #orderActivePanel[hidden]{display:block!important}
+#orderPanel .order-heading{margin-bottom:18px}
+#orderPanel:not(:has(.notice.error)) #orderRefresh{display:none}
+#orderPanel #orderRefresh{width:auto;min-height:40px}
+#orderPanel .order-card.amber-compact-order{display:block;padding:0;margin:0 0 12px;border-radius:19px}
+#orderPanel .amber-order-row{display:grid;grid-template-columns:46px minmax(0,1fr) auto 12px;gap:9px;align-items:center;min-height:79px;list-style:none;padding:13px 12px;cursor:pointer}
+#orderPanel .amber-order-row::-webkit-details-marker{display:none}
+#orderPanel .amber-order-row .amber-order-art,#orderPanel .amber-order-row .order-top,#orderPanel .amber-order-row .order-price{grid-row:auto;grid-column:auto}
+#orderPanel .amber-order-row .amber-order-art{width:46px;height:46px}
+#orderPanel .amber-order-row .order-top{min-width:0;display:block;overflow:hidden}
+#orderPanel .amber-order-row .order-top>strong{font-size:15px;line-height:1.25;display:block;color:var(--amber-ink);overflow-wrap:anywhere}
+#orderPanel .amber-order-row .amber-order-sub{margin-top:4px;display:flex;gap:4px;flex-wrap:wrap;align-items:center;color:var(--amber-muted);font-size:11px;line-height:1.3}
+#orderPanel .amber-order-row .amber-order-sub p{font-size:11px;color:var(--amber-muted);margin:0}
+#orderPanel .amber-order-row .status{display:inline;color:var(--amber-muted);font-size:11px;padding:0;background:transparent;border:0;white-space:normal;border-radius:0}
+#orderPanel .amber-order-row .amber-order-sub p+.status::before{content:"· ";color:var(--amber-muted)}
+#orderPanel .amber-compact-order[data-tone=done] .amber-order-row .status{color:#25774e;background:none}
+#orderPanel .amber-compact-order[data-tone=working] .amber-order-row .status{color:#696c72;background:none}
+#orderPanel .amber-order-row .order-price{font-weight:700;white-space:nowrap;font-size:15px;color:var(--amber-ink);margin:0}
+#orderPanel .amber-order-chevron{color:#a7a5a0;font-size:24px;line-height:1}
+#orderPanel .amber-compact-order[open] .amber-order-chevron{transform:rotate(90deg)}
+#orderPanel .amber-order-detail{border-top:1px solid var(--amber-edge);padding:12px 14px;display:grid;gap:10px}
+#orderPanel .amber-compact-order:not([open]) .amber-order-detail{display:none}
+#orderPanel .order-empty{background:transparent;border:0;box-shadow:none;margin:12px 0;padding:14px;color:var(--amber-muted)}
+#orderPanel .order-empty svg,#orderPanel .order-empty button{display:none}
+@media(max-width:365px){#orderPanel .amber-order-row{grid-template-columns:37px minmax(0,1fr) auto 10px;gap:6px;padding:10px 9px}#orderPanel .amber-order-row .amber-order-art{width:37px;height:37px}#orderPanel .amber-order-row .order-price{font-size:13px}}

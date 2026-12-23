@@ -5,7 +5,7 @@
   const select = document.getElementById("amberLanguage");
   if (!select) return;
   const dictionary = new Map(Object.entries({
-    "Магазин":"Do‘kon","Stars, Premium и подарки для Telegram.":"Telegram uchun Stars, Premium va sovg‘alar.",
+    "Получатель проверен.":"Qabul qiluvchi tekshirildi.","Получателя можно использовать для оформления заказа.":"Qabul qiluvchi tekshirildi.","Проверяем...":"Tekshirilmoqda...","Повторить проверку":"Qayta tekshirish","Российский рубль":"Rossiya rubli","Узбекский сум":"O‘zbekiston so‘mi","Заказов пока нет":"Hozircha buyurtmalar yo‘q","Новые заказы появятся здесь.":"Yangi buyurtmalar shu yerda ko‘rinadi.","Магазин":"Do‘kon","Stars, Premium и подарки для Telegram.":"Telegram uchun Stars, Premium va sovg‘alar.",
     "Звёзды":"Yulduzlar","Подарки":"Sovg‘alar","Больше возможностей в Telegram.":"Telegramda ko‘proq imkoniyat.",
     "Порадуй близких в Telegram.":"Telegramda yaqinlaringizni xursand qiling.","Купить":"Sotib olish",
     "3 месяца":"3 oy","6 месяцев":"6 oy","12 месяцев":"12 oy",

@@ -11,7 +11,7 @@
       "estimateRub": 780,
       "fragment": {
         "ton": 9,
-        "checkedAt": "2026-12-25T09:05:46Z",
+        "checkedAt": "2026-12-25T10:06:52Z",
         "expiresAt": "2027-12-21T03:42:33+00:00"
       },
       "model": "Retrowave",
@@ -25,12 +25,26 @@
       "estimateRub": 850,
       "fragment": {
         "ton": 10,
-        "checkedAt": "2026-12-25T09:05:46Z",
+        "checkedAt": "2026-12-25T10:06:52Z",
         "expiresAt": "2027-12-16T01:27:07+00:00"
       },
       "model": "Lego",
       "background": "Marine Blue",
       "symbol": "Ancient Urn"
+    },
+    {
+      "title": "Easter Egg",
+      "url": "https://fragment.com/gift/easteregg-40832",
+      "estimateUzs": 110000,
+      "estimateRub": 780,
+      "fragment": {
+        "ton": 9,
+        "checkedAt": "2026-12-25T10:06:52Z",
+        "expiresAt": "2027-12-24T14:55:52+00:00"
+      },
+      "model": "Protein Lamp",
+      "background": "Light Olive",
+      "symbol": "Dessert"
     },
     {
       "title": "Ice Cream",
@@ -39,7 +53,7 @@
       "estimateRub": 780,
       "fragment": {
         "ton": 9,
-        "checkedAt": "2026-12-25T09:05:46Z",
+        "checkedAt": "2026-12-25T10:06:52Z",
         "expiresAt": "2027-12-21T22:02:09+00:00"
       },
       "model": "Cucumber",
@@ -53,7 +67,7 @@
       "estimateRub": 780,
       "fragment": {
         "ton": 9,
-        "checkedAt": "2026-12-25T09:05:46Z",
+        "checkedAt": "2026-12-25T10:06:52Z",
         "expiresAt": "2027-12-24T13:43:49+00:00"
       },
       "model": "Chicken",
@@ -67,7 +81,7 @@
       "estimateRub": 780,
       "fragment": {
         "ton": 9,
-        "checkedAt": "2026-12-25T09:05:46Z",
+        "checkedAt": "2026-12-25T10:06:52Z",
         "expiresAt": "2027-12-25T06:18:11+00:00"
       },
       "model": "Mandarin",
@@ -81,7 +95,7 @@
       "estimateRub": 780,
       "fragment": {
         "ton": 9,
-        "checkedAt": "2026-12-25T09:05:46Z",
+        "checkedAt": "2026-12-25T10:06:52Z",
         "expiresAt": "2027-12-23T14:16:10+00:00"
       },
       "model": "Sub-Zero",
@@ -95,7 +109,7 @@
       "estimateRub": 850,
       "fragment": {
         "ton": 10,
-        "checkedAt": "2026-12-25T09:05:46Z",
+        "checkedAt": "2026-12-25T10:06:52Z",
         "expiresAt": "2027-12-21T17:46:16+00:00"
       },
       "model": "Gemstone",

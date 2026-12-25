@@ -11,7 +11,7 @@
       "estimateRub": 850,
       "fragment": {
         "ton": 10,
-        "checkedAt": "2026-12-25T13:04:44Z",
+        "checkedAt": "2026-12-25T14:04:34Z",
         "expiresAt": "2027-12-25T11:49:37+00:00"
       },
       "model": "YouTubes",
@@ -31,20 +31,6 @@
       "model": "Lego",
       "background": "Marine Blue",
       "symbol": "Ancient Urn"
-    },
-    {
-      "title": "Easter Egg",
-      "url": "https://fragment.com/gift/easteregg-40832",
-      "estimateUzs": 110000,
-      "estimateRub": 780,
-      "fragment": {
-        "ton": 9,
-        "checkedAt": "2026-12-25T13:04:44Z",
-        "expiresAt": "2027-12-24T14:55:52+00:00"
-      },
-      "model": "Protein Lamp",
-      "background": "Light Olive",
-      "symbol": "Dessert"
     },
     {
       "title": "Ice Cream",

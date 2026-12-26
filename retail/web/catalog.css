@@ -211,3 +211,13 @@ html[data-appearance=dark] #s27Store .r-game-view[data-game=gi]{--game-tint:#232
 #s27Store .r-game-view[data-game=rb] .r-game-hero :is(h1,p,small){color:#ffdf91}
 #s27Store .r-game-view[data-game=rb] .r-game-hero-art img{max-width:112px}
 #s27Store .r-game-view[data-game=rb] .r-game-pack-art .r-robux-art{max-width:160px}
+
+/* Midasbuy-derived PUBG category art, approved previews. */
+#s27Store .r-game-view[data-game=pubg]:is([data-subsection="1"],[data-subsection="2"],[data-subsection="3"],[data-subsection="4"]) .r-game-hero{background:linear-gradient(115deg,#24252b,#34363f);--pubg-accent:#ffdf91}
+#s27Store .r-game-view[data-game=pubg][data-subsection="1"] .r-game-hero{--pubg-accent:#83e8e1}
+#s27Store .r-game-view[data-game=pubg][data-subsection="3"] .r-game-hero{--pubg-accent:#b5cbff}
+#s27Store .r-game-view[data-game=pubg][data-subsection="4"] .r-game-hero{--pubg-accent:#94d0ff}
+#s27Store .r-game-view[data-game=pubg]:not([data-subsection="0"]) .r-game-hero :is(small,h1){color:var(--pubg-accent)}
+#s27Store .r-game-view[data-game=pubg]:not([data-subsection="0"]) .r-game-hero p{color:#ede9e1}
+#s27Store .r-game-view[data-game=pubg] .r-game-pack-art .r-pubg-art{max-width:178px;border-radius:8px}
+#s27Store .r-game-view[data-game=pubg][data-subsection="4"] .r-game-pack-art .r-pubg-art{max-width:142px}

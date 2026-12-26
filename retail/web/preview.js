@@ -107,7 +107,24 @@
     let stacks="";for(let k=tier-1;k>0;k--)stacks+='<rect x="'+(10+k*6)+'" y="'+(17-k*4)+'" width="246" height="154" rx="19" fill="#29292d" stroke="#c4a76b" stroke-width="1.5"/>';
     return '<svg class="r-robux-art" viewBox="0 0 280 180" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">'+stacks+'<rect x="10" y="17" width="246" height="154" rx="19" fill="#1c1c21" stroke="#c4a76b" stroke-width="1.5"/><image href="./retail/web/robux-gold.png" x="99" y="25" width="68" height="68"/><text x="133" y="121" text-anchor="middle" fill="#f7d78a" font-size="31" font-weight="800" font-family="system-ui,sans-serif">'+esc(amount)+'</text><path d="M24 145H242" stroke="#514630"/><text x="133" y="159" text-anchor="middle" fill="#cbb17b" font-size="12" font-weight="700" letter-spacing="2" font-family="system-ui,sans-serif">ROBUX</text></svg>';
   }
-  function gameArt(id,kind,productName){
+  function gameArt(id,kind,productName,sectionKey){
+    if(id==="pubg"&&kind!=="currency"){
+      let path="";
+      if(sectionKey==="Prime"){
+        const level=({"Prime · 1 мес.":1,"Prime Plus · 1 мес.":2,"Prime · 3 мес.":3,"Prime Plus · 3 мес.":4,"Prime · 6 мес.":5,"Prime Plus · 6 мес.":6,"Prime · 12 мес.":7,"Prime Plus · 12 мес.":8})[productName];
+        path=productName==null?"prime-hero":level?"prime-"+level:"";
+      }else if(sectionKey==="Royal Pass"){
+        const level=productName==null?3:({"Elite Pass · уровни 1–50":1,"Elite Pass · уровни 1–100":2,"Elite Pass Plus · уровни 1–100":3})[productName];
+        if(level)path="royale-"+level;
+      }else if(sectionKey==="Наборы и паки"){
+        const level=productName==null?1:({"First Purchase Pack":1,"Weekly Deal Pack 1":2,"Firearm Materials Pack":3,"Weekly Mythic Emblem Value Pack":4,"Weekly Deal Pack 2":5,"Mythic Emblem Pack":6})[productName];
+        if(level)path="pack-"+level;
+      }else if(kind==="coin"){
+        const level=productName==null?6:({"60 WOW Coins":1,"325 WOW Coins":2,"660 WOW Coins":3,"1800 WOW Coins":4,"3850 WOW Coins":5,"8100 WOW Coins":6})[productName];
+        if(level)path="wow-"+level;
+      }
+      if(path)return '<img class="r-pubg-art" alt="" src="./retail/web/pubg-'+path+'.webp" loading="eager">';
+    }
     if(id==="gi"){
       const n=Number(String(productName||"").match(/^\d+/)?.[0]);
       const level=kind==="pass"?7:productName==null?6:({"60":1,"330":2,"1090":3,"2240":4,"3880":5,"8080":6})[n];
@@ -138,16 +155,21 @@
     if(!section)return;
     activeGame=id;
     const [key,shortTitle,title,subtitle,kind]=section;
-    const options=data[id]?.[key]||[];
+    let options=data[id]?.[key]||[];
+    if(id==="pubg"&&key==="Prime")options=[...options].sort((a,b)=>{
+      const score=o=>Number(o.name.match(/\d+/)?.[0])*2+(o.name.includes("Plus")?1:0);
+      return score(a)-score(b);
+    });
     root.innerHTML=back+'<span class="r-preview-pill">Цены предварительные</span>'+
-      '<div class="r-game-view" data-game="'+id+'"><div class="r-game-hero"><div class="r-game-hero-copy"><small>'+esc(brands[id][0])+'</small><h1>'+esc(title)+'</h1><p>'+esc(subtitle)+'</p></div><div class="r-game-hero-art">'+gameArt(id,kind)+'</div></div>'+
+      '<div class="r-game-view" data-game="'+id+'" data-subsection="'+tabIndex+'"><div class="r-game-hero"><div class="r-game-hero-copy"><small>'+esc(brands[id][0])+'</small><h1>'+esc(title)+'</h1><p>'+esc(subtitle)+'</p></div><div class="r-game-hero-art">'+gameArt(id,kind,undefined,key)+'</div></div>'+
       '<div class="r-game-tabs" role="tablist" aria-label="Тип товара">'+tabs.map((t,i)=>'<button type="button" role="tab" aria-selected="'+String(i===tabIndex)+'" data-game-tab="'+i+'">'+esc(t[1])+'</button>').join("")+'</div>'+
       (id==="rb"?'<p class="r-info">Продажа карт станет доступна после подтверждения авторизации продавца.</p>':'')+
       '<div class="r-game-grid" role="tabpanel">'+(options.length?options.map(o=>{
         let name=String(o.name).replace(/^([0-9]{4,})(?=\s)/,n=>Number(n).toLocaleString("ru-RU"));
         if(id==="rb")name=name.replace(/\s+\(карта\)$/, "");
+        if(id==="pubg"&&key==="Royal Pass")name=name.replace("уровни ","");
         if(id==="ml"&&kind==="currency"){const n=Number(String(o.name).match(/^\d+/)?.[0]);if(Number.isFinite(n)){const ending=n%100>=11&&n%100<=14?"алмазов":n%10===1?"алмаз":n%10>=2&&n%10<=4?"алмаза":"алмазов";name=n.toLocaleString("ru-RU")+" "+ending;}}
-        return '<article class="r-game-pack'+(name.length>18?' r-game-long':'')+'"><div class="r-game-pack-art" aria-hidden="true">'+gameArt(id,kind,o.name)+'</div><strong class="r-game-name">'+esc(name)+'</strong><span class="r-game-price" title="Предварительная цена в сумах">'+esc(priceText(o.previewUzs))+'</span><button type="button" class="r-game-buy" disabled aria-label="Пока недоступно">'+bag+'</button></article>';
+        return '<article class="r-game-pack'+(name.length>18?' r-game-long':'')+'"><div class="r-game-pack-art" aria-hidden="true">'+gameArt(id,kind,o.name,key)+'</div><strong class="r-game-name">'+esc(name)+'</strong><span class="r-game-price" title="Предварительная цена в сумах">'+esc(priceText(o.previewUzs))+'</span><button type="button" class="r-game-buy" disabled aria-label="Пока недоступно">'+bag+'</button></article>';
       }).join(""):'<p class="r-muted">Пока недоступно</p>')+'</div></div>';
     resetTop();
     const current=root.querySelector('[aria-selected="true"][data-game-tab]');

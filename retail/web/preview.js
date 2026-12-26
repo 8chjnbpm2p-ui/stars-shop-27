@@ -99,7 +99,11 @@
     coin:'<svg viewBox="0 0 120 100" aria-hidden="true"><circle cx="64" cy="50" r="36" fill="currentColor" opacity=".3"/><circle cx="57" cy="46" r="35" fill="currentColor"/><circle cx="57" cy="46" r="28" fill="none" stroke="#fff" stroke-width="2" opacity=".75"/><path d="m57 25 7 15 16 2-12 12 3 16-14-8-14 8 3-16-12-12 16-2Z" fill="#fff" opacity=".9"/></svg>'
   };
   const bag='<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7h14l1.2 12a2 2 0 0 1-2 2H5.8a2 2 0 0 1-2-2zM8.3 8V6.1a3.7 3.7 0 0 1 7.4 0V8M12 12v5m-2.5-2.5h5"/></svg>';
-  function gameArt(id,kind){
+  function gameArt(id,kind,productName){
+    if(id==="pubg"&&kind==="currency"){
+      const level=productName==null?6:({"60 UC":1,"325 UC":2,"660 UC":3,"1800 UC":4,"3850 UC":5,"8100 UC":6})[productName];
+      if(level)return '<img alt="" src="./retail/web/pubg-uc-'+level+'.png" loading="eager">';
+    }
     return kind==="currency"?'<img alt="" src="./retail/web/'+id+'.svg" loading="eager">':genericArt[kind]||genericArt.gift;
   }
   let activeGame=null;
@@ -118,7 +122,7 @@
       (id==="rb"?'<p class="r-info">Продажа карт станет доступна после подтверждения авторизации продавца.</p>':'')+
       '<div class="r-game-grid" role="tabpanel">'+(options.length?options.map(o=>{
         const name=String(o.name).replace(/^([0-9]{4,})(?=\s)/,n=>Number(n).toLocaleString("ru-RU"));
-        return '<article class="r-game-pack'+(name.length>18?' r-game-long':'')+'"><div class="r-game-pack-art" aria-hidden="true">'+gameArt(id,kind)+'</div><strong class="r-game-name">'+esc(name)+'</strong><span class="r-game-price" title="Предварительная цена в сумах">'+esc(priceText(o.previewUzs))+'</span><button type="button" class="r-game-buy" disabled aria-label="Пока недоступно">'+bag+'</button></article>';
+        return '<article class="r-game-pack'+(name.length>18?' r-game-long':'')+'"><div class="r-game-pack-art" aria-hidden="true">'+gameArt(id,kind,o.name)+'</div><strong class="r-game-name">'+esc(name)+'</strong><span class="r-game-price" title="Предварительная цена в сумах">'+esc(priceText(o.previewUzs))+'</span><button type="button" class="r-game-buy" disabled aria-label="Пока недоступно">'+bag+'</button></article>';
       }).join(""):'<p class="r-muted">Пока недоступно</p>')+'</div></div>';
     resetTop();
     const current=root.querySelector('[aria-selected="true"][data-game-tab]');

@@ -23,8 +23,13 @@
   function buy(s,price,labels,now=Date.now()){
     const sum=total(s,price),items=Object.entries(s.cart).map(([id,q])=>({id,q,name:labels[id]?.name,brand:labels[id]?.brand,price:price[id]}));
     if(!items.length||!valid(sum)||sum>s.balance||items.some(i=>!valid(i.price)||!i.name||!isInt(i.q)||i.q<1||i.q>99))return false;
-    const order={id:"DEMO-"+(++s.seq),at:now,total:sum,items,status:"Тестовый заказ"};
+    const order={id:"DEMO-"+(++s.seq),at:now,total:sum,items,status:"Ожидает проверки",recipient:"Тестовый получатель"};
     s.balance-=sum;s.cart={};s.orders.unshift(order);s.history.unshift({id:order.id,type:"Тестовая покупка",amount:-sum,at:now});return order;
   }
-  return {blank,total,change,reserve,request,reject,confirm,buy};
+  function decideOrder(s,id,action,now=Date.now()){const o=s.orders.find(x=>x.id===id);if(!o||o.status!=="Ожидает проверки"||!["approve","reject"].includes(action))return false;
+    if(action==="reject"){if(s.balance+o.total>MAX)return false;s.balance+=o.total;s.history.unshift({id:o.id,type:"Тестовый возврат",amount:o.total,at:now});o.status="Отклонён · тестовый возврат";}
+    else{o.status="Тестовая выдача завершена";o.delivery="ДЕМО: поставщик имитирован";}
+    o.reviewedAt=now;return true;
+  }
+  return {blank,total,change,reserve,request,reject,confirm,buy,decideOrder};
 });

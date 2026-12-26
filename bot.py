@@ -1729,8 +1729,8 @@ async def start(
     ]
 
     await update.effective_message.reply_text(
-        "Добро пожаловать в Stars Shop 27! ⭐\n\n"
-        "Выбери действие в меню.\n\n"
+        "⭐ Добро пожаловать в Mirohodec Shop!\n\n"
+        "Твой магазин цифровых товаров. Открой каталог прямо в Telegram и выбери нужный раздел.\n\n"
         "/buy — оформить заказ\n"
         "/prices — цены\n"
         "/support — поддержка",
@@ -1749,7 +1749,7 @@ async def prices(
     context: ContextTypes.DEFAULT_TYPE,
 ):
     lines = [
-        "⭐ Цены Stars Shop 27\n"
+        "⭐ Цены Mirohodec Shop\n"
     ]
 
     for package_id in PACKAGES:
@@ -1780,7 +1780,7 @@ async def support(
     if admin_id():
         context.user_data["support_mode"] = True
         await update.effective_message.reply_text(
-            "🆘 Поддержка Stars Shop 27\n\n"
+            "🆘 Поддержка Mirohodec Shop\n\n"
             "Напиши, что случилось или какой у тебя вопрос. "
             "Я передам сообщения администратору, а его ответы доставлю сюда.\n\n"
             "Чтобы выйти из режима поддержки, отправь /cancel."
@@ -1795,7 +1795,7 @@ async def support(
             )
         ]])
         text = (
-            "🆘 Поддержка Stars Shop 27\n\n"
+            "🆘 Поддержка Mirohodec Shop\n\n"
             f"Связаться напрямую: @{SUPPORT_USERNAME}"
         )
     else:
@@ -1837,7 +1837,7 @@ async def support_router(
             await telegram_app.bot.send_message(
                 chat_id=user_id,
                 text=(
-                    "💬 Ответ поддержки Stars Shop 27:\n\n"
+                    "💬 Ответ поддержки Mirohodec Shop:\n\n"
                     + (message.text or message.caption or "[Сообщение без текста]")
                 ),
             )
@@ -1870,7 +1870,7 @@ async def support_router(
         admin_message = await telegram_app.bot.send_message(
             chat_id=target_admin,
             text=(
-                "🆘 Новое обращение в поддержку Stars Shop 27\n"
+                "🆘 Новое обращение в поддержку Mirohodec Shop\n"
                 f"👤 {display_name} ({username})\n"
                 f"🆔 ID: {user.id}\n\n"
                 f"{body}\n\n"

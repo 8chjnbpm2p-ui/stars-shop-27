@@ -773,11 +773,11 @@ html.is-winter #profilePage .profile-footer{margin-top:9px}
 <link rel="stylesheet" href="./design/amber/theme.css?v=4">
 <style id="amber-surface-correction">
 /* The legacy #gameLibrary had its own dark gradient. Keep every non-playing surface light, including Telegram fullscreen insets. */
-html:not(.amber-game-running),html:not(.amber-game-running) body,html:not(.amber-game-running) body .app{background:#faf9f6!important;color:#222326}
-html:not(.amber-game-running) body.game-mode #gamePage,body #gameLibrary.game-library-screen{background:#faf9f6!important;color:#222326}
-body.vpn-mode #vpnPage,body.vpn-mode #vpnPage .vpn-shell{background:#faf9f6!important;color:#222326}
-#gameLibrary .amber-service-bar,#vpnPage .amber-service-bar{background:transparent;color:#222326}
-#gameLibrary .amber-service-brand,#vpnPage .amber-service-brand{color:#222326}
+html:not(.amber-game-running),html:not(.amber-game-running) body,html:not(.amber-game-running) body .app{background:var(--amber-paper)!important;color:var(--amber-ink)}
+html:not(.amber-game-running) body.game-mode #gamePage,body #gameLibrary.game-library-screen{background:var(--amber-paper)!important;color:var(--amber-ink)}
+body.vpn-mode #vpnPage,body.vpn-mode #vpnPage .vpn-shell{background:var(--amber-paper)!important;color:var(--amber-ink)}
+#gameLibrary .amber-service-bar,#vpnPage .amber-service-bar{background:transparent;color:var(--amber-ink)}
+#gameLibrary .amber-service-brand,#vpnPage .amber-service-brand{color:var(--amber-ink)}
 </style>
 <style id="amber-payment-polish">
 #paymentPanel:not(.hidden){padding:10px 18px calc(18px + env(safe-area-inset-bottom));max-height:calc(100dvh - max(20px,env(safe-area-inset-top)));background:#fff}
@@ -828,7 +828,7 @@ body.vpn-mode #vpnPage,body.vpn-mode #vpnPage .vpn-shell{background:#faf9f6!impo
 <script>
 try{document.documentElement.dataset.appearance=localStorage.getItem("s27.appearance")==="dark"?"dark":"light"}catch{document.documentElement.dataset.appearance="light"}
 </script>
-<link rel="stylesheet" href="./design/amber/appearance.css?v=261227-theme">
+<link rel="stylesheet" href="./design/amber/appearance.css?v=261227-theme-fix">
 
 </head>
 
@@ -1091,7 +1091,7 @@ try{document.documentElement.dataset.appearance=localStorage.getItem("s27.appear
     <figcaption class="winter-tree-count">Касания: <output id="winterTreeCount" aria-live="polite">0</output></figcaption>
   </figure>
   <footer class="profile-footer">
-    <div>© 2026 Stars Shop</div>
+    <div>© 2026 Mirohodec Shop</div>
     <div class="app-version">v3.4.0</div>
   </footer>
 </section>

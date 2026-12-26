@@ -68,3 +68,8 @@ html[data-appearance=dark] .s27 label{color:var(--amber-ink)}
 html[data-appearance=dark] .r-tabs{background:var(--appearance-raised)}
 html[data-appearance=dark] .r-tabs button[aria-pressed=true]{background:var(--appearance-surface)}
 html[data-appearance=dark] #s27Store .s27-claude-grid .s27-claude-card{box-shadow:0 4px 14px #0004}
+
+/* Last-mile corrections for the legacy full-screen wrapper. */
+html[data-appearance=dark]:not(.amber-game-running) body .app{background:var(--amber-paper)!important;color:var(--amber-ink)}
+html[data-appearance=dark] #profilePage h1,html[data-appearance=dark] #profilePage .amber-settings-title{color:var(--amber-ink)}
+html[data-appearance=dark] .bottom-nav .nav-button:not(.active) svg{color:var(--amber-muted)}

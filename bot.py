@@ -1828,10 +1828,6 @@ async def start(
         reply_markup=catalog_keyboard(),
     )
 
-    await show_shop_link(update, context)
-
-
-
 async def prices(
     update: Update,
     context: ContextTypes.DEFAULT_TYPE,

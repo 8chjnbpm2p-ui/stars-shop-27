@@ -26,6 +26,7 @@ from telegram import (
     ReplyKeyboardMarkup,
     KeyboardButton,
     WebAppInfo,
+    BotCommand,
 )
 
 from telegram.ext import (
@@ -1665,6 +1666,113 @@ async def api_order_status(request):
 
 SHOP_BUTTON_TEXT = "⭐ Открыть магазин"
 
+CATALOG_MENU = {
+    "tg": ("✈️ Telegram", (("⭐ Звёзды", 0), ("💎 Premium", 1), ("🎁 Подарки", 2))),
+    "ml": ("💎 Mobile Legends", (("💠 Алмазы", 0), ("🎟 Пропуски", 1))),
+    "pubg": ("🎮 PUBG Mobile", (("🪙 UC", 0), ("👑 Prime", 1), ("🎁 Наборы", 2), ("🎟 Royale Pass", 3), ("🪙 WOW Coins", 4))),
+    "gi": ("✨ Genshin Impact", (("🔷 Кристаллы", 0), ("🌙 Благословение", 1))),
+    "rb": ("🎮 Roblox", (("🎁 Подарочные карты", 0),)),
+}
+CATALOG_COMMANDS = {"telegram": "tg", "ml": "ml", "pubg": "pubg", "genshin": "gi", "roblox": "rb"}
+CATALOG_BACK = "← Назад"
+CATALOG_LABELS = {label: key for key, (label, _) in CATALOG_MENU.items()}
+CATALOG_TEXTS = set(CATALOG_LABELS) | {CATALOG_BACK, "🛒 Купить звёзды", "💎 Купить Premium"} | {
+    text for _, (_, categories) in CATALOG_MENU.items() for text, _ in categories
+}
+CATALOG_PATTERN = r"^(?:" + "|".join(re.escape(t) for t in sorted(CATALOG_TEXTS)) + r")$"
+
+
+def catalog_keyboard(category=None):
+    if category not in CATALOG_MENU:
+        rows = [
+            [CATALOG_MENU["tg"][0], CATALOG_MENU["ml"][0]],
+            [CATALOG_MENU["pubg"][0], CATALOG_MENU["gi"][0]],
+            [CATALOG_MENU["rb"][0]],
+            ["🆘 Поддержка"],
+        ]
+    else:
+        labels = [text for text, _ in CATALOG_MENU[category][1]]
+        rows = [labels[i:i+2] for i in range(0, len(labels), 2)]
+        rows.append([CATALOG_BACK, "🆘 Поддержка"])
+    return ReplyKeyboardMarkup([[KeyboardButton(t) for t in row] for row in rows], resize_keyboard=True)
+
+
+async def catalog_home(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    if update.effective_chat.type != "private":
+        return
+    context.user_data.pop("support_mode", None)
+    context.user_data.pop("catalog_category", None)
+    await update.effective_message.reply_text(
+        "🛍 Выбери нужную категорию:",
+        reply_markup=catalog_keyboard(),
+    )
+
+
+async def catalog_category_menu(update: Update, context: ContextTypes.DEFAULT_TYPE, category: str):
+    if update.effective_chat.type != "private" or category not in CATALOG_MENU:
+        return
+    context.user_data.pop("support_mode", None)
+    context.user_data["catalog_category"] = category
+    await update.effective_message.reply_text(
+        CATALOG_MENU[category][0] + "\nВыбери раздел:",
+        reply_markup=catalog_keyboard(category),
+    )
+
+
+async def catalog_category_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    command = (update.effective_message.text or "").split()[0].split("@")[0].lstrip("/")
+    category = CATALOG_COMMANDS.get(command)
+    if category:
+        await catalog_category_menu(update, context, category)
+
+
+async def catalog_open_group(update: Update, context: ContextTypes.DEFAULT_TYPE, category: str, group_index: int):
+    if update.effective_chat.type != "private" or category not in CATALOG_MENU:
+        return
+    context.user_data.pop("support_mode", None)
+    groups = CATALOG_MENU[category][1]
+    label = next((name for name, index in groups if index == group_index), None)
+    if label is None:
+        return
+    context.user_data["catalog_category"] = category
+    await update.effective_message.reply_text(
+        CATALOG_MENU[category][0] + " · " + label + "\nОткрой каталог. Оплата пока готовится.",
+        reply_markup=InlineKeyboardMarkup([[
+            InlineKeyboardButton("🛍 Открыть раздел", web_app=WebAppInfo(url=f"{SHOP_URL}?section={category}&tab={group_index}"))
+        ]]),
+    )
+
+
+async def catalog_menu_router(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    text = (update.effective_message.text or "").strip()
+    if text == CATALOG_BACK:
+        return await catalog_home(update, context)
+    if text in CATALOG_LABELS:
+        return await catalog_category_menu(update, context, CATALOG_LABELS[text])
+    if text == "🛒 Купить звёзды":
+        return await catalog_open_group(update, context, "tg", 0)
+    if text == "💎 Купить Premium" and context.user_data.get("catalog_category") != "tg":
+        return await catalog_open_group(update, context, "tg", 1)
+    category = context.user_data.get("catalog_category")
+    if category in CATALOG_MENU:
+        for name, idx in CATALOG_MENU[category][1]:
+            if text == name:
+                return await catalog_open_group(update, context, category, idx)
+    return await catalog_home(update, context)
+
+
+async def catalog_prices(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    if update.effective_chat.type != "private":
+        return
+    context.user_data.pop("support_mode", None)
+    await update.effective_message.reply_text(
+        "💰 Цены уточняются. Актуальные товары можно посмотреть в каталоге.",
+        reply_markup=InlineKeyboardMarkup([[
+            InlineKeyboardButton("🛍 Открыть каталог", web_app=WebAppInfo(url=SHOP_URL))
+        ]]),
+    )
+
+
 
 async def show_shop_link(
     update: Update,
@@ -1712,31 +1820,12 @@ async def start(
             ]]),
         )
         return
-    # Only the inline Web App and native Telegram menu can carry verified initData.
-    # Omit the duplicate plain-text launch button to avoid chat messages on opening.
-    keyboard = [
-        [
-            KeyboardButton("🛒 Купить звёзды"),
-            KeyboardButton("💎 Купить Premium"),
-        ],
-        [
-            KeyboardButton("💰 Цены"),
-        ],
-        [
-            KeyboardButton("🆘 Поддержка"),
-        ],
-    ]
-
+    context.user_data.pop("catalog_category", None)
     await update.effective_message.reply_text(
         "⭐ Добро пожаловать в Mirohodec Shop!\n\n"
-        "Твой магазин цифровых товаров. Открой каталог прямо в Telegram и выбери нужный раздел.\n\n"
-        "/buy — оформить заказ\n"
-        "/prices — цены\n"
-        "/support — поддержка",
-        reply_markup=ReplyKeyboardMarkup(
-            keyboard,
-            resize_keyboard=True,
-        ),
+        "Telegram Stars, Premium, подарки и игровой донат в одном месте.\n\n"
+        "Выбери категорию в меню ниже.",
+        reply_markup=catalog_keyboard(),
     )
 
     await show_shop_link(update, context)
@@ -2966,7 +3055,7 @@ async def main(*, retail_runtime=None):
     telegram_app.add_handler(
         CommandHandler(
             "prices",
-            prices,
+            catalog_prices,
         )
     )
 
@@ -2984,9 +3073,15 @@ async def main(*, retail_runtime=None):
         )
     )
 
-    telegram_app.add_handler(
-        conversation
-    )
+    telegram_app.add_handler(CommandHandler("buy", catalog_home))
+    telegram_app.add_handler(CommandHandler(list(CATALOG_COMMANDS), catalog_category_command))
+    telegram_app.add_handler(MessageHandler(
+        filters.ChatType.PRIVATE & filters.Regex(CATALOG_PATTERN), catalog_menu_router
+    ))
+
+    # Do not expose legacy checkout while the new store is closed.
+    if os.environ.get("S27_LIVE_ENABLED") == "1":
+        telegram_app.add_handler(conversation)
 
     telegram_app.add_handler(
         CommandHandler("cancel", cancel_command)
@@ -3009,7 +3104,7 @@ async def main(*, retail_runtime=None):
     telegram_app.add_handler(
         MessageHandler(
             filters.Regex(r"^💰 Цены$"),
-            prices,
+            catalog_prices,
         )
     )
 
@@ -3051,6 +3146,25 @@ async def main(*, retail_runtime=None):
                 logger.info("Bot description updated (%s)", language_code or "default")
     except Exception as exc:
         logger.warning("Bot description update was unavailable: %s", type(exc).__name__)
+    try:
+        commands = [
+            BotCommand("start", "Главное меню"),
+            BotCommand("buy", "Каталог товаров"),
+            BotCommand("telegram", "Telegram Stars, Premium и подарки"),
+            BotCommand("ml", "Mobile Legends"),
+            BotCommand("pubg", "PUBG Mobile"),
+            BotCommand("genshin", "Genshin Impact"),
+            BotCommand("roblox", "Roblox"),
+            BotCommand("prices", "Цены"),
+            BotCommand("support", "Поддержка"),
+            BotCommand("cancel", "Отмена"),
+        ]
+        current_commands = await telegram_app.bot.get_my_commands()
+        if [(c.command, c.description) for c in current_commands] != [(c.command, c.description) for c in commands]:
+            await telegram_app.bot.set_my_commands(commands)
+            logger.info("Bot catalogue commands updated")
+    except Exception as exc:
+        logger.warning("Bot command metadata update unavailable: %s", type(exc).__name__)
     await telegram_app.start()
     await telegram_app.updater.start_polling(allowed_updates=Update.ALL_TYPES)
 

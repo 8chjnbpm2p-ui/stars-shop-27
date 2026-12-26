@@ -97,7 +97,7 @@
   let activeGame=null;
   function category(id,tabIndex=0) {
     if(!Object.hasOwn(brands,id))return;
-    if(id==="tg"){activeGame=null;return telegramCategory();}
+    if(id==="tg"){activeGame=null;telegramCategory();const tab=["stars","premium","nft"][tabIndex];if(tab&&tab!=="stars"){showShopCategory(tab);resetTop();}return;}
     shopPage.classList.remove("r-telegram");
     const tabs=gameTabs[id]||[],section=tabs[tabIndex];
     if(!section)return;
@@ -130,5 +130,8 @@
   }};
   // Old purchase controls are hidden by CSS and disabled, preventing accidental use.
   document.querySelectorAll("#shopPage> :not(#s27Store) button,#purchasePanel button,#paymentPanel button").forEach(b=>b.disabled=true);
-  home();
+  const launch=new URLSearchParams(window.location.search);
+  const first=launch.get("section"), tab=Number(launch.get("tab")||0);
+  if(first && Object.hasOwn(brands,first) && Number.isInteger(tab) && tab>=0 &&
+     (first==="tg"?tab<3:tab<(gameTabs[first]?.length||0))){category(first,tab);}else{home();}
 })();

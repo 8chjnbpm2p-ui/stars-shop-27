@@ -12,10 +12,12 @@
   }
   function reserve(s,amount,now=Date.now()){
     if(!valid(amount)||amount<1000||s.balance+amount>MAX||s.reservation&&now<s.reservation.expires)return false;
-    s.reservation={id:"DEMO-"+(++s.seq),amount,expires:now+15*60000};return true;
+    s.reservation={id:"DEMO-"+(++s.seq),amount,expires:now+15*60000,status:"reserved"};return true;
   }
+  function request(s,id,now=Date.now()){const r=s.reservation;if(!r||r.id!==id||r.status!=="reserved"||now>=r.expires)return false;r.status="pending";return true;}
+  function reject(s,id,now=Date.now()){const r=s.reservation;if(!r||r.id!==id||r.status!=="pending")return false;s.history.unshift({id:r.id,type:"Тестовая заявка отклонена",amount:0,at:now});s.reservation=null;return true;}
   function confirm(s,id,amount,now=Date.now()){
-    const r=s.reservation;if(!r||r.id!==id||r.amount!==amount||now>=r.expires||s.balance+amount>MAX)return false;
+    const r=s.reservation;if(!r||r.id!==id||r.status!=="pending"||r.amount!==amount||now>=r.expires||s.balance+amount>MAX)return false;
     s.balance+=amount;s.history.unshift({id:r.id,type:"Тестовое пополнение",amount,at:now});s.reservation=null;return true;
   }
   function buy(s,price,labels,now=Date.now()){
@@ -24,5 +26,5 @@
     const order={id:"DEMO-"+(++s.seq),at:now,total:sum,items,status:"Тестовый заказ"};
     s.balance-=sum;s.cart={};s.orders.unshift(order);s.history.unshift({id:order.id,type:"Тестовая покупка",amount:-sum,at:now});return order;
   }
-  return {blank,total,change,reserve,confirm,buy};
+  return {blank,total,change,reserve,request,reject,confirm,buy};
 });

@@ -100,6 +100,11 @@
   };
   const bag='<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7h14l1.2 12a2 2 0 0 1-2 2H5.8a2 2 0 0 1-2-2zM8.3 8V6.1a3.7 3.7 0 0 1 7.4 0V8M12 12v5m-2.5-2.5h5"/></svg>';
   function gameArt(id,kind,productName){
+    if(id==="ml"&&kind==="currency"){
+      const n=Number(String(productName||"").match(/^\d+/)?.[0]);
+      const level=productName==null?8:({"55":1,"86":2,"165":2,"172":2,"257":3,"275":3,"344":3,"429":4,"514":4,"565":4,"706":4,"878":4,"963":4,"1060":5,"1412":5,"1498":5,"1928":5,"2195":6,"2539":6,"3688":6,"4394":7,"6944":7,"9994":8})[n];
+      if(level)return '<img alt="" src="./retail/web/ml-diamond-'+level+'.png" loading="eager">';
+    }
     if(id==="pubg"&&kind==="currency"){
       const level=productName==null?6:({"60 UC":1,"325 UC":2,"660 UC":3,"1800 UC":4,"3850 UC":5,"8100 UC":6})[productName];
       if(level)return '<img alt="" src="./retail/web/pubg-uc-'+level+'.png" loading="eager">';
@@ -121,7 +126,8 @@
       '<div class="r-game-tabs" role="tablist" aria-label="Тип товара">'+tabs.map((t,i)=>'<button type="button" role="tab" aria-selected="'+String(i===tabIndex)+'" data-game-tab="'+i+'">'+esc(t[1])+'</button>').join("")+'</div>'+
       (id==="rb"?'<p class="r-info">Продажа карт станет доступна после подтверждения авторизации продавца.</p>':'')+
       '<div class="r-game-grid" role="tabpanel">'+(options.length?options.map(o=>{
-        const name=String(o.name).replace(/^([0-9]{4,})(?=\s)/,n=>Number(n).toLocaleString("ru-RU"));
+        let name=String(o.name).replace(/^([0-9]{4,})(?=\s)/,n=>Number(n).toLocaleString("ru-RU"));
+        if(id==="ml"&&kind==="currency"){const n=Number(String(o.name).match(/^\d+/)?.[0]);if(Number.isFinite(n)){const ending=n%100>=11&&n%100<=14?"алмазов":n%10===1?"алмаз":n%10>=2&&n%10<=4?"алмаза":"алмазов";name=n.toLocaleString("ru-RU")+" "+ending;}}
         return '<article class="r-game-pack'+(name.length>18?' r-game-long':'')+'"><div class="r-game-pack-art" aria-hidden="true">'+gameArt(id,kind,o.name)+'</div><strong class="r-game-name">'+esc(name)+'</strong><span class="r-game-price" title="Предварительная цена в сумах">'+esc(priceText(o.previewUzs))+'</span><button type="button" class="r-game-buy" disabled aria-label="Пока недоступно">'+bag+'</button></article>';
       }).join(""):'<p class="r-muted">Пока недоступно</p>')+'</div></div>';
     resetTop();

@@ -1,9 +1,12 @@
 """Build an operator-review HTML file. Does not publish to GitHub or change the demo."""
 import argparse
+import re
 from pathlib import Path
 ROOT=Path(__file__).resolve().parent.parent
 def render():
     page=(ROOT/"index.html").read_text("utf-8")
+    # Strip the read-only published preview before building a real-mode candidate.
+    page=re.sub(r"<!-- s27:preview-(head|store|body):start -->.*?<!-- s27:preview-\1:end -->","",page,flags=re.S)
     slots={
       "<!-- s27:extensions-head -->": '<link rel="stylesheet" href="./retail/web/catalog.css"><script>window.StarsRetailMode="production";</script>',
       "<!-- s27:catalog -->": '<div class="s27" id="s27Store"></div>',

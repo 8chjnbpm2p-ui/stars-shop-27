@@ -1,5 +1,5 @@
 /* Loaded inside the existing amber shell only by the local test runner. */
-#shopPage:not(.r-telegram)>:not(#s27Store),#orderPanel>:not(#s27Orders),#purchasePanel,#paymentPanel,
+#shopPage:not(.r-telegram)>:not(#s27Store),html:not(.s27-preview) #orderPanel>:not(#s27Orders),#purchasePanel,#paymentPanel,
 #profilePage.r-expanded>:not(#s27Profile){display:none!important}
 html:not(.stars-fullscreen) body:not(.game-mode):not(.vpn-mode) .app{
  padding-top:env(safe-area-inset-top,0px);

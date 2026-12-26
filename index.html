@@ -821,6 +821,10 @@ body.vpn-mode #vpnPage,body.vpn-mode #vpnPage .vpn-shell{background:#faf9f6!impo
 @media(max-width:350px){#paymentPanel .amber-pay-number{padding:10px 8px}#paymentPanel .amber-pay-copy-icon{width:32px;height:34px;flex-basis:32px}#paymentPanel .amber-pay-number strong{font-size:16px;letter-spacing:0}#paymentPanel .amber-pay-total strong{font-size:21px}}
 </style>
 <!-- s27:extensions-head -->
+<!-- s27:preview-head:start -->
+<script>document.documentElement.classList.add("s27-preview");</script>
+<link rel="stylesheet" href="./retail/web/catalog.css?v=261226-preview">
+<!-- s27:preview-head:end -->
 </head>
 
 <body>
@@ -897,6 +901,7 @@ body.vpn-mode #vpnPage,body.vpn-mode #vpnPage .vpn-shell{background:#faf9f6!impo
 
 <section id="shopPage">
   <!-- s27:catalog -->
+  <!-- s27:preview-store:start --><div class="s27" id="s27Store"></div><!-- s27:preview-store:end -->
   <div id="shopIntro" class="shop-hero">
     <div class="hero-copy"><h1>Магазин</h1><div class="subtitle">Stars, Premium и подарки для Telegram.</div></div>
     <img class="hero-gift-illustration" src="./design/amber/art/extra0.webp" alt="" aria-hidden="true">
@@ -2758,5 +2763,9 @@ openBlockWorldInvitation();
 })();
 </script>
 <!-- s27:extensions-body -->
+<!-- s27:preview-body:start -->
+<script src="./retail/web/preview-data.js?v=261226-preview"></script>
+<script src="./retail/web/preview.js?v=261226-preview"></script>
+<!-- s27:preview-body:end -->
 </body>
 </html>

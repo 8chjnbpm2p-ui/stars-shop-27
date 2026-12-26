@@ -4,6 +4,7 @@ from http.cookies import SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import mimetypes
+import re
 from pathlib import Path
 import threading
 from urllib.parse import urlsplit
@@ -19,6 +20,7 @@ ASSETS = {".css", ".woff", ".woff2", ".svg", ".png", ".jpg", ".webp", ".js", ".h
 
 def render():
     page = (ROOT / "index.html").read_text("utf-8")
+    page = re.sub(r"<!-- s27:preview-(head|store|body):start -->.*?<!-- s27:preview-\1:end -->","",page,flags=re.S)
     slots = {
         '<script src="https://telegram.org/js/telegram-web-app.js"></script>': "",
         'const API_BASE = "https://starsshopbot27.onrender.com";': 'const API_BASE = "/blocked";',

@@ -26,7 +26,7 @@
     ).join("")+'</div>';
     resetTop();
   }
-  const priceText=value=>Number.isSafeInteger(value)&&value>0?"≈ "+value.toLocaleString("ru-RU")+" сум":"Цена уточняется";
+  const priceText=value=>Number.isSafeInteger(value)&&value>0?value.toLocaleString("ru-RU")+" сум":"Цена уточняется";
   const starsPrices=new Map((data.tg?.Stars||[]).map(o=>[o.name.match(/^([0-9]+) Stars$/)?.[1],o.previewUzs]));
   const premiumPrices=new Map((data.tg?.["Подписка"]||[]).map(o=>[o.name.match(/([0-9]+) мес/)?.[1],o.previewUzs]));
   // Keep the original gold Telegram hero, tabs and illustrated cards.

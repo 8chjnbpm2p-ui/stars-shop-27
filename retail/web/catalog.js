@@ -74,14 +74,17 @@
   window.StarsRetail = {show};
   function home() {
     const subtitles={tg:"Stars, Premium и подарки",pubg:"UC, Prime, Royale Pass",ml:"Алмазы и подписки",gi:"Кристаллы и благословение",rb:"Подарочные карты"};
-    store.innerHTML=`<h1>Магазин</h1><div class="r-grid">${Object.entries(brands).map(([c,title])=>{
+    const titles={tg:"Telegram",pubg:"PUBG<br>Mobile",ml:"Mobile<br>Legends",gi:"Genshin<br>Impact",rb:"Roblox"};
+    const descriptions={tg:"Stars, Premium<br>и подарки",pubg:"UC, Prime<br>и Royale Pass",ml:"Алмазы<br>и пропуски",gi:"Кристаллы<br>и благословение",rb:"Подарочные карты"};
+    store.innerHTML=`<h1>Магазин</h1><div class="r-grid s27-claude-grid">${Object.entries(brands).map(([c,title])=>{
       const groups=[...new Set(items.filter(o=>o.category===c).map(o=>o.group))];
       const full={tg:2,pubg:4,ml:3,gi:3,rb:1};
       const desc=groups.length>=full[c]?subtitles[c]:(groups.length?groups.join(", "):
          (c==="tg"?"Архив подарков":"Нет доступных товаров"));
-      return `<button type="button" class="r-card" data-r="category" data-id="${c}">
-        <span class="r-art r-${c}"><img class="r-cover" alt="" src="${artwork(c+"-cover.svg")}" loading="eager" decoding="async"></span>
-        <span class="r-caption"><strong>${title}</strong>${chevron}<small>${esc(desc)}</small></span></button>`
+      const label=groups.length>=full[c]?descriptions[c]:esc(desc);
+      return `<button type="button" class="r-card s27-claude-card" data-r="category" data-id="${c}" aria-label="${esc(title+", "+desc)}">
+        <span class="s27-claude-art"><img class="r-cover" alt="" src="${artwork(c+"-claude-v2.svg")}" loading="eager" decoding="async"></span>
+        <span class="s27-claude-copy"><b>${titles[c]}</b><small>${label}</small></span>${c==="rb"?'<span class="s27-claude-go" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M5 11L11 5M6 5h5v5"/></svg></span>':""}</button>`
     }).join("")}</div>`;
   }
   const templates = new Map();

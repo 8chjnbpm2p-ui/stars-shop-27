@@ -19,8 +19,10 @@
   const resetTop=()=>{window.scrollTo({top:0,left:0,behavior:"instant"});if(document.scrollingElement)document.scrollingElement.scrollTop=0;};
   function home(){
     shopPage.classList.remove("r-telegram");
-    root.innerHTML='<h1>Магазин</h1>'+notice+'<div class="r-grid">'+Object.entries(brands).map(([id,v])=>
-      '<button type="button" class="r-card" data-id="'+id+'"><span class="r-art r-'+id+'"><img alt="" class="r-cover" src="./retail/web/'+id+'-cover.svg" loading="eager"></span><span class="r-caption"><strong>'+v[0]+'</strong>'+chevron+'<small>'+v[1]+'</small></span></button>'
+    const titles = {tg:"Telegram",pubg:"PUBG<br>Mobile",ml:"Mobile<br>Legends",gi:"Genshin<br>Impact",rb:"Roblox"};
+    const descriptions = {tg:"Stars, Premium<br>и подарки",pubg:"UC, Prime<br>и Royale Pass",ml:"Алмазы<br>и пропуски",gi:"Кристаллы<br>и благословение",rb:"Подарочные карты"};
+    root.innerHTML='<h1>Магазин</h1>'+notice+'<div class="r-grid s27-claude-grid">'+Object.entries(brands).map(([id,v])=>
+      '<button type="button" class="r-card s27-claude-card" data-id="'+id+'" aria-label="'+esc(v[0]+", "+v[1])+'"><span class="s27-claude-art"><img alt="" class="r-cover" src="./retail/web/'+id+'-claude-v2.svg" loading="eager"></span><span class="s27-claude-copy"><b>'+titles[id]+'</b><small>'+descriptions[id]+'</small></span>'+(id==="rb"?'<span class="s27-claude-go" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M5 11L11 5M6 5h5v5"/></svg></span>':'')+'</button>'
     ).join("")+'</div>';
     resetTop();
   }

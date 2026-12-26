@@ -125,3 +125,32 @@ html body:not(.game-mode):not(.vpn-mode) .app:has(#shopPage:not(.hidden) .r-grid
 .r-card[data-id=rb] .r-caption{min-height:108px;padding-inline:16px;grid-template-rows:auto auto;align-content:center}
 @media(max-width:370px){.s27 .r-grid{gap:10px}.s27 .r-caption{padding-inline:9px;grid-template-columns:minmax(0,1fr)}.s27 .r-caption small{font-size:11.5px}}
 @media(max-height:690px){.s27 .r-art{height:clamp(88px,29vw,125px)}.r-card[data-id=rb] .r-art{height:auto}}
+
+/* Approved Claude v2 category cards: full-colour art and native text, scoped to the category grid. */
+#s27Store .s27-claude-grid{gap:10px}
+#s27Store .s27-claude-grid .s27-claude-card{
+ display:block!important;position:relative;overflow:hidden;width:100%;min-width:0;min-height:0;
+ aspect-ratio:174/232;height:auto;padding:0;border:0;border-radius:22px;
+ color:var(--ink);background:var(--bg);box-shadow:0 10px 24px -14px rgba(30,30,50,.45);
+ text-align:left;isolation:isolate;transition:transform .16s ease;
+}
+#s27Store .s27-claude-card[data-id=tg]{--ink:#0D3352;--soft:#1F4E72;--bg:#8FCFF7}
+#s27Store .s27-claude-card[data-id=pubg]{--ink:#FFF9EC;--soft:#C9C5BA;--bg:#151619}
+#s27Store .s27-claude-card[data-id=ml]{--ink:#FFFFFF;--soft:#D6E9FF;--bg:#123A9E}
+#s27Store .s27-claude-card[data-id=gi]{--ink:#2C2457;--soft:#4C437A;--bg:#C9BDF0}
+#s27Store .s27-claude-card[data-id=rb]{--ink:#222126;--soft:#3D2C0C;--bg:#F8C451}
+#s27Store .s27-claude-art{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
+#s27Store .s27-claude-art img{display:block;width:100%;height:100%;object-fit:cover;object-position:center}
+#s27Store .s27-claude-copy{position:absolute;left:0;right:0;top:0;padding:15px 14px 0;display:block;z-index:1}
+#s27Store .s27-claude-copy b{display:block;font-size:clamp(17px,5.38vw,21px);line-height:1.05;letter-spacing:-.6px;font-weight:750;color:var(--ink);white-space:normal}
+#s27Store .s27-claude-copy small{display:block;margin-top:6px;font-size:clamp(10.5px,2.95vw,11.5px);line-height:1.3;font-weight:500;color:var(--soft);white-space:normal}
+#s27Store .s27-claude-grid .s27-claude-card[data-id=rb]{grid-column:1/-1;aspect-ratio:358/142;min-height:0;border-radius:22px;background:#F8C451}
+#s27Store .s27-claude-card[data-id=rb] .s27-claude-copy{padding:20px 18px;right:45%}
+#s27Store .s27-claude-card[data-id=rb] .s27-claude-copy b{font-size:clamp(20px,5.9vw,23px);letter-spacing:-.6px}
+#s27Store .s27-claude-card[data-id=rb] .s27-claude-copy small{font-size:clamp(11px,3.34vw,13px);margin-top:4px}
+#s27Store .s27-claude-go{position:absolute;left:18px;bottom:18px;width:32px;height:32px;border-radius:50%;background:#222126;display:grid;place-items:center;z-index:1}
+#s27Store .s27-claude-go svg{width:14px;height:14px;fill:none;stroke:#FFD267;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+#s27Store .s27-claude-card:active{transform:scale(.975)}
+#s27Store .s27-claude-card:focus-visible{outline:3px solid #D88B12;outline-offset:2px}
+@media(max-width:350px){#s27Store .s27-claude-copy{padding:11px 10px 0}#s27Store .s27-claude-card[data-id=rb] .s27-claude-copy{padding:14px 12px}#s27Store .s27-claude-go{left:12px;bottom:12px;width:27px;height:27px}}
+@media(prefers-reduced-motion:reduce){#s27Store .s27-claude-card{transition:none}}

@@ -846,6 +846,7 @@ html[data-appearance=dark] #recipientSkeleton{--skeleton-base:#38383e;--skeleton
 @media(prefers-reduced-motion:reduce){#recipientSkeleton .skeleton-shape{animation:none;background:var(--skeleton-base)}}
 </style>
 
+<link rel="stylesheet" href="./retail/web/wallet-preview.css?v=261227-1">
 </head>
 
 <body>
@@ -917,8 +918,9 @@ html[data-appearance=dark] #recipientSkeleton{--skeleton-base:#38383e;--skeleton
 </svg>
 
 <header class="header">
-  <div class="brand"><img class="amber-logo" src="./design/amber/art/logo.svg" alt="" width="34" height="34"> Mirohodec Shop</div>
+  <div class="brand"><img class="amber-logo" src="./design/amber/art/logo.svg" alt="" width="34" height="34"> Mirohodec Shop</div><button type="button" class="s27wallet" id="s27WalletOpen" aria-label="Кошелёк"><i><svg viewBox="0 0 24 24" aria-hidden="true" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v2M3 7v12a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-2M3 7l13-4"/><path d="M16 10h6v7h-6a3.5 3.5 0 0 1 0-7z"/><path d="M17 13.5h.01"/></svg></i><span>Баланс</span></button>
 </header>
+<dialog id="s27WalletDialog" aria-labelledby="s27WalletTitle"><div class="s27wallet-heading"><h2 id="s27WalletTitle">Кошелёк</h2><button class="s27wallet-x" type="button" data-wallet-close aria-label="Закрыть">×</button></div><div class="s27wallet-hero"><small>Баланс магазина</small><strong>— UZS</strong><span class="s27wallet-badge">Пополнение готовится</span></div><p class="s27wallet-text">Пополнение пока недоступно. Не переводите деньги до подключения оплаты.</p><button type="button" class="s27wallet-close" data-wallet-close>Понятно</button></dialog>
 
 <section id="shopPage">
   <!-- s27:catalog -->
@@ -2794,7 +2796,7 @@ openBlockWorldInvitation();
   settle();
 })();
 </script>
-<script src="./design/amber/language.js?v=261227-uz-manual"></script>
+<script src="./design/amber/language.js?v=261227-wallet"></script>
 <script>
 (() => {
  const sheet=document.getElementById("amberSettingsSheet"), select=document.getElementById("amberLanguage"), title=document.getElementById("amberSettingsTitle"), currency=document.getElementById("amberCurrencyOptions"), language=document.getElementById("amberLanguageOptions");
@@ -2829,5 +2831,6 @@ apply(root.dataset.appearance==="dark",false);
 <script src="./retail/web/preview-data.js?v=261227-price-preview"></script>
 <script src="./retail/web/preview.js?v=261227-home-currency-v3"></script>
 <!-- s27:preview-body:end -->
+<script src="./retail/web/wallet-preview.js?v=261227-1"></script>
 </body>
 </html>

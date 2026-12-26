@@ -1,0 +1,17 @@
+/* Wallet preview. No real payment endpoint or balance is displayed. */
+.app>.header{flex-wrap:nowrap!important;gap:6px;justify-content:space-between}
+.app>.header .brand{font-size:clamp(14px,4.5vw,21px);white-space:nowrap;min-width:0}
+.app>.header .amber-logo{width:clamp(23px,7vw,34px);height:auto}
+.s27wallet{flex-shrink:0;display:flex;align-items:center;gap:6px;padding:6px 9px;border:1px solid var(--amber-edge,#e5e1d8);border-radius:30px;background:var(--appearance-surface,#fff);color:var(--amber-ink,#242326);font-size:12px;font-weight:750;box-shadow:0 1px 5px #0000000b}
+.s27wallet i{background:var(--amber-soft,#fff1d0);color:#b7770a;width:28px;height:28px;border-radius:50%;display:grid;place-items:center}
+.s27wallet i svg{width:17px;height:17px}html[data-appearance=dark] .s27wallet i{color:#ffc052}
+.s27wallet:focus-visible{outline:2px solid #ffbf35;outline-offset:2px}
+#s27WalletDialog{width:min(100% - 28px,440px);max-height:85vh;padding:18px;border:1px solid var(--amber-edge,#e7e3dc);border-radius:24px;background:var(--appearance-surface,#fff);color:var(--amber-ink,#222);box-shadow:0 15px 60px #0005}
+#s27WalletDialog::backdrop{background:#0008}
+.s27wallet-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:14px}.s27wallet-heading h2{margin:0;font-size:21px}
+.s27wallet-x{border:0;background:var(--amber-soft,#fff0d0);border-radius:50%;width:35px;height:35px;font-size:22px;color:var(--amber-ink,#222)}
+.s27wallet-hero{background:linear-gradient(140deg,#222329,#333139 60%,#715529);color:#fff9eb;border-radius:19px;padding:20px;display:grid;gap:8px;min-height:130px}
+.s27wallet-hero small{opacity:.8;font-size:13px}.s27wallet-hero strong{font-size:32px;letter-spacing:-1px}.s27wallet-hero .s27wallet-badge{font-size:12px;color:#ffd27d;background:#ffffff13;padding:6px 9px;border-radius:10px;width:fit-content}
+.s27wallet-text{font-size:14px;color:var(--amber-muted,#777);line-height:1.5;margin:15px 0}
+.s27wallet-close{width:100%;border:0;border-radius:12px;background:#ffbf35;color:#33250a;font-weight:750;padding:14px;font-size:15px}
+@media(max-width:350px){.s27wallet{padding:5px 7px}.s27wallet i{width:24px;height:24px}.s27wallet>span{font-size:11px}}

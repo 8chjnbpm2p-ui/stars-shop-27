@@ -15,7 +15,7 @@
   const esc = x => String(x).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
   const chevron = '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6" stroke="currentColor" stroke-width="2.3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   const back = '<button type="button" class="r-back" data-home>← В магазин</button>';
-  const notice = '<div class="r-info">Каталог обновляется. Заказы и оплата временно недоступны.</div>';
+  const notice = '<div class="r-info">Цены предварительные. Заказы и оплата временно недоступны.</div>';
   const resetTop=()=>{window.scrollTo({top:0,left:0,behavior:"instant"});if(document.scrollingElement)document.scrollingElement.scrollTop=0;};
   function home(){
     shopPage.classList.remove("r-telegram");
@@ -26,18 +26,26 @@
     ).join("")+'</div>';
     resetTop();
   }
-  const unavailable = '<span class="r-price" style="white-space:normal">Цена уточняется</span>';
+  const priceText=value=>Number.isSafeInteger(value)&&value>0?"≈ "+value.toLocaleString("ru-RU")+" сум":"Цена уточняется";
+  const starsPrices=new Map((data.tg?.Stars||[]).map(o=>[o.name.match(/^([0-9]+) Stars$/)?.[1],o.previewUzs]));
+  const premiumPrices=new Map((data.tg?.["Подписка"]||[]).map(o=>[o.name.match(/([0-9]+) мес/)?.[1],o.previewUzs]));
   // Keep the original gold Telegram hero, tabs and illustrated cards.
   function lockCard(card) {
     const price=card.querySelector(".price");
-    if(price){delete price.dataset.priceUzs; delete price.dataset.priceRub; delete price.dataset.pricePrefix; price.textContent="Цена уточняется";}
+    if(price){
+      delete price.dataset.priceUzs; delete price.dataset.priceRub; delete price.dataset.pricePrefix;
+      const amount=card.querySelector(".amount")?.textContent||"";
+      const quantity=amount.replace(/[^0-9]/g,"");
+      const value=card.classList.contains("star-pack")?starsPrices.get(quantity):premiumPrices.get(quantity);
+      price.textContent=priceText(value);price.title="Предварительная цена в сумах";
+    }
     const buy=card.querySelector("button");
     if(buy){buy.removeAttribute("onclick");buy.disabled=true;buy.setAttribute("aria-label","Пока недоступно");buy.textContent="Недоступно";}
   }
   let telegramPrepared=false;
   function telegramCategory(){
     shopPage.classList.add("r-telegram");
-    root.innerHTML=back+'<span class="r-preview-pill">Оплата готовится</span>';
+    root.innerHTML=back+'<span class="r-preview-pill">Цены предварительные</span>';
     if(!telegramPrepared){
       const stars=document.querySelector("#shopStarsCategory .products");
       const existing=[...stars.querySelectorAll(".card")];
@@ -104,13 +112,13 @@
     activeGame=id;
     const [key,shortTitle,title,subtitle,kind]=section;
     const options=data[id]?.[key]||[];
-    root.innerHTML=back+'<span class="r-preview-pill">Оплата готовится</span>'+
+    root.innerHTML=back+'<span class="r-preview-pill">Цены предварительные</span>'+
       '<div class="r-game-view" data-game="'+id+'"><div class="r-game-hero"><div class="r-game-hero-copy"><small>'+esc(brands[id][0])+'</small><h1>'+esc(title)+'</h1><p>'+esc(subtitle)+'</p></div><div class="r-game-hero-art">'+gameArt(id,kind)+'</div></div>'+
       '<div class="r-game-tabs" role="tablist" aria-label="Тип товара">'+tabs.map((t,i)=>'<button type="button" role="tab" aria-selected="'+String(i===tabIndex)+'" data-game-tab="'+i+'">'+esc(t[1])+'</button>').join("")+'</div>'+
       (id==="rb"?'<p class="r-info">Продажа карт станет доступна после подтверждения авторизации продавца.</p>':'')+
       '<div class="r-game-grid" role="tabpanel">'+(options.length?options.map(o=>{
         const name=String(o.name).replace(/^([0-9]{4,})(?=\s)/,n=>Number(n).toLocaleString("ru-RU"));
-        return '<article class="r-game-pack'+(name.length>18?' r-game-long':'')+'"><div class="r-game-pack-art" aria-hidden="true">'+gameArt(id,kind)+'</div><strong class="r-game-name">'+esc(name)+'</strong><span class="r-game-price">Цена уточняется</span><button type="button" class="r-game-buy" disabled aria-label="Пока недоступно">'+bag+'</button></article>';
+        return '<article class="r-game-pack'+(name.length>18?' r-game-long':'')+'"><div class="r-game-pack-art" aria-hidden="true">'+gameArt(id,kind)+'</div><strong class="r-game-name">'+esc(name)+'</strong><span class="r-game-price" title="Предварительная цена в сумах">'+esc(priceText(o.previewUzs))+'</span><button type="button" class="r-game-buy" disabled aria-label="Пока недоступно">'+bag+'</button></article>';
       }).join(""):'<p class="r-muted">Пока недоступно</p>')+'</div></div>';
     resetTop();
     const current=root.querySelector('[aria-selected="true"][data-game-tab]');

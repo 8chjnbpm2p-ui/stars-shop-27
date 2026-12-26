@@ -199,3 +199,7 @@ html[data-appearance=dark] #s27Store .r-game-view{--game-tint:#30271b;--game-tin
 html[data-appearance=dark] #s27Store .r-game-view[data-game=ml]{--game-tint:#202c40;--game-tint-end:#2e4265;--game-hint:#c8ddfb;--game-art:#78a9ec}
 html[data-appearance=dark] #s27Store .r-game-view[data-game=gi]{--game-tint:#203333;--game-tint-end:#294f4f;--game-hint:#bfe4e3;--game-art:#64bbb8}
 html[data-appearance=dark] #s27Store .r-game-pack{background:var(--appearance-surface);border-color:var(--amber-edge)}
+
+/* Long indicative prices wrap without changing the disabled purchase action. */
+#s27Store .r-game-price,#shopPage.r-telegram :is(.star-pack,.premium-plan) .price{font-variant-numeric:tabular-nums;white-space:normal;overflow-wrap:normal;letter-spacing:-.025em}
+@media(max-width:360px){#s27Store .r-game-price,#shopPage.r-telegram :is(.star-pack,.premium-plan) .price{font-size:11px}}

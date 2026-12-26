@@ -76,7 +76,7 @@
     const subtitles={tg:"Stars, Premium и подарки",pubg:"UC, Prime, Royale Pass",ml:"Алмазы и подписки",gi:"Кристаллы и благословение",rb:"Подарочные карты"};
     const titles={tg:"Telegram",pubg:"PUBG<br>Mobile",ml:"Mobile<br>Legends",gi:"Genshin<br>Impact",rb:"Roblox"};
     const descriptions={tg:"Stars, Premium<br>и подарки",pubg:"UC, Prime<br>и Royale Pass",ml:"Алмазы<br>и пропуски",gi:"Кристаллы<br>и благословение",rb:"Подарочные карты"};
-    store.innerHTML=`<h1>Магазин</h1><div class="r-grid s27-claude-grid">${Object.entries(brands).map(([c,title])=>{
+    store.innerHTML=`<div class="r-grid s27-claude-grid">${Object.entries(brands).map(([c,title])=>{
       const groups=[...new Set(items.filter(o=>o.category===c).map(o=>o.group))];
       const full={tg:2,pubg:4,ml:3,gi:3,rb:1};
       const desc=groups.length>=full[c]?subtitles[c]:(groups.length?groups.join(", "):

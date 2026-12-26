@@ -825,6 +825,11 @@ body.vpn-mode #vpnPage,body.vpn-mode #vpnPage .vpn-shell{background:#faf9f6!impo
 <script>document.documentElement.classList.add("s27-preview");</script>
 <link rel="stylesheet" href="./retail/web/catalog.css?v=261227-mirocodec">
 <!-- s27:preview-head:end -->
+<script>
+try{document.documentElement.dataset.appearance=localStorage.getItem("s27.appearance")==="dark"?"dark":"light"}catch{document.documentElement.dataset.appearance="light"}
+</script>
+<link rel="stylesheet" href="./design/amber/appearance.css?v=261227-theme">
+
 </head>
 
 <body>
@@ -1038,6 +1043,7 @@ body.vpn-mode #vpnPage,body.vpn-mode #vpnPage .vpn-shell{background:#faf9f6!impo
   <h2 class="profile-section-title amber-settings-title">Настройки</h2>
   <div class="profile-menu-card amber-settings-card"><div class="amber-setting-row" data-amber-row="currency"><span class="amber-settings-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="15" rx="3"/><path d="M21 11h-6a3 3 0 0 0 0 6h6M6 5l11-3"/></svg></span><div class="amber-setting-label">Валюта</div>
   <button type="button" class="amber-setting-opener" data-amber-setting-open="currency"><span id="amberCurrencyValue">UZS</span><span aria-hidden="true">›</span></button></div><div class="amber-setting-row" data-amber-row="language"><span class="amber-settings-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg></span><span class="amber-setting-label">Язык</span><button type="button" class="amber-setting-opener" data-amber-setting-open="language"><span id="amberLangValue">Русский</span><span aria-hidden="true">›</span></button></div>
+  <div class="amber-setting-row"><span class="amber-settings-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M20 14.5A9 9 0 0 1 9.5 4 9 9 0 1 0 20 14.5Z"/></svg></span><span class="amber-setting-label appearance-label">Режим</span><button type="button" class="appearance-control" id="appearanceToggle" role="switch" aria-label="Тёмная тема" aria-checked="false"><span id="appearanceValue">Светлый</span><span class="appearance-track" aria-hidden="true"><span class="appearance-thumb"><svg class="appearance-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/></svg><svg class="appearance-moon" viewBox="0 0 24 24" fill="currentColor"><path d="M20 14.5A9 9 0 0 1 9.5 4 9 9 0 1 0 20 14.5Z"/></svg></span></span></button></div>
   </div>
 
   <!-- Tree artwork: RainbowDoor / Pixabay Content License, source: https://pixabay.com/illustrations/ai-generated-christmas-tree-9221438/ -->
@@ -1350,9 +1356,10 @@ function syncAmberSurfaces() {
     try { if (typeof tg[method] === "function" && (!tg.isVersionAtLeast || tg.isVersionAtLeast(minVersion))) tg[method](color); }
     catch (_) { /* CSS still supplies the light safe-area fallback. */ }
   };
-  set("setHeaderColor", playing ? amberOriginalChrome.header : "#faf9f6", "6.9");
-  set("setBackgroundColor", playing ? amberOriginalChrome.background : "#faf9f6", "6.1");
-  set("setBottomBarColor", playing ? amberOriginalChrome.bottom : "#fffdfa", "7.10");
+  const dark=document.documentElement.dataset.appearance==='dark';
+  set("setHeaderColor", playing ? amberOriginalChrome.header : dark ? "#171719" : "#faf9f6", "6.9");
+  set("setBackgroundColor", playing ? amberOriginalChrome.background : dark ? "#171719" : "#faf9f6", "6.1");
+  set("setBottomBarColor", playing ? amberOriginalChrome.bottom : dark ? "#222226" : "#fffdfa", "7.10");
 }
 if (tg) {
   tg.ready();
@@ -2760,6 +2767,21 @@ openBlockWorldInvitation();
  language.querySelectorAll("[data-amber-language]").forEach(b=>b.addEventListener("click",()=>{select.value=b.dataset.amberLanguage;select.dispatchEvent(new Event("change",{bubbles:true}));sync();close();}));
  document.getElementById("amberCloseSettings").addEventListener("click",close);
  document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!sheet.classList.contains("hidden"))close();});sync();
+})();
+</script>
+<script>
+(()=>{
+const toggle=document.getElementById("appearanceToggle"),value=document.getElementById("appearanceValue"),root=document.documentElement;
+function apply(dark,persist){
+root.dataset.appearance=dark?"dark":"light";
+toggle.setAttribute("aria-checked",String(dark));
+value.textContent=dark?"Тёмный":"Светлый";
+document.querySelector('meta[name="theme-color"]').content=dark?"#171719":"#faf9f6";
+if(persist){try{localStorage.setItem("s27.appearance",dark?"dark":"light")}catch{}}
+if(typeof syncAmberSurfaces==="function")syncAmberSurfaces();
+}
+toggle.addEventListener("click",()=>apply(toggle.getAttribute("aria-checked")!=="true",true));
+apply(root.dataset.appearance==="dark",false);
 })();
 </script>
 <!-- s27:extensions-body -->

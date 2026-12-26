@@ -1,0 +1,70 @@
+/* Optional appearance setting. The original light theme remains unchanged. */
+#profilePage .appearance-control{display:flex;gap:9px;align-items:center;justify-content:flex-end;flex:0 0 auto;border:0;background:none;color:var(--amber-muted);font:inherit;font-size:14px;padding:8px 0;min-height:44px}
+#profilePage .appearance-track{position:relative;display:block;width:50px;height:30px;border-radius:20px;background:#deddd9;flex:0 0 50px;box-shadow:inset 0 0 0 1px #00000008;transition:background .18s}
+#profilePage .appearance-thumb{position:absolute;inset:3px auto 3px 3px;width:24px;border-radius:50%;background:#fff;color:#b88116;display:grid;place-items:center;box-shadow:0 2px 5px #0002;transition:transform .18s}
+#profilePage .appearance-thumb svg{width:15px;height:15px}
+#profilePage .appearance-thumb .appearance-moon{display:none}
+#profilePage .appearance-control[aria-checked=true] .appearance-track{background:#ffbf35}
+#profilePage .appearance-control[aria-checked=true] .appearance-thumb{transform:translateX(20px);color:#26232c}
+#profilePage .appearance-control[aria-checked=true] .appearance-moon{display:block}
+#profilePage .appearance-control[aria-checked=true] .appearance-sun{display:none}
+#profilePage .appearance-control:focus-visible{outline:2px solid #e5a722;outline-offset:4px;border-radius:7px}
+@media(max-width:355px){#profilePage .appearance-control{font-size:12px;gap:6px}#profilePage .appearance-label{font-size:15px}}
+@media(prefers-reduced-motion:reduce){#profilePage .appearance-track,#profilePage .appearance-thumb{transition:none}}
+html[data-appearance=dark]{--amber-paper:#171719;--amber-ink:#f2f1ef;--amber-muted:#b9b7be;--amber-edge:#39383e;--amber-gold:#ffbf35;--amber-soft:#45351d;--amber-shadow:0 5px 16px #0002;--appearance-surface:#25252a;--appearance-raised:#303037;--appearance-warn:#49381b;--appearance-gold-text:#ffd078;background:var(--amber-paper);color-scheme:dark}
+html[data-appearance=dark] body:not(.game-mode):not(.vpn-mode) .app>.header{background:var(--appearance-surface)}
+html[data-appearance=dark].s27-preview.stars-fullscreen body:not(.game-mode):not(.vpn-mode)::before{background:var(--amber-paper)}
+html[data-appearance=dark] body:not(.game-mode):not(.vpn-mode) .bottom-nav,
+html[data-appearance=dark] body.game-mode:has(#gameLibrary:not(.hidden)) .bottom-nav{background:#222226f4}
+html[data-appearance=dark] body .bottom-nav .nav-button{color:var(--amber-muted)}
+html[data-appearance=dark] body .bottom-nav .nav-button.active{color:var(--amber-ink)}
+html[data-appearance=dark] body .bottom-nav .nav-button.active svg{color:#ffbf35;fill:#5d461b}
+html[data-appearance=dark] #shopPage .shop-hero,
+html[data-appearance=dark] .amber-support-hero,
+html[data-appearance=dark] .amber-service-hero{background:linear-gradient(115deg,#30271b,#4b3519)}
+html[data-appearance=dark] #shopPage .shop-hero[data-amber-category=premium]{background:linear-gradient(115deg,#282337,#46365f)}
+html[data-appearance=dark] #shopPage .shop-hero[data-amber-category=nft]{background:linear-gradient(115deg,#322621,#4d3225)}
+html[data-appearance=dark] #shopPage .shop-hero h1{color:var(--amber-ink)}
+html[data-appearance=dark] #shopPage .shop-hero .subtitle,
+html[data-appearance=dark] .amber-service-hero p,
+html[data-appearance=dark] .amber-support-hero .subtitle{color:#e1d2b7}
+html[data-appearance=dark] #shopPage .shop-hero[data-amber-category=premium] .subtitle{color:#d8c9ee}
+html[data-appearance=dark] #shopPage .shop-tabs{border-color:var(--amber-edge)}
+html[data-appearance=dark] #shopPage .shop-tabs .shop-tab{color:var(--amber-muted)}
+html[data-appearance=dark] #shopPage .shop-tabs .shop-tab.active{color:var(--amber-ink)}
+html[data-appearance=dark] #shopPage :is(.star-pack,.premium-plan,.market-lot,.market-form,.market-status){background:var(--appearance-surface);border-color:var(--amber-edge)}
+html[data-appearance=dark] #shopPage :is(.market-number,.market-pick-any,.market-chip){background:var(--appearance-warn);color:var(--appearance-gold-text);border-color:#66512d}
+html[data-appearance=dark] #shopPage :is(input,textarea){background:var(--appearance-raised)!important;color:var(--amber-ink)!important;border-color:var(--amber-edge)!important}
+html[data-appearance=dark] #profilePage :is(.user-header,.profile-menu-card,.amber-destination,.winter-tree-count){background:var(--appearance-surface);border-color:var(--amber-edge)}
+html[data-appearance=dark] #profilePage :is(.user-avatar,.amber-settings-icon,.menu-icon){background:var(--appearance-warn);color:var(--appearance-gold-text)}
+html[data-appearance=dark] #profilePage .profile-footer{color:var(--amber-muted)}
+html[data-appearance=dark] .amber-faq,
+html[data-appearance=dark] #amberSettingsSheet:not(.hidden),
+html[data-appearance=dark] #amberSettingsSheet .amber-setting-option,
+html[data-appearance=dark] .amber-service-dialog{background:var(--appearance-surface);color:var(--amber-ink);border-color:var(--amber-edge)}
+html[data-appearance=dark] #amberSettingsSheet .amber-sheet-close{background:var(--appearance-raised);color:var(--amber-ink)}
+html[data-appearance=dark] #amberSettingsSheet .amber-option-check{color:var(--appearance-gold-text)}
+html[data-appearance=dark] #orderPanel :is(.order-card,.order-stats,.order-switch button[aria-selected=true]){background:var(--appearance-surface);color:var(--amber-ink);border-color:var(--amber-edge)}
+html[data-appearance=dark] #orderPanel .order-switch{background:var(--appearance-raised)}
+html[data-appearance=dark] #gameLibrary .game-library-card{background:var(--appearance-surface);border-color:var(--amber-edge)}
+html[data-appearance=dark] #gameLibrary .game-library-eyebrow{color:var(--appearance-gold-text)}
+html[data-appearance=dark] body.vpn-mode #vpnPage :is(.vpn-card,.amber-vpn-connect,.amber-vpn-speeds,.amber-vpn-settings,[data-vpn-location]){background:var(--appearance-surface);border-color:var(--amber-edge);color:var(--amber-ink)}
+html[data-appearance=dark] body.vpn-mode #vpnPage .vpn-gold{color:var(--appearance-gold-text)}
+html[data-appearance=dark] body.vpn-mode #vpnPage .vpn-tabs{background:#222226f4}
+html[data-appearance=dark] body.vpn-mode #vpnPage .vpn-tabs button{color:var(--amber-muted)}
+html[data-appearance=dark] body.vpn-mode #vpnPage .vpn-tabs button[aria-pressed=true]{color:var(--amber-ink)}
+html[data-appearance=dark] body.vpn-mode #vpnPage #starsVpnPower{border-color:var(--appearance-raised)}
+html[data-appearance=dark] body.vpn-mode #vpnPage .amber-vpn-map::before{opacity:.36}
+html[data-appearance=dark] :is(.amber-vpn-country-icon,.amber-vpn-icon){background:var(--appearance-warn);color:var(--appearance-gold-text)}
+html[data-appearance=dark] .s27{color:var(--amber-ink)}
+html[data-appearance=dark] .s27 :is(h1,h2),html[data-appearance=dark] #shopPage .s27 h1,html[data-appearance=dark] #orderPanel .s27 h1{color:var(--amber-ink)}
+html[data-appearance=dark] .s27 :is(.r-muted,.r-back,.r-caption small,.r-line span,.r-order-id,.r-guide,.r-product span,.r-heading span,.r-audit small){color:var(--amber-muted)}
+html[data-appearance=dark] .s27 .r-paper,html[data-appearance=dark] .s27 .r-cta.r-gray{background:var(--appearance-surface);border-color:var(--amber-edge);color:var(--amber-ink)}
+html[data-appearance=dark] .s27 .r-info,html[data-appearance=dark] #shopPage.r-telegram .r-info,html[data-appearance=dark] #s27Store .r-preview-pill{background:var(--appearance-warn);color:var(--appearance-gold-text)}
+html[data-appearance=dark] .r-price,html[data-appearance=dark] .s27 .r-heading .r-state{color:var(--appearance-gold-text)}
+html[data-appearance=dark] .s27 .r-packages button+button,html[data-appearance=dark] .s27 .r-audit>div+div,html[data-appearance=dark] .s27 .r-line{border-color:var(--amber-edge)}
+html[data-appearance=dark] .s27 input,html[data-appearance=dark] .s27 select{background:var(--appearance-raised);border-color:var(--amber-edge);color:var(--amber-ink)}
+html[data-appearance=dark] .s27 label{color:var(--amber-ink)}
+html[data-appearance=dark] .r-tabs{background:var(--appearance-raised)}
+html[data-appearance=dark] .r-tabs button[aria-pressed=true]{background:var(--appearance-surface)}
+html[data-appearance=dark] #s27Store .s27-claude-grid .s27-claude-card{box-shadow:0 4px 14px #0004}

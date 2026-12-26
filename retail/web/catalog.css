@@ -161,3 +161,9 @@ html body:not(.game-mode):not(.vpn-mode) .app:has(#shopPage:not(.hidden) .r-grid
 #shopPage #shopStarsCategory .pack-art.pack-5000{background:url("./stars-5000.webp") center/auto 97% no-repeat}
 #shopPage #shopStarsCategory .pack-art.pack-10000{background:url("./stars-10000.webp") center/auto 97% no-repeat}
 #shopPage #shopStarsCategory .pack-art.pack-15000{background:url("./stars-15000.webp") center/auto 97% no-repeat}
+
+/* Approved distinct Premium illustrations. */
+#shopPage .shop-hero[data-amber-category=premium]:after{background:url("./premium-hero.webp") center/contain no-repeat}
+#shopPage #shopPremiumCategory .pack-art.premium-art-3{background:url("./premium-3.webp") center/auto 97% no-repeat}
+#shopPage #shopPremiumCategory .pack-art.premium-art-6{background:url("./premium-6.webp") center/auto 97% no-repeat}
+#shopPage #shopPremiumCategory .pack-art.premium-art-12{background:url("./premium-12.webp") center/auto 97% no-repeat}

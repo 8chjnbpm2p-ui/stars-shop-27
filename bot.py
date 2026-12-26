@@ -3160,12 +3160,19 @@ async def main(*, retail_runtime=None):
     )
 
     channel_task = asyncio.create_task(channel_worker())
+    preflight_task = None
+    if os.environ.get("S27_PREFLIGHT") == "1" and os.environ.get("S27_LIVE_ENABLED") != "1":
+        from retail.diagnostics import run_preflight
+        preflight_task = asyncio.create_task(asyncio.to_thread(run_preflight, os.environ))
     try:
         await asyncio.Event().wait()
 
     finally:
         channel_task.cancel()
         await asyncio.gather(channel_task, return_exceptions=True)
+        if preflight_task is not None:
+            preflight_task.cancel()
+            await asyncio.gather(preflight_task, return_exceptions=True)
         await runner.cleanup()
 
         await telegram_app.updater.stop()

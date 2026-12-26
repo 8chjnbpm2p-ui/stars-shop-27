@@ -156,8 +156,8 @@ html body:not(.game-mode):not(.vpn-mode) .app:has(#shopPage:not(.hidden) .r-grid
 @media(prefers-reduced-motion:reduce){#s27Store .s27-claude-card{transition:none}}
 
 /* Approved Stars bundle illustrations; original 50–500 cards remain unmodified. */
-#shopPage #shopStarsCategory .pack-art.pack-1000{background-image:url("./stars-1000.webp")}
-#shopPage #shopStarsCategory .pack-art.pack-2000{background-image:url("./stars-2000.webp")}
-#shopPage #shopStarsCategory .pack-art.pack-5000{background-image:url("./stars-5000.webp")}
-#shopPage #shopStarsCategory .pack-art.pack-10000{background-image:url("./stars-10000.webp")}
-#shopPage #shopStarsCategory .pack-art.pack-15000{background-image:url("./stars-15000.webp")}
+#shopPage #shopStarsCategory .pack-art.pack-1000{background:url("./stars-1000.webp") center/auto 97% no-repeat}
+#shopPage #shopStarsCategory .pack-art.pack-2000{background:url("./stars-2000.webp") center/auto 97% no-repeat}
+#shopPage #shopStarsCategory .pack-art.pack-5000{background:url("./stars-5000.webp") center/auto 97% no-repeat}
+#shopPage #shopStarsCategory .pack-art.pack-10000{background:url("./stars-10000.webp") center/auto 97% no-repeat}
+#shopPage #shopStarsCategory .pack-art.pack-15000{background:url("./stars-15000.webp") center/auto 97% no-repeat}

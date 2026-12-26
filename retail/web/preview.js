@@ -47,7 +47,9 @@
         if(!quantity||sizes.has(quantity))continue;
         const card=existing.at(-1).cloneNode(true);
         card.classList.add("s27-large-pack");
-        card.querySelector(".amount strong").textContent=quantity;
+        const art=card.querySelector(".pack-art");
+        if(art && ["1000","2000","5000","10000","15000"].includes(quantity)){art.classList.remove("pack-500");art.classList.add("pack-"+quantity);}
+        card.querySelector(".amount strong").textContent=Number(quantity).toLocaleString("ru-RU");
         lockCard(card);
         stars.append(card);sizes.add(quantity);
       }

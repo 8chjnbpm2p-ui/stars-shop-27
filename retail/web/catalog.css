@@ -154,3 +154,10 @@ html body:not(.game-mode):not(.vpn-mode) .app:has(#shopPage:not(.hidden) .r-grid
 #s27Store .s27-claude-card:focus-visible{outline:3px solid #D88B12;outline-offset:2px}
 @media(max-width:350px){#s27Store .s27-claude-copy{padding:11px 10px 0}#s27Store .s27-claude-card[data-id=rb] .s27-claude-copy{padding:14px 12px}#s27Store .s27-claude-go{left:12px;bottom:12px;width:27px;height:27px}}
 @media(prefers-reduced-motion:reduce){#s27Store .s27-claude-card{transition:none}}
+
+/* Approved Stars bundle illustrations; original 50–500 cards remain unmodified. */
+#shopPage #shopStarsCategory .pack-art.pack-1000{background-image:url("./stars-1000.webp")}
+#shopPage #shopStarsCategory .pack-art.pack-2000{background-image:url("./stars-2000.webp")}
+#shopPage #shopStarsCategory .pack-art.pack-5000{background-image:url("./stars-5000.webp")}
+#shopPage #shopStarsCategory .pack-art.pack-10000{background-image:url("./stars-10000.webp")}
+#shopPage #shopStarsCategory .pack-art.pack-15000{background-image:url("./stars-15000.webp")}

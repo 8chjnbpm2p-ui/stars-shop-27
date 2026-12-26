@@ -80,7 +80,7 @@
       const desc=groups.length>=full[c]?subtitles[c]:(groups.length?groups.join(", "):
          (c==="tg"?"Архив подарков":"Нет доступных товаров"));
       return `<button type="button" class="r-card" data-r="category" data-id="${c}">
-        <span class="r-art r-${c}"><img class="r-cover" alt="" src="${artwork(c+"-studio.webp")}" loading="eager" decoding="async"></span>
+        <span class="r-art r-${c}"><img class="r-cover" alt="" src="${artwork(c+"-cover.svg")}" loading="eager" decoding="async"></span>
         <span class="r-caption"><strong>${title}</strong>${chevron}<small>${esc(desc)}</small></span></button>`
     }).join("")}</div>`;
   }

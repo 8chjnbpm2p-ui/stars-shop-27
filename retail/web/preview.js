@@ -20,7 +20,7 @@
   function home(){
     shopPage.classList.remove("r-telegram");
     root.innerHTML='<h1>Магазин</h1>'+notice+'<div class="r-grid">'+Object.entries(brands).map(([id,v])=>
-      '<button type="button" class="r-card" data-id="'+id+'"><span class="r-art r-'+id+'"><img alt="" class="r-cover" src="./retail/web/'+id+'-studio.webp" loading="eager"></span><span class="r-caption"><strong>'+v[0]+'</strong>'+chevron+'<small>'+v[1]+'</small></span></button>'
+      '<button type="button" class="r-card" data-id="'+id+'"><span class="r-art r-'+id+'"><img alt="" class="r-cover" src="./retail/web/'+id+'-cover.svg" loading="eager"></span><span class="r-caption"><strong>'+v[0]+'</strong>'+chevron+'<small>'+v[1]+'</small></span></button>'
     ).join("")+'</div>';
     resetTop();
   }

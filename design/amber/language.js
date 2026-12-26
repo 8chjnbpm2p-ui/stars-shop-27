@@ -79,6 +79,7 @@
     "Разделы VPN":"VPN bo‘limlari","Раздел заказов":"Buyurtmalar bo‘limi","Сводка покупок":"Xaridlar ma’lumoti","Этапы заказа":"Buyurtma bosqichlari",
     "Открыть меню разделов":"Menyuni ochish","Играть":"O‘ynash","Играть в Block World":"Block World o‘ynash"
   }));
+  for (const [original, localized] of Object.entries({"Цены предварительные. Заказы и оплата временно недоступны.":"Narxlar dastlabki. Buyurtmalar va to‘lov vaqtincha mavjud emas.","Цены предварительные":"Dastlabki narxlar","Цена уточняется":"Narx aniqlanmoqda","Предварительная цена в сумах":"So‘mdagi dastlabki narx","Пока недоступно":"Hozircha mavjud emas","Недоступно":"Mavjud emas","Stars, Premium и подарки":"Stars, Premium va sovg‘alar","Stars, Premium":"Stars, Premium","и подарки":"va sovg‘alar","UC, Prime и Royale Pass":"UC, Prime va Royale Pass","UC, Prime":"UC, Prime","и Royale Pass":"va Royale Pass","Алмазы и пропуски":"Olmoslar va passlar","Алмазы":"Olmoslar","и пропуски":"va passlar","Кристаллы и благословение":"Kristallar va baraka","Кристаллы":"Kristallar","и благословение":"va baraka","Подарочные карты":"Sovg‘a kartalari","Игровая валюта PUBG Mobile.":"PUBG Mobile o‘yin valyutasi.","Подписки Prime и Prime Plus.":"Prime va Prime Plus obunalari.","Наборы":"To‘plamlar","Наборы и паки":"To‘plamlar","Игровые наборы и специальные паки.":"O‘yin to‘plamlari va maxsus paketlar.","Пропуски и награды сезона.":"Mavsum passlari va mukofotlari.","Валюта режима World of Wonder.":"World of Wonder rejimi valyutasi.","Тип товара":"Mahsulot turi","Пропуски":"Passlar","Пропуски и наборы":"Passlar va to‘plamlar","Игровая валюта Mobile Legends.":"Mobile Legends o‘yin valyutasi.","Еженедельные и ежемесячные наборы.":"Haftalik va oylik to‘plamlar.","Кристаллы Сотворения":"Yaratilish kristallari","Кристаллы Сотворения для Genshin Impact.":"Genshin Impact uchun Yaratilish kristallari.","Благословение":"Baraka","Благословение полой луны":"Oy barakasi","Благословение полой луны.":"Oy barakasi.","Карты":"Kartalar","Карты пополнения Robux.":"Robux to‘ldirish kartalari.","Продажа карт станет доступна после подтверждения авторизации продавца.":"Kartalar savdosi sotuvchi vakolati tasdiqlangach ochiladi.","Звёзды для подарков, подписок и покупок в Telegram.":"Telegramda sovg‘alar, obunalar va xaridlar uchun yulduzlar.","Оплата готовится":"To‘lov tayyorlanmoqda","Режим":"Rejim","Светлый":"Yorug‘","Тёмный":"Qorong‘i","Проверяем получателя…":"Qabul qiluvchi tekshirilmoqda…","Проверка занимает чуть больше времени. Подождите…":"Tekshiruv biroz ko‘proq vaqt olmoqda. Kutib turing…","Выбери локацию для VPN":"VPN uchun joylashuvni tanlang","Подборки":"To‘plamlar","Баланс":"Balans","Корзина":"Savat","В корзину":"Savatga","Увеличить":"Ko‘paytirish","Уменьшить":"Kamaytirish","Всего":"Jami","ДЕМО · без реальных платежей":"DEMO · haqiqiy to‘lovlarsiz","Только проверка интерфейса. Все суммы и заказы тестовые. Не переводите деньги.":"Faqat interfeys sinovi. Barcha summalar va buyurtmalar sinov uchun. Pul yubormang.","Демо-каталог · цены предварительные":"Demo-katalog · dastlabki narxlar","Корзина пока пуста":"Savat hozircha bo‘sh","Оформить тестовый заказ":"Sinov buyurtmasini rasmiylashtirish","Тестовое пополнение":"Sinov to‘ldirishi","Тестовый заказ":"Sinov buyurtmasi","Тестовый":"Sinov","Здесь будут все тестовые заказы из всех игр":"Barcha o‘yinlarning sinov buyurtmalari shu yerda ko‘rinadi","Демо-баланс":"Demo-balans","Забронируйте тестовую сумму. В демо нет номера карты и возможности перевода денег.":"Sinov summasini band qiling. Demo rejimida karta raqami va pul o‘tkazish imkoniyati yo‘q.","Сумма, например 50 000":"Summa, masalan 50 000","Забронировать тестовую сумму":"Sinov summasini band qilish","Имитировать подтверждение":"Tasdiqlashni sinash","Отменить бронь":"Bandni bekor qilish","История операций":"Operatsiyalar tarixi","Операций пока нет":"Hozircha operatsiyalar yo‘q","Светлая / тёмная тема":"Yorug‘ / qorong‘i mavzu","Тестовая покупка":"Sinov xaridi","Недостаточно тестового баланса. Пополните демо-баланс.":"Sinov balansi yetarli emas. Demo-balansni to‘ldiring.","Введите целое число от 1 000 сум или завершите текущую бронь.":"1 000 so‘mdan boshlab butun son kiriting yoki joriy bandni yakunlang.","Это тест интерфейса. Здесь не принимаются деньги и не выдаются цифровые товары.":"Bu interfeys sinovi. Bu yerda pul qabul qilinmaydi va raqamli mahsulotlar berilmaydi."})) dictionary.set(original, localized);
   let lang = "ru";
   try { if (localStorage.getItem(key) === "uz") lang = "uz"; } catch {}
   const records = new WeakMap(), attrs = new WeakMap();
@@ -86,6 +87,11 @@
     const trimmed = raw.trim().replace(/\s+/g," ");
     const exact = dictionary.get(trimmed);
     if (exact !== undefined) return raw.replace(raw.trim(),exact);
+    if (/^[+−-]?[\d\s]+ сум$/.test(trimmed)) return raw.replace(/ сум\s*$/," so‘m");
+    if (/^[\d\s]+ (алмаз|алмаза|алмазов)$/.test(trimmed)) return trimmed.replace(/ (алмаз|алмаза|алмазов)$/," olmos");
+    if (/ мес\.$/.test(trimmed)) return trimmed.replace(/ мес\.$/," oy");
+    if (/^\d+ шт\.$/.test(trimmed)) return trimmed.replace(" шт."," dona");
+    if (/^[\d\s]+ кристалл(?:а|ов)?$/.test(trimmed)) return trimmed.replace(/ кристалл(?:а|ов)?$/," kristall");
     if (/^Telegram Premium на \d+ мес\.$/.test(trimmed)) return trimmed.replace("Telegram Premium на ","Telegram Premium ").replace(" мес."," oy");
     if (/^[≈\d][\d\s≈]* сум$/.test(trimmed)) return raw.replace(/ сум\s*$/," so‘m");
     if (/^Сумма: /.test(trimmed)) return raw.replace("Сумма: ","Summa: ").replace(/ сум$/," so‘m");
@@ -137,9 +143,10 @@
   const observer = new MutationObserver(records => {
     for (const r of records) {
       if (r.type === "characterData") updateText(r.target);
+      else if (r.type === 'attributes') updateAttributes(r.target);
       else for (const n of r.addedNodes) scan(n);
     }
   });
   setLanguage(lang);
-  observer.observe(document.body,{subtree:true,childList:true,characterData:true});
+  observer.observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['placeholder','aria-label','title']});
 })();

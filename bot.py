@@ -17,6 +17,7 @@ from urllib.parse import parse_qsl
 import aiohttp
 from aiohttp import web
 from channel_admin import install_channel_admin
+from menu_messages import show_private_menu
 from blockworld_relay import make_blockworld_relay
 
 from telegram import (
@@ -1702,7 +1703,7 @@ async def catalog_home(update: Update, context: ContextTypes.DEFAULT_TYPE):
         return
     context.user_data.pop("support_mode", None)
     context.user_data.pop("catalog_category", None)
-    await update.effective_message.reply_text(
+    await show_private_menu(update.effective_message, context, db,
         "🛍 Выбери нужную категорию:",
         reply_markup=catalog_keyboard(),
     )
@@ -1713,7 +1714,7 @@ async def catalog_category_menu(update: Update, context: ContextTypes.DEFAULT_TY
         return
     context.user_data.pop("support_mode", None)
     context.user_data["catalog_category"] = category
-    await update.effective_message.reply_text(
+    await show_private_menu(update.effective_message, context, db,
         CATALOG_MENU[category][0] + "\nВыбери раздел:",
         reply_markup=catalog_keyboard(category),
     )
@@ -1735,7 +1736,7 @@ async def catalog_open_group(update: Update, context: ContextTypes.DEFAULT_TYPE,
     if label is None:
         return
     context.user_data["catalog_category"] = category
-    await update.effective_message.reply_text(
+    await show_private_menu(update.effective_message, context, db,
         CATALOG_MENU[category][0] + " · " + label + "\nОткрой каталог. Оплата пока готовится.",
         reply_markup=InlineKeyboardMarkup([[
             InlineKeyboardButton("🛍 Открыть раздел", web_app=WebAppInfo(url=f"{SHOP_URL}?section={category}&tab={group_index}"))
@@ -1765,7 +1766,7 @@ async def catalog_prices(update: Update, context: ContextTypes.DEFAULT_TYPE):
     if update.effective_chat.type != "private":
         return
     context.user_data.pop("support_mode", None)
-    await update.effective_message.reply_text(
+    await show_private_menu(update.effective_message, context, db,
         "💰 Цены уточняются. Актуальные товары можно посмотреть в каталоге.",
         reply_markup=InlineKeyboardMarkup([[
             InlineKeyboardButton("🛍 Открыть каталог", web_app=WebAppInfo(url=SHOP_URL))
@@ -1782,7 +1783,7 @@ async def show_shop_link(
     # Use an inline launch in this private chat instead.
     if update.effective_chat.type != "private":
         return
-    await update.effective_message.reply_text(
+    await show_private_menu(update.effective_message, context, db,
         "🛍 Открывай магазин напрямую кнопкой ниже или через «Магазин» рядом с полем сообщения.",
         reply_markup=InlineKeyboardMarkup([[
             InlineKeyboardButton(
@@ -1821,7 +1822,7 @@ async def start(
         )
         return
     context.user_data.pop("catalog_category", None)
-    await update.effective_message.reply_text(
+    await show_private_menu(update.effective_message, context, db,
         "⭐ Добро пожаловать в Mirohodec Shop!\n\n"
         "Telegram Stars, Premium, подарки и игровой донат в одном месте.\n\n"
         "Выбери категорию в меню ниже.",
@@ -1863,7 +1864,7 @@ async def support(
 ):
     if admin_id():
         context.user_data["support_mode"] = True
-        await update.effective_message.reply_text(
+        await show_private_menu(update.effective_message, context, db,
             "🆘 Поддержка Mirohodec Shop\n\n"
             "Напиши, что случилось или какой у тебя вопрос. "
             "Я передам сообщения администратору, а его ответы доставлю сюда.\n\n"
@@ -1886,7 +1887,7 @@ async def support(
         keyboard = None
         text = "Поддержка временно недоступна. Попробуй позже."
 
-    await update.effective_message.reply_text(
+    await show_private_menu(update.effective_message, context, db,
         text,
         reply_markup=keyboard,
     )

@@ -10,6 +10,7 @@ import time
 from datetime import datetime, timedelta, timezone
 from contextlib import closing
 
+from menu_messages import show_private_menu
 from telegram import InlineKeyboardButton as B, InlineKeyboardMarkup as K, ForceReply
 from telegram.ext import CommandHandler, CallbackQueryHandler, MessageHandler, ApplicationHandlerStop, filters
 
@@ -108,23 +109,23 @@ def install_channel_admin(app, db, admin_id):
     def owner_back():
         return K([[B("← В панель владельца", callback_data="ca:owner_home")]])
 
-    async def menu(m):
-        await m.reply_text("👑 Mirohodec Shop\nПанель владельца\n\nЗаказы, кошелёк, статистика и управление каналом.\nПриём оплаты пока отключён.", reply_markup=owner_keyboard())
+    async def menu(m, context, *, edit=False):
+        await show_private_menu(m, context, db, "👑 Mirohodec Shop\nПанель владельца\n\nЗаказы, кошелёк, статистика и управление каналом.\nПриём оплаты пока отключён.", reply_markup=owner_keyboard(), edit=edit)
 
-    async def channel_menu(m):
+    async def channel_menu(m, context, *, edit=False):
         ch = await ensure_channel(app.bot)
         title = re.sub(r"^канал\s+", "", ch["title"], flags=re.IGNORECASE).strip() or "Мироходец"
         title = title[:1].upper() + title[1:]
         rows = list(keyboard().inline_keyboard)
         rows.append([B("← В панель владельца", callback_data="ca:owner_home")])
-        await m.reply_text("📣 " + title + " · " + DEFAULT_CHANNEL + "\nВыбери действие:", reply_markup=K(rows))
+        await show_private_menu(m, context, db, "📣 " + title + " · " + DEFAULT_CHANNEL + "\nВыбери действие:", reply_markup=K(rows), edit=edit)
 
     def legacy_summary():
         with closing(db()) as c:
             rows = c.execute("SELECT status, COUNT(*) AS n FROM orders GROUP BY status ORDER BY status").fetchall()
         return {str(row[0]): int(row[1]) for row in rows}
 
-    async def shop_orders(m, *, stats=False):
+    async def shop_orders(m, context, *, stats=False, edit=False):
         counts = legacy_summary()
         statuses = {"WAITING_PAYMENT":"Ожидают оплаты", "PAYMENT_REPORTED":"На проверке",
                     "MANUAL_PROCESSING":"Ручная обработка", "SUBMITTING":"Обрабатываются",
@@ -137,12 +138,11 @@ def install_channel_admin(app, db, admin_id):
         else:
             lines.append("Заказов пока нет.")
         lines.extend(["", "Новые оплаченные заказы недоступны до подключения платежей."])
-        await m.reply_text("\n".join(lines), reply_markup=owner_back())
+        await show_private_menu(m, context, db, "\n".join(lines), reply_markup=owner_back(), edit=edit)
 
-    async def shop_payments(m):
-        await m.reply_text("💳 Пополнения\nРеальный приём платежей отключён.\n\nТестовый кошелёк и ручное подтверждение можно проверить без денежных переводов.",
-            reply_markup=K([[B("🧪 Тестовая админка", url="https://8chjnbpm2p-ui.github.io/stars-shop-27/cart-demo.html?v=wallet")],
-                            [B("← В панель владельца", callback_data="ca:owner_home")]]))
+    async def shop_payments(m, context, *, edit=False):
+        await show_private_menu(m, context, db, "💳 Пополнения\nПлатежи ещё не подключены.\n\nЗдесь будут заявки на пополнение и их подтверждение.",
+            reply_markup=owner_back(), edit=edit)
 
     async def ask(m, context, action, text):
         prompt = await m.reply_text(text, reply_markup=ForceReply(selective=True, input_field_placeholder="Ответь на это сообщение"))
@@ -208,20 +208,20 @@ def install_channel_admin(app, db, admin_id):
             c.execute("INSERT OR IGNORE INTO channel_lab(chat_id) VALUES (?)", (chat_id,))
             return c.execute("SELECT * FROM channel_lab WHERE chat_id=?", (chat_id,)).fetchone()
 
-    async def lab_menu(m):
+    async def lab_menu(m, context, *, edit=False):
         ch = await ensure_channel(app.bot)
         if not ch:
-            await m.reply_text("Сначала привяжи канал: /channel")
+            await show_private_menu(m, context, db, "Сначала привяжи канал: /channel", edit=edit)
             return
         state = lab_state(ch["chat_id"])
-        await m.reply_text("🌙 Лаборатория @mirohodec_blog\nЛичные размышления, характер, чувства, цели и жизненные наблюдения.\n\nПубликации только после подтверждения.", reply_markup=K([
+        await show_private_menu(m, context, db, "🌙 Лаборатория @mirohodec_blog\nЛичные размышления, характер, чувства, цели и жизненные наблюдения.\n\nПубликации только после подтверждения.", reply_markup=K([
             [B("🧩 Случайная викторина", callback_data="ca:quickquiz"), B("✏️ Своя викторина", callback_data="ca:quiz")],
             [B("📊 Опрос настроения", callback_data="ca:mood"), B("✏️ Свой опрос", callback_data="ca:poll")],
             [B("💡 Идея поста", callback_data="ca:idea"), B("✨ ИИ-редактор", callback_data="ca:ai")],
             [B("📈 Отчёт: " + ("ВКЛ" if state["daily"] else "ВЫКЛ"), callback_data="ca:daily")],
             [B("🏆 Опыт в обсуждениях: " + ("ВКЛ" if state["xp_group"] else "ВЫКЛ"), callback_data="ca:xp")],
             [B("← Панель владельца", callback_data="ca:home")]
-        ]))
+        ]), edit=edit)
 
     async def poll_preview(m, context, ch, question, options, correct=None):
         question = signed_post(question)
@@ -233,12 +233,12 @@ def install_channel_admin(app, db, admin_id):
             body += "\n\nПравильный ответ: " + options[correct]
         await confirm(m, context, d, "Предпросмотр:\n"+body+"\n\nОпубликовать в канале?", "✅ Опубликовать")
 
-    async def action(m, context, key):
+    async def action(m, context, key, *, edit=False):
         if key == "home":
-            await menu(m)
+            await menu(m, context, edit=edit)
             return
         if key == "lab":
-            await lab_menu(m)
+            await lab_menu(m, context, edit=edit)
             return
         if key == "channel":
             ch = await ensure_channel(context.bot, refresh=True)
@@ -274,7 +274,7 @@ def install_channel_admin(app, db, admin_id):
             with closing(db()) as c, c:
                 c.execute("UPDATE channel_lab SET daily=?,last_count=?,last_report=? WHERE chat_id=?", (int(enable),n,datetime.now(UZ).date().isoformat(),chat.id))
             await m.reply_text("✅ Отчёт включён: ежедневно после 20:00 по Узбекистану, в личный чат владельца." if enable else "Ежедневный отчёт отключён.")
-            await lab_menu(m)
+            await lab_menu(m, context, edit=edit)
         elif key == "xp":
             chat, _ = await checked(context.bot, ch["chat_id"])
             state = lab_state(chat.id)
@@ -292,11 +292,11 @@ def install_channel_admin(app, db, admin_id):
                 with closing(db()) as c, c:
                     c.execute("UPDATE channel_lab SET xp_group=? WHERE chat_id=?", (gid,chat.id))
                 await m.reply_text("🏆 Опыт включён. Участники добровольно подключаются через /rank в группе. /top — рейтинг, /leavexp — удалить свои очки. За сообщения начисляется 5 XP, не чаще раза в минуту, максимум 50 XP в день.")
-            await lab_menu(m)
+            await lab_menu(m, context, edit=edit)
         elif key == "stats":
             chat, rights = await checked(context.bot, ch["chat_id"])
             n = await context.bot.get_chat_member_count(chat.id)
-            await m.reply_text(f"📊 {chat.title}\nУчастников: {n}\nПубликация: {'✅' if rights.can_post_messages else '❌'}\nРедактирование: {'✅' if rights.can_edit_messages else '❌'}\nУдаление: {'✅' if rights.can_delete_messages else '❌'}\nПросмотры отдельных постов Bot API не предоставляет.")
+            await show_private_menu(m, context, db, f"📊 {chat.title}\nУчастников: {n}\nПубликация: {'✅' if rights.can_post_messages else '❌'}\nРедактирование: {'✅' if rights.can_edit_messages else '❌'}\nУдаление: {'✅' if rights.can_delete_messages else '❌'}\nПросмотры отдельных постов Bot API не предоставляет.", reply_markup=owner_back(), edit=edit)
         elif key in ("post", "schedule"):
             await ask(m, context, key, "Отправь текст будущего поста или одну фотографию с подписью ответом на это сообщение.")
         elif key in ("pin", "delete"):
@@ -305,7 +305,7 @@ def install_channel_admin(app, db, admin_id):
             with closing(db()) as c:
                 rows = c.execute("SELECT id,due,status FROM channel_admin_jobs WHERE chat_id=? AND status IN ('pending','sending','failed','uncertain') ORDER BY due LIMIT 15", (ch["chat_id"],)).fetchall()
             if not rows:
-                await m.reply_text("Нет запланированных публикаций.")
+                await show_private_menu(m, context, db, "Нет запланированных публикаций.", reply_markup=owner_back(), edit=edit)
                 return
             lines = ["📋 Запланированные публикации"]
             buttons = []
@@ -313,7 +313,7 @@ def install_channel_admin(app, db, admin_id):
                 lines.append(f"#{row['id']} · {datetime.fromtimestamp(row['due'],UZ):%d.%m %H:%M} · {row['status']}")
                 if row["status"] == "pending":
                     buttons.append([B(f"Отменить #{row['id']}", callback_data=f"ca:canceljob:{row['id']}")])
-            await m.reply_text("\n".join(lines), reply_markup=K(buttons) if buttons else None)
+            await show_private_menu(m, context, db, "\n".join(lines), reply_markup=K(buttons + [[B("← В панель владельца", callback_data="ca:owner_home")]]), edit=edit)
 
     async def command(update, context):
         if not owner(update):
@@ -324,7 +324,7 @@ def install_channel_admin(app, db, admin_id):
         context.user_data.pop("ca_draft", None)
         try:
             if key == "admin":
-                await menu(m)
+                await menu(m, context)
             else:
                 await action(m, context, key)
         except Exception as e:
@@ -344,15 +344,15 @@ def install_channel_admin(app, db, admin_id):
                 context.user_data.pop("ca_draft", None)
                 context.user_data.pop("ca_prompt", None)
                 if key == "owner_home":
-                    await menu(m)
+                    await menu(m, context, edit=True)
                 elif key == "owner_channel":
-                    await channel_menu(m)
+                    await channel_menu(m, context, edit=True)
                 elif key == "owner_orders":
-                    await shop_orders(m)
+                    await shop_orders(m, context, edit=True)
                 elif key == "owner_stats":
-                    await shop_orders(m, stats=True)
+                    await shop_orders(m, context, stats=True, edit=True)
                 else:
-                    await shop_payments(m)
+                    await shop_payments(m, context, edit=True)
             elif key == "cancel":
                 context.user_data.pop("ca_draft", None)
                 context.user_data.pop("ca_prompt", None)
@@ -410,7 +410,7 @@ def install_channel_admin(app, db, admin_id):
             else:
                 context.user_data.pop("ca_draft", None)
                 context.user_data.pop("ca_prompt", None)
-                await action(m, context, key)
+                await action(m, context, key, edit=True)
         except ApplicationHandlerStop:
             raise
         except Exception as e:

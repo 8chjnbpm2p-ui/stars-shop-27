@@ -56,6 +56,15 @@ class MenuTests(unittest.IsolatedAsyncioTestCase):
         self.bot.send_message.assert_not_awaited()
         self.bot.delete_message.assert_not_awaited()
 
+    async def test_start_and_welcome_preserved(self):
+        self.bot.send_message.side_effect = [NS(message_id=2), NS(message_id=4), NS(message_id=6)]
+        await show_private_menu(self.input, self.context, self.db, "Welcome", permanent=True)
+        self.assertIsNone(_last_menu(self.db, 100))
+        await show_private_menu(NS(chat=self.chat, message_id=3), self.context, self.db, "Category")
+        await show_private_menu(NS(chat=self.chat, message_id=4), self.context, self.db, "Home", remove_input=False)
+        self.assertEqual([x.kwargs["message_id"] for x in self.bot.delete_message.await_args_list], [3, 4])
+        self.assertEqual(_last_menu(self.db, 100), 6)
+
     async def test_group_never_deletes(self):
         self.input.chat.type = "group"
         await show_private_menu(self.input, self.context, self.db, "Menu")

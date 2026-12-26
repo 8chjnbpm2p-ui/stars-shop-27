@@ -1705,7 +1705,7 @@ async def catalog_home(update: Update, context: ContextTypes.DEFAULT_TYPE):
     context.user_data.pop("catalog_category", None)
     await show_private_menu(update.effective_message, context, db,
         "🛍 Выбери нужную категорию:",
-        reply_markup=catalog_keyboard(),
+        reply_markup=catalog_keyboard(), remove_input=not bool(update.callback_query),
     )
 
 
@@ -1716,7 +1716,7 @@ async def catalog_category_menu(update: Update, context: ContextTypes.DEFAULT_TY
     context.user_data["catalog_category"] = category
     await show_private_menu(update.effective_message, context, db,
         CATALOG_MENU[category][0] + "\nВыбери раздел:",
-        reply_markup=catalog_keyboard(category),
+        reply_markup=catalog_keyboard(category), remove_input=not bool(update.callback_query),
     )
 
 
@@ -1740,6 +1740,9 @@ async def catalog_open_group(update: Update, context: ContextTypes.DEFAULT_TYPE,
         CATALOG_MENU[category][0] + " · " + label + "\nОткрой каталог. Оплата пока готовится.",
         reply_markup=InlineKeyboardMarkup([[
             InlineKeyboardButton("🛍 Открыть раздел", web_app=WebAppInfo(url=f"{SHOP_URL}?section={category}&tab={group_index}"))
+        ], [
+            InlineKeyboardButton("← Назад", callback_data=f"catalog:back:{category}"),
+            InlineKeyboardButton("🏠 Главное меню", callback_data="catalog:home"),
         ]]),
     )
 
@@ -1762,6 +1765,18 @@ async def catalog_menu_router(update: Update, context: ContextTypes.DEFAULT_TYPE
     return await catalog_home(update, context)
 
 
+async def catalog_return(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    if update.effective_chat.type != "private":
+        return
+    query = update.callback_query
+    await query.answer()
+    if query.data == "catalog:home":
+        return await catalog_home(update, context)
+    category = query.data.rsplit(":", 1)[-1]
+    if category in CATALOG_MENU:
+        return await catalog_category_menu(update, context, category)
+
+
 async def catalog_prices(update: Update, context: ContextTypes.DEFAULT_TYPE):
     if update.effective_chat.type != "private":
         return
@@ -1770,7 +1785,7 @@ async def catalog_prices(update: Update, context: ContextTypes.DEFAULT_TYPE):
         "💰 Цены уточняются. Актуальные товары можно посмотреть в каталоге.",
         reply_markup=InlineKeyboardMarkup([[
             InlineKeyboardButton("🛍 Открыть каталог", web_app=WebAppInfo(url=SHOP_URL))
-        ]]),
+        ], [InlineKeyboardButton("🏠 Главное меню", callback_data="catalog:home")]]),
     )
 
 
@@ -1790,7 +1805,7 @@ async def show_shop_link(
                 "🛍 Открыть магазин",
                 web_app=WebAppInfo(url=SHOP_URL),
             )
-        ]]),
+        ], [InlineKeyboardButton("🏠 Главное меню", callback_data="catalog:home")]]),
     )
 
 
@@ -1826,7 +1841,7 @@ async def start(
         "⭐ Добро пожаловать в Mirohodec Shop!\n\n"
         "Telegram Stars, Premium, подарки и игровой донат в одном месте.\n\n"
         "Выбери категорию в меню ниже.",
-        reply_markup=catalog_keyboard(),
+        reply_markup=catalog_keyboard(), permanent=True,
     )
 
 async def prices(
@@ -3070,6 +3085,7 @@ async def main(*, retail_runtime=None):
         )
     )
 
+    telegram_app.add_handler(CallbackQueryHandler(catalog_return, pattern=r"^catalog:(?:home|back:(?:tg|ml|pubg|gi|rb))$"))
     telegram_app.add_handler(CommandHandler("buy", catalog_home))
     telegram_app.add_handler(CommandHandler(list(CATALOG_COMMANDS), catalog_category_command))
     telegram_app.add_handler(MessageHandler(

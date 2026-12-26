@@ -1675,7 +1675,7 @@ async def show_shop_link(
     if update.effective_chat.type != "private":
         return
     await update.effective_message.reply_text(
-        "🛍 Открой магазин кнопкой ниже. Она подхватит твой аккаунт Telegram.",
+        "🛍 Открывай магазин напрямую кнопкой ниже или через «Магазин» рядом с полем сообщения.",
         reply_markup=InlineKeyboardMarkup([[
             InlineKeyboardButton(
                 "🛍 Открыть магазин",
@@ -1712,10 +1712,9 @@ async def start(
             ]]),
         )
         return
+    # Only the inline Web App and native Telegram menu can carry verified initData.
+    # Omit the duplicate plain-text launch button to avoid chat messages on opening.
     keyboard = [
-        [
-            KeyboardButton(SHOP_BUTTON_TEXT)
-        ],
         [
             KeyboardButton("🛒 Купить звёзды"),
             KeyboardButton("💎 Купить Premium"),

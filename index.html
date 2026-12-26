@@ -829,6 +829,22 @@ body.vpn-mode #vpnPage,body.vpn-mode #vpnPage .vpn-shell{background:var(--amber-
 try{document.documentElement.dataset.appearance=localStorage.getItem("s27.appearance")==="dark"?"dark":"light"}catch{document.documentElement.dataset.appearance="light"}
 </script>
 <link rel="stylesheet" href="./design/amber/appearance.css?v=261227-theme-fix">
+<style id="recipient-skeleton-style">
+#recipientSkeleton[hidden]{display:none!important}
+#recipientSkeleton{--skeleton-base:#eae7e1;--skeleton-shine:#f9f7f3;display:grid;gap:14px;padding:16px;margin:12px 0;background:var(--appearance-surface,#fff);border:1px solid var(--amber-edge,#e8e5df);border-radius:18px}
+html[data-appearance=dark] #recipientSkeleton{--skeleton-base:#38383e;--skeleton-shine:#4b4b51}
+#recipientSkeleton .skeleton-row{display:flex;gap:12px;align-items:center}
+#recipientSkeleton .skeleton-lines{display:grid;gap:8px;flex:1;min-width:0}
+#recipientSkeleton .skeleton-shape{background:linear-gradient(100deg,var(--skeleton-base) 18%,var(--skeleton-shine) 47%,var(--skeleton-base) 76%);background-size:220% 100%;animation:recipient-shimmer 1.6s ease-in-out infinite;border-radius:8px}
+#recipientSkeleton .skeleton-avatar{width:48px;height:48px;flex:0 0 48px;border-radius:50%}
+#recipientSkeleton .skeleton-name{height:15px;width:65%}
+#recipientSkeleton .skeleton-handle{height:11px;width:42%}
+#recipientSkeleton .skeleton-detail{height:13px;width:91%}
+#recipientSkeleton .skeleton-detail.short{width:69%}
+#recipientSkeletonStatus{font-size:13px;line-height:1.35;color:var(--amber-muted,#6c6a65);margin:0}
+@keyframes recipient-shimmer{0%{background-position:100% 0}100%{background-position:-100% 0}}
+@media(prefers-reduced-motion:reduce){#recipientSkeleton .skeleton-shape{animation:none;background:var(--skeleton-base)}}
+</style>
 
 </head>
 
@@ -1195,6 +1211,11 @@ root.querySelector('#starsVpnPower').addEventListener('click',()=>{root.querySel
     </div>
   </div>
 
+  <div id="recipientSkeleton" hidden role="status" aria-live="polite">
+    <div class="skeleton-row" aria-hidden="true"><span class="skeleton-shape skeleton-avatar"></span><div class="skeleton-lines"><span class="skeleton-shape skeleton-name"></span><span class="skeleton-shape skeleton-handle"></span></div></div>
+    <div class="skeleton-lines" aria-hidden="true"><span class="skeleton-shape skeleton-detail"></span><span class="skeleton-shape skeleton-detail short"></span></div>
+    <p id="recipientSkeletonStatus">Проверяем получателя…</p>
+  </div>
   <div id="profilePreview" class="panel hidden">
     <div class="profile">
       <div class="avatar" id="recipientAvatar">👤</div>
@@ -1472,6 +1493,19 @@ let paymentOpenedFromHistory = false;
 let recipientChecked = false;
 let recipientUsername = "";
 let recipientCheckGeneration = 0;
+let recipientLoadingTimer = null;
+function setRecipientLoading(loading) {
+  clearTimeout(recipientLoadingTimer);
+  recipientLoadingTimer = null;
+  const skeleton = document.getElementById('recipientSkeleton');
+  const status = document.getElementById('recipientSkeletonStatus');
+  skeleton.hidden = !loading;
+  if (!loading) return;
+  status.textContent = 'Проверяем получателя…';
+  recipientLoadingTimer = setTimeout(() => {
+    if (!skeleton.hidden) status.textContent = 'Проверка занимает чуть больше времени. Подождите…';
+  }, 12000);
+}
 
 function setActiveNavigation(page) {
   const active = {shop:"navShop", orders:"navOrders", support:"navSupport", profile:"navProfile", vpn:"navProfile", game:"navProfile"}[page];
@@ -1816,6 +1850,7 @@ function openPurchase() {
 
 function amberPickRecipient(self) {
   ++recipientCheckGeneration;
+  setRecipientLoading(false);
   const own = Boolean(self && tg?.initDataUnsafe?.user?.username && getInitData());
   document.getElementById("amberSelf").setAttribute("aria-pressed", String(own));
   document.getElementById("amberFriend").setAttribute("aria-pressed", String(!own));
@@ -1843,6 +1878,7 @@ function amberPickRecipient(self) {
 }
 document.getElementById("username").addEventListener("input", () => {
   ++recipientCheckGeneration;
+  setRecipientLoading(false);
   document.getElementById("checkButton").disabled = false;
   document.getElementById("checkButton").textContent = "Проверить username";
   recipientChecked = false;
@@ -1858,6 +1894,7 @@ document.getElementById("username").addEventListener("input", () => {
 });
 function closePurchase() {
   ++recipientCheckGeneration;
+  setRecipientLoading(false);
   recipientChecked = false;
   document.getElementById("purchasePanel").classList.add("hidden");
   document.getElementById("paymentPanel").classList.add("hidden");
@@ -1934,6 +1971,7 @@ async function checkUsername() {
   pay.textContent = checkingSelf ? "Проверяем..." : "Перейти к оплате";
   button.classList.toggle("hidden",checkingSelf);
   document.getElementById("profilePreview").classList.add("hidden");
+  setRecipientLoading(true);
 
   try {
     const response = await fetch(`${API_BASE}/api/recipient/check`, {
@@ -1955,6 +1993,7 @@ async function checkUsername() {
       );
     }
 
+    setRecipientLoading(false);
     recipientUsername = username;
     recipientChecked = true;
 
@@ -1987,6 +2026,7 @@ async function checkUsername() {
     }
   } finally {
     if (requestGeneration === recipientCheckGeneration) {
+      setRecipientLoading(false);
       button.disabled = false;
       button.textContent = checkingSelf ? "Повторить проверку" : "Проверить username";
     }

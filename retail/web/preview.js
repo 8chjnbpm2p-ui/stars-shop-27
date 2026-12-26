@@ -99,7 +99,21 @@
     coin:'<svg viewBox="0 0 120 100" aria-hidden="true"><circle cx="64" cy="50" r="36" fill="currentColor" opacity=".3"/><circle cx="57" cy="46" r="35" fill="currentColor"/><circle cx="57" cy="46" r="28" fill="none" stroke="#fff" stroke-width="2" opacity=".75"/><path d="m57 25 7 15 16 2-12 12 3 16-14-8-14 8 3-16-12-12 16-2Z" fill="#fff" opacity=".9"/></svg>'
   };
   const bag='<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7h14l1.2 12a2 2 0 0 1-2 2H5.8a2 2 0 0 1-2-2zM8.3 8V6.1a3.7 3.7 0 0 1 7.4 0V8M12 12v5m-2.5-2.5h5"/></svg>';
+  function robuxCardArt(productName){
+    const raw=Number(String(productName||"").match(/^\d+/)?.[0]);
+    if(!Number.isFinite(raw))return '<img alt="" src="./retail/web/robux-gold.png" loading="eager">';
+    const tier=raw<500?1:raw<2000?2:raw<10000?3:4;
+    const amount=raw.toLocaleString("ru-RU");
+    let stacks="";for(let k=tier-1;k>0;k--)stacks+='<rect x="'+(10+k*6)+'" y="'+(17-k*4)+'" width="246" height="154" rx="19" fill="#29292d" stroke="#c4a76b" stroke-width="1.5"/>';
+    return '<svg class="r-robux-art" viewBox="0 0 280 180" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">'+stacks+'<rect x="10" y="17" width="246" height="154" rx="19" fill="#1c1c21" stroke="#c4a76b" stroke-width="1.5"/><image href="./retail/web/robux-gold.png" x="99" y="25" width="68" height="68"/><text x="133" y="121" text-anchor="middle" fill="#f7d78a" font-size="31" font-weight="800" font-family="system-ui,sans-serif">'+esc(amount)+'</text><path d="M24 145H242" stroke="#514630"/><text x="133" y="159" text-anchor="middle" fill="#cbb17b" font-size="12" font-weight="700" letter-spacing="2" font-family="system-ui,sans-serif">ROBUX</text></svg>';
+  }
   function gameArt(id,kind,productName){
+    if(id==="gi"){
+      const n=Number(String(productName||"").match(/^\d+/)?.[0]);
+      const level=kind==="pass"?7:productName==null?6:({"60":1,"330":2,"1090":3,"2240":4,"3880":5,"8080":6})[n];
+      if(level)return '<img alt="" src="./retail/web/gi-crystal-'+level+'.png" loading="eager">';
+    }
+    if(id==="rb"&&kind==="gift")return robuxCardArt(productName);
     if(id==="ml"&&kind==="pass"){
       const level=productName==null?3:({"Super Value Pass":1,"Weekly Elite Pack":2,"Weekly Diamond Pass":3,"Monthly Elite Pack":4,"Twilight Pass":5})[productName];
       if(level)return '<img alt="" src="./retail/web/ml-pass-'+level+'.png" loading="eager" style="border-radius:10px">';
@@ -131,6 +145,7 @@
       (id==="rb"?'<p class="r-info">Продажа карт станет доступна после подтверждения авторизации продавца.</p>':'')+
       '<div class="r-game-grid" role="tabpanel">'+(options.length?options.map(o=>{
         let name=String(o.name).replace(/^([0-9]{4,})(?=\s)/,n=>Number(n).toLocaleString("ru-RU"));
+        if(id==="rb")name=name.replace(/\s+\(карта\)$/, "");
         if(id==="ml"&&kind==="currency"){const n=Number(String(o.name).match(/^\d+/)?.[0]);if(Number.isFinite(n)){const ending=n%100>=11&&n%100<=14?"алмазов":n%10===1?"алмаз":n%10>=2&&n%10<=4?"алмаза":"алмазов";name=n.toLocaleString("ru-RU")+" "+ending;}}
         return '<article class="r-game-pack'+(name.length>18?' r-game-long':'')+'"><div class="r-game-pack-art" aria-hidden="true">'+gameArt(id,kind,o.name)+'</div><strong class="r-game-name">'+esc(name)+'</strong><span class="r-game-price" title="Предварительная цена в сумах">'+esc(priceText(o.previewUzs))+'</span><button type="button" class="r-game-buy" disabled aria-label="Пока недоступно">'+bag+'</button></article>';
       }).join(""):'<p class="r-muted">Пока недоступно</p>')+'</div></div>';

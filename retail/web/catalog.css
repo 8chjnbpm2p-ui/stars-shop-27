@@ -203,3 +203,11 @@ html[data-appearance=dark] #s27Store .r-game-pack{background:var(--appearance-su
 /* Long indicative prices wrap without changing the disabled purchase action. */
 #s27Store .r-game-price,#shopPage.r-telegram :is(.star-pack,.premium-plan) .price{font-variant-numeric:tabular-nums;white-space:normal;overflow-wrap:normal;letter-spacing:-.025em}
 @media(max-width:360px){#s27Store .r-game-price,#shopPage.r-telegram :is(.star-pack,.premium-plan) .price{font-size:11px}}
+
+/* Approved Genshin and Robux catalogue illustration styles. */
+#s27Store .r-game-view[data-game=gi]{--game-tint:#e3edfc;--game-tint-end:#cedff5;--game-hint:#334875;--game-art:#416eaf}
+html[data-appearance=dark] #s27Store .r-game-view[data-game=gi]{--game-tint:#232b43;--game-tint-end:#36486a;--game-hint:#d3e1ff;--game-art:#94c3ff}
+#s27Store .r-game-view[data-game=rb] .r-game-hero{background:linear-gradient(115deg,#202126,#303035)}
+#s27Store .r-game-view[data-game=rb] .r-game-hero :is(h1,p,small){color:#ffdf91}
+#s27Store .r-game-view[data-game=rb] .r-game-hero-art img{max-width:112px}
+#s27Store .r-game-view[data-game=rb] .r-game-pack-art .r-robux-art{max-width:160px}

@@ -1,4 +1,4 @@
-"""Owner-only channel management for Stars Shop 27."""
+"""Owner-only Mirohodec Shop and channel management."""
 import asyncio
 import logging
 import inspect
@@ -97,9 +97,52 @@ def install_channel_admin(app, db, admin_id):
                   [B("🎮 Лаборатория канала", callback_data="ca:lab")],
                   [B("📋 Запланированные", callback_data="ca:jobs")]])
 
+    def owner_keyboard():
+        return K([
+            [B("📦 Заказы", callback_data="ca:owner_orders"), B("💳 Пополнения", callback_data="ca:owner_payments")],
+            [B("📊 Статистика магазина", callback_data="ca:owner_stats")],
+            [B("📣 Управление каналом", callback_data="ca:owner_channel")],
+            [B("🛍 Открыть магазин", url="https://8chjnbpm2p-ui.github.io/stars-shop-27/")]
+        ])
+
+    def owner_back():
+        return K([[B("← В панель владельца", callback_data="ca:owner_home")]])
+
     async def menu(m):
+        await m.reply_text("👑 Mirohodec Shop\nПанель владельца\n\nЗаказы, кошелёк, статистика и управление каналом.\nПриём оплаты пока отключён.", reply_markup=owner_keyboard())
+
+    async def channel_menu(m):
         ch = await ensure_channel(app.bot)
-        await m.reply_text("👑 Панель владельца Stars Shop 27\nКанал: " + ch["title"] + " · " + DEFAULT_CHANNEL + "\nВыбери действие:", reply_markup=keyboard())
+        title = re.sub(r"^канал\s+", "", ch["title"], flags=re.IGNORECASE).strip() or "Мироходец"
+        title = title[:1].upper() + title[1:]
+        rows = list(keyboard().inline_keyboard)
+        rows.append([B("← В панель владельца", callback_data="ca:owner_home")])
+        await m.reply_text("📣 " + title + " · " + DEFAULT_CHANNEL + "\nВыбери действие:", reply_markup=K(rows))
+
+    def legacy_summary():
+        with closing(db()) as c:
+            rows = c.execute("SELECT status, COUNT(*) AS n FROM orders GROUP BY status ORDER BY status").fetchall()
+        return {str(row[0]): int(row[1]) for row in rows}
+
+    async def shop_orders(m, *, stats=False):
+        counts = legacy_summary()
+        statuses = {"WAITING_PAYMENT":"Ожидают оплаты", "PAYMENT_REPORTED":"На проверке",
+                    "MANUAL_PROCESSING":"Ручная обработка", "SUBMITTING":"Обрабатываются",
+                    "SUCCEEDED":"Выполнены", "FAILED":"Ошибки", "NEEDS_REVIEW":"Требуется проверка",
+                    "CANCELLED":"Отменены", "CANCELED":"Отменены"}
+        lines = ["📊 Статистика магазина" if stats else "📦 Заказы магазина",
+                 "История прежних заказов · без новых оплат", "", f"Всего: {sum(counts.values())}"]
+        if counts:
+            lines.extend(f"{statuses.get(key, 'Другой статус')}: {count}" for key, count in counts.items())
+        else:
+            lines.append("Заказов пока нет.")
+        lines.extend(["", "Новые оплаченные заказы недоступны до подключения платежей."])
+        await m.reply_text("\n".join(lines), reply_markup=owner_back())
+
+    async def shop_payments(m):
+        await m.reply_text("💳 Пополнения\nРеальный приём платежей отключён.\n\nТестовый кошелёк и ручное подтверждение можно проверить без денежных переводов.",
+            reply_markup=K([[B("🧪 Тестовая админка", url="https://8chjnbpm2p-ui.github.io/stars-shop-27/cart-demo.html?v=wallet")],
+                            [B("← В панель владельца", callback_data="ca:owner_home")]]))
 
     async def ask(m, context, action, text):
         prompt = await m.reply_text(text, reply_markup=ForceReply(selective=True, input_field_placeholder="Ответь на это сообщение"))
@@ -297,7 +340,20 @@ def install_channel_admin(app, db, admin_id):
         m = q.message
         key = q.data[3:]
         try:
-            if key == "cancel":
+            if key in ("owner_home", "owner_channel", "owner_orders", "owner_stats", "owner_payments"):
+                context.user_data.pop("ca_draft", None)
+                context.user_data.pop("ca_prompt", None)
+                if key == "owner_home":
+                    await menu(m)
+                elif key == "owner_channel":
+                    await channel_menu(m)
+                elif key == "owner_orders":
+                    await shop_orders(m)
+                elif key == "owner_stats":
+                    await shop_orders(m, stats=True)
+                else:
+                    await shop_payments(m)
+            elif key == "cancel":
                 context.user_data.pop("ca_draft", None)
                 context.user_data.pop("ca_prompt", None)
                 await m.edit_reply_markup(None)

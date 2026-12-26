@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 144">
+<defs>
+<linearGradient id="main" x1="15%" y1="0%" x2="73%" y2="100%">
+<stop offset="0" stop-color="#ffac81"/>
+<stop offset="0.5" stop-color="#fd644d"/>
+<stop offset="1" stop-color="#b52f42"/>
+</linearGradient>
+<linearGradient id="gold" x1="15%" y1="0%" x2="73%" y2="100%">
+<stop offset="0" stop-color="#fff4a6"/>
+<stop offset="0.5" stop-color="#ffcf46"/>
+<stop offset="1" stop-color="#ff8e0a"/>
+</linearGradient>
+<linearGradient id="goldEdge" x1="15%" y1="0%" x2="73%" y2="100%">
+<stop offset="0" stop-color="#ffcb49"/>
+<stop offset="0.3333333333333333" stop-color="#e57908"/>
+<stop offset="0.6666666666666666" stop-color="#ffa317"/>
+<stop offset="1" stop-color="#c56507"/>
+</linearGradient>
+<path id="glint" d="M0 -9Q1 -1 8 0Q1 1 0 9Q-1 1 -8 0Q-1 -1 0 -9"/>
+<path id="star" d="M0 -20Q2 -20 7 -8L19 -6Q22 -5 20 -2L11 7L13 19 Q12 21 9 20L0 15L-10 20Q-14 21 -13 17L-11 6L-20 -3Q-22 -6 -18 -7L-6 -9L-2 -19Z"/>
+<filter id="sh" x="-50%" y="-60%" width="220%" height="240%">
+<feGaussianBlur stdDeviation="4"/>
+</filter>
+</defs>
+<g opacity=".44" stroke="#fff" stroke-width="1.2" fill="none">
+<ellipse cx="100" cy="75" rx="96" ry="34" transform="rotate(-24 100 75)"/>
+<ellipse cx="100" cy="75" rx="110" ry="44" transform="rotate(-24 100 75)" stroke-dasharray="2.5 6"/>
+</g>
+<ellipse cx="100" cy="127" rx="44" ry="4.5" filter="url(#sh)" opacity=".21" fill="#b52f42"/>
+<g transform="rotate(-12 101 68)">
+<rect x="36" y="32" width="129" height="84" rx="14" fill="#a23545"/>
+<rect x="36" y="26" width="129" height="84" rx="14" fill="url(#main)" stroke="#ffe4d9" stroke-width="2"/>
+<path d="M38 49L99 26H53Q38 26 38 40M100 109L164 70V92Q164 109 148 109" fill="#fff" opacity=".18"/>
+<g transform="rotate(27 99 68)">
+<path d="M74 44H126V96H74ZM93 63V77H107V63Z" fill="#981e34" opacity=".59" fill-rule="evenodd"/>
+<path d="M72 41H124V93H72ZM91 60V74H105V60Z" fill="white" fill-rule="evenodd"/>
+</g>
+</g>
+<use href="#star" transform="translate(149 102) scale(.88)" fill="url(#gold)" stroke="#fff6d6" stroke-width="2"/>
+<g fill="#fff">
+<use href="#glint" transform="translate(37 35) scale(.85)"/>
+<use href="#glint" transform="translate(166 91) scale(.68)"/>
+</g>
+<g fill="#fd644d">
+<use href="#glint" transform="translate(152 25) scale(.7)"/>
+<use href="#glint" transform="translate(42 100) scale(.52)"/>
+<circle cx="168" cy="55" r="2" opacity=".67"/>
+<circle cx="29" cy="62" r="2.1" opacity=".52"/>
+</g>
+</svg>

@@ -2877,7 +2877,7 @@ async def cancel_command(
 # START SERVER
 # =========================================================
 
-async def main():
+async def main(*, retail_runtime=None):
     global telegram_app
 
     if not BOT_TOKEN:
@@ -2893,6 +2893,12 @@ async def main():
         .build()
     )
 
+    # Live retail is opt-in and refuses to start without a durable reviewed configuration.
+    # Existing production remains unchanged unless an operator explicitly enables it.
+    if retail_runtime is None and os.environ.get("S27_LIVE_ENABLED") == "1":
+        from retail.production import build_runtime
+        retail_runtime = build_runtime(os.environ, telegram_app.bot, asyncio.get_running_loop())
+    
     channel_worker = install_channel_admin(telegram_app, db, admin_id)
 
     conversation = ConversationHandler(
@@ -3026,6 +3032,9 @@ async def main():
     )
 
     telegram_app.add_handler(TypeHandler(Update, bw_business_invite_update), group=-10)
+    # Explicit dependency injection only. Normal startup never selects a new provider.
+    if retail_runtime is not None:
+        retail_runtime.install_polling(telegram_app)
     await telegram_app.initialize()
     await telegram_app.start()
     await telegram_app.updater.start_polling(allowed_updates=Update.ALL_TYPES)
@@ -3123,6 +3132,9 @@ async def main():
         "/health",
         health_handler,
     )
+
+    if retail_runtime is not None:
+        retail_runtime.install(web_app, telegram_app, polling_installed=True)
 
     runner = web.AppRunner(
         web_app

@@ -1,10 +1,24 @@
 (() => {
   "use strict";
   const field = id => document.getElementById(id);
+  const sandbox = Boolean(field("s27Store"));
   const form = field("marketRequest");
   const list = field("marketList");
   if (!form || !list) return;
 
+  if(sandbox){
+    const draft=document.createElement("div");
+    draft.id="marketPreviewDraft";
+    draft.setAttribute("role","status");
+    form.append(draft);
+    form.querySelector(".market-button").textContent="Проверить черновик";
+    form.querySelector(".market-note").textContent="Архив Fragment. Отправка и оплата отключены.";
+    form.querySelector(".market-sheet-total").hidden=true;
+    const hint=document.createElement("p");
+    hint.className="r-info";
+    hint.textContent="Архив витрины Fragment. Наличие не подтверждено, доступен только черновик.";
+    list.before(hint);
+  }
   const recipientField = field("marketRecipient");
   const error = field("marketError");
   const wantedField=field("marketWanted");
@@ -13,7 +27,7 @@
   const selfButton=field("marketSelf");
   const friendButton=field("marketFriend");
   let selfSelected=false;
-  const ownUser=()=>{const app=window.Telegram?.WebApp;const user=app?.initData?app.initDataUnsafe?.user:null;return typeof user?.username==="string" && /^[A-Za-z0-9_]{5,32}$/.test(user.username)?user:null;};
+  const ownUser=()=>{if(sandbox)return {username:"demo_user",first_name:"Тестовый профиль"};const app=window.Telegram?.WebApp;const user=app?.initData?app.initDataUnsafe?.user:null;return typeof user?.username==="string" && /^[A-Za-z0-9_]{5,32}$/.test(user.username)?user:null;};
   // Copy from a temporary, invisible control inside the modal so that iOS
   // can use its synchronous clipboard path without showing a draft or selection.
   function copyDraftSync(message) {
@@ -57,7 +71,8 @@
     Date.parse(row.fragment.checkedAt)<=Date.now()+60000 &&
     Date.now()-Date.parse(row.fragment.checkedAt)<4*hour
   );
-  const visibleLots = () => lots.filter(({row})=>giftIsCurrent(row));
+  // In local preview these are read-only archived examples, never purchasable inventory.
+  const visibleLots = () => sandbox ? lots : lots.filter(({row})=>giftIsCurrent(row));
   let loading = false;
 
   function lotURL(raw) {
@@ -87,6 +102,7 @@
 
   function wipeDraft() {
     error.hidden=true;
+    if(sandbox)field("marketPreviewDraft").textContent="";
   }
   for (const input of [recipientField,wantedField,detailsField]) input.addEventListener("input",wipeDraft);
   function showError(message, input) {
@@ -141,6 +157,10 @@
     }
     const target=lot ? wanted+" №"+lot.id+"\nЛот: "+lot.url : wanted+(details?"\nПожелания: "+details:"");
     const message="Здравствуйте! Хочу заказать подарок\nПодарок: "+target+"\nПолучатель: @"+recipient;
+    if(sandbox){
+      field("marketPreviewDraft").textContent="Черновик · сообщение не отправлено\n"+message;
+      return;
+    }
     const link="https://t.me/mr_mirohodec?text="+encodeURIComponent(message);
     const session=window.Telegram?.WebApp;
     // Telegram iOS may discard the prefilled text. Copy automatically as
@@ -189,7 +209,7 @@
     const art=node("span","market-lot-art");art.setAttribute("aria-hidden","true");
     const noArt=()=>node("small","market-noart","Фото недоступно");
     const slug=lot.url.match(/^https:\/\/fragment\.com\/gift\/([a-z0-9]+-[0-9]+)$/i)?.[1];
-    const src=localImage(row.image)||(row.fragment && slug ? "https://nft.fragment.com/gift/"+slug+".medium.jpg" : "");
+    const src=sandbox?"./design/amber/art/extra0.webp":localImage(row.image)||(row.fragment && slug ? "https://nft.fragment.com/gift/"+slug+".medium.jpg" : "");
     if (src) {
       const img=node("img");img.alt="";img.loading="lazy";img.referrerPolicy="no-referrer";img.src=src;
       img.addEventListener("error",()=>img.replaceWith(noArt()));
@@ -198,7 +218,8 @@
     const content=node("span","market-lot-copy");
     content.append(node("strong","",title));
     content.append(node("small","market-lot-id","№ "+lot.id));
-    if (row.fragment && price(row)!==null && Number.isSafeInteger(row.estimateRub) && row.estimateRub>0) {
+    if (sandbox) content.append(node("small","","Архив"));
+    else if (row.fragment && price(row)!==null && Number.isSafeInteger(row.estimateRub) && row.estimateRub>0) {
       const prefix="Ориентир: ";
       const money=node("small","market-lot-price",prefix+(window.StarsDisplay?.formatPrice(row.estimateUzs,row.estimateRub) ?? row.estimateUzs+" сум"));
       money.dataset.priceUzs=row.estimateUzs;money.dataset.priceRub=row.estimateRub;money.dataset.pricePrefix=prefix;

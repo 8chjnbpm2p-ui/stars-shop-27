@@ -820,6 +820,7 @@ body.vpn-mode #vpnPage,body.vpn-mode #vpnPage .vpn-shell{background:#faf9f6!impo
 #paymentPanel .payment-support{color:#94651b}
 @media(max-width:350px){#paymentPanel .amber-pay-number{padding:10px 8px}#paymentPanel .amber-pay-copy-icon{width:32px;height:34px;flex-basis:32px}#paymentPanel .amber-pay-number strong{font-size:16px;letter-spacing:0}#paymentPanel .amber-pay-total strong{font-size:21px}}
 </style>
+<!-- s27:extensions-head -->
 </head>
 
 <body>
@@ -895,6 +896,7 @@ body.vpn-mode #vpnPage,body.vpn-mode #vpnPage .vpn-shell{background:#faf9f6!impo
 </header>
 
 <section id="shopPage">
+  <!-- s27:catalog -->
   <div id="shopIntro" class="shop-hero">
     <div class="hero-copy"><h1>Магазин</h1><div class="subtitle">Stars, Premium и подарки для Telegram.</div></div>
     <img class="hero-gift-illustration" src="./design/amber/art/extra0.webp" alt="" aria-hidden="true">
@@ -1227,6 +1229,7 @@ root.querySelector('#starsVpnPower').addEventListener('click',()=>{root.querySel
 
 <!-- История покупок -->
 <div id="orderPanel" class="panel hidden">
+  <!-- s27:orders -->
   <button class="back-button" type="button" onclick="showPage('shop')">← В магазин</button>
   <div class="order-heading">
     <h2>Заказы</h2>
@@ -1493,6 +1496,7 @@ function showPage(page) {
   document.getElementById("orderPanel").classList.toggle("hidden", page !== "orders");
 
   setActiveNavigation(page);
+  window.StarsRetail?.show(page);
   syncAmberSurfaces();
   window.scrollTo(0,0);
 
@@ -2236,6 +2240,7 @@ async function reportPayment() {
 }
 
 async function openOrderHistory() {
+  if (window.StarsRetail) return showPage("orders");
   showPage("orders");
   setOrderTab("active");
   await loadOrders();
@@ -2752,5 +2757,6 @@ openBlockWorldInvitation();
  document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!sheet.classList.contains("hidden"))close();});sync();
 })();
 </script>
+<!-- s27:extensions-body -->
 </body>
 </html>

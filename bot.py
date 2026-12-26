@@ -3035,6 +3035,22 @@ async def main(*, retail_runtime=None):
     if retail_runtime is not None:
         retail_runtime.install_polling(telegram_app)
     await telegram_app.initialize()
+    # Replace only the explicitly requested legacy BotFather description.
+    # Do not overwrite a newer manually chosen description on subsequent restarts.
+    try:
+        description = (
+            "⭐ Добро пожаловать в Mirohodec Shop!\n\n"
+            "Telegram Stars, Premium, подарки и игровой донат в одном месте.\n\n"
+            "🎮 PUBG Mobile • Mobile Legends • Genshin Impact • Roblox\n\n"
+            "Открой каталог кнопкой «Магазин». Заказы и оплата готовятся."
+        )
+        for language_code in ("", "ru"):
+            current = await telegram_app.bot.get_my_description(language_code=language_code or None)
+            if "Stars Shop 24" in current.description or "Stars Shop 27" in current.description:
+                await telegram_app.bot.set_my_description(description=description, language_code=language_code or None)
+                logger.info("Bot description updated (%s)", language_code or "default")
+    except Exception as exc:
+        logger.warning("Bot description update was unavailable: %s", type(exc).__name__)
     await telegram_app.start()
     await telegram_app.updater.start_polling(allowed_updates=Update.ALL_TYPES)
 

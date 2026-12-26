@@ -167,3 +167,35 @@ html body:not(.game-mode):not(.vpn-mode) .app:has(#shopPage:not(.hidden) .r-grid
 #shopPage #shopPremiumCategory .pack-art.premium-art-3{background:url("./premium-3.webp") center/auto 97% no-repeat}
 #shopPage #shopPremiumCategory .pack-art.premium-art-6{background:url("./premium-6.webp") center/auto 97% no-repeat}
 #shopPage #shopPremiumCategory .pack-art.premium-art-12{background:url("./premium-12.webp") center/auto 97% no-repeat}
+
+/* Shared shop category layout; temporary pack illustrations only. */
+.s27 .r-game-view{--game-tint:#fff1cd;--game-tint-end:#ffe0a2;--game-hint:#6c5739;--game-art:#ca9025}
+.s27 .r-game-view[data-game=ml]{--game-tint:#e5f4ff;--game-tint-end:#c9dbfc;--game-hint:#365b87;--game-art:#427acb}
+.s27 .r-game-view[data-game=gi]{--game-tint:#e5f4f3;--game-tint-end:#c0e4e2;--game-hint:#396d73;--game-art:#278f97}
+.s27 .r-game-view[data-game=rb]{--game-tint:#fff3dd;--game-tint-end:#ffdd9d;--game-hint:#775b2d;--game-art:#c28b27}
+#s27Store .r-game-hero{display:flex;align-items:center;min-height:clamp(130px,34vw,165px);margin:0 0 9px;border-radius:22px;padding:17px 19px;background:linear-gradient(115deg,var(--game-tint),var(--game-tint-end));overflow:hidden}
+#s27Store .r-game-hero-copy{width:60%;min-width:0;flex:1}
+#s27Store .r-game-hero-copy small{display:block;color:var(--game-hint);font-size:11px;font-weight:600;line-height:1.2;margin-bottom:5px}
+#s27Store .r-game-hero h1{margin:0;color:var(--amber-ink);font-size:clamp(21px,6.45vw,30px);line-height:1.12;overflow-wrap:normal}
+#s27Store .r-game-hero p{font-size:14px;line-height:1.27;margin:7px 0 0;color:var(--game-hint)}
+#s27Store .r-game-hero-art{width:39%;flex:0 0 39%;height:120px;display:grid;place-items:center;color:var(--game-art)}
+#s27Store .r-game-hero-art :is(img,svg){width:100%;height:100%;object-fit:contain;max-height:130px}
+#s27Store .r-game-tabs{display:flex;overflow-x:auto;scrollbar-width:none;gap:0;border-bottom:1px solid var(--amber-edge);margin:6px 0 16px;overscroll-behavior-x:contain}
+#s27Store .r-game-tabs::-webkit-scrollbar{display:none}
+#s27Store .r-game-tabs button{flex:1 0 auto;white-space:nowrap;text-align:center;padding:12px 13px;min-height:50px;line-height:1.1;font-size:clamp(12px,3.65vw,15px);font-weight:500;color:var(--amber-muted);border-bottom:3px solid transparent;border-radius:0}
+#s27Store .r-game-tabs button[aria-selected=true]{font-weight:700;color:var(--amber-ink);border-color:var(--amber-gold)}
+#s27Store .r-game-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+#s27Store .r-game-pack{display:grid;grid-template-columns:minmax(0,1fr) 43px;grid-template-rows:var(--amber-art-h) minmax(25px,auto) minmax(24px,auto);column-gap:5px;row-gap:2px;align-content:center;min-height:var(--amber-card-h);padding:10px 13px 15px;background:#fff;border:1px solid var(--amber-edge);border-radius:19px;box-shadow:var(--amber-shadow)}
+#s27Store .r-game-pack-art{grid-column:1/-1;grid-row:1;display:grid;place-items:center;color:var(--game-art);min-width:0}
+#s27Store .r-game-pack-art :is(img,svg){width:100%;height:100%;max-width:132px;max-height:var(--amber-art-h);object-fit:contain}
+#s27Store .r-game-name{grid-column:1;grid-row:2;align-self:end;font-size:clamp(15px,4.3vw,20px);line-height:1.13;letter-spacing:-.025em;color:var(--amber-ink);overflow-wrap:anywhere}
+#s27Store .r-game-long{grid-template-rows:var(--amber-art-h) minmax(41px,auto) minmax(24px,auto)}
+#s27Store .r-game-long .r-game-name{font-size:clamp(13px,3.75vw,17px);line-height:1.2}
+#s27Store .r-game-price{grid-column:1;grid-row:3;align-self:start;font-size:clamp(11px,3.1vw,14px);line-height:1.18;color:var(--amber-muted);margin-top:3px}
+#s27Store .r-game-buy{grid-column:2;grid-row:2/4;display:grid;place-items:center;align-self:center;width:43px;height:43px;min-height:43px;border-radius:14px;background:var(--amber-gold);color:#32240c;opacity:.5}
+#s27Store .r-game-buy svg{width:23px;height:23px}
+@media(max-width:385px){#s27Store .r-game-pack{grid-template-columns:minmax(0,1fr) 38px;padding-inline:10px}#s27Store .r-game-buy{width:38px;height:38px;min-height:38px}#s27Store .r-game-tabs button{padding-inline:11px}#s27Store .r-game-hero{padding-inline:15px}}
+html[data-appearance=dark] #s27Store .r-game-view{--game-tint:#30271b;--game-tint-end:#4b3519;--game-hint:#e5cfad;--game-art:#dca647}
+html[data-appearance=dark] #s27Store .r-game-view[data-game=ml]{--game-tint:#202c40;--game-tint-end:#2e4265;--game-hint:#c8ddfb;--game-art:#78a9ec}
+html[data-appearance=dark] #s27Store .r-game-view[data-game=gi]{--game-tint:#203333;--game-tint-end:#294f4f;--game-hint:#bfe4e3;--game-art:#64bbb8}
+html[data-appearance=dark] #s27Store .r-game-pack{background:var(--appearance-surface);border-color:var(--amber-edge)}

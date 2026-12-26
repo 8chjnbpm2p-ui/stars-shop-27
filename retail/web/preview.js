@@ -67,21 +67,61 @@
     showShopCategory("stars");
     resetTop();
   }
-  function category(id) {
+  const gameTabs={
+    pubg:[
+      ["UC","UC","UC","Игровая валюта PUBG Mobile.","currency"],
+      ["Prime","Prime","Prime","Подписки Prime и Prime Plus.","pass"],
+      ["Наборы и паки","Наборы","Наборы","Игровые наборы и специальные паки.","gift"],
+      ["Royal Pass","Royale Pass","Royale Pass","Пропуски и награды сезона.","pass"],
+      ["WOW Coins — режим World of Wonder","WOW Coins","WOW Coins","Валюта режима World of Wonder.","coin"]
+    ],
+    ml:[
+      ["Алмазы","Алмазы","Алмазы","Игровая валюта Mobile Legends.","currency"],
+      ["Пропуски и наборы","Пропуски","Пропуски","Еженедельные и ежемесячные наборы.","pass"]
+    ],
+    gi:[
+      ["Кристаллы Сотворения","Кристаллы","Кристаллы","Кристаллы Сотворения для Genshin Impact.","currency"],
+      ["Благословение полой луны","Благословение","Благословение","Благословение полой луны.","pass"]
+    ],
+    rb:[["Подарочные карты","Карты","Подарочные карты","Карты пополнения Robux.","gift"]]
+  };
+  const genericArt={
+    pass:'<svg viewBox="0 0 120 100" aria-hidden="true"><rect x="23" y="17" width="74" height="69" rx="13" fill="currentColor" opacity=".25"/><rect x="30" y="10" width="69" height="72" rx="12" fill="currentColor"/><path d="M42 27h44M42 63h44" stroke="#fff" stroke-width="3" opacity=".75"/><path d="m64 31 4.8 10 11 1.8-8 7.7 1.8 11-9.6-5.2-9.7 5.2 1.8-11-8-7.7 11-1.8Z" fill="#fff" opacity=".9"/></svg>',
+    gift:'<svg viewBox="0 0 120 100" aria-hidden="true"><rect x="17" y="24" width="90" height="60" rx="11" fill="currentColor" opacity=".25"/><rect x="13" y="15" width="90" height="60" rx="11" fill="currentColor"/><path d="M13 38h90M58 15v60" stroke="#fff" stroke-width="5" opacity=".8"/><path d="M57 37c-31-2-27-27-11-17l12 17 12-17c16-10 20 15-11 17" fill="none" stroke="#fff" stroke-width="4" stroke-linejoin="round"/></svg>',
+    coin:'<svg viewBox="0 0 120 100" aria-hidden="true"><circle cx="64" cy="50" r="36" fill="currentColor" opacity=".3"/><circle cx="57" cy="46" r="35" fill="currentColor"/><circle cx="57" cy="46" r="28" fill="none" stroke="#fff" stroke-width="2" opacity=".75"/><path d="m57 25 7 15 16 2-12 12 3 16-14-8-14 8 3-16-12-12 16-2Z" fill="#fff" opacity=".9"/></svg>'
+  };
+  const bag='<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7h14l1.2 12a2 2 0 0 1-2 2H5.8a2 2 0 0 1-2-2zM8.3 8V6.1a3.7 3.7 0 0 1 7.4 0V8M12 12v5m-2.5-2.5h5"/></svg>';
+  function gameArt(id,kind){
+    return kind==="currency"?'<img alt="" src="./retail/web/'+id+'.svg" loading="eager">':genericArt[kind]||genericArt.gift;
+  }
+  let activeGame=null;
+  function category(id,tabIndex=0) {
     if(!Object.hasOwn(brands,id))return;
-    if(id==="tg")return telegramCategory();
+    if(id==="tg"){activeGame=null;return telegramCategory();}
     shopPage.classList.remove("r-telegram");
-    const sections=data[id]||{};
-    const special={tg:"Условия поставки Telegram проверяются. Подарки пока недоступны.",rb:"Продажа карт будет доступна только после подтверждения авторизации продавца."};
-    root.innerHTML=back+'<div class="r-heading"><img alt="" class="r-thumb r-'+id+'" src="./retail/web/'+id+'.svg"><h1>'+brands[id][0]+'</h1></div>'+notice+
-      (special[id]?'<p class="r-muted">'+special[id]+'</p>':'<p class="r-muted">Пакеты из каталога поставщика. Окончательная цена будет показана после подтверждения условий оплаты.</p>')+
-      Object.entries(sections).map(([title,options])=>'<h2>'+esc(title)+'</h2><div class="r-paper r-packages">'+
-      (options.length?options.map(o=>'<button type="button" disabled><span>'+esc(o.name)+'</span>'+unavailable+'</button>').join(""):'<div style="padding:16px 0">Пока недоступно</div>')+'</div>').join("");
+    const tabs=gameTabs[id]||[],section=tabs[tabIndex];
+    if(!section)return;
+    activeGame=id;
+    const [key,shortTitle,title,subtitle,kind]=section;
+    const options=data[id]?.[key]||[];
+    root.innerHTML=back+'<span class="r-preview-pill">Оплата готовится</span>'+
+      '<div class="r-game-view" data-game="'+id+'"><div class="r-game-hero"><div class="r-game-hero-copy"><small>'+esc(brands[id][0])+'</small><h1>'+esc(title)+'</h1><p>'+esc(subtitle)+'</p></div><div class="r-game-hero-art">'+gameArt(id,kind)+'</div></div>'+
+      '<div class="r-game-tabs" role="tablist" aria-label="Тип товара">'+tabs.map((t,i)=>'<button type="button" role="tab" aria-selected="'+String(i===tabIndex)+'" data-game-tab="'+i+'">'+esc(t[1])+'</button>').join("")+'</div>'+
+      (id==="rb"?'<p class="r-info">Продажа карт станет доступна после подтверждения авторизации продавца.</p>':'')+
+      '<div class="r-game-grid" role="tabpanel">'+(options.length?options.map(o=>{
+        const name=String(o.name).replace(/^([0-9]{4,})(?=\s)/,n=>Number(n).toLocaleString("ru-RU"));
+        return '<article class="r-game-pack'+(name.length>18?' r-game-long':'')+'"><div class="r-game-pack-art" aria-hidden="true">'+gameArt(id,kind)+'</div><strong class="r-game-name">'+esc(name)+'</strong><span class="r-game-price">Цена уточняется</span><button type="button" class="r-game-buy" disabled aria-label="Пока недоступно">'+bag+'</button></article>';
+      }).join(""):'<p class="r-muted">Пока недоступно</p>')+'</div></div>';
     resetTop();
+    const current=root.querySelector('[aria-selected="true"][data-game-tab]');
+    current?.scrollIntoView({block:"nearest",inline:"center"});
   }
   root.addEventListener("click",e=>{
-    if(e.target.closest("[data-home]"))home();
-    else {const card=e.target.closest(".r-card");if(card)category(card.dataset.id);}
+    if(e.target.closest("[data-home]")){activeGame=null;home();return;}
+    const tab=e.target.closest("[data-game-tab]");
+    if(tab&&activeGame){category(activeGame,Number(tab.dataset.gameTab));return;}
+    const card=e.target.closest(".r-card");
+    if(card)category(card.dataset.id);
   });
   // Existing profile, game library, VPN, support and historical order UI stay intact.
   window.StarsRetail={show(page){

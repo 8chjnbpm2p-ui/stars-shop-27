@@ -100,6 +100,10 @@
   };
   const bag='<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7h14l1.2 12a2 2 0 0 1-2 2H5.8a2 2 0 0 1-2-2zM8.3 8V6.1a3.7 3.7 0 0 1 7.4 0V8M12 12v5m-2.5-2.5h5"/></svg>';
   function gameArt(id,kind,productName){
+    if(id==="ml"&&kind==="pass"){
+      const level=productName==null?3:({"Super Value Pass":1,"Weekly Elite Pack":2,"Weekly Diamond Pass":3,"Monthly Elite Pack":4,"Twilight Pass":5})[productName];
+      if(level)return '<img alt="" src="./retail/web/ml-pass-'+level+'.png" loading="eager" style="border-radius:10px">';
+    }
     if(id==="ml"&&kind==="currency"){
       const n=Number(String(productName||"").match(/^\d+/)?.[0]);
       const level=productName==null?8:({"55":1,"86":2,"165":2,"172":2,"257":3,"275":3,"344":3,"429":4,"514":4,"565":4,"706":4,"878":4,"963":4,"1060":5,"1412":5,"1498":5,"1928":5,"2195":6,"2539":6,"3688":6,"4394":7,"6944":7,"9994":8})[n];

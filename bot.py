@@ -1816,24 +1816,6 @@ async def show_shop_link(
     )
 
 
-async def owner_test_shop(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    # Separate simulation: no production orders, balances or supplier calls.
-    chat = update.effective_chat
-    user = update.effective_user
-    owner = admin_id()
-    if not (chat and user and owner and owner > 0 and
-            chat.type == "private" and chat.id == user.id == owner):
-        return
-    await update.effective_message.reply_text(
-        "🧪 Тестовый магазин: 1 000 000 тестовых сум. "
-        "Реальные деньги и выдача товаров не используются.",
-        reply_markup=InlineKeyboardMarkup([[
-            InlineKeyboardButton("Открыть тестовый магазин",
-                web_app=WebAppInfo(url=SHOP_URL + "test-owner.html?v=1"))
-        ]]),
-    )
-
-
 async def start(
     update: Update,
     context: ContextTypes.DEFAULT_TYPE,
@@ -3115,7 +3097,6 @@ async def main(*, retail_runtime=None):
     )
 
     telegram_app.add_handler(CallbackQueryHandler(catalog_return, pattern=r"^catalog:(?:home|back:(?:tg|ml|pubg|gi|rb))$"))
-    telegram_app.add_handler(CommandHandler("testshop", owner_test_shop))
     telegram_app.add_handler(CommandHandler("buy", catalog_home))
     telegram_app.add_handler(CommandHandler(list(CATALOG_COMMANDS), catalog_category_command))
     telegram_app.add_handler(MessageHandler(

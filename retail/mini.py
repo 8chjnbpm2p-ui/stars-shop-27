@@ -41,26 +41,6 @@ def install_statement(app, token, ledger):
     app.router.add_get("/api/retail/wallet",get,allow_head=False)
 
 
-def install_owner_test(app, token, owner):
-    """Return only the simulation seed to the authenticated owner; never access a ledger."""
-    try:
-        owner = int(owner)
-    except (TypeError, ValueError):
-        owner = 0
-
-    async def seed(request):
-        headers = {"Cache-Control":"private, no-store", "X-Content-Type-Options":"nosniff"}
-        try:
-            uid = telegram_user(request.headers.get("X-Telegram-Init-Data",""), token)
-            require(owner > 0 and uid == owner, "Доступ только владельцу.", 403)
-        except Problem:
-            return web.json_response({"error":"Доступ только владельцу."}, status=403, headers=headers)
-        return web.json_response({"mode":"simulation","test_balance":1000000,"currency":"UZS"}, headers=headers)
-
-    app.router.add_get("/api/retail/owner-test", seed, allow_head=False)
-
-
 def install_mini(app, env):
     dsn=env.get("S27_DATABASE_URL")
     install_statement(app,env["BOT_TOKEN"], PostgresLedger(dsn) if dsn else None)
-    install_owner_test(app, env["BOT_TOKEN"], env.get("ADMIN_CHAT_ID"))

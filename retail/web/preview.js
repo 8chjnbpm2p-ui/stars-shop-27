@@ -43,7 +43,7 @@
     if(turn!==generation)return;
     for(const b of list){
       const product=map.get(b.dataset.display);
-      const label=product?((wallet.xtr||wallet.testing)?t("Купить","Sotib olish"):t("В корзину","Savatga")):t("Недоступно","Mavjud emas");
+      const label=product?(wallet.xtr?t("Купить","Sotib olish"):t("В корзину","Savatga")):t("Недоступно","Mavjud emas");
       if(id==="tg")b.textContent=label;
       b.setAttribute("aria-label",label+(product?" · "+product.name:""));
       const card=b.closest(".card,.r-game-pack");

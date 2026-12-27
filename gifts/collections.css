@@ -41,3 +41,9 @@ html[data-appearance=dark] #giftCollections .gc-badge{background:#49381d;color:#
 #giftCollections .gc-attr strong{color:var(--gc-text);text-align:right;font-size:13px}
 #giftCollections .gc-source-link{display:block;color:var(--gc-muted);text-align:center;text-decoration:underline;font-size:12px;margin:12px 0}
 #giftCollections .gc-contact{display:block;width:100%;min-height:48px;border-radius:15px;background:#ffbf35;color:#3b2505;font-size:15px;font-weight:750;margin:12px 0 6px}
+
+#giftCollections .gc-lot .gc-name{min-height:28px;display:flex;align-items:center;text-align:center;line-height:1.15;overflow-wrap:anywhere}
+#giftCollections .gc-lot-id{font-size:11px;color:var(--gc-muted);line-height:1.2}
+#giftCollections .gc-image-loading{background:linear-gradient(100deg,rgba(127,127,127,.06) 20%,rgba(127,127,127,.14) 47%,rgba(127,127,127,.06) 72%);background-size:230% 100%;animation:gc-shimmer 1.4s ease-in-out infinite}
+@keyframes gc-shimmer{0%{background-position:100% 0}100%{background-position:-80% 0}}
+@media(prefers-reduced-motion:reduce){#giftCollections .gc-image-loading{animation:none}}

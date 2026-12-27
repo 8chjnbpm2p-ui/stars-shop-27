@@ -54,7 +54,7 @@ def login_page(ready, message="", status=200):
 def signed_page(data):
     labels={"topup":"Пополнение","purchase":"Покупка","refund":"Возврат"}
     items=''.join('<div class="row"><span>'+escape(labels.get(r["kind"],"Операция"))+'</span><b>'+escape(fmt(r["amount"]))+'</b></div>' for r in data["operations"])
-    return page('<div class="hero"><span>Баланс</span><strong>'+escape(fmt(data["balance"]))+'</strong></div><section class="panel"><h2>Пополнение баланса</h2><p class="muted">Выбор суммы · Приём платежей пока не подключён</p><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><button disabled>10 000 сум</button><button disabled>50 000 сум</button><button disabled>100 000 сум</button><button disabled>250 000 сум</button></div></section><section class="panel"><h2>Операции</h2>'+
+    return page('<div class="hero"><span>Баланс</span><strong>'+escape(fmt(data["balance"]))+'</strong></div><section class="panel"><h2>Пополнение баланса</h2><p class="muted">Выбор суммы · Приём платежей пока не подключён</p><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><button disabled>50 000 сум</button><button disabled>100 000 сум</button><button disabled>250 000 сум</button><button disabled>500 000 сум</button><button style="grid-column:1/-1" disabled>1 000 000 сум</button></div></section><section class="panel"><h2>Операции</h2>'+
                   (items or '<p class="muted">Операций пока нет.</p>')+'</section><form method="post" action="/uzs/logout"><button class="secondary">Выйти</button></form>')
 
 class WidgetAuth(BrowserAuth):

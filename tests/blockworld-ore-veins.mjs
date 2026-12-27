@@ -10,7 +10,7 @@ const key=(x,y,z)=>x+','+y+','+z;
 const directions=[[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]];
 const mineral=(t)=>t?.endsWith('_ore');
 function createWorld(generator,dimension,seed){
- const context=vm.createContext({worldRadius:32,worldMinY:-65,worldMaxY:32,savedWorldMeta:{generator,dimension},key,worldEditMap:new Map()});
+ const context=vm.createContext({worldRadius:32,worldMinY:-65,worldMaxY:32,savedWorldMeta:{generator,dimension},key,worldEditMap:new Map(),strongholdCells:new Map(),villageBlocks:new Map()});
  vm.runInContext(source+`
  terrainSeed=seedNumber(${JSON.stringify(seed)});seededTerrain=true;
  this.inspect={terrainType,virtualBlockType,heightAt,biomeAt,isCaveBlock,ore:(...p)=>typeof oreVeinType==='function'&&oreVeinType(...p)};

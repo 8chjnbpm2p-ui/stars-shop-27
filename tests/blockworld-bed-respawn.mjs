@@ -4,7 +4,7 @@ import fs from 'node:fs';
 const html=fs.readFileSync(process.argv[2]||0,'utf8'), line=name=>html.match(new RegExp('^function '+name+'\\(.*$','m'))?.[0];
 const code=[line('bedType'),line('sleepPose'),html.slice(html.indexOf('function editBedId'),html.indexOf('const sleepLieMs'))].join('\n');
 const cells=new Map(),saved=new Map(),key=(...xyz)=>xyz.join(','),
- ctx={key,blocks:cells,worldEditMap:new Map(),isChunkLoadedAt:()=>true,containerType:k=>cells.get(k)?.userData.type,isNetherWorld:()=>ctx.nether,localStorage:{getItem:k=>saved.get(k),setItem:(k,v)=>saved.set(k,v),removeItem:k=>saved.delete(k)},onlineRole:'host',guestSaveKey:null,activeWorldId:'world-1',nether:false,worldRadius:64,worldMinY:-64,EYE_HEIGHT:1.62,spawnPoint:()=>({x:100,y:10,z:100}),liquidKind:t=>t==='water'?'water':null,floorAt:()=>3.5,collidesAt:()=>false,blockDirections:{px:[1,0]}};
+ ctx={key,blocks:cells,worldEditMap:new Map(),isChunkLoadedAt:()=>true,containerType:k=>cells.get(k)?.userData.type,isNetherWorld:()=>ctx.nether,isEndWorld:()=>false,localStorage:{getItem:k=>saved.get(k),setItem:(k,v)=>saved.set(k,v),removeItem:k=>saved.delete(k)},onlineRole:'host',guestSaveKey:null,activeWorldId:'world-1',nether:false,worldRadius:64,worldMinY:-64,EYE_HEIGHT:1.62,spawnPoint:()=>({x:100,y:10,z:100}),liquidKind:t=>t==='water'?'water':null,floorAt:()=>3.5,collidesAt:()=>false,blockDirections:{px:[1,0]}};
 vm.createContext(ctx);vm.runInContext(code,ctx);
 const bed=(id)=>{cells.set('3,4,5',{userData:{type:'bed_px_foot',bedId:id}});cells.set('4,4,5',{userData:{type:'bed_px_head',bedId:id}});};
 const home={x:3,y:4,z:5};const where=()=>ctx.playerRespawnPoint().x;

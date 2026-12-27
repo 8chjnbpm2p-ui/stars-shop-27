@@ -14,7 +14,7 @@ class V{
 }
 let clear=true;
 const arrows=[],damages=[],packets=[];
-const a=runInNewContext(helpers+pose+hit+';({tickSkeletonBow,cancelSkeletonDraw,applyMobAttackPose,arrowHitPlayer,SKELETON_SHOT})',{THREE:{Vector3:V},arrowLineClear:()=>clear,launchArrow:(...z)=>arrows.push(z),applyArrowDamage:(...z)=>damages.push(z),PLAYER_HEIGHT:1.8,normalizePunch:()=>0,gameMode:'survival',onlineRole:'host',onlinePlayerId:null,onlineConnections:new Map(),onlineSend:(conn,packet)=>packets.push(packet),enchantedArrowDamage:()=>7});
+const a=runInNewContext(helpers+pose+hit+';({tickSkeletonBow,cancelSkeletonDraw,applyMobAttackPose,arrowHitPlayer,SKELETON_SHOT})',{THREE:{Vector3:V},arrowLineClear:()=>clear,launchArrow:(...z)=>arrows.push(z),applyArrowDamage:(...z)=>damages.push(z),PLAYER_HEIGHT:1.8,normalizePunch:()=>0,gameMode:'survival',worldRole:()=>'host',worldLink:id=>id,onlineRole:'host',onlinePlayerId:null,onlineConnections:new Map(),onlineSend:(conn,packet)=>packets.push(packet),enchantedArrowDamage:()=>7});
 const m={id:'m1',type:'skeleton',g:{position:new V()},arms:[{rotation:{x:0}},{rotation:{x:0}}]};
 const p={x:6,y:0,z:0,dist:6},dodged={...p,z:1.7,dist:Math.hypot(6,1.7)};
 assert.equal(a.tickSkeletonBow(m,{...p,dist:9},0),false);

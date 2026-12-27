@@ -1,0 +1,130 @@
+/* Dawn / Block World 71. All controls keep their existing actions and semantics. */
+:root{--zoom71:1;--haze:#adc2d7;--paper:#fff8e8;--amber:#ffc461;--pale:#ffe3ac;--pad71:max(var(--safe-t),var(--bw-content-top,0px),12px)}
+#mainMenu,#inventory,#chestPanel,#villageTrade,#survivalStation{font-family:system-ui,-apple-system,Segoe UI,sans-serif!important;letter-spacing:0;color:var(--paper)}
+body #mainMenu:not(.hidden){background:linear-gradient(90deg,#07162cb3,transparent 63%),linear-gradient(0deg,#05112796,transparent 28%),url('./dawn.webp') center/cover no-repeat!important;overflow:hidden;display:flex!important;align-items:center!important;justify-content:flex-start!important;flex-direction:row!important;padding:0 0 0 max(8vw,var(--safe-l))!important}
+#mainMenu:before,#mainMenu:after,#mainMenu .menuBrand:before,#mainMenu .menuBrand:after{display:none!important}
+#mainMenu .version71{position:absolute;left:max(3vw,18px);bottom:calc(17px + var(--safe-b));font:700 11px ui-monospace,monospace;letter-spacing:2.5px;color:#fffbdfdb}
+#mainMenu:not(.subpage) .menuBrand{width:clamp(260px,min(37vw,54vh),486px)!important;margin:0!important;background:none!important;border:none!important;box-shadow:none!important;padding:0!important;overflow:visible!important;backdrop-filter:none!important;max-height:none!important}
+#mainMenu:not(.subpage) .menuTitle{display:block!important;width:100%;font-size:0;transform:rotate(-3deg);margin:0 auto!important;filter:drop-shadow(0 12px 15px #08112d66)}
+.menuTitle img{display:block;width:100%;height:auto}
+#mainMenu:not(.subpage) .menuSubtitle{text-transform:uppercase;letter-spacing:.22em;color:var(--paper)!important;margin:1.2vh 0 4vh!important;text-align:center;font-size:clamp(11px,1.45vw,17px);font-weight:800;text-shadow:0 2px 6px #061324}
+.menuSubtitle:before,.menuSubtitle:after{content:'◆';font-size:.6em;vertical-align:middle;margin:0 10px;color:var(--amber)}
+body #mainMenu .menuButtons{display:grid;gap:clamp(10px,1.8vh,16px)!important;width:86%!important;margin:0 auto!important}
+body #mainMenu:not(.subpage) .menuBrand .menuButtons a.menuNav{border:2px solid #ffffff3b!important;border-radius:9px!important;min-height:clamp(45px,7vh,62px)!important;box-shadow:0 4px #0d182d,0 6px 12px #06112733,inset 0 2px #ffffff13!important;background:#1c2a43f5!important;color:#fff9e8!important;font-size:calc(clamp(16px,2.1vh,21px)*var(--zoom71))!important;letter-spacing:0;font-weight:750;text-shadow:none!important;display:flex!important;justify-content:center;align-items:center;gap:11px;transition:filter .14s,transform .14s}
+.menuButtons svg{width:1.12em;height:1.12em;flex-shrink:0}
+body #mainMenu:not(.subpage) .menuBrand .menuButtons a#createWorld.primary{background:linear-gradient(#ffdb77,#ffb64c)!important;border-color:#ffeaa4!important;box-shadow:0 5px #ab5426,0 7px 0 #152034,0 12px 17px #040c2629!important;color:#402b24!important;margin-bottom:3px;font-size:calc(clamp(18px,2.45vh,24px)*var(--zoom71))!important}
+#mainMenu .menuButtons a:active{transform:translateY(3px)}
+#mainMenu:not(.subpage) .menuPlayer{position:absolute;top:calc(var(--pad71) + 8px)!important;right:max(3vw,var(--safe-r),16px)!important;left:auto!important;bottom:auto!important;width:auto!important;display:flex!important;margin:0!important}
+#mainMenu .menuPlayer .menuAvatar{display:none!important}
+body #mainMenu button.menuPlayerName{border:1px solid #ffffff43!important;border-radius:8px!important;padding:9px 13px!important;font-size:15px!important;letter-spacing:.2px;color:var(--paper)!important;background:#132139e8!important;box-shadow:0 3px #11192ca8;max-width:56vw;min-height:42px;display:flex;align-items:center;gap:10px}
+#menuNicknameText{overflow:hidden;text-overflow:ellipsis}
+#menuNickname:before,.face71{content:"";width:23px;height:23px;flex:none;image-rendering:pixelated;background:var(--head71,linear-gradient(var(--hair71,#422b2b) 0 26%,transparent 26%),linear-gradient(90deg,transparent 12%,#f3e5e5 12% 23%,#252643 23% 36%,transparent 36% 64%,#252643 64% 77%,#f3e5e5 77% 88%,transparent 88%) center 60%/100% 18% no-repeat,#d09462)}
+@media(hover:hover){#mainMenu :is(a,button):hover{filter:brightness(1.13);cursor:pointer}.menuButtons a:hover{transform:translateY(-2px)}}
+@media(max-aspect-ratio:4/5){
+ body #mainMenu:not(.subpage):not(.hidden){padding:0 0 calc(46px + var(--safe-b))!important;align-items:flex-end!important;justify-content:center!important;background:linear-gradient(#18274037,transparent 43%,#0a132abe),url('./dawn.webp') 67% center/cover no-repeat!important}
+ #mainMenu:not(.subpage) .menuBrand{width:min(88vw,390px)!important}
+ #mainMenu:not(.subpage) .menuTitle{position:fixed;top:max(calc(var(--pad71) + 58px),10vh);width:min(83vw,39vh);left:50%;transform:translateX(-50%) rotate(-3deg)}
+ #mainMenu:not(.subpage) .menuSubtitle{margin:0 0 14px!important}
+ #mainMenu:not(.subpage) .menuButtons{width:100%!important}
+ body #mainMenu:not(.subpage) .menuPlayer{top:var(--pad71)!important}
+ #mainMenu .version71{width:100%;left:0;text-align:center;font-size:10px;bottom:calc(14px + var(--safe-b))}
+}
+@media(max-height:500px) and (orientation:landscape){
+ body #mainMenu:not(.subpage) .menuBrand{width:min(47vw,310px)!important}
+ #mainMenu:not(.subpage) .menuTitle{width:min(40vh,230px)}
+ #mainMenu:not(.subpage) .menuSubtitle,#mainMenu .version71{display:none}
+ body #mainMenu:not(.subpage) .menuButtons{margin-top:2vh!important;gap:9px!important}
+ body #mainMenu:not(.subpage) .menuBrand .menuButtons a.menuNav{min-height:38px!important;padding:5px!important}
+}
+body #mainMenu.subpage:not(.hidden){justify-content:center!important;background:linear-gradient(#08142988,#10152acf),url('./dawn.webp') center/cover no-repeat!important;padding:var(--pad71) calc(var(--safe-r) + 12px) calc(var(--safe-b) + 12px) calc(var(--safe-l) + 12px)!important}
+body #mainMenu.ingame.subpage:not(.hidden){background:#0c15287a!important}
+#mainMenu.subpage .version71,body #mainMenu.subpage .menuButtons{display:none!important}
+body #mainMenu.subpage .menuBrand:is(.menuBrand,.other),body #inventory.open,body #chestPanel:not([hidden]),#villageTrade>section,#survivalStation>section{
+ background:#141f34fa!important;color:var(--paper)!important;border:2px solid #65718b!important;border-radius:14px!important;box-shadow:0 6px #080f1e,0 18px 52px #060a1e55!important;backdrop-filter:none!important}
+body #mainMenu.subpage .menuBrand:has(.open){max-height:100%!important;overflow:auto!important;overscroll-behavior:contain;touch-action:pan-y!important;padding:clamp(11px,3vmin,23px)!important}
+body #mainMenu.subpage .menuBrand:has(#worldPanel.open){width:min(100%,830px)!important}
+body #mainMenu.subpage .menuBrand:has(#settingsPanel.open){width:min(100%,675px)!important}
+body #mainMenu.subpage #settingsPanel.open{max-height:calc(100dvh - var(--pad71) - var(--safe-b) - 82px)!important}
+body #mainMenu.subpage :is(#worldPanel,#settingsPanel,#createPanel,#pausePanel) :is(h3,label,h4,.world-section-head,.saved-world-info b),body #inventory :is(#inventoryTitle,#craftLabel,h3,#inventoryHead),body #chestPanel :is(h2,h3,#chestTitle,.chest-heading,span){color:var(--paper)!important;text-shadow:none!important;letter-spacing:0!important}
+body #mainMenu.subpage :is(.settings-group,.world-local,.world-online,.saved-world),body #inventory :is(#recipePanel,#inventoryUpper,#playerPreview,#crafting,#equipment){background:#1d2b44!important;border-color:#43526d!important;border-radius:8px!important;box-shadow:none!important;color:#e3edf8!important}
+body #mainMenu.subpage :is(#worldPanel,#settingsPanel,#createPanel) :is(small,.world-empty,p,.world-connection-hint),#currentLabel{color:var(--haze)!important;line-height:1.5;font-size:13px;text-shadow:none;overflow-wrap:anywhere}
+body #mainMenu.subpage #settingsPanel output{color:var(--amber);font-weight:700}
+body #mainMenu.subpage :is(#worldPanel,#settingsPanel,#createPanel) :is(input:not([type=checkbox],[type=range]),select),body #inventory #recipeSearch{padding:9px 12px!important;border:1px solid #526079!important;color:var(--paper)!important;background:#111b30!important;border-radius:7px!important;box-shadow:none!important;font-size:16px!important;min-width:0;max-width:100%}
+#mainMenu #settingsPanel :is(input[type=checkbox],input[type=range]){accent-color:var(--amber)!important}
+body #mainMenu.subpage :is(#worldPanel,#settingsPanel,#createPanel,#pausePanel,#achievementsPanel) :is(button,.menuNav),body #inventory :is(#closeInventory,#inventoryRecipeToggle,.recipeTab,#invNext,#invPrev),body #chestPanel button#chestClose{background:#2b3b59!important;color:#fff4de!important;border:1px solid #536581!important;box-shadow:0 2px #0d1729!important;border-radius:7px!important;text-shadow:none!important;font-weight:700!important;letter-spacing:0!important}
+body #mainMenu.subpage .menuBrand :is(#worldPanel,#createPanel,#pausePanel) :is(#resumeGame,#startWorld,#newWorld,.load-world,[data-load-world]),body #inventory #inventoryRecipeToggle[aria-pressed=true]{color:#342635!important;background:#ffc05e!important;border-color:#ffe4a4!important;box-shadow:0 3px #b26135!important}
+body #mainMenu.subpage .menuBrand button:is(#pauseExit,#deleteAllWorlds,[data-delete-world]){color:#ffaaaa!important;background:#442f42!important;border-color:#684459!important}
+#mainMenu.subpage #settingsPanel .settings-group{gap:9px;padding:12px}
+#mainMenu.subpage #settingsPanel label{display:grid;grid-template-columns:1fr auto}
+#mainMenu.subpage #settingsPanel label :is(input[type=range],select,small){grid-column:1/-1}
+#mainMenu.subpage #settingsPanel input[type=file]{font-size:12px!important;width:100%}
+#mainMenu.subpage input::placeholder,body #inventory input::placeholder{color:var(--haze)!important}
+body #inventory.open :is(.invslot,.recipeBookItem,.craftslot,.equipment-slot,.armor-slot,#craftOutput,.craft-cell,.furnace-slot),body #chestPanel button.chest-slot,body #hotbar .slot{background:#2a3853!important;border:1px solid #53647b!important;border-radius:5px!important;box-shadow:inset 0 2px #16233a!important;color:white!important}
+body #inventory.open :is(.invslot,.recipeBookItem,.craftslot):is(.selected,:hover,:focus-visible),body #chestPanel button.chest-slot:is([aria-pressed=true],:hover),body #hotbar .slot.active{background:#514133!important;border-color:#ffe2a1!important;box-shadow:inset 0 0 0 2px #ffbc50!important}
+body #inventory.open :is(#inventoryHotbar,#inventoryGrid,#recipeBook),body #chestPanel :is(#chestStorage,#chestHotbar,#chestPlayer){background:transparent!important;border-color:transparent!important;box-shadow:none!important}
+body #chestPanel button.chest-slot{border-radius:3px!important}
+body #inventory :is(#craftHint,#furnaceStatus,#invPageLabel,.recipeTitle,#recipeTitle){color:var(--pale)!important;text-shadow:none!important}
+body #inventory .invslot small{color:white!important}
+body #hotbar{background:#101b30e8!important;border:1px solid #b2bed185!important;box-shadow:0 4px 10px #04111f66!important;border-radius:8px!important;padding:4px!important;gap:var(--bar-gap)!important}
+body #hotbar .slot{background:#24324dcc!important}
+body :is(#chatToggle,#gameMenuBtn,#view71,#inventoryBtn,#desktopLockBtn){border:1px solid #ffffff5e!important;background:#122039d9!important;box-shadow:0 2px #07132780!important;border-radius:8px!important;color:#fff6df}
+body #desktopLockBtn{font-size:12px!important}
+#view71{display:none;position:fixed;top:var(--top-y);right:calc(var(--safe-r) + 12px);height:40px;width:40px;padding:8px;z-index:15}
+@media(pointer:coarse),(max-width:700px){body:not(.inventory-open,.menu-open,.chat-keyboard-open) #view71{display:block}}
+@media(pointer:fine) and (min-width:701px){:root{--slot-size:clamp(25px,calc(5vmin * var(--zoom71)),54px)!important}}
+html:not(.show-info) body #worldInfoHud:not(.clock){display:none!important}
+#game canvas{image-rendering:pixelated}
+body #xpLevel{text-shadow:0 1px 3px #000}
+body #worldInfoHud{background:#0c20398c!important;border-radius:5px;font-size:calc(12px * var(--zoom71))!important}
+body #gameMenuBtn,body #chatToggle{zoom:var(--zoom71)}
+body #mainMenu :is(button,a,select):focus-visible{outline:3px solid #ffdd85!important;outline-offset:3px}
+
+/* Compact container controls. Keep slots aligned with touch coordinates. */
+body #mainMenu:not(.subpage) .menuPlayer{background:none!important;box-shadow:none!important;border:0!important;padding:0!important}
+body #inventory.open #inventoryHead{display:flex!important;position:relative!important;align-items:center!important;justify-content:flex-end!important;min-height:34px!important}
+body #inventory.open #inventoryHead :is(#inventoryRecipeToggle,#closeInventory){position:static!important;inset:auto!important;flex:none!important;min-width:34px;min-height:32px;margin:0!important;transform:none!important}
+body #inventory.open #inventoryTitle{font-size:14px!important;font-weight:700;text-align:left!important}
+body #inventory.open #recipePanel .recipe-tab,body #inventory.open #creativeCatalogControls button{background:#314260!important;box-shadow:none!important;border:1px solid #536481!important;color:#eef2ff!important;border-radius:6px!important;min-height:28px}
+body #inventory.open #creativeCatalogControls span{color:#dedbf0!important}
+body #inventory.open #recipePanel button.recipe-tab.active,body #inventory.open #creativeCatalogControls button[aria-pressed=true]{background:#ffc56d!important;border-color:#ffe9b3!important;color:#352735!important}
+body #inventory.open #recipePanel button#creativeCatalogClear{background:#492f3c!important;color:#ffcfbc!important;border-color:#7d5051!important}
+body #inventory.open #recipeBook .recipeBookItem{padding:4px 2px!important;justify-content:center!important;align-items:center!important;gap:3px!important;min-height:65px!important;height:auto!important;overflow:hidden!important}
+body #inventory.open #recipeBook .recipeBookItem small{display:-webkit-box!important;-webkit-line-clamp:2;-webkit-box-orient:vertical;color:#f2f5ff!important;font-weight:600!important;max-height:25px;overflow:hidden!important;line-height:12px!important;font-size:10px!important}
+body #inventory.open #recipeBook .recipeBookItem .item-icon,body #inventory.open #recipeBook .recipeBookItem img{display:block!important;max-height:30px!important;max-width:30px!important;flex:none!important}
+body #inventory.open #recipeBook{grid-auto-rows:68px!important;grid-template-rows:none!important;gap:4px!important;scrollbar-width:thin;scrollbar-color:#61718c #1c2b40}
+body #inventory.open #recipePanel,.chest-section-title,#chestPanel label,#inventory .craft-title,#inventory #recipePanel h3{color:#e3edff!important}
+body #inventory.open #creativeCatalogControls{margin:2px 0}
+body #inventory.open #creativeCatalogControls button{padding:2px 6px!important}
+body #inventory.open #inventoryHotbar{padding-top:2px!important}
+body #inventory.open #inventoryGrid{scrollbar-width:thin;scrollbar-color:#61718c #1c2b40}
+body #inventory.open #craftGrid button,body #inventory.open #equipment button{border-color:#5f718d!important;background:#293954!important;box-shadow:inset 0 2px #16233a!important;border-radius:4px}
+body #inventory.open #inventoryMain .invslot:is(.selected,.picked,.move-from,.chosen){outline:1px solid #ffcf78;outline-offset:-2px}
+body.inventory-open :is(#chatToggle,#gameMenuBtn,#view71){visibility:hidden}
+@media(max-width:400px){body #inventory.open #recipeBook{grid-template-columns:repeat(3,minmax(0,1fr))!important}body #inventory.open #creativeCatalogControls span{display:none}}
+@media(max-height:480px){body #inventory.open #recipePanel h3{display:none!important}body #inventory.open #recipeSearch{font-size:13px!important;padding:3px 7px!important}}
+@media(pointer:coarse){body #joystick,body #actions button,body #mobile button{zoom:clamp(.85,var(--zoom71),1.09)}}
+
+
+.face71{display:inline-block;vertical-align:middle;margin-inline:auto 6px}
+
+#actions #sink71[hidden]{display:none!important}
+#actions #sink71:not([hidden]){display:grid!important;place-items:center;font:900 27px/1 system-ui;color:#fff;text-shadow:0 2px 3px #000;border:2px solid #fff6!important;background:#22324b91!important;touch-action:none}
+.flying71 #actions #jumpBtn{outline:2px solid #ffe3ac;outline-offset:-2px}
+body #mainMenu.subpage #createPanel label{display:grid!important;gap:6px!important;min-width:0!important}
+body #mainMenu.subpage #createPanel label :is(select,input){width:100%!important;box-sizing:border-box!important;min-height:42px}
+body #mainMenu.subpage #settingsPanel .custom-skin-upload{display:grid!important;grid-template-columns:1fr!important;gap:4px!important;position:relative;cursor:pointer;min-width:0}
+body #mainMenu.subpage #settingsPanel .custom-skin-upload input[type=file]{position:absolute!important;inset:0 0 auto!important;opacity:0!important;height:40px!important;cursor:pointer;width:100%!important}
+body #mainMenu.subpage #settingsPanel .custom-skin-upload .import71{display:block!important;padding:10px;border-radius:7px;border:1px dashed #8096b6;background:#263954;color:#ffe1a0;text-align:center;font-weight:700;line-height:18px}
+.custom-skin-upload:focus-within .import71{outline:2px solid var(--amber)}
+body #mainMenu.subpage #settingsPanel #exportSkin71{display:block;width:100%;min-height:36px!important;font-size:13px!important}
+body #mainMenu.subpage #settingsPanel #customSkinStatus:empty{display:none}
+@media(max-height:520px){body #mainMenu.subpage #createPanel label{gap:2px!important}body #mainMenu.subpage #createPanel label :is(select,input){min-height:34px}}
+
+#skinSheet71{color:var(--paper);border:1px solid #617492;border-radius:14px;background:#18263e;padding:20px;max-height:90dvh;box-sizing:border-box;width:min(344px,94vw);text-align:center;font:500 14px/1.4 system-ui;overflow:auto}
+#skinSheet71::backdrop{background:#061225b5}
+#skinSheet71 h3{margin:0 0 14px;font-size:19px}
+#skinSheet71 img{width:min(220px,40dvh);max-width:100%;height:auto;image-rendering:pixelated;background:#101a2e;user-select:auto;-webkit-touch-callout:default}
+#skinSheet71 p{font-size:13px;color:#c4d4eb;line-height:1.4}
+#skinSheet71 :is(a,button){box-sizing:border-box;display:block;width:100%;border:1px solid #60718a;border-radius:7px;background:#314261;color:white;padding:11px;font:700 14px/1.5 system-ui;text-decoration:none;cursor:pointer}
+#skinSheet71 a{background:#ffc568;color:#292139;margin-bottom:9px}
+#startWorld:disabled{opacity:.65;cursor:progress}

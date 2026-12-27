@@ -6,7 +6,7 @@ const full=readFileSync(new URL('../game2/game.html',import.meta.url),'utf8');
 const body=(a,b)=>full.slice(full.indexOf(a),full.indexOf(b,full.indexOf(a)+a.length));
 const files=[
  body('const drops=[],DROP_LIFETIME','const blockParticles='),
- body('let mobNight=false,lastNetherHostileSpawn','function collidesMobAt'),
+ body('let mobNight=false,lastNetherHostileSpawn','function nudgeMobContact'),
  body('function updateDroppedItems','function combatTarget'),
  body('function spawnNightWave','function tickMobs')
 ];
@@ -20,7 +20,7 @@ const sandbox={
  consumeDrop(d){removed.push(d.userData.type); const i=sandbox.test.drops.indexOf(d);if(i>=0)sandbox.test.drops.splice(i,1)},
  isChunkLoadedAt:(x)=>x<30,onlineRole:'offline',remotePlayers:new Map(),experienceDropType:'experience_orb',
  EYE_HEIGHT:1.65,playerDead:true,localSleeping:false,advanceDrop(d){processed.push(d.userData.type)},
- tests:null,mobs:[],isNetherWorld:()=>false,gameMode:'survival',worldRadius:64,seededTerrain:false,SEA_LEVEL:0,torchBlocks:new Set(),furnaceStates:new Map(),furnaceIsLit:()=>false,blockLightPosition:m=>m.position,blocks:new Map(),
+ tests:null,isEndWorld:()=>false,openPasture:()=>true,waterAt:(x,y,z)=>map.get([Math.round(x),Math.floor(y),Math.round(z)].join(","))==="water",mobs:[],isNetherWorld:()=>false,gameMode:'survival',worldRadius:64,seededTerrain:false,SEA_LEVEL:0,torchBlocks:new Set(),furnaceStates:new Map(),furnaceIsLit:()=>false,blockLightPosition:m=>m.position,blocks:new Map(),
  removeMob(m){ const i=sandbox.mobs.indexOf(m);if(i>=0)sandbox.mobs.splice(i,1) },mobHitsBlocks:()=>false,
  spawnMob(x,z,type){const m={g:{position:{x,y:12,z}},type,hostile:['zombie','skeleton','spider','creeper'].includes(type)};sandbox.mobs.push(m);return m}
 };
@@ -58,9 +58,15 @@ for(let i=0;i<5;i++)t.tickCaveSpawns(now+=15000);
 assert.equal(sandbox.mobs.length,2,'daytime cave spawning is capped');assert.ok(sandbox.mobs.every(m=>m.g.position.y===2.5&&Math.hypot(m.g.position.x,m.g.position.z)>=7),'mobs spawn on underground floor out of immediate reach');
 sandbox.playerDead=true;sandbox.camera.position.x=50;now+=16000;t.tickCaveSpawns(now);assert.equal(sandbox.mobs.length,0,'abandoned cave mobs despawn');
 sandbox.camera.position.x=0;
-t.spawnNightWave(false);assert.equal(sandbox.mobs.length,2,'night wave for a solo player is smaller');
+// The optional neutral spawn is independent of the hostile budget.
+const checkWave=(limit,message)=>{
+ assert.equal(sandbox.mobs.filter(m=>m.hostile).length,limit,message);
+ assert.ok(sandbox.mobs.filter(m=>m.type==='enderman').length<=1);
+ assert.equal(sandbox.mobs.length,limit+sandbox.mobs.filter(m=>m.type==='enderman').length)
+};
+t.spawnNightWave(false);checkWave(2,'night wave for a solo player is smaller');
 sandbox.onlineRole='host';sandbox.remotePlayers.set('guest',{position:{x:20,y:4,z:20}});
-t.spawnNightWave(false);t.spawnNightWave(false);assert.equal(sandbox.mobs.length,3,'night wave respects room cap despite remote players');
+t.spawnNightWave(false);t.spawnNightWave(false);checkWave(3,'night wave respects room cap despite remote players');
 sandbox.mobs.length=0;sandbox.remotePlayers.clear();sandbox.onlineRole='offline';
 const drop=(type,createdAt,x=0)=>({userData:{type,createdAt,count:1},position:{x,y:2,z:0},rotation:{y:0}});
 t.drops.push(drop('diamond_pickaxe',now-10000));

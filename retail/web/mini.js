@@ -64,7 +64,7 @@
       items.map(r=>`<article class="mwItem">${row(badge(r.kind||r.state),num(r.amount)+" UZS")}<small>${date(r.created)} · ${esc(r.kind==="purchase"?r.ref.slice(0,10):(r.ref||r.id))}</small></article>`).join("")+
       (!data?`<p>${t("Не удалось загрузить баланс.","Balans yuklanmadi.")}</p>`:"")+
       (page||data?.more?'<div class="mwPair">'+(page?btn("wallet:"+(page-1),"←",true):"")+(data?.more?btn("wallet:"+(page+1),"→",true):"")+"</div>":"");
-    show(title,html+`<h3>${t("Пополнение","To‘ldirish")}</h3><p>${t("Пока недоступно.","Hozircha mavjud emas.")}</p><a class="s27wallet-close" style="display:block;text-align:center;text-decoration:none;box-sizing:border-box" href="${balanceSite}" target="_blank" rel="noopener noreferrer" data-mini="balance-site">${t("Баланс на сайте","Saytdagi balans")}</a>`);
+    show(title,html+`<a class="s27wallet-close" style="display:block;text-align:center;text-decoration:none;box-sizing:border-box" href="${balanceSite}" target="_blank" rel="noopener noreferrer" data-mini="balance-site">${t("Баланс на сайте","Saytdagi balans")}</a>`);
   }
   function recipient(p){
     selected=p;attempt=nonce();

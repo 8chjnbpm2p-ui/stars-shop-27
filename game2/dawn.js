@@ -99,9 +99,9 @@ export function palette(T,mats){
  return {ice,edge,pine,birch,orchard:face('orchard'),spruce:face('spruce'),frost:face('frost'),tuft:new T.MeshLambertMaterial({map:tile('tuft'),alphaTest:.45,side:T.DoubleSide})}
 }
 export function gear(id){
- const match=/^(wooden|stone|iron|diamond|gold|leather)_(pickaxe|axe|sword|shovel|hoe|helmet|chestplate|boots|leggings)$/.exec(id);
+ const match=/^(bronze|wooden|stone|iron|diamond|gold|leather)_(pickaxe|axe|sword|shovel|hoe|helmet|chestplate|boots|leggings)$/.exec(id);
  if(!match)return;
- const [,tier,type]=match,base={wooden:'cb8043',leather:'a05a38',stone:'8995a8',iron:'c6dae7',diamond:'38dec8',gold:'f3ac37'}[tier];
+ const [,tier,type]=match,base={bronze:'de8a52',wooden:'cb8043',leather:'a05a38',stone:'8995a8',iron:'c6dae7',diamond:'38dec8',gold:'f3ac37'}[tier];
  const [c,p,g]=sheet();const ink='30283b',light=shade(base,56),dark=shade(base,-56);
  const stamp=(x,y,w,h,k)=>{p(x-1,y,w+2,h,ink);p(x,y-1,w,h+2,ink);p(x,y,w,h,k)};
  if(['helmet','chestplate','boots','leggings'].includes(type)){

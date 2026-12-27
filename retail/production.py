@@ -8,11 +8,32 @@ from datetime import datetime, timezone
 from pathlib import Path
 from .audit import rates
 from .catalog import money
+from .storefront import pin
 from .engine import Shop
 from .integration import Runtime, TelegramTransport
 from .ledger import PostgresLedger
 from .providers import require, Problem
 from .yupay_transport import YuPayTransport
+
+RATE_FIELDS = {
+    "xtr": ("XTR_REWARD_USD", "PAYMENT_FEE", "FIXED_FEE_USD", "WITHDRAWAL_FEE",
+            "DEPOSIT_UZS_PER_USD", "PAYOUT_UZS_PER_USD", "BUYER_UZS_PER_XTR", "TARGET_MARGIN"),
+    "uzs": ("DEPOSIT_UZS_PER_USD", "S27_UZS_FEE", "S27_UZS_FIXED_FEE", "TARGET_MARGIN"),
+}
+
+
+def verify_terms(registry, env, channel):
+    """Fail closed on missing, expired or different merchant terms, even on a zero fee."""
+    msg = "Проверьте согласование способа оплаты, комиссий и курса."
+    permit = {"xtr": "telegram_xtr_allowed", "uzs": "standalone_uzs_allowed"}
+    require(channel in permit and reviewed(registry) and registry.get(permit[channel]) is True, msg, 503)
+    terms = registry.get("payment_terms")
+    require(isinstance(terms, dict) and isinstance(terms.get(channel), dict), msg, 503)
+    for key in RATE_FIELDS[channel]:
+        authorised, actual = terms[channel].get(key), env.get(key)
+        require(isinstance(authorised, str) and isinstance(actual, str) and
+                money(authorised) == money(actual), msg, 503)
+
 
 def reviewed(registry, now=None):
     now = now or datetime.now(timezone.utc)
@@ -36,11 +57,13 @@ def inspect_config(env):
     try:
         registry = json.loads(Path(env["S27_REVIEWED_CATALOG"]).read_text("utf-8"))
         require(reviewed(registry), "Нет действующего согласования каталога и оплаты.",503)
+        verify_terms(registry, env, "xtr")
+        registry=pin(registry)
         pricing=rates(env)
         pricing.price(money("1.00"))  # validates every required rate; no network
         ledger=PostgresLedger(env["S27_DATABASE_URL"])
         admin=int(env["S27_ADMIN_USER_ID"])
-        require(admin>0)
+        require(admin>0 and int(env["ADMIN_CHAT_ID"])==admin)
         return registry, pricing, ledger, admin, money(env["S27_LOW_DEPOSIT_USD"])
     except Problem:
         raise

@@ -11,8 +11,8 @@ from .simulator import DemoSupplier, DEMO_ADMIN, DEMO_PRICING, LOW
 
 
 class Demo:
-    def __init__(self, path):
-        self.supplier = DemoSupplier(path)
+    def __init__(self, path, *, fixture=None):
+        self.supplier = fixture or DemoSupplier(path)
         self.shop = Shop(path, self.supplier, self.supplier.registry, DEMO_PRICING,
                          DEMO_ADMIN, LOW, secrets.token_hex(24), secrets.token_hex(24),
                          self.supplier.bot)

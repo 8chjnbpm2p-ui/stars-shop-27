@@ -61,6 +61,7 @@ class Offer:
     kind: str = ""
     units: int = 0
     region: str = ""
+    display: dict | None = None
 
     def public(self, pricing, balance):
         xtr = pricing.price(self.cost)
@@ -71,7 +72,7 @@ class Offer:
                     fields=[{k: f[k] for k in ("key", "label", "type", "options")}
                             for f in self.fields],
                     version=hashlib.sha256(fingerprint).hexdigest(), xtr=xtr,
-                    available=balance >= self.cost)
+                    available=balance >= self.cost, display=self.display)
 
     def validate(self, supplied):
         msg = "Проверьте данные получателя."
@@ -181,7 +182,9 @@ def catalogue(api, approved, *, quantities=None):
                 offers[sku] = Offer(sku, s["name"], "rb", region, money(s["price_usd"]),
                                     fields, brand=slug, kind="voucher", region=region)
     # The OpenAPI max_price contract allows at most two significant fractional digits.
-    return {sku: o for sku, o in offers.items() if o.cost > 0 and o.cost == o.cost.quantize(D("0.01"))}
+    from .storefront import bind_offers
+    valid = {sku:o for sku,o in offers.items() if o.cost > 0 and o.cost == o.cost.quantize(D("0.01"))}
+    return bind_offers(valid, approved)
 
 
 def profile(api):

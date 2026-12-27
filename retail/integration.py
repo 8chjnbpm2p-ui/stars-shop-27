@@ -1,5 +1,5 @@
 """Opt-in integration points for the existing aiohttp + python-telegram-bot application.
-There is deliberately no production runtime constructor or live transport in this build."""
+Transport is constructed only by the opt-in server configuration."""
 import asyncio
 import json
 from .providers import Problem, require, telegram_user
@@ -116,6 +116,9 @@ class Runtime:
                 return
             try:
                 await asyncio.to_thread(self.shop.accept_bot_update,event)
+                if update.pre_checkout_query:
+                    # Do not wait for the supplier reconciliation loop to deliver this answer.
+                    await asyncio.to_thread(self.shop.drain,checkout_only=True)
             except Exception:
                 # Protect PTB logs. Orders with no confirmed payment remain blocked.
                 await asyncio.to_thread(self.shop.report_update_error)

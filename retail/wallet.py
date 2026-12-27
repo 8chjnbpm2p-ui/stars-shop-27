@@ -6,7 +6,7 @@ import secrets
 from collections import Counter
 from decimal import Decimal as D, ROUND_CEILING
 from .catalog import catalogue, profile, money
-from .engine import held, mark
+from .engine import held, mark, available_stock
 from .providers import Problem, Declined, YuPay, check_yupay, require
 
 CHANGED = "Предложение изменилось. Проверьте корзину заново."
@@ -153,7 +153,7 @@ class Wallet:
                 continue
             fingerprint = json.dumps([vars(offer), price, fees, self.rate], default=str, sort_keys=True)
             items[sku] = (offer, dict(sku=sku, name=offer.name, category=offer.category, group=offer.group,
-                price=price, version=hashlib.sha256(fingerprint.encode()).hexdigest(),
+                display=offer.display, price=price, version=hashlib.sha256(fingerprint.encode()).hexdigest(),
                 fields=[{k:f[k] for k in ("key","label","type","options")} for f in offer.fields]), fees)
         return items
 
@@ -161,18 +161,7 @@ class Wallet:
         # Protected by the same transaction advisory lock as retail.engine's XTR holds.
         return profile(self.api) - held(db)
 
-    @staticmethod
-    def remaining(db, quantities):
-        # Ignore unlimited SKUs. Locally queued units and XTR commitments share finite stock.
-        if not quantities:
-            return {}
-        holds = db.execute("""SELECT item->>'sku' AS sku FROM w_lines
-                          WHERE state IN ('queued','sent','review','pending') AND charged IS NULL
-                          UNION ALL SELECT sku FROM orders WHERE state='WAIT_ADMIN'
-                          OR (state='WAIT_PAYMENT' AND hold>extract(epoch from now()))
-                          OR (state='PROCESSING' AND charged IS NULL)""")
-        counts = Counter(r["sku"] for r in holds)
-        return {sku:(q-counts[sku] if type(q) is int else 0) for sku,q in quantities.items()}
+    remaining = staticmethod(available_stock)
 
     def listing(self):
         quantities = {}

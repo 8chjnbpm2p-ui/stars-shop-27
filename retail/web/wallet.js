@@ -10,13 +10,12 @@
   const btn=(a,s,secondary=false)=>`<button type="button" class="s27wallet-close ${secondary?"mwLite":""}" data-mw="${esc(a)}">${esc(s)}</button>`;
   const amt=(label,n)=>`<div class="mwRow"><span>${esc(label)}</span><strong>${esc(cash(n))}</strong></div>`;
   const nonce=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),v=>v.toString(16).padStart(2,"0")).join("");
-  const tgTemplates=[...document.querySelectorAll(".star-pack,.premium-plan")].map(c=>c.cloneNode(true));
   const fmtDate=s=>new Date(s).toLocaleString(lang()==="uz"?"uz-UZ":"ru-RU",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"});
   const fields=o=>Object.values(o.fields).map(esc).join(" · ");
   const isMini=!!(window.Telegram?.WebApp?.initData||/tgWebApp(Data|Platform)=/.test(location.hash)||window!==top);
   const label=()=>t("Корзина","Savat");
   const banner=demo?'<div class="r-info">Тестовый режим · Без денежных переводов</div>':"";
-  let state=null, products=[], active=null, busy=false, pending="", context=null, seq=0, historyPage=0;
+  let state=null, products=[], active=null, busy=false, pending="", historyPage=0, tracking=null;
   function header(){
     const count=state?.cart.items.length||0;
     open.querySelector("span").textContent=count?label()+" · "+count:state?cash(state.balance):t("Баланс","Balans");
@@ -48,17 +47,32 @@
     modal.setAttribute("aria-busy","true");
     try{await fn();}
     catch(e){
-      if(e.login){login();return;}
+      if(e.login){$("mwOrders").replaceChildren();login();return;}
       if(!modal.open)show(t("Магазин","Do‘kon"),"");
       $("mwError").textContent=lang()==="ru"?e.message:t("","Amal bajarilmadi. Ma’lumotlar, narx va balansni tekshiring.");
       if(e.changed)$("mwError").insertAdjacentHTML("beforeend",btn("sync",t("Проверить корзину","Savatni tekshirish"),true));
     }finally{busy=false;modal.removeAttribute("aria-busy");}
   }
+  function follow(id){
+    clearInterval(tracking);
+    let ticks=0;
+    tracking=setInterval(async()=>{
+      if(!modal.open||++ticks>90){clearInterval(tracking);return}
+      if(busy||document.hidden||!modal.querySelector("[data-mw=deposit]"))return;
+      try{
+        const fresh=await api("history",{page:0});
+        const entry=fresh.topups.find(x=>x.id===id);
+        if(!entry||entry.state==="pending"||!modal.open||busy||!modal.querySelector("[data-mw=deposit]"))return;
+        clearInterval(tracking);
+        state={...state,...fresh};header();wallet(badge(entry.state)+" · № "+entry.id);
+      }catch{clearInterval(tracking)}
+    },4000);
+  }
   function wallet(note=""){
     const items=state.cart.items,total=items.reduce((s,i)=>s+i.price,0);
     const body=`<div class="s27wallet-hero"><small>${t("Баланс магазина","Do‘kon balansi")} · ID ${esc(state.uid)}</small><strong>${cash(state.balance)}</strong></div>
      ${note?`<p role="status">${esc(note)}</p>`:""}
-     <div class="mwPair">${btn("deposit",t("Пополнить","To‘ldirish"))}${btn("history",t("История","Tarix"),true)}</div>
+     <div class="mwPair">${state.instructions?btn("deposit",t("Пополнить","To‘ldirish")):""}${btn("history",t("История","Tarix"),true)}</div>
      <h3>${label()} · ${items.length}</h3>`+
      items.map((i,k)=>`<section class="mwItem"><div class="mwRow"><b>${esc(i.name)}</b><button class="mwDelete" data-mw="del:${k}" aria-label="${t("Убрать","Olib tashlash")}">×</button></div>
          <div class="mwRow"><span>${esc(i.nick)}</span><strong>${cash(i.price)}</strong></div><small>${fields(i)}</small></section>`).join("")+
@@ -73,7 +87,7 @@
   function deposit(){
     pending=nonce();
     show(t("Пополнение","Balansni to‘ldirish"),`<p>${esc(state.instructions)}</p>
-    <form id="mwDeposit"><label>${t("Сумма в UZS","Miqdor, UZS")}<input required type="number" inputmode="numeric" name="amount" min="1000" step="1" max="100000000"></label><div class="s27wallet-presets">${[50000,100000,250000,500000,1000000].map(n=>`<button type="button" data-mw-amount="${n}" aria-pressed="false">${n.toLocaleString("ru-RU")}</button>`).join("")}</div><div class="s27wallet-methods"><div class="s27wallet-method"><i style="--method-color:#c79a33">↔</i><span><b>${t("Банковский перевод","Bank o‘tkazmasi")}</b><small>${t("Подтверждение владельцем по фактической операции","Egasi operatsiyani tekshiradi")}</small></span></div></div>
+    <form id="mwDeposit"><label>${t("Сумма в UZS","Miqdor, UZS")}<input required type="number" inputmode="numeric" name="amount" min="1000" step="1" max="100000000"></label><div class="s27wallet-presets">${[50000,100000,250000,500000,1000000].map(n=>`<button type="button" data-mw-amount="${n}" aria-pressed="false">${n.toLocaleString("ru-RU")}</button>`).join("")}</div><div class="s27wallet-methods"><div class="s27wallet-method"><i style="--method-color:#c79a33">↔</i><span><b>${t("Сверка в банке","Bank orqali tekshirish")}</b><small>${t("Подтверждение владельцем по фактической операции","Egasi operatsiyani tekshiradi")}</small></span></div></div>
     <label>${t("Номер операции в банке","Bankdagi operatsiya raqami")}<input required name="reference" autocomplete="off" minlength="6" maxlength="64"></label>
     <p>${t("Укажите только номер операции. Не вводите номер карты, пароль или код из SMS. Зачисление после сверки в банке.","Faqat operatsiya raqamini yozing. Karta raqami, parol yoki SMS kodini kiritmang. Balans bank tekshiruvidan so‘ng to‘ldiriladi.")}</p>
     <button class="s27wallet-close">${t("Отправить заявку","Ariza yuborish")}</button></form>`+btn("wallet",t("Назад","Orqaga"),true));
@@ -115,7 +129,11 @@
       case "login": location.assign((await api("login")).url);break;
       case "logout": await api("logout");state=null;$("mwOrders").replaceChildren();header();modal.close();showPage("shop");break;
       case "wallet":await account();wallet();break;
-      case "deposit":deposit();break;
+      case "deposit":
+        await account();
+        if(state.instructions)deposit();
+        else wallet(t("Пополнение временно недоступно.","Balansni to‘ldirish vaqtincha mavjud emas."));
+        break;
       case "history":await history();break;
       case "next":case "prev":case "reload":await history(historyPage+({next:1,prev:-1,reload:0})[op],modal.open);break;
       case "del":case "refresh":case "sync":{
@@ -128,7 +146,8 @@
         await account();wallet(t("Заказ принят. Статус в истории.","Buyurtma qabul qilindi. Holati tarixda.")+" № "+order.id.slice(0,10));break;
       }
       case "code":{
-        const out=await api("voucher",{id:v});
+        const out=await api("voucher",{id:v}); if(document.hidden)return;
+        setTimeout(()=>{if(modal.querySelector("code"))modal.close()},30000);
         show(t("Код карты","Karta kodi"),out.codes.map(code=>`<code>${esc(code)}</code>`).join("")+btn("history",t("История","Tarix"),true));
         break;
       }
@@ -152,7 +171,11 @@
     if(!input)return;input.value=preset.dataset.mwAmount;
     modal.querySelectorAll("[data-mw-amount]").forEach(x=>x.setAttribute("aria-pressed",String(x===preset)));
   });
-  modal.addEventListener("close",()=>modal.replaceChildren());
+  modal.addEventListener("close",()=>{clearInterval(tracking);if(!modal.open)modal.replaceChildren()});
+  modal.addEventListener("input",e=>{
+    if(e.target.name==="amount")modal.querySelectorAll("[data-mw-amount]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.mwAmount===e.target.value)));
+  });
+  document.addEventListener("visibilitychange",()=>{if(document.hidden&&modal.querySelector("code"))modal.close()});
   modal.addEventListener("submit",e=>{
     e.preventDefault();const f=Object.fromEntries(new FormData(e.target));
     run(async()=>{
@@ -161,71 +184,17 @@
         header();wallet();
       }else if(e.target.id==="mwDeposit"){
         const ans=await api("request",{amount:Number(f.amount),reference:f.reference.trim(),attempt:pending});
-        wallet(t("Заявка на проверке","Ariza tekshirilmoqda")+" № "+ans.id);
+        wallet(badge(ans.state)+" · № "+ans.id);
+        if(ans.state==="pending")follow(ans.id);
       }
     });
   });
-  function telegram(list,ctx){
-    const {root,back,shopPage,tabIndex}=ctx;
-    root.innerHTML=back;
-    shopPage.classList.add("r-telegram");
-    $("shopTabNFT").style.setProperty("display","none","important");
-    const keys=[];
-    for(const tab of ["Stars","Premium"]){
-      const star=tab==="Stars",tabKey=tab.toLowerCase();
-      const wrap=$("shop"+tab+"Category").querySelector(".products");
-      wrap.replaceChildren();
-      for(const p of list.filter(o=>o.sku.startsWith(tabKey+"-"))){
-        const n=Number(p.sku.split("-")[1]);
-        const base=tgTemplates.find(c=>c.querySelector("button")?.getAttribute("onclick")===`select${tab}(${n})`)||
-                   tgTemplates.find(c=>c.classList.contains(star?"star-pack":"premium-plan"));
-        if(!base)continue;
-        const card=base.cloneNode(true),buy=card.querySelector("button"),price=card.querySelector(".price");
-        if(star){
-          card.querySelector(".amount strong").textContent=n.toLocaleString("ru-RU");
-          card.querySelector(".pack-art").className="pack-art pack-"+n;
-          if(n>=1000)card.classList.add("s27-large-pack");
-        }else card.querySelector(".amount").textContent=n+t(" мес."," oy");
-        price.removeAttribute("data-price-uzs");price.removeAttribute("data-price-rub");price.textContent=cash(p.price);
-        buy.removeAttribute("onclick");buy.disabled=!p.available;buy.dataset.sku=p.sku;
-        buy.textContent=p.available?t("В корзину","Savatga"):t("Недоступно","Mavjud emas");
-        wrap.append(card);
-      }
-      const b=$("shopTab"+tab);
-      b.disabled=!wrap.children.length;
-      b.style.setProperty("display",b.disabled?"none":"flex","important");
-      if(!b.disabled)keys.push(tabKey);
-    }
-    showShopCategory(keys[tabIndex]||keys[0]);
+  async function offers(){
+    const data=await api("catalog");
+    products=data.items;
+    return products;
   }
-  async function category(ctx){
-    const {root,shopPage,back,id,tabIndex,gameTabs,gameArt,bag,resetTop}=ctx;
-    const ticket=++seq;
-    shopPage.classList.remove("r-telegram");resetTop();
-    const loading=`<p class="r-muted">${t("Проверяем наличие…","Mavjudligini tekshiryapmiz…")}</p>`;
-    if(!context||context.id!==id||!products.length||Date.now()-context.time>30000){
-      root.innerHTML=back+loading;
-      try{const result=await api("catalog");if(ticket!==seq||root.querySelector(".r-grid"))return;products=result.items;}
-      catch{root.innerHTML=back+`<p>${t("Каталог временно недоступен.","Katalog vaqtincha mavjud emas.")}</p>`;return;}
-      context={time:Date.now(),id};
-    }
-    const list=products.filter(p=>p.category===id);
-    if(!list.length){root.innerHTML=back+`<p>${t("Пока нет доступных товаров.","Hozircha mahsulotlar yo‘q.")}</p>`;return;}
-    if(id==="tg"){telegram(list,ctx);return;}
-    const sections=[...new Set(list.map(o=>o.group))].map(k=>gameTabs[id].find(x=>x[0]===k)||
-      [k,k,k,ctx.brands[id][0],id==="rb"?"gift":/кристалл|алмаз/i.test(k)?"currency":"pass"]);
-    const pos=sections[tabIndex]?tabIndex:0;
-    const [key,,title,subtitle,kind]=sections[pos];
-    root.innerHTML=back+`<div class="r-game-view" data-game="${id}" data-subsection="${pos}">
-      <div class="r-game-hero"><div class="r-game-hero-copy"><small>${esc(ctx.brands[id][0])}</small><h1>${esc(title)}</h1><p>${esc(subtitle)}</p></div><div class="r-game-hero-art">${gameArt(id,kind,undefined,key)}</div></div>
-      <div class="r-game-tabs" role="tablist">${sections.map((s,i)=>`<button type="button" role="tab" aria-selected="${i===pos}" data-game-tab="${i}">${esc(s[1])}</button>`).join("")}</div>
-      <div class="r-game-grid" role="tabpanel">${list.filter(p=>p.group===key).map(p=>`<article class="r-game-pack ${p.name.length>18?"r-game-long":""}">
-       <div class="r-game-pack-art" aria-hidden="true">${gameArt(id,kind,p.name,key)}</div><strong class="r-game-name">${esc(p.name)}</strong>
-       <span class="r-game-price">${p.available?cash(p.price):t("Недоступно","Mavjud emas")}</span>
-       <button type="button" class="r-game-buy" data-sku="${esc(p.sku)}" ${p.available?"":"disabled"} aria-label="${t("В корзину","Savatga")}">${bag}</button></article>`).join("")}</div></div>`;
-    root.querySelector('[aria-selected="true"]')?.scrollIntoView({block:"nearest",inline:"center"});
-  }
-  window.MiroWallet={category,orders,banner};
+  window.MiroWallet={offers,orders,banner};
   $("amberLanguage")?.addEventListener("change",header);
   account().catch(()=>header());
 })();

@@ -33,6 +33,14 @@ class Database:
     def __init__(self, conn): self.conn = conn
     def execute(self, query, params=()):
         return Cursor(self.conn.execute(postgres_sql(query), params))
+    def wallet_quantities(self):
+        if not self.conn.execute("SELECT to_regclass('stars_retail.w_lines') AS oid").fetchone()['oid']:
+            return {}
+        return {row["sku"]:row["qty"] for row in self.conn.execute(
+            """SELECT item->>'sku' AS sku, count(*) AS qty FROM stars_retail.w_lines
+               WHERE state IN ('queued','sent','review','pending') AND charged IS NULL
+               GROUP BY item->>'sku'""")}
+
     def wallet_holds(self):
         if not self.conn.execute("SELECT to_regclass('stars_retail.w_lines') AS oid").fetchone()['oid']:
             return 0

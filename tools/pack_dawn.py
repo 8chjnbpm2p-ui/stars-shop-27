@@ -32,7 +32,7 @@ def bundle():
     html = replace(html, '</head>', '<style>'+css_offline+'</style></head>')
     html = replace(html, 'Скин виден друзьям в комнате.', 'До 256 КБ.')
     html = replace(html, 'src="headline.svg"', 'src="' + data('headline.svg', 'image/svg+xml') + '"')
-    html = replace(html, 'Block World — Stars Shop', 'Block World 71 · Долина рассвета')
+    html = replace(html, 'Block World — Stars Shop', 'Block World 72 · Северный тракт')
     # Never send Telegram session data or invitations from a downloaded build.
     a = html.index('  const initData=parent===')
     b = html.index(' sendPacket(packet){', a)
@@ -41,7 +41,7 @@ def bundle():
     # Keep the same controls, metadata, offline save schema and engine.
     html = replace(html, "const engineSources="+html.split('const engineSources=')[1].split('];')[0]+'];',
                    "const engineSources=['" + data('three.module.js') + "'];")
-    for module in ['minecraft-utilities.js', 'resource-pack.js?v=4', 'low-spec.js', 'dawn.js']:
+    for module in ['minecraft-utilities.js', 'resource-pack.js?v=4', 'low-spec.js', 'dawn.js', 'frontier.mjs']:
         html = replace(html, "import('./" + module + "')", "import('" + data(module.split('?')[0]) + "')")
     notices = '\n\n'.join((source / n).read_text('utf8') for n in ['LICENSE-MOJANG.txt', 'LICENSE-THREE.txt'])
     html = replace(html, '</head>', '<!--\n' + notices + '\n--></head>')

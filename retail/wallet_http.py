@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 ISSUER = "https://oauth.telegram.org"
 COOKIE = "__Host-mirohodec"
 NONCE = "__Host-miro-login"
-STATIC = re.compile(r"(?:retail/web/|design/amber/|gifts/|game2?/)[A-Za-z0-9_./-]+\.(?:js|css|svg|webp|png|woff2?|html|jpg|json|mp3|ogg)|shop-display\.js|winter-tree-pixabay\.png")
+STATIC = re.compile(r"(?:retail/web/|design/amber/|gifts/|game2?/)[A-Za-z0-9_./-]+\.(?:js|mjs|css|svg|webp|png|woff2?|html|jpg|json|mp3|ogg)|shop-display\.js|winter-tree-pixabay\.png")
 
 
 def digest(s):
@@ -91,16 +91,14 @@ class BrowserAuth:
 def render_store(*,demo=False):
     """Reuse the approved page, art, categories, RU/UZ, games and navigation."""
     page=(ROOT/"index.html").read_text(encoding="utf8")
-    for file in ("preview-data","wallet-preview"):
+    for file in ("mini", "wallet-preview"):
         page=re.sub(r'<script src="\./retail/web/'+file+r'\.js[^"]*"></script>',"",page)
     page=page.replace('<script src="https://telegram.org/js/telegram-web-app.js"></script>',"")
     page=page.replace('const API_BASE = "https://starsshopbot27.onrender.com";','const API_BASE = location.origin;')
-    page=page.replace("async function loadOrders() {","async function loadOrders() { if(window.MiroWallet) return window.MiroWallet.orders();")
     page=page.replace('<!-- s27:orders -->' ,'<section class="s27" id="mwOrders"></section>')
-    page=page.replace('</head>','<link rel="stylesheet" href="./retail/web/wallet.css"></head>')
     marker='<script src="./retail/web/preview.js'
     assert page.count(marker)==1
-    page=page.replace(marker,'<script src="./retail/web/wallet.js"'+(' data-demo="true"' if demo else '')+
+    page=page.replace(marker,'<script src="./retail/web/wallet.js?v=28"'+(' data-demo="true"' if demo else '')+
                       '></script>\n'+marker)
     return page
 
@@ -185,7 +183,7 @@ class WebWallet:
             if request.path=="/uzs/":
                 result=web.Response(text=self.page,content_type="text/html")
                 result.headers["Content-Security-Policy"]=("default-src 'self'; script-src 'self' 'unsafe-inline'; "
-                    "style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' blob: data:; "
+                    "style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' blob: data: https://cdn.changes.tg https://api.changes.tg https://raw.githubusercontent.com https://cdn.jsdelivr.net https://nft.fragment.com; "
                     "frame-ancestors 'none'; base-uri 'none'; object-src 'none'; form-action 'self'")
             elif request.path=="/uzs/return":
                 verifier=request.cookies.get(self.nonce,"")
@@ -211,6 +209,7 @@ class WebWallet:
                         result.set_cookie(self.nonce,verifier,httponly=True,samesite="Lax",path="/",secure=not self.demo,max_age=300)
                     elif action=="catalog":
                         self.throttle("catalog","site")
+                        require(self.wallet.permitted(), "Продажи приостановлены.", 503)
                         # Only share the public, read-only listing. An edit, checkout or
                         # dispatch always needs a new authoritative merchant response.
                         async with self.catalog_lock:
@@ -241,7 +240,8 @@ class WebWallet:
     def dispatch(self,action,uid,data):
         w=self.wallet
         if action=="account" and set(data)=={"lang"}:
-            return dict(w.account(uid,data["lang"]),instructions=self.instructions.get(data["lang"],""))
+            return dict(w.account(uid,data["lang"]), instructions=(
+                self.instructions.get(data["lang"],"") if w.permitted() else ""))
         if action=="history" and set(data)=={"page"}:
             return w.history(uid,data["page"])
         if action=="request" and set(data)=={"amount","reference","attempt"}:

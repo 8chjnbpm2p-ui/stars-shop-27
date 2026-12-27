@@ -3103,9 +3103,8 @@ async def main(*, retail_runtime=None):
         filters.ChatType.PRIVATE & filters.Regex(CATALOG_PATTERN), catalog_menu_router
     ))
 
-    # Do not expose legacy checkout while the new store is closed.
-    if os.environ.get("S27_LIVE_ENABLED") == "1":
-        telegram_app.add_handler(conversation)
+    # The XTR flag must never re-enable the former bank-transfer conversation.
+    # Keep historical orders and their owner review handlers accessible.
 
     telegram_app.add_handler(
         CommandHandler("cancel", cancel_command)
@@ -3258,15 +3257,11 @@ async def main(*, retail_runtime=None):
         api_game_friend_respond,
     )
 
-    web_app.router.add_post(
-        "/api/orders",
-        api_create_order,
-    )
-
-    web_app.router.add_post(
-        "/api/orders/{order_id}/paid",
-        api_report_payment,
-    )
+    # Old cached clients may still try to submit a transfer or a screenshot.
+    async def retired_checkout(request):
+        return web.json_response({"error":"Откройте каталог заново. В Telegram доступна оплата Stars."},status=410)
+    web_app.router.add_post("/api/orders",retired_checkout)
+    web_app.router.add_post("/api/orders/{order_id}/paid",retired_checkout)
 
     web_app.router.add_get(
         "/api/orders",
@@ -3287,6 +3282,9 @@ async def main(*, retail_runtime=None):
         "/health",
         health_handler,
     )
+
+    from retail.mini import install_mini
+    install_mini(web_app, os.environ)
 
     if retail_runtime is not None:
         retail_runtime.install(web_app, telegram_app, polling_installed=True)

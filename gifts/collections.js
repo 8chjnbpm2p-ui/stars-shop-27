@@ -8,7 +8,17 @@
   if(!snapshot||!snapshot.byCollection)return;
   const collectionSlug=s=>s.toLowerCase().replace(/[^a-z0-9]/g,"");
   const rows=source.filter(r=>typeof r.name==="string"&&Array.isArray(r.models)&&r.models.length).map(r=>({...r,slug:collectionSlug(r.name)}));
-  const listings=r=>{const group=snapshot.byCollection[r.slug],seen=new Set();return (group?.lots||[]).filter(l=>{if(!Array.isArray(l)||!/^[1-9][0-9]*$/.test(l[0])||!Number.isSafeInteger(l[1])||l[1]<=0||typeof l[3]!=="string"||!l[3].trim())return false;const key=l[3].normalize("NFKC").trim().toLowerCase();if(seen.has(key))return false;seen.add(key);return true;}).map(l=>({slug:r.slug+"-"+l[0],number:l[0],uzs:l[1],model:l[3],backdrop:l[4],symbol:l[5],checkedAt:group.checkedAt}));};
+  const reference=new Map();
+  const snapshotListings=r=>{const group=snapshot.byCollection[r.slug],seen=new Set();return (group?.lots||[]).filter(l=>{if(!Array.isArray(l)||!/^[1-9][0-9]*$/.test(l[0])||!Number.isSafeInteger(l[1])||l[1]<=0||typeof l[3]!=="string"||!l[3].trim())return false;const key=l[3].normalize("NFKC").trim().toLowerCase();if(seen.has(key))return false;seen.add(key);return true;}).map(l=>({slug:r.slug+"-"+l[0],number:l[0],uzs:l[1],model:l[3],backdrop:l[4],symbol:l[5],checkedAt:group.checkedAt}));};
+  const listings=row=>{
+    const byId=new Map(snapshotListings(row).map(l=>[l.slug,l]));
+    for(const item of reference.get(row.slug)||[]){
+      const snapshotLot=byId.get(item.slug);
+      // The currently displayed price has priority. Neither source is a payment quote.
+      byId.set(item.slug,snapshotLot?{...item,...snapshotLot,referenceUzs:item.uzs}:item);
+    }
+    return [...byId.values()].sort((a,b)=>a.uzs-b.uzs);
+  };
   const money=(lot,prefix="")=>prefix+(window.StarsDisplay?.formatPrice(lot.uzs)||new Intl.NumberFormat("ru-RU").format(lot.uzs)+" сум");
   const api="https://api.changes.tg", cdn="https://cdn.changes.tg/gifts", github="https://cdn.jsdelivr.net/gh/ssamy2/TelegramGiftsAssests@main";
   const enc=s=>encodeURIComponent(s).replace(/'/g,"%27");
@@ -55,7 +65,7 @@
   host.append(head,search,grid,more,note,credit,dialog);
   const norm=s=>s.toLowerCase().replace(/ё/g,"е").replace(/['’]/g,"");
   const filtered=()=>{const q=norm(query.trim());return q?rows.filter(r=>norm(r.name+" "+(alias[r.name]||"")).includes(q)):rows;};
-  const lotTotal=rows.reduce((n,r)=>n+listings(r).length,0);
+  let lotTotal=rows.reduce((n,r)=>n+listings(r).length,0);
   const replaceCards=()=>{grid.replaceChildren();let visible=filtered();
     if(!visible.length){grid.append(node("p","gc-empty",t("empty")));more.hidden=true;return;}
     for(const row of visible.slice(0,shown)){const lots=listings(row),card=button("gc-card");card.dataset.giftCollection=row.name;card.setAttribute("aria-label",row.name+", "+count(lots.length));card.append(art(row),node("strong","gc-name",row.name));
@@ -72,6 +82,10 @@
   function detail(row,lot){
     const seq=++detailSeq;dialog.replaceChildren();const close=button("gc-detail-close","×");close.setAttribute("aria-label",tr("Закрыть","Yopish"));close.addEventListener("click",()=>dialog.close());
     const heading=node("h2","gc-detail-title",row.name+" #"+lot.number),picture=imgFor(lot),price=priceNode(lot,"gc-detail-price"),stamp=node("p","gc-detail-stamp",tr("Ориентир от ","Taxminiy narx: ")+dated(lot.checkedAt));
+    if(lot.referenceUzs&&lot.referenceUzs!==lot.uzs){
+      stamp.textContent+=tr(" · Оценка в каталоге "," · Katalogdagi baho ")+money({uzs:lot.referenceUzs})+
+        tr(". Уточните цену и наличие.",". Narx va mavjudligini aniqlang.");
+    }
     const attrs=node("div","gc-attrs");
     const renderAttrs=m=>{attrs.replaceChildren();for(const [key,label] of [["model",tr("Модель","Model")],["backdrop",tr("Фон","Fon")],["symbol",tr("Узор","Naqsh")]]){const line=node("div","gc-attr");line.append(node("span","",label),node("strong","",typeof m[key]==="string"&&m[key]?m[key]:"—"));attrs.append(line);}};renderAttrs(lot);
     const sourceLink=node("a","gc-source-link",tr("Посмотреть лот на Fragment","Fragment’da ko‘rish"));sourceLink.href=sourceURL(lot);sourceLink.target="_blank";sourceLink.rel="noopener noreferrer";
@@ -89,4 +103,18 @@
   more.addEventListener("click",()=>{shown+=24;replaceCards();});
   document.getElementById("amberLanguage")?.addEventListener("change",()=>setTimeout(()=>{if(selected)open(selected);else showCollections();},0));
   showCollections();
+  fetch("./gifts/catalog.json",{credentials:"omit",cache:"no-cache"}).then(r=>r.ok?r.json():null).then(data=>{
+    if(!Array.isArray(data?.lots))return;
+    for(const item of data.lots){
+      const ref=/^https:\/\/fragment\.com\/gift\/([a-z0-9]+)-([1-9][0-9]*)$/.exec(item?.url);
+      if(!ref||!Number.isSafeInteger(item.estimateUzs)||item.estimateUzs<=0||
+         typeof item.title!=="string"||collectionSlug(item.title)!==ref[1]||typeof item.model!=="string")continue;
+      const group=reference.get(ref[1])||[];
+      group.push({slug:ref[1]+"-"+ref[2],number:ref[2],uzs:item.estimateUzs,model:item.model,
+        backdrop:item.background,symbol:item.symbol,checkedAt:item.fragment?.checkedAt});
+      reference.set(ref[1],group);
+    }
+    lotTotal=rows.reduce((n,r)=>n+listings(r).length,0);
+    if(!selected&&!query)showCollections();
+  }).catch(()=>{ /* The packaged marketplace snapshot remains usable. */ });
 })();

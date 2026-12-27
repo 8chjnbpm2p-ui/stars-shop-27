@@ -7,5 +7,27 @@
   "premium": [],
   "brands": {},
   "vouchers": {},
-  "ceilings": {}
+  "ceilings": {},
+  "telegram_xtr_allowed": false,
+  "standalone_uzs_allowed": false,
+  "storefront_sha256": "e82779fe60d73031b4b85bde10007f615c2bff1398ddedaee4bc44bbc20a8718",
+  "storefront": {},
+  "payment_terms": {
+    "xtr": {
+      "XTR_REWARD_USD": "",
+      "PAYMENT_FEE": "",
+      "FIXED_FEE_USD": "",
+      "WITHDRAWAL_FEE": "",
+      "DEPOSIT_UZS_PER_USD": "",
+      "PAYOUT_UZS_PER_USD": "",
+      "BUYER_UZS_PER_XTR": "",
+      "TARGET_MARGIN": ""
+    },
+    "uzs": {
+      "DEPOSIT_UZS_PER_USD": "",
+      "S27_UZS_FEE": "",
+      "S27_UZS_FIXED_FEE": "",
+      "TARGET_MARGIN": ""
+    }
+  }
 }

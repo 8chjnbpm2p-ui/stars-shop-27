@@ -128,3 +128,86 @@ body #mainMenu.subpage #settingsPanel #customSkinStatus:empty{display:none}
 #skinSheet71 :is(a,button){box-sizing:border-box;display:block;width:100%;border:1px solid #60718a;border-radius:7px;background:#314261;color:white;padding:11px;font:700 14px/1.5 system-ui;text-decoration:none;cursor:pointer}
 #skinSheet71 a{background:#ffc568;color:#292139;margin-bottom:9px}
 #startWorld:disabled{opacity:.65;cursor:progress}
+
+/* 72 · Северный тракт. Stone rims, soot wells and enamel highlights. */
+:root{--slate72:#24374b;--void72:#111f2e;--edge72:#556f84;--fog72:#adc2d1;--paper72:#fff2d7;--gold72:#ffbf63;--mint72:#92dbbc}
+body #inventory.open,body #chestPanel:not([hidden]),body #survivalStation>section,body #villageTrade>section{
+ background:#1a2c3e!important;border:2px solid #658092!important;border-radius:6px!important;
+ box-shadow:inset 0 2px #91a7ae44,inset 0 -3px #101d2e,0 0 0 3px #0b1523,0 11px 0 #09162975!important;
+ color:var(--paper72)!important;max-height:calc(100dvh - 30px - env(safe-area-inset-top) - env(safe-area-inset-bottom))!important;
+ font-variant-numeric:tabular-nums;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--edge72) var(--void72)
+}
+body #inventory.open:not(.furnace-mode){max-width:min(94vw,844px)!important}
+body #chestPanel:not([hidden]){width:min(calc(100vw - 22px),526px)!important;overflow-y:auto!important}
+body #inventory.open.furnace-mode{max-width:min(94vw,518px)!important;overflow-y:auto!important}
+body #inventory.open #inventoryHead,body #chestPanel .chest-heading{display:flex!important;align-items:center;gap:6px;justify-content:flex-start}
+body #inventory.open #inventoryTitle,body #chestPanel #chestTitle{color:var(--paper72)!important;flex:1;letter-spacing:.015em;text-shadow:0 2px #101623!important}
+body :is(#inventory.open,#chestPanel) :is(#split72,#halfChest72,#inventoryRecipeToggle,#closeInventory,#chestClose){
+ min-width:32px!important;min-height:30px!important;position:static!important;font:bold 14px system-ui!important;
+ padding:2px 8px!important;border-radius:3px!important;background:#324962!important;color:var(--paper72)!important;border:1px solid #678091!important;box-shadow:inset 0 -2px #17263b!important}
+body :is(#inventory.open,#chestPanel) :is(#split72,#halfChest72):disabled{opacity:.42}
+body #inventory.open #inventoryMain :is(.invslot,.equip,.craft-cell,.furnace-slot,#craftOutput),body #chestPanel:not([hidden]) .chest-slot,body #hotbar .slot:not(.active){
+ background:#17283b!important;border:1px solid #41576c!important;border-radius:2px!important;
+ box-shadow:inset 0 2px #101d30,inset 0 -1px #32495d!important;min-width:0;cursor:pointer;position:relative;
+ -webkit-touch-callout:none;image-rendering:pixelated}
+body #inventory.open #inventoryMain :is(.invslot,.craft-cell,#craftOutput,.furnace-slot):is(.selected-for-craft,.move-source,.drag-over,:focus-visible,:hover),body #chestPanel:not([hidden]) button.chest-slot:is([aria-pressed=true],:hover),body #hotbar button.slot.active{
+ background:#5a4536!important;border-color:var(--gold72)!important;box-shadow:inset 0 0 0 2px #d4873a,inset 0 3px #ffe19c!important}
+body #hotbar{padding:4px!important;gap:2px!important;border:2px solid #71889a!important;background:#162338ee!important;border-radius:4px!important;box-shadow:0 3px 0 #0a1424!important}
+body #hotbar .slot.active{border-radius:2px!important;transform:translateY(-3px)}
+body #hotbar .slot.active:before{content:"";position:absolute;left:29%;right:29%;height:3px;top:-4px;background:#ffcf75}
+body :is(#inventory.open,#chestPanel,#hotbar) :is(.invslot,.chest-slot,.slot,.craft-cell,.furnace-slot) small{
+ position:absolute!important;right:2px!important;bottom:1px!important;font:bold clamp(10px,2.4vw,13px)/1 ui-monospace,monospace!important;
+ color:#fff!important;text-shadow:1px 1px #09111f,-1px -1px #09111f,1px -1px #09111f,-1px 1px #09111f!important;pointer-events:none}
+body #inventory.open #recipePanel{min-width:0!important;max-height:100%;border:0!important;background:#122134!important;border-radius:4px!important;gap:6px!important;padding:7px!important}
+body #inventory.open #recipePanel .recipe-tabs{margin:0!important;display:grid!important;grid-template-columns:repeat(6,minmax(0,1fr))!important;gap:3px!important;padding:0!important;background:transparent!important}
+body #inventory.open #recipePanel .recipe-tabs .recipe-tab{width:100%!important;min-width:0!important;height:34px!important;padding:4px!important;border-radius:2px!important}
+body #inventory.open #recipePanel .recipe-tab :is(svg,img){width:100%!important;height:100%!important;object-fit:contain;image-rendering:pixelated}
+body #inventory.open #recipePanel #recipeSearch{border:1px solid #537086!important;background:#20354c!important;color:#fff6df!important;border-radius:3px!important;width:100%;font:500 14px system-ui!important;padding:6px 10px!important}
+body #inventory.open #recipePanel #recipeBook.list72{
+ display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:4px!important;overflow-y:auto!important;overflow-x:hidden!important;min-height:0!important;flex:1 1 210px!important}
+body #inventory.open #recipePanel #recipeBook.list72 button.row72{
+ display:grid!important;grid-template-columns:30px minmax(0,1fr) auto!important;align-items:center!important;flex:0 0 auto!important;gap:6px!important;
+ min-height:55px!important;height:auto!important;width:100%!important;max-width:none!important;padding:5px 7px!important;text-align:left!important;
+ background:#1e3045!important;border:1px solid #344961!important;border-left:3px solid #577087!important;border-radius:3px!important;box-shadow:none!important;color:#dce4ef!important}
+body #inventory.open #recipePanel #recipeBook.list72 button.row72.can72{background:#263f46!important;border-left-color:var(--mint72)!important;color:#fff6dc!important}
+body #inventory.open #recipePanel #recipeBook.list72 button.row72:hover{border-color:var(--gold72)!important}
+body #inventory.open #recipeBook .row72 .details72{min-width:0;display:grid;gap:4px;text-shadow:none}
+.row72 b{font:650 12px/1.25 system-ui;white-space:normal;overflow-wrap:anywhere}
+.row72 em{font:600 10px system-ui;color:var(--fog72)}
+.cost72,.cost72>span{display:flex;align-items:center;flex-wrap:wrap;gap:4px;color:var(--mint72);font:700 10px/1.2 ui-monospace,monospace}
+.cost72>span.lack72{color:#ffab91}
+body #inventory.open #recipePanel #recipeBook .row72 .cost72 :is(.item-icon,img){width:15px!important;height:15px!important;margin:0!important}
+body #inventory.open #inventoryMain #furnaceControls{background:var(--void72)!important;border:1px solid #3b556b!important;color:#fff!important;padding:10px!important;border-radius:4px!important}
+body #inventory.open #furnaceProgressFill{background:#ffbe61!important}
+body #inventory.open #inventoryMain #craftOutput:not(:disabled){border:2px solid var(--mint72)!important;background:#284b47!important}
+body #villageTrade>section,body #survivalStation:not(.enchanting)>section{width:min(440px,94vw)!important;overflow:auto!important;padding:14px!important}
+body #villageTrade #tradeOffers,body #survivalStation:not(.enchanting) #survivalOptions{display:grid!important;grid-template-columns:1fr!important;gap:5px!important;overflow-y:auto;scrollbar-width:thin;max-height:58dvh}
+body #villageTrade #tradeOffers .tradeOffer,body #survivalStation:not(.enchanting) #survivalOptions button{
+ padding:7px!important;min-height:48px!important;border-radius:3px!important;background:#263e53!important;color:var(--paper72)!important;
+ border:1px solid #4d697f!important;box-shadow:inset 0 -2px #142338!important;text-shadow:none!important;text-align:left!important;font:600 13px system-ui!important}
+body #survivalStation:not(.enchanting) #survivalOptions button{display:grid;align-items:center;grid-template-columns:32px minmax(0,1fr) 26px auto;gap:7px}
+body #survivalStation:not(.enchanting) #survivalOptions button small,body #villageTrade .tradeOffer small{display:block;color:#b5ccda!important;font-size:11px!important}
+body #survivalStation:not(.enchanting) #survivalOptions button strong,body #villageTrade .tradeOffer strong{color:var(--gold72)!important}
+body :is(#survivalOptions,#tradeOffers) .item-icon img{width:100%;height:100%;image-rendering:pixelated}
+body :is(#survivalOptions,#tradeOffers) button:disabled{opacity:.62!important}
+body #survivalStation #survivalHint,body #villageTrade #tradeBalance{font:600 13px system-ui!important;color:var(--mint72)!important}
+body #inventoryDragGhost{pointer-events:none!important}
+@media(max-width:650px){
+ body #inventory.open #recipePanel #recipeSearch{font-size:16px!important}
+ body #inventory.open #inventoryHead{gap:4px!important}
+ body #inventory.open #inventoryHead button{font-size:12px!important;min-width:29px!important;padding:3px 5px!important}
+ body #inventory.open #recipePanel #recipeBook.list72{max-height:51dvh!important}
+ body #chestPanel:not([hidden]){padding:8px!important}
+}
+@media(max-height:480px){
+ body #inventory.open,body #chestPanel:not([hidden]){overflow-y:auto!important;padding:6px!important}
+ body #inventory.open #recipePanel #recipeBook.list72{max-height:52dvh!important}
+}
+body #inventory.open.furnace-mode #furnaceControls #kiln72{
+ grid-column:1/-1;width:100%;min-width:0;max-width:100%;font:600 13px system-ui;color:#f6edd6;background:#293f55;
+ border:1px solid #526e86;border-radius:3px;min-height:30px;padding:4px 8px;touch-action:manipulation
+}
+body #inventory.open.furnace-mode #furnaceControls .furnace-slot-wrap small{color:var(--fog72)!important;text-shadow:none}
+body #inventory.open.recipes-only #split72{display:none!important}
+body #chestPanel:not([hidden]) #halfChest72{margin-left:auto}
+body #inventory.open .recipe-tab[aria-label]{cursor:pointer}

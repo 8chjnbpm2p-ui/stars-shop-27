@@ -8,12 +8,12 @@ from contextlib import contextmanager
 from pathlib import Path
 import psycopg
 from psycopg.rows import dict_row
-from retail.ledger import Database, _LOCK
+from retail.ledger import Database, _LOCK, PostgresLedger
 
 ROOT=Path(__file__).resolve().parents[1]
 
 
-class TestLedger:
+class TestLedger(PostgresLedger):
     def __init__(self, dsn):
         self.dsn=dsn
 
@@ -49,6 +49,11 @@ def cluster():
                 c.execute("CREATE ROLE anon; CREATE ROLE authenticated; CREATE ROLE service_role; CREATE ROLE stars_retail_app;")
                 c.execute((ROOT/"retail/postgres_schema.sql").read_text())
                 c.execute("GRANT USAGE ON SCHEMA stars_retail TO stars_retail_app; GRANT SELECT,INSERT ON ALL TABLES IN SCHEMA stars_retail TO stars_retail_app;")
+                c.execute("""GRANT UPDATE (note,supplier_id,hold,charge,supplier_return,state,stage,settled,charged,intent)
+                             ON stars_retail.orders TO stars_retail_app;
+                             GRANT UPDATE(status) ON stars_retail.outbox TO stars_retail_app;
+                             GRANT UPDATE(state) ON stars_retail.payments TO stars_retail_app;
+                             GRANT UPDATE(value) ON stars_retail.settings TO stars_retail_app;""")
                 for t in ("events","orders","settings","audit","payments","outbox"):
                     c.execute(f"CREATE POLICY tests ON stars_retail.{t} TO stars_retail_app USING (true) WITH CHECK(true)")
                 c.execute((ROOT/"retail/wallet.sql").read_text())

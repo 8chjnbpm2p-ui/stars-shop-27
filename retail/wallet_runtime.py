@@ -6,9 +6,10 @@ from pathlib import Path
 import re
 
 from .catalog import money
+from .storefront import pin
 from .integration import TelegramTransport
 from .ledger import PostgresLedger
-from .production import reviewed
+from .production import reviewed, verify_terms
 from .providers import require, Problem
 from .wallet import Wallet
 from .wallet_http import BrowserAuth, WebWallet
@@ -29,6 +30,8 @@ def build_wallet(env, bot, loop, admin):
         client=env["S27_OIDC_CLIENT_ID"]
         require(client.isdigit() and client == env["BOT_TOKEN"].split(":")[0])
         registry=json.loads(Path(env["S27_REVIEWED_CATALOG"]).read_text(encoding="utf8"))
+        verify_terms(registry, env, "uzs")
+        registry=pin(registry)
         def allowed():
             return (reviewed(registry) and registry.get("standalone_uzs_allowed") is True
                     and bool(registry.get("retail_uzs")))

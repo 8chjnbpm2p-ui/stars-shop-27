@@ -5,9 +5,11 @@ export function lowSpec(T){
  const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d',{alpha:false});
  let W,H,px,depth,frame,w=1,h=1,scale=1,F,Fr,Fg,Fb,near,far,day;
  const view=new T.Matrix4(),model=new T.Matrix4(),mv=new T.Matrix4(),inst=new T.Matrix4();
+ let pixels=330000,lastFrame=0,slow=0;
+ const frustum=new T.Frustum(),projectionView=new T.Matrix4();
  const texels=new WeakMap(),cache=new WeakMap(),tint=new T.Color();
  function size(){
-  const ratio=Math.min(scale,Math.sqrt(330000/(w*h)),1);
+  const ratio=Math.min(scale,Math.sqrt(pixels/(w*h)),1);
   W=canvas.width=Math.max(1,Math.floor(w*ratio));H=canvas.height=Math.max(1,Math.floor(h*ratio));
   canvas.style.width=w+'px';canvas.style.height=h+'px';
   frame=ctx.createImageData(W,H);px=frame.data;depth=new Float32Array(W*H)
@@ -50,7 +52,7 @@ export function lowSpec(T){
    for(let x=xlo;x<=xhi;x++,s+=du,t+=dv){
     if(s<-.000001||t<-.000001||s+t>1.000001)continue;
     const k=y*W+x,za=(1-s-t)*ia,zb=s*ib,zc=t*ic,d=za+zb+zc;
-    if(d<depth[k])continue;
+    if(d<=depth[k]||(!noFog&&d<1/(far+1)))continue;
     const z=1/d;
     let r=red,g=green,bv=blue,alpha=opacity;
     if(map){
@@ -77,6 +79,11 @@ export function lowSpec(T){
   const p=geo.attributes.position,uv=geo.attributes.uv,n=geo.attributes.normal;
   if(!p?.count)return;
   mv.multiplyMatrices(view,m);const b=mv.elements,e=m.elements;
+  // Reject individual back-facing terrain quads before transforming vertices.
+  if(p.count===4&&!Array.isArray(material)&&material.side===T.FrontSide&&n){
+   const x=n.getX(0),y=n.getY(0),z=n.getZ(0);
+   if((b[0]*x+b[4]*y+b[8]*z)*b[12]+(b[1]*x+b[5]*y+b[9]*z)*b[13]+(b[2]*x+b[6]*y+b[10]*z)*b[14]>=0)return
+  }
   const radius=(geo.boundingSphere||((geo.computeBoundingSphere()),geo.boundingSphere))?.radius||1;
   if(radius<2){
    const rad=2.5+radius*Math.max(Math.hypot(e[0],e[1],e[2]),Math.hypot(e[4],e[5],e[6]),Math.hypot(e[8],e[9],e[10]));
@@ -101,7 +108,7 @@ export function lowSpec(T){
     if(n&&!mat.isMeshBasicMaterial){
      const x=n.getX(j),y=n.getY(j),z=n.getZ(j);
      light=Math.min(1.28,day*(.84+.23*(e[1]*x+e[5]*y+e[9]*z)+.12*(e[2]*x+e[6]*y+e[10]*z)-.08*(e[0]*x+e[4]*y+e[8]*z))+lit);
-     if(noFog)light=Math.min(1.06,(.76+.11*y)*day+.11);if(mat.emissive?.getHex())light=Math.max(light,1)
+     if(noFog)light=Math.min(1.06,(.76+.11*y)*day+.11);if(mat.emissive&&(mat.emissive.r||mat.emissive.g||mat.emissive.b))light=Math.max(light,1)
     }
     const vc=mat.vertexColors&&geo.attributes.color;
     red=255*c.r*light*(vc?vc.getX(j):1);green=255*c.g*light*(vc?vc.getY(j):1);blue=255*c.b*light*(vc?vc.getZ(j):1);
@@ -110,8 +117,17 @@ export function lowSpec(T){
   }
  }
  function render(scene,cam){
-  now=performance.now();scene.updateMatrixWorld();cam.updateMatrixWorld();
+  now=performance.now();
+  // Only the Canvas2D fallback adapts the internal render target. Text and WebGL
+  // continue to use their own display scale, and the selected resolution is kept.
+  if(this.autoClear){
+   if(lastFrame&&now-lastFrame>72)slow++;else slow=Math.max(0,slow-1);
+   if(slow>=5&&pixels>104000){pixels=104000;size()}
+   lastFrame=now
+  }
+  scene.updateMatrixWorld();cam.updateMatrixWorld();
   view.copy(cam.matrixWorldInverse);F=cam.projectionMatrix.elements[5]*H/2;
+  frustum.setFromProjectionMatrix(projectionView.multiplyMatrices(cam.projectionMatrix,view));
   day=1;near=100;far=120;
   if(this.autoClear){
    depth.fill(0);const col=tint.copy(scene.fog.color).convertLinearToSRGB();
@@ -125,9 +141,11 @@ export function lowSpec(T){
     for(let i=4*y*W;i<4*(y+1)*W;i+=4){px[i]=rr;px[i+1]=gg;px[i+2]=bb;px[i+3]=255}
    }
   }
-  const later=[];
+  const later=[],distant=[];
   scene.traverseVisible(o=>{
    if(!o.isMesh||o.userData.skipCPU)return;
+   if((o.userData.chunk72||o.userData.patch72)&&!frustum.intersectsObject(o))return;
+   if(o.userData.patch72){distant.push(o);return}
    if(o.isInstancedMesh){
     for(let i=0;i<o.count;i++){
      o.getMatrixAt(i,inst);model.multiplyMatrices(o.matrixWorld,inst);
@@ -136,6 +154,7 @@ export function lowSpec(T){
    }else if(o.material?.transparent)later.push(o);
    else draw(o.geometry,o.material,o.matrixWorld,0)
   });
+  for(const o of distant)draw(o.geometry,o.material,o.matrixWorld,0);
   for(const o of later)draw(o.geometry,o.material,o.matrixWorld,0);
   ctx.putImageData(frame,0,0)
  }

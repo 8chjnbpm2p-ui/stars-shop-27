@@ -817,6 +817,7 @@ body.vpn-mode #vpnPage,body.vpn-mode #vpnPage .vpn-shell{background:var(--amber-
 <!-- s27:preview-head:start -->
 <script>document.documentElement.classList.add("s27-preview");</script>
 <link rel="stylesheet" href="./retail/web/catalog.css?v=261227-pubg-complete">
+<link rel="stylesheet" href="./retail/web/wallet.css?v=28">
 <!-- s27:preview-head:end -->
 <script>
 try{document.documentElement.dataset.appearance=localStorage.getItem("s27.appearance")==="dark"?"dark":"light"}catch{document.documentElement.dataset.appearance="light"}
@@ -936,20 +937,20 @@ html[data-appearance=dark] #recipientSkeleton{--skeleton-base:#38383e;--skeleton
   <div id="shopStarsCategory" class="shop-category">
     <div class="products">
       <div class="card star-pack"><div class="pack-art pack-50"><svg class="pack-emblem purchase-emblem purchase-emblem-gold" viewBox="0 0 120 120" aria-hidden="true" focusable="false"><use href="#purchase-emblem-gold"/></svg></div><div class="amount"><strong>50</strong><span>Stars</span></div>
-        <div class="price" data-price-uzs="10500">10 500 сум</div>
-        <button class="primary-button" onclick="selectStars(50)">Купить</button>
+        <div class="price">Цена уточняется</div>
+        <button class="primary-button" disabled>Недоступно</button>
       </div>
       <div class="card star-pack"><div class="pack-art pack-100"><svg class="pack-emblem purchase-emblem purchase-emblem-gold" viewBox="0 0 120 120" aria-hidden="true" focusable="false"><use href="#purchase-emblem-gold"/></svg></div><div class="amount"><strong>100</strong><span>Stars</span></div>
-        <div class="price" data-price-uzs="21000">21 000 сум</div>
-        <button class="primary-button" onclick="selectStars(100)">Купить</button>
+        <div class="price">Цена уточняется</div>
+        <button class="primary-button" disabled>Недоступно</button>
       </div>
       <div class="card star-pack"><div class="pack-art pack-250"><svg class="pack-emblem purchase-emblem purchase-emblem-gold" viewBox="0 0 120 120" aria-hidden="true" focusable="false"><use href="#purchase-emblem-gold"/></svg></div><div class="amount"><strong>250</strong><span>Stars</span></div>
-        <div class="price" data-price-uzs="52000">52 000 сум</div>
-        <button class="primary-button" onclick="selectStars(250)">Купить</button>
+        <div class="price">Цена уточняется</div>
+        <button class="primary-button" disabled>Недоступно</button>
       </div>
       <div class="card star-pack"><div class="pack-art pack-500"><svg class="pack-emblem purchase-emblem purchase-emblem-gold" viewBox="0 0 120 120" aria-hidden="true" focusable="false"><use href="#purchase-emblem-gold"/></svg></div><div class="amount"><strong>500</strong><span>Stars</span></div>
-        <div class="price" data-price-uzs="105000">105 000 сум</div>
-        <button class="primary-button" onclick="selectStars(500)">Купить</button>
+        <div class="price">Цена уточняется</div>
+        <button class="primary-button" disabled>Недоступно</button>
       </div>
     </div>
   </div>
@@ -957,16 +958,16 @@ html[data-appearance=dark] #recipientSkeleton{--skeleton-base:#38383e;--skeleton
   <div id="shopPremiumCategory" class="shop-category hidden">
     <div class="products">
       <div class="card premium-plan"><div class="pack-art premium-art-3"><svg class="pack-emblem purchase-emblem purchase-emblem-premium" viewBox="0 0 120 120" aria-hidden="true" focusable="false"><use href="#purchase-emblem-premium"/></svg></div><div class="amount">3 месяца</div>
-        <div class="price" data-price-uzs="165000">165 000 сум</div>
-        <button class="primary-button" onclick="selectPremium(3)">Купить</button>
+        <div class="price">Цена уточняется</div>
+        <button class="primary-button" disabled>Недоступно</button>
       </div>
       <div class="card premium-plan"><div class="pack-art premium-art-6"><svg class="pack-emblem purchase-emblem purchase-emblem-premium" viewBox="0 0 120 120" aria-hidden="true" focusable="false"><use href="#purchase-emblem-premium"/></svg></div><div class="amount">6 месяцев</div>
-        <div class="price" data-price-uzs="225000">225 000 сум</div>
-        <button class="primary-button" onclick="selectPremium(6)">Купить</button>
+        <div class="price">Цена уточняется</div>
+        <button class="primary-button" disabled>Недоступно</button>
       </div>
       <div class="card premium-plan"><div class="pack-art premium-art-12"><svg class="pack-emblem purchase-emblem purchase-emblem-premium" viewBox="0 0 120 120" aria-hidden="true" focusable="false"><use href="#purchase-emblem-premium"/></svg></div><div class="amount">12 месяцев</div>
-        <div class="price" data-price-uzs="399000">399 000 сум</div>
-        <button class="primary-button" onclick="selectPremium(12)">Купить</button>
+        <div class="price">Цена уточняется</div>
+        <button class="primary-button" disabled>Недоступно</button>
       </div>
     </div>
   </div>
@@ -2424,7 +2425,7 @@ function renderOrderEmpty(container, history, partial) {
 }
 
 /* История заказов и статистика */
-async function loadOrders() {
+async function loadOrders() { if(window.MiroWallet)return window.MiroWallet.orders();
   const completedList = document.getElementById("completedOrdersList");
   const activeList = document.getElementById("activeOrdersList");
   const refresh = document.getElementById("orderRefresh");
@@ -2822,12 +2823,13 @@ apply(root.dataset.appearance==="dark",false);
 <!-- s27:extensions-body -->
 <!-- s27:preview-body:start -->
 <script src="./retail/web/preview-data.js?v=261227-price-preview"></script>
-<script src="./retail/web/preview.js?v=261227-gift-collections"></script>
+<script src="./retail/web/mini.js?v=28"></script>
+<script src="./retail/web/preview.js?v=28"></script>
 <!-- s27:preview-body:end -->
 <script src="./gifts/collections-data.js?v=1"></script>
 <script src="./gifts/fragment-data.js?v=2"></script>
 <script src="./gifts/fragment-metadata.js?v=2"></script>
-<script src="./gifts/collections.js?v=6"></script>
-<script src="./retail/web/wallet-preview.js?v=261227-4"></script>
+<script src="./gifts/collections.js?v=7"></script>
+
 </body>
 </html>

@@ -20,7 +20,22 @@
 #mwOrders{padding-block:10px;color:inherit}
 #s27Store button.r-game-buy:not(:disabled){opacity:1;cursor:pointer;background:#ffbf35;color:#33250a}
 #s27Store .r-game-buy:disabled{opacity:.45}
-#shopPage.r-telegram .shop-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}
-#shopNFTCategory{display:none!important}
+#shopPage.r-telegram .shop-tabs{grid-template-columns:repeat(3,minmax(0,1fr))}
+
 .s27wallet>span{max-width:30vw;overflow-wrap:anywhere;line-height:1.2}
 @media(max-width:375px){.mwRow{flex-wrap:wrap;gap:6px}.mwPair button{padding-inline:6px}.mwItem{padding:11px}.s27wallet i{display:none}}
+
+.mwStars{display:block;font-size:12px;line-height:1.35;font-weight:700;color:var(--amber-ink,#382608)}
+.mwBody .mwItem small{overflow-wrap:anywhere}
+.mwBody [role=status]{margin:0;line-height:1.45}
+.mwBody .mwRow span{min-width:0;overflow-wrap:anywhere}
+.s27wallet-close:disabled{opacity:.5}
+html[data-appearance=dark] .mwStars{color:#ffcd69}
+#s27Store .r-game-buy:enabled{pointer-events:auto}
+#s27WalletDialog .mwBody input,#s27WalletDialog .mwBody select{font-size:16px}
+#shopPage.r-telegram .card button[data-sku]{opacity:1;pointer-events:auto}
+
+#s27WalletDialog .s27wallet-hero small{color:#fff5df;opacity:.95}
+#s27WalletDialog{max-height:min(90dvh,calc(100dvh - 32px));overflow:auto;overscroll-behavior:contain}
+#s27WalletDialog .s27wallet-hero strong{font-size:clamp(21px,6.9vw,32px);font-variant-numeric:tabular-nums}
+#s27WalletDialog .s27wallet-x{width:40px;height:40px;flex-shrink:0}

@@ -1,4 +1,4 @@
-/* Wallet preview. No real payment endpoint or balance is displayed. */
+/* Shared amber wallet shell for the website and Mini App. */
 .app>.header{flex-wrap:nowrap!important;gap:6px;justify-content:space-between}
 .app>.header .brand{font-size:clamp(14px,4.5vw,21px);white-space:nowrap;min-width:0}
 .app>.header .amber-logo{width:clamp(23px,7vw,34px);height:auto}

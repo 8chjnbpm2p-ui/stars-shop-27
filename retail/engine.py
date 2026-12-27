@@ -1,4 +1,4 @@
-"""One isolated SQLite ledger, durable transitions, supplier reconciliation and bot outbox."""
+"""Durable PostgreSQL transitions, reconciliation and outbox. SQLite for tests only."""
 import json
 import re
 import secrets
@@ -85,6 +85,18 @@ def held(db, exclude=""):
     return sum((D(row[0]) for row in rows), D(0)) + extra
 
 
+def available_stock(db, quantities, exclude=""):
+    if not quantities:
+        return {}
+    # Always called under the same lock as deposit reservation and checkout.
+    used = db.wallet_quantities() if hasattr(db, "wallet_quantities") else {}
+    for row in db.execute("""SELECT sku,count(*) AS qty FROM orders WHERE id<>? AND
+            (state='WAIT_ADMIN' OR (state='WAIT_PAYMENT' AND hold>?) OR
+            (state='PROCESSING' AND charged IS NULL)) GROUP BY sku""", (exclude, now())):
+        used[row["sku"]] = used.get(row["sku"], 0) + row["qty"]
+    return {sku:q-used.get(sku, 0) if type(q) is int else 0 for sku,q in quantities.items()}
+
+
 def public(row, admin=False):
     data = {k: row[k] for k in ("id", "created", "name", "category", "xtr", "state", "note")}
     data["status"] = LABELS[row["state"]]
@@ -124,6 +136,10 @@ class Shop:
         require(type(uid) is int and uid == self.admin)
 
     def competitive(self, item):
+        if "_display" in self.approved:
+            from .production import reviewed
+            if not reviewed(self.approved):
+                return False
         cap = self.approved.get("ceilings", {}).get(item.id)
         if not cap:
             return False
@@ -132,12 +148,17 @@ class Shop:
     def listing(self):
         with transaction(self.path) as db:
             cash = profile(self.api) - held(db)
-            return [item.public(self.pricing, cash) for item in catalogue(self.api, self.approved).values()
-                    if self.competitive(item)]
+            quantities = {}
+            offers = catalogue(self.api, self.approved, quantities=quantities)
+            stock = available_stock(db, quantities)
+            return [item.public(self.pricing, cash) for item in offers.values()
+                    if stock.get(item.id, 1)>0 and self.competitive(item)]
 
     def inspect(self, db, sku, version, fields, oid=""):
-        item = catalogue(self.api, self.approved).get(sku)
-        require(item and self.competitive(item), CHANGED, 409)
+        quantities = {}
+        item = catalogue(self.api, self.approved, quantities=quantities).get(sku)
+        require(item and self.competitive(item) and
+                available_stock(db, quantities, oid).get(sku, 1)>0, CHANGED, 409)
         offer = item.public(self.pricing, profile(self.api) - held(db, oid))
         require(offer["version"] == version, CHANGED, 409)
         require(offer["available"], "На депозите недостаточно средств. Покупка приостановлена.", 409)
@@ -402,11 +423,12 @@ class Shop:
         db.execute("INSERT OR REPLACE INTO settings VALUES ('low',?)", (str(int(low)),))
         return cash, free
 
-    def drain(self):
+    def drain(self, *, checkout_only=False):
         for _ in range(100):
             with transaction(self.path) as db:
                 job = db.execute("""SELECT * FROM outbox WHERE status='queued'
-                    ORDER BY (method='answerPreCheckoutQuery') DESC,seq LIMIT 1""").fetchone()
+                    AND (?=0 OR method='answerPreCheckoutQuery')
+                    ORDER BY (method='answerPreCheckoutQuery') DESC,seq LIMIT 1""",(int(checkout_only),)).fetchone()
                 if not job:
                     return
                 db.execute("UPDATE outbox SET status='sending' WHERE seq=?", (job["seq"],))

@@ -1,4 +1,4 @@
-/* Read-only public storefront. No calls to checkout or supplier APIs. */
+/* Existing storefront. Public data sets the presentation only. Server-authorized matches enable checkout. */
 (() => {
   "use strict";
   const root = document.getElementById("s27Store");
@@ -16,8 +16,52 @@
   const chevron = '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6" stroke="currentColor" stroke-width="2.3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   const back = '<button type="button" class="r-back" data-home>← В магазин</button>';
   const wallet = window.MiroWallet;
+  const t=(a,b)=>document.documentElement.lang==="uz"?b:a;
+  let generation=0;
+  const identity=(cat,group,row)=>JSON.stringify([cat,group,row.name,row.previewUzs]);
+  function buttons(id){
+    return [...(id==="tg"?shopPage:root).querySelectorAll(id==="tg"?"#shopStarsCategory button[data-display],#shopPremiumCategory button[data-display]":"button[data-display]")];
+  }
+  async function refreshCards(id){
+    const turn=++generation;
+    if(!wallet)return;
+    const list=buttons(id);
+    for(const b of list){
+      b.disabled=true;delete b.dataset.sku;
+      if(id==="tg")b.textContent=t("Проверяем…","Tekshiryapmiz…");
+    }
+    const map=new Map();
+    try{
+      for(const item of await wallet.offers()){
+        const d=item.display;
+        if(!d||d.category!==id||item.category!==id||!item.available||!Number.isSafeInteger(d.uzs))continue;
+        if(wallet.xtr?!(Number.isSafeInteger(item.xtr)&&item.xtr>0):item.price!==d.uzs)continue;
+        const k=JSON.stringify([d.category,d.group,d.name,d.uzs]);
+        map.set(k,map.has(k)?null:item);
+      }
+    }catch{/* The reference shelf is still browsable during an outage. */}
+    if(turn!==generation)return;
+    for(const b of list){
+      const product=map.get(b.dataset.display);
+      const label=product?(wallet.xtr?t("Купить","Sotib olish"):t("В корзину","Savatga")):t("Недоступно","Mavjud emas");
+      if(id==="tg")b.textContent=label;
+      b.setAttribute("aria-label",label+(product?" · "+product.name:""));
+      const card=b.closest(".card,.r-game-pack");
+      card.querySelector(".mwStars")?.remove();
+      if(product){
+        b.dataset.sku=product.sku;
+        b.disabled=false;
+        if(wallet.xtr){
+          const amount=document.createElement("small");amount.className="mwStars";
+          amount.textContent=product.xtr.toLocaleString("ru-RU")+" XTR";
+          card.querySelector(".price,.r-game-price").append(amount);
+        }
+      }
+    }
+  }
   const resetTop=()=>{window.scrollTo({top:0,left:0,behavior:"instant"});if(document.scrollingElement)document.scrollingElement.scrollTop=0;};
   function home(){
+    ++generation; activeGame=null;
     shopPage.classList.remove("r-telegram");
     const titles = {tg:"Telegram",pubg:"PUBG<br>Mobile",ml:"Mobile<br>Legends",gi:"Genshin<br>Impact",rb:"Roblox"};
     const descriptions = {tg:"Stars, Premium<br>и подарки",pubg:"UC, Prime<br>и Royale Pass",ml:"Алмазы<br>и пропуски",gi:"Кристаллы<br>и благословение",rb:"Подарочные карты"};
@@ -37,7 +81,10 @@
       const amount=card.querySelector(".amount")?.textContent||"";
       const quantity=amount.replace(/[^0-9]/g,"");
       const value=card.classList.contains("star-pack")?starsPrices.get(quantity):premiumPrices.get(quantity);
-      price.textContent=priceText(value);price.title="Предварительная цена в сумах";
+      const group=card.classList.contains("star-pack")?"Stars":"Подписка";
+      const row=data.tg?.[group]?.find(o=>o.name.match(/\d+/)?.[0]===quantity);
+      if(row)card.querySelector("button").dataset.display=identity("tg",group,row);
+      price.textContent=priceText(value);price.title="Цена витрины";
     }
     const buy=card.querySelector("button");
     if(buy){buy.removeAttribute("onclick");buy.disabled=true;buy.setAttribute("aria-label","Пока недоступно");buy.textContent="Недоступно";}
@@ -74,6 +121,7 @@
     }
     shopPage.querySelectorAll(".shop-tabs button").forEach(b=>{b.disabled=false;});
     showShopCategory("stars");
+    refreshCards("tg");
     resetTop();
   }
   const gameTabs={
@@ -150,10 +198,6 @@
   let activeGame=null;
   function category(id,tabIndex=0) {
     if(!Object.hasOwn(brands,id))return;
-    if(wallet){
-      activeGame=id;
-      return wallet.category({id,tabIndex,gameTabs,gameArt,bag,root,shopPage,back,resetTop,brands});
-    }
     if(id==="tg"){activeGame=null;telegramCategory();const tab=["stars","premium","nft"][tabIndex];if(tab&&tab!=="stars"){showShopCategory(tab);resetTop();}return;}
     shopPage.classList.remove("r-telegram");
     const tabs=gameTabs[id]||[],section=tabs[tabIndex];
@@ -168,14 +212,15 @@
     root.innerHTML=back+
       '<div class="r-game-view" data-game="'+id+'" data-subsection="'+tabIndex+'"><div class="r-game-hero"><div class="r-game-hero-copy"><small>'+esc(brands[id][0])+'</small><h1>'+esc(title)+'</h1><p>'+esc(subtitle)+'</p></div><div class="r-game-hero-art">'+gameArt(id,kind,undefined,key)+'</div></div>'+
       '<div class="r-game-tabs" role="tablist" aria-label="Тип товара">'+tabs.map((t,i)=>'<button type="button" role="tab" aria-selected="'+String(i===tabIndex)+'" data-game-tab="'+i+'">'+esc(t[1])+'</button>').join("")+'</div>'+
-      (id==="rb"?'<p class="r-info">Продажа карт станет доступна после подтверждения авторизации продавца.</p>':'')+
+
       '<div class="r-game-grid" role="tabpanel">'+(options.length?options.map(o=>{
         let name=String(o.name).replace(/^([0-9]{4,})(?=\s)/,n=>Number(n).toLocaleString("ru-RU"));
         if(id==="rb")name=name.replace(/\s+\(карта\)$/, "");
         if(id==="pubg"&&key==="Royal Pass")name=name.replace("уровни ","");
         if(id==="ml"&&kind==="currency"){const n=Number(String(o.name).match(/^\d+/)?.[0]);if(Number.isFinite(n)){const ending=n%100>=11&&n%100<=14?"алмазов":n%10===1?"алмаз":n%10>=2&&n%10<=4?"алмаза":"алмазов";name=n.toLocaleString("ru-RU")+" "+ending;}}
-        return '<article class="r-game-pack'+(name.length>18?' r-game-long':'')+'"><div class="r-game-pack-art" aria-hidden="true">'+gameArt(id,kind,o.name,key)+'</div><strong class="r-game-name">'+esc(name)+'</strong><span class="r-game-price" title="Предварительная цена в сумах">'+esc(priceText(o.previewUzs))+'</span><button type="button" class="r-game-buy" disabled aria-label="Пока недоступно">'+bag+'</button></article>';
+        return '<article class="r-game-pack'+(name.length>18?' r-game-long':'')+'"><div class="r-game-pack-art" aria-hidden="true">'+gameArt(id,kind,o.name,key)+'</div><strong class="r-game-name">'+esc(name)+'</strong><span class="r-game-price" title="Цена витрины">'+esc(priceText(o.previewUzs))+'</span><button type="button" class="r-game-buy" data-display="'+esc(identity(id,key,o))+'" disabled aria-label="Пока недоступно">'+bag+'</button></article>';
       }).join(""):'<p class="r-muted">Пока недоступно</p>')+'</div></div>';
+    refreshCards(id);
     resetTop();
     const current=root.querySelector('[aria-selected="true"][data-game-tab]');
     current?.scrollIntoView({block:"nearest",inline:"center"});
@@ -189,6 +234,7 @@
   });
   // Existing profile, game library, VPN, support and historical order UI stay intact.
   window.StarsRetail={show(page){
+    ++generation;
     if(page==="shop")home();
     if(page==="orders" && wallet){wallet.orders();return;}
     if(page==="orders"){setOrderTab("active");loadOrders();}

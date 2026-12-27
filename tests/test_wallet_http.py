@@ -38,6 +38,16 @@ class WalletHTTP(unittest.IsolatedAsyncioTestCase):
     async def call(self,path,data,**headers):
         return await self.client.post("/uzs/api/"+path,json=data,headers={**self.headers,**headers})
 
+    async def test_expiry_hides_bank_details_even_with_warm_catalog(self):
+        self.http.instructions["ru"]="synthetic"
+        self.assertEqual((await self.call("catalog",{})).status,200)
+        self.assertEqual((await (await self.call("account",{"lang":"ru"})).json())["instructions"],"synthetic")
+        with patch.object(self.shop,"permitted",return_value=False):
+            self.assertEqual((await self.call("catalog",{})).status,503)
+            self.assertEqual((await (await self.call("account",{"lang":"ru"})).json())["instructions"],"")
+            req={"reference":"SYNTHETIC","amount":11000,"attempt":"a"*32}
+            self.assertEqual((await self.call("request",req)).status,503)
+
     async def test_identity_and_csrf(self):
         data={"lang":"ru"}
         good=await self.call("account",data)
@@ -78,7 +88,10 @@ class WalletHTTP(unittest.IsolatedAsyncioTestCase):
     async def test_no_web_admin_or_secrets(self):
         page=render_store()
         self.assertIn('Mirohodec Shop',page)
-        self.assertNotIn("preview-data.js",page)
+        self.assertIn("preview-data.js",page)
+        self.assertNotIn("mini.js",page)
+        self.assertNotIn("wallet-preview.js",page)
+        self.assertIn("wallet.js?",page)
         self.assertIn("game2/game.html?v=71",page)
         for path in ("retail/.env.example","retail/wallet.py","bot.py","tests/wallet_demo.py","test-bank"):
             self.assertEqual((await self.client.get("/uzs/"+path)).status,404)

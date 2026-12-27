@@ -137,8 +137,30 @@ def install_channel_admin(app, db, admin_id):
             lines.extend(f"{statuses.get(key, 'Другой статус')}: {count}" for key, count in counts.items())
         else:
             lines.append("Заказов пока нет.")
+        if not stats:
+            with closing(db()) as c:
+                recent = c.execute("""
+                    SELECT id, product, quantity, months, price, username, buyer_id, status
+                    FROM orders
+                    ORDER BY CASE WHEN status IN ('PAYMENT_REPORTED', 'NEEDS_REVIEW', 'MANUAL_PROCESSING') THEN 0 ELSE 1 END,
+                             created_at DESC, id DESC
+                    LIMIT 8
+                """).fetchall()
+            if recent:
+                lines.extend(["", "Последние заказы (сначала требующие внимания):"])
+            for oid, product, quantity, months, price, recipient, buyer, status in recent:
+                title = (f"Premium · {months} мес." if str(product).upper() == "PREMIUM"
+                         else f"{quantity} Stars" if str(product).upper() == "STARS"
+                         else str(product)[:40])
+                clean_recipient = " ".join(str(recipient).split())[:64]
+                lines.extend(["", f"№ {str(oid)[:48]} · {title}",
+                    f"Сумма: {int(price):,} сум".replace(",", " "),
+                    f"Получатель: {clean_recipient} · ID покупателя: {buyer}",
+                    statuses.get(status, str(status)[:40])])
         lines.extend(["", "Новые оплаченные заказы недоступны до подключения платежей."])
-        await show_private_menu(m, context, db, "\n".join(lines), reply_markup=owner_back(), edit=edit)
+        buttons = [[B("🔄 Обновить", callback_data="ca:owner_stats" if stats else "ca:owner_orders")],
+                   [B("← В панель владельца", callback_data="ca:owner_home")]]
+        await show_private_menu(m, context, db, "\n".join(lines), reply_markup=K(buttons), edit=edit)
 
     async def shop_payments(m, context, *, edit=False):
         await show_private_menu(m, context, db, "💳 Пополнения\nПлатежи ещё не подключены.\n\nЗдесь будут заявки на пополнение и их подтверждение.",

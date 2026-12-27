@@ -5,12 +5,12 @@
   const select = document.getElementById("amberLanguage");
   if (!select) return;
   const dictionary = new Map(Object.entries({
-    "Получатель проверен.":"Qabul qiluvchi tekshirildi.","Получателя можно использовать для оформления заказа.":"Qabul qiluvchi tekshirildi.","Проверяем...":"Tekshirilmoqda...","Повторить проверку":"Qayta tekshirish","Российский рубль":"Rossiya rubli","Узбекский сум":"O‘zbekiston so‘mi","Заказов пока нет":"Hozircha buyurtmalar yo‘q","Новые заказы появятся здесь.":"Yangi buyurtmalar shu yerda ko‘rinadi.","Игры":"O‘yinlar","‹ Профиль":"‹ Profil","Об играх":"O‘yinlar haqida","О Stars VPN":"Stars VPN haqida","Открой портал или построй свой мир":"Portalni oching yoki o‘z dunyongizni quring","Фэнтези":"Fantastika","Песочница":"Erkin olam","Выбери игру и нажми «Играть». Обе игры открываются прямо в магазине.":"O‘yinni tanlang va «O‘ynash» tugmasini bosing. Ikkala o‘yin ham do‘konda ochiladi.","Понятно":"Tushunarli","Настройки подключения":"Ulanish sozlamalari","Выбери локацию для Stars VPN":"Stars VPN uchun manzilni tanlang","Устройство":"Qurilma","Загрузка":"Yuklash","Отдача":"Uzatish","Перевод на карту":"Kartaga o‘tkazma","Реквизиты для оплаты":"To‘lov rekvizitlari","Номер карты":"Karta raqami","Скопировать номер карты":"Karta raqamini nusxalash","Все реквизиты и условия":"Barcha rekvizitlar va shartlar","Скопировано":"Nusxalandi","Не удалось скопировать. Выдели текст вручную.":"Nusxalab bo‘lmadi. Matnni qo‘lda belgilang.","Не отправляй деньги повторно. После перевода нажми «Я оплатил» и дождись проверки.":"Pulni qayta yubormang. O‘tkazmadan so‘ng «To‘ladim» tugmasini bosing va tekshiruvni kuting.","Магазин":"Do‘kon","Stars, Premium и подарки для Telegram.":"Telegram uchun Stars, Premium va sovg‘alar.",
+    "Получатель проверен.":"Qabul qiluvchi tekshirildi.","Получателя можно использовать для оформления заказа.":"Qabul qiluvchi tekshirildi.","Проверяем...":"Tekshirilmoqda...","Повторить проверку":"Qayta tekshirish","Заказов пока нет":"Hozircha buyurtmalar yo‘q","Новые заказы появятся здесь.":"Yangi buyurtmalar shu yerda ko‘rinadi.","Игры":"O‘yinlar","‹ Профиль":"‹ Profil","Об играх":"O‘yinlar haqida","О Stars VPN":"Stars VPN haqida","Открой портал или построй свой мир":"Portalni oching yoki o‘z dunyongizni quring","Фэнтези":"Fantastika","Песочница":"Erkin olam","Выбери игру и нажми «Играть». Обе игры открываются прямо в магазине.":"O‘yinni tanlang va «O‘ynash» tugmasini bosing. Ikkala o‘yin ham do‘konda ochiladi.","Понятно":"Tushunarli","Настройки подключения":"Ulanish sozlamalari","Выбери локацию для Stars VPN":"Stars VPN uchun manzilni tanlang","Устройство":"Qurilma","Загрузка":"Yuklash","Отдача":"Uzatish","Перевод на карту":"Kartaga o‘tkazma","Реквизиты для оплаты":"To‘lov rekvizitlari","Номер карты":"Karta raqami","Скопировать номер карты":"Karta raqamini nusxalash","Все реквизиты и условия":"Barcha rekvizitlar va shartlar","Скопировано":"Nusxalandi","Не удалось скопировать. Выдели текст вручную.":"Nusxalab bo‘lmadi. Matnni qo‘lda belgilang.","Не отправляй деньги повторно. После перевода нажми «Я оплатил» и дождись проверки.":"Pulni qayta yubormang. O‘tkazmadan so‘ng «To‘ladim» tugmasini bosing va tekshiruvni kuting.","Магазин":"Do‘kon","Stars, Premium и подарки для Telegram.":"Telegram uchun Stars, Premium va sovg‘alar.",
     "Звёзды":"Yulduzlar","Подарки":"Sovg‘alar","Больше возможностей в Telegram.":"Telegramda ko‘proq imkoniyat.",
     "Порадуй близких в Telegram.":"Telegramda yaqinlaringizni xursand qiling.","Купить":"Sotib olish",
     "3 месяца":"3 oy","6 месяцев":"6 oy","12 месяцев":"12 oy",
     "Заказы":"Buyurtmalar","Поддержка":"Yordam","Профиль":"Profil","Игра":"O‘yin","Наши игры":"O‘yinlarimiz",
-    "Настройки":"Sozlamalar","Валюта":"Valyuta","Язык":"Til","Гостевой аккаунт":"Mehmon",
+    "Настройки":"Sozlamalar","Язык":"Til","Гостевой аккаунт":"Mehmon",
     "Пользователь Telegram":"Telegram foydalanuvchisi","Username не указан":"Foydalanuvchi nomi kiritilmagan",
     "← В профиль":"← Profilga","← Назад в профиль":"← Profilga qaytish",
     "Выбирай приключение и отправляйся в свой мир.":"Sarguzashtni tanlang va o‘z dunyongizga yo‘l oling.",
@@ -20,8 +20,6 @@
     "Открой вкладку «Звёзды», выбери пакет и укажи получателя. Проверь имя пользователя и сумму перед оформлением заказа.":"«Yulduzlar» bo‘limini oching, paketni tanlang va qabul qiluvchini kiriting. Buyurtma berishdan oldin nom va summani tekshiring.",
     "Можно отправить подарок другу?":"Do‘stga sovg‘a yuborish mumkinmi?",
     "Да. Выбери подарок на витрине, укажи Telegram получателя и открой заявку.":"Ha. Sovg‘ani tanlang, qabul qiluvchining Telegram nomini kiriting va ariza oching.",
-    "Как сменить валюту?":"Valyutani qanday o‘zgartirish mumkin?",
-    "Открой «Профиль» → «Настройки» → «Валюта». Валюта витрины не меняет валюту фактического заказа.":"«Profil» → «Sozlamalar» → «Valyuta» bo‘limiga o‘ting. Ko‘rsatish valyutasi buyurtmaning haqiqiy valyutasini o‘zgartirmaydi.",
     "Где посмотреть заказ?":"Buyurtmani qayerdan ko‘rish mumkin?",
     "Открой «Заказы» в нижнем меню. Там будут активные заказы и история покупок.":"Pastki menyudagi «Buyurtmalar» bo‘limini oching. Faol buyurtmalar va xaridlar tarixi shu yerda.",
     "Как происходит оплата?":"To‘lov qanday amalga oshiriladi?",
@@ -75,7 +73,7 @@
     "Поддержка ›":"Yordam ›","Главная":"Asosiy","Предварительная версия · VPN ещё не запущен":"Dastlabki versiya · VPN hali ishga tushmagan",
     "Подключение станет доступно после настройки сервера и WireGuard.":"Server va WireGuard sozlangach, ulanish mavjud bo‘ladi.",
     "Не удалось определить":"Aniqlanmagan","Устройство iOS":"iOS qurilmasi","Компьютер":"Kompyuter","Веб-браузер":"Veb-brauzer","Приложение Telegram":"Telegram ilovasi",
-    "Закрыть":"Yopish","Категории магазина":"Do‘kon bo‘limlari","Разделы магазина":"Do‘kon bo‘limlari","Валюта витрины":"Ko‘rsatish valyutasi","Информация о подключении":"Ulanish haqida",
+    "Закрыть":"Yopish","Категории магазина":"Do‘kon bo‘limlari","Разделы магазина":"Do‘kon bo‘limlari","Информация о подключении":"Ulanish haqida",
     "Разделы VPN":"VPN bo‘limlari","Раздел заказов":"Buyurtmalar bo‘limi","Сводка покупок":"Xaridlar ma’lumoti","Этапы заказа":"Buyurtma bosqichlari",
     "Открыть меню разделов":"Menyuni ochish","Играть":"O‘ynash","Играть в Block World":"Block World o‘ynash"
   }));

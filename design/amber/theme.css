@@ -77,9 +77,6 @@ body:not(.game-mode):not(.vpn-mode) .bottom-nav .nav-slide-pill{background:trans
 #profilePage .menu-arrow{color:#a7a5a0}
 #profilePage .amber-settings-card{display:flex;align-items:center;justify-content:space-between;padding:12px 13px;gap:8px}
 #profilePage .amber-setting-label{font-size:16px}
-#profilePage .currency-picker{margin-left:0;background:#faf9f6;border:1px solid var(--amber-edge);border-radius:13px}
-#profilePage .currency-picker button[aria-pressed=true]{background:#fff0ca;border-color:#e2af55}
-#profilePage .currency-picker button:focus-visible{outline-color:#d99509}
 #supportPage{background:transparent;border:0;box-shadow:none;padding:0;margin:0;color:var(--amber-ink)}
 .amber-support-hero{display:flex;align-items:center;gap:7px;min-height:145px;border-radius:22px;background:linear-gradient(112deg,#fff5de,#ffe4a3);padding:20px}
 .amber-support-hero>div{flex:1}
@@ -140,7 +137,6 @@ html.is-winter body .app>.header{margin-top:0!important}
 #profilePage .amber-setting-row+.amber-setting-row{border-top:1px solid var(--amber-edge)}
 #profilePage .amber-setting-label{flex:1;color:var(--amber-ink)}
 #profilePage .amber-setting-row select{font:inherit;font-size:15px;color:var(--amber-muted);max-width:130px;border:0;background:transparent;padding:10px 0}
-#profilePage .currency-picker{flex-shrink:0}
 #profilePage .profile-footer{margin-top:28px;text-align:center;color:#92918d}
 body.game-mode:has(#gameLibrary:not(.hidden)){background:var(--amber-paper)!important;color:var(--amber-ink);font-family:-apple-system,BlinkMacSystemFont,AmberInter,"Segoe UI",sans-serif}
 body.game-mode:has(#gameLibrary:not(.hidden)) #gamePage{background:var(--amber-paper);color:var(--amber-ink)}

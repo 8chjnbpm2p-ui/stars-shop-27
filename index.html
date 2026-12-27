@@ -38,13 +38,6 @@ button { cursor: pointer; }
 }
 .brand { font-size: 21px; font-weight: bold; }
 .header { flex-wrap: wrap; gap: 8px; }
-.currency-picker { margin-left:auto; display:flex; gap:4px; padding:3px; border:1px solid #35445e; background:#141d2e; border-radius:12px; }
-.currency-picker button { min-width:44px; min-height:38px; display:grid; place-items:center; padding:5px; background:transparent; color:inherit; border:1px solid transparent; border-radius:8px; }
-.currency-picker button[aria-pressed=true] { border-color:#55d6a7; background:#21433f; }
-.currency-picker button:focus-visible { outline:2px solid #86e9c9; outline-offset:2px; }
-.currency-picker svg { display:block; width:24px; height:16px; border-radius:2px; box-shadow:0 0 0 1px #ffffff42; }
-.currency-note { flex-basis:100%; margin:0; color:#b8c5d9; font-size:12px; text-align:right; line-height:1.45; }
-.currency-note a { color:#91dbbf; }
 #vpnPage [data-current-device] { text-align:right; }
 #vpnPage [data-device-app] { display:block; }
 h1 { font-size: 27px; margin: 8px 0; }
@@ -770,7 +763,7 @@ html.is-winter #profilePage .profile-footer{margin-top:9px}
 @media(prefers-reduced-motion:reduce){.winter-bulb,.winter-topstar{animation:none}}
 @media(prefers-reduced-motion:reduce){.winter-snow i{top:var(--still);animation:none;will-change:auto}.winter-snow i::before{animation:none}}
 </style>
-<link rel="stylesheet" href="./design/amber/theme.css?v=4">
+<link rel="stylesheet" href="./design/amber/theme.css?v=5">
 <style id="amber-surface-correction">
 /* The legacy #gameLibrary had its own dark gradient. Keep every non-playing surface light, including Telegram fullscreen insets. */
 html:not(.amber-game-running),html:not(.amber-game-running) body,html:not(.amber-game-running) body .app{background:var(--amber-paper)!important;color:var(--amber-ink)}
@@ -943,19 +936,19 @@ html[data-appearance=dark] #recipientSkeleton{--skeleton-base:#38383e;--skeleton
   <div id="shopStarsCategory" class="shop-category">
     <div class="products">
       <div class="card star-pack"><div class="pack-art pack-50"><svg class="pack-emblem purchase-emblem purchase-emblem-gold" viewBox="0 0 120 120" aria-hidden="true" focusable="false"><use href="#purchase-emblem-gold"/></svg></div><div class="amount"><strong>50</strong><span>Stars</span></div>
-        <div class="price" data-price-uzs="10500" data-price-rub="75">10 500 сум</div>
+        <div class="price" data-price-uzs="10500">10 500 сум</div>
         <button class="primary-button" onclick="selectStars(50)">Купить</button>
       </div>
       <div class="card star-pack"><div class="pack-art pack-100"><svg class="pack-emblem purchase-emblem purchase-emblem-gold" viewBox="0 0 120 120" aria-hidden="true" focusable="false"><use href="#purchase-emblem-gold"/></svg></div><div class="amount"><strong>100</strong><span>Stars</span></div>
-        <div class="price" data-price-uzs="21000" data-price-rub="150">21 000 сум</div>
+        <div class="price" data-price-uzs="21000">21 000 сум</div>
         <button class="primary-button" onclick="selectStars(100)">Купить</button>
       </div>
       <div class="card star-pack"><div class="pack-art pack-250"><svg class="pack-emblem purchase-emblem purchase-emblem-gold" viewBox="0 0 120 120" aria-hidden="true" focusable="false"><use href="#purchase-emblem-gold"/></svg></div><div class="amount"><strong>250</strong><span>Stars</span></div>
-        <div class="price" data-price-uzs="52000" data-price-rub="360">52 000 сум</div>
+        <div class="price" data-price-uzs="52000">52 000 сум</div>
         <button class="primary-button" onclick="selectStars(250)">Купить</button>
       </div>
       <div class="card star-pack"><div class="pack-art pack-500"><svg class="pack-emblem purchase-emblem purchase-emblem-gold" viewBox="0 0 120 120" aria-hidden="true" focusable="false"><use href="#purchase-emblem-gold"/></svg></div><div class="amount"><strong>500</strong><span>Stars</span></div>
-        <div class="price" data-price-uzs="105000" data-price-rub="720">105 000 сум</div>
+        <div class="price" data-price-uzs="105000">105 000 сум</div>
         <button class="primary-button" onclick="selectStars(500)">Купить</button>
       </div>
     </div>
@@ -964,15 +957,15 @@ html[data-appearance=dark] #recipientSkeleton{--skeleton-base:#38383e;--skeleton
   <div id="shopPremiumCategory" class="shop-category hidden">
     <div class="products">
       <div class="card premium-plan"><div class="pack-art premium-art-3"><svg class="pack-emblem purchase-emblem purchase-emblem-premium" viewBox="0 0 120 120" aria-hidden="true" focusable="false"><use href="#purchase-emblem-premium"/></svg></div><div class="amount">3 месяца</div>
-        <div class="price" data-price-uzs="165000" data-price-rub="1120">165 000 сум</div>
+        <div class="price" data-price-uzs="165000">165 000 сум</div>
         <button class="primary-button" onclick="selectPremium(3)">Купить</button>
       </div>
       <div class="card premium-plan"><div class="pack-art premium-art-6"><svg class="pack-emblem purchase-emblem purchase-emblem-premium" viewBox="0 0 120 120" aria-hidden="true" focusable="false"><use href="#purchase-emblem-premium"/></svg></div><div class="amount">6 месяцев</div>
-        <div class="price" data-price-uzs="225000" data-price-rub="1530">225 000 сум</div>
+        <div class="price" data-price-uzs="225000">225 000 сум</div>
         <button class="primary-button" onclick="selectPremium(6)">Купить</button>
       </div>
       <div class="card premium-plan"><div class="pack-art premium-art-12"><svg class="pack-emblem purchase-emblem purchase-emblem-premium" viewBox="0 0 120 120" aria-hidden="true" focusable="false"><use href="#purchase-emblem-premium"/></svg></div><div class="amount">12 месяцев</div>
-        <div class="price" data-price-uzs="399000" data-price-rub="2710">399 000 сум</div>
+        <div class="price" data-price-uzs="399000">399 000 сум</div>
         <button class="primary-button" onclick="selectPremium(12)">Купить</button>
       </div>
     </div>
@@ -1062,8 +1055,7 @@ html[data-appearance=dark] #recipientSkeleton{--skeleton-base:#38383e;--skeleton
   </div>
 
   <h2 class="profile-section-title amber-settings-title">Настройки</h2>
-  <div class="profile-menu-card amber-settings-card"><div class="amber-setting-row" data-amber-row="currency"><span class="amber-settings-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="15" rx="3"/><path d="M21 11h-6a3 3 0 0 0 0 6h6M6 5l11-3"/></svg></span><div class="amber-setting-label">Валюта</div>
-  <button type="button" class="amber-setting-opener" data-amber-setting-open="currency"><span id="amberCurrencyValue">UZS</span><span aria-hidden="true">›</span></button></div><div class="amber-setting-row" data-amber-row="language"><span class="amber-settings-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg></span><span class="amber-setting-label">Язык</span><button type="button" class="amber-setting-opener" data-amber-setting-open="language"><span id="amberLangValue">Русский</span><span aria-hidden="true">›</span></button></div>
+  <div class="profile-menu-card amber-settings-card"><div class="amber-setting-row" data-amber-row="language"><span class="amber-settings-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg></span><span class="amber-setting-label">Язык</span><button type="button" class="amber-setting-opener" data-amber-setting-open="language"><span id="amberLangValue">Русский</span><span aria-hidden="true">›</span></button></div>
   <div class="amber-setting-row"><span class="amber-settings-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M20 14.5A9 9 0 0 1 9.5 4 9 9 0 1 0 20 14.5Z"/></svg></span><span class="amber-setting-label appearance-label">Режим</span><button type="button" class="appearance-control" id="appearanceToggle" role="switch" aria-label="Тёмная тема" aria-checked="false"><span id="appearanceValue">Светлый</span><span class="appearance-track" aria-hidden="true"><span class="appearance-thumb"><svg class="appearance-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/></svg><svg class="appearance-moon" viewBox="0 0 24 24" fill="currentColor"><path d="M20 14.5A9 9 0 0 1 9.5 4 9 9 0 1 0 20 14.5Z"/></svg></span></span></button></div>
   </div>
 
@@ -1126,7 +1118,6 @@ html[data-appearance=dark] #recipientSkeleton{--skeleton-base:#38383e;--skeleton
   <div class="amber-faq">
     <details><summary>Как купить звёзды?</summary><p>Открой вкладку «Звёзды», выбери пакет и укажи получателя. Проверь имя пользователя и сумму перед оформлением заказа.</p></details>
     <details><summary>Можно отправить подарок другу?</summary><p>Да. Выбери подарок на витрине, укажи Telegram получателя и открой заявку.</p></details>
-    <details><summary>Как сменить валюту?</summary><p>Открой «Профиль» → «Настройки» → «Валюта». Валюта витрины не меняет валюту фактического заказа.</p></details>
     <details><summary>Где посмотреть заказ?</summary><p>Открой «Заказы» в нижнем меню. Там будут активные заказы и история покупок.</p></details>
     <details><summary>Как происходит оплата?</summary><p>Следуй указаниям в оформленном заказе. Нажимай «Я оплатил» только после фактического перевода. Статус можно проверить в заказах.</p></details>
   </div>
@@ -1191,7 +1182,7 @@ root.querySelector('#starsVpnPower').addEventListener('click',()=>{root.querySel
 </script>
 </section>
 
-<div id="amberSettingsSheet" class="amber-settings-sheet hidden" role="dialog" aria-modal="true" aria-labelledby="amberSettingsTitle"><div class="amber-sheet-grip" aria-hidden="true"></div><div class="amber-sheet-head"><h2 id="amberSettingsTitle">Валюта</h2><button type="button" class="amber-sheet-close" aria-label="Закрыть" id="amberCloseSettings">×</button></div><div id="amberCurrencyOptions"><button class="amber-setting-option" type="button" data-shop-currency="RUB" aria-pressed="false"><svg viewBox="0 0 30 20" aria-hidden="true"><path fill="#fff" d="M0 0h30v20H0z"/><path fill="#0039a6" d="M0 6.67h30v13.33H0z"/><path fill="#d52b1e" d="M0 13.33h30V20H0z"/></svg><span>Российский рубль</span><span class="amber-option-code">RUB</span><span class="amber-option-check" aria-hidden="true">✓</span></button><button class="amber-setting-option" type="button" data-shop-currency="UZS" aria-pressed="true"><svg viewBox="0 0 30 20" aria-hidden="true"><path fill="#0099b5" d="M0 0h30v6.2H0z"/><path fill="#ce1126" d="M0 6.2h30v7.6H0z"/><path fill="#fff" d="M0 7h30v6H0z"/><path fill="#1eb53a" d="M0 13.8h30V20H0z"/><path fill="#fff" d="M7 1.1a2.55 2.55 0 1 0 0 4.7 2.55 2.55 0 0 1 0-4.7z"/><path stroke="#fff" stroke-width=".7" stroke-linecap="round" d="M8.2 1.6h.1m2 0h.1m2 0h.1m-6.3 1.6h.1m2 0h.1m2 0h.1m2 0h.1m-8.3 1.6h.1m2 0h.1m2 0h.1m2 0h.1m2 0h.1"/></svg><span>Узбекский сум</span><span class="amber-option-code">UZS</span><span class="amber-option-check" aria-hidden="true">✓</span></button></div><div id="amberLanguageOptions" hidden><button class="amber-setting-option" type="button" data-amber-language="ru" aria-pressed="true"><svg viewBox="0 0 30 20" aria-hidden="true"><path fill="#fff" d="M0 0h30v20H0z"/><path fill="#0039a6" d="M0 6.67h30v13.33H0z"/><path fill="#d52b1e" d="M0 13.33h30V20H0z"/></svg><span>Русский</span><span class="amber-option-check" aria-hidden="true">✓</span></button><button class="amber-setting-option" type="button" data-amber-language="uz" aria-pressed="false"><svg viewBox="0 0 30 20" aria-hidden="true"><path fill="#0099b5" d="M0 0h30v6.2H0z"/><path fill="#ce1126" d="M0 6.2h30v7.6H0z"/><path fill="#fff" d="M0 7h30v6H0z"/><path fill="#1eb53a" d="M0 13.8h30V20H0z"/><path fill="#fff" d="M7 1.1a2.55 2.55 0 1 0 0 4.7 2.55 2.55 0 0 1 0-4.7z"/><path stroke="#fff" stroke-width=".7" stroke-linecap="round" d="M8.2 1.6h.1m2 0h.1m2 0h.1m-6.3 1.6h.1m2 0h.1m2 0h.1m2 0h.1m-8.3 1.6h.1m2 0h.1m2 0h.1m2 0h.1m2 0h.1"/></svg><span>O‘zbekcha</span><span class="amber-option-check" aria-hidden="true">✓</span></button></div><select id="amberLanguage" aria-label="Язык" hidden><option value="ru">Русский</option><option value="uz">O‘zbekcha</option></select></div>
+<div id="amberSettingsSheet" class="amber-settings-sheet hidden" role="dialog" aria-modal="true" aria-labelledby="amberSettingsTitle"><div class="amber-sheet-grip" aria-hidden="true"></div><div class="amber-sheet-head"><h2 id="amberSettingsTitle">Язык</h2><button type="button" class="amber-sheet-close" aria-label="Закрыть" id="amberCloseSettings">×</button></div><div id="amberLanguageOptions"><button class="amber-setting-option" type="button" data-amber-language="ru" aria-pressed="true"><svg viewBox="0 0 30 20" aria-hidden="true"><path fill="#fff" d="M0 0h30v20H0z"/><path fill="#0039a6" d="M0 6.67h30v13.33H0z"/><path fill="#d52b1e" d="M0 13.33h30V20H0z"/></svg><span>Русский</span><span class="amber-option-check" aria-hidden="true">✓</span></button><button class="amber-setting-option" type="button" data-amber-language="uz" aria-pressed="false"><svg viewBox="0 0 30 20" aria-hidden="true"><path fill="#0099b5" d="M0 0h30v6.2H0z"/><path fill="#ce1126" d="M0 6.2h30v7.6H0z"/><path fill="#fff" d="M0 7h30v6H0z"/><path fill="#1eb53a" d="M0 13.8h30V20H0z"/><path fill="#fff" d="M7 1.1a2.55 2.55 0 1 0 0 4.7 2.55 2.55 0 0 1 0-4.7z"/><path stroke="#fff" stroke-width=".7" stroke-linecap="round" d="M8.2 1.6h.1m2 0h.1m2 0h.1m-6.3 1.6h.1m2 0h.1m2 0h.1m2 0h.1m-8.3 1.6h.1m2 0h.1m2 0h.1m2 0h.1m2 0h.1"/></svg><span>O‘zbekcha</span><span class="amber-option-check" aria-hidden="true">✓</span></button></div><select id="amberLanguage" aria-label="Язык" hidden><option value="ru">Русский</option><option value="uz">O‘zbekcha</option></select></div>
 
 <!-- Форма заказа -->
 <div id="purchasePanel" class="panel hidden" role="dialog" aria-modal="true" aria-labelledby="amberCheckoutHeading">
@@ -1358,8 +1349,8 @@ root.querySelector('#starsVpnPower').addEventListener('click',()=>{root.querySel
 </nav>
 
 
-<script src="./shop-display.js?v=2"></script>
-<script src="./gifts/market-open.js?v=11"></script>
+<script src="./shop-display.js?v=3"></script>
+<script src="./gifts/market-open.js?v=12"></script>
 <script>
 const API_BASE = "https://starsshopbot27.onrender.com";
 const SUPPORT_USERNAME = "@mr_mirohodec";
@@ -2799,16 +2790,15 @@ openBlockWorldInvitation();
   settle();
 })();
 </script>
-<script src="./design/amber/language.js?v=261227-wallet"></script>
+<script src="./design/amber/language.js?v=261227-uzs"></script>
 <script>
 (() => {
- const sheet=document.getElementById("amberSettingsSheet"), select=document.getElementById("amberLanguage"), title=document.getElementById("amberSettingsTitle"), currency=document.getElementById("amberCurrencyOptions"), language=document.getElementById("amberLanguageOptions");
+ const sheet=document.getElementById("amberSettingsSheet"), select=document.getElementById("amberLanguage"), title=document.getElementById("amberSettingsTitle"), language=document.getElementById("amberLanguageOptions");
  const close=()=>{sheet.classList.add("hidden");};
- function sync(){const selected=currency.querySelector('[aria-pressed="true"]');document.getElementById("amberCurrencyValue").textContent=selected?.dataset.shopCurrency||"UZS";document.getElementById("amberLangValue").textContent=select.value==="uz"?"O‘zbekcha":"Русский";language.querySelectorAll("[data-amber-language]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.amberLanguage===select.value)));}
- function open(kind){sync();title.textContent=kind==="currency"?"Валюта":"Язык";currency.hidden=kind!=="currency";language.hidden=kind!=="language";sheet.classList.remove("hidden");}
+ function sync(){document.getElementById("amberLangValue").textContent=select.value==="uz"?"O‘zbekcha":"Русский";language.querySelectorAll("[data-amber-language]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.amberLanguage===select.value)));}
+ function open(){sync();title.textContent="Язык";language.hidden=false;sheet.classList.remove("hidden");}
  document.querySelectorAll("[data-amber-setting-open]").forEach(b=>b.addEventListener("click",()=>open(b.dataset.amberSettingOpen)));
  document.querySelectorAll("[data-amber-row]").forEach(row=>row.addEventListener("click",e=>{if(!e.target.closest("button"))open(row.dataset.amberRow);}));
- currency.querySelectorAll("[data-shop-currency]").forEach(b=>b.addEventListener("click",()=>{sync();close();}));
  language.querySelectorAll("[data-amber-language]").forEach(b=>b.addEventListener("click",()=>{select.value=b.dataset.amberLanguage;select.dispatchEvent(new Event("change",{bubbles:true}));sync();close();}));
  document.getElementById("amberCloseSettings").addEventListener("click",close);
  document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!sheet.classList.contains("hidden"))close();});sync();
@@ -2837,7 +2827,7 @@ apply(root.dataset.appearance==="dark",false);
 <script src="./gifts/collections-data.js?v=1"></script>
 <script src="./gifts/fragment-data.js?v=2"></script>
 <script src="./gifts/fragment-metadata.js?v=2"></script>
-<script src="./gifts/collections.js?v=5"></script>
+<script src="./gifts/collections.js?v=6"></script>
 <script src="./retail/web/wallet-preview.js?v=261227-3"></script>
 </body>
 </html>

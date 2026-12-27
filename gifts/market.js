@@ -159,10 +159,10 @@
     const content=node("span","market-lot-copy");
     content.append(node("strong","",title));
     content.append(node("small","market-lot-id","№ "+lot.id));
-    if (row.fragment && price(row)!==null && Number.isSafeInteger(row.estimateRub) && row.estimateRub>0) {
+    if (row.fragment && price(row)!==null && Number.isSafeInteger(row.estimateUzs) && row.estimateUzs>0) {
       const prefix="Ориентир: ";
-      const money=node("small","market-lot-price",prefix+(window.StarsDisplay?.formatPrice(row.estimateUzs,row.estimateRub) ?? row.estimateUzs+" сум"));
-      money.dataset.priceUzs=row.estimateUzs;money.dataset.priceRub=row.estimateRub;money.dataset.pricePrefix=prefix;
+      const money=node("small","market-lot-price",prefix+(window.StarsDisplay?.formatPrice(row.estimateUzs) ?? row.estimateUzs+" сум"));
+      money.dataset.priceUzs=row.estimateUzs;money.dataset.pricePrefix=prefix;
       content.append(money);
     } else if (price(row)!==null) {
       content.append(node("small","",new Intl.NumberFormat("ru").format(row.stars)+" ⭐ · ориентир"));

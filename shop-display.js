@@ -1,74 +1,20 @@
 (() => {
   "use strict";
-  const currencyKey = "stars-shop:display-currency:v1";
-  const quoteKey = "stars-shop:rub-quote:v1";
-  const rubUrl = "https://cbu.uz/ru/arkhiv-kursov-valyut/json/RUB/";
-  const day = 864e5;
   const integer = new Intl.NumberFormat("ru-RU", {maximumFractionDigits: 0});
-  const buttons = [...document.querySelectorAll("[data-shop-currency]")];
-
-  function read(key) { try { return localStorage.getItem(key); } catch { return null; } }
-  function save(key, val) { try { localStorage.setItem(key, val); } catch {} }
-
-  function validQuote(value) {
-    if (!value || !Number.isFinite(value.rate) || value.rate <= 0 ||
-        !Number.isFinite(value.fetchedAt) || value.fetchedAt > Date.now() ||
-        Date.now() - value.fetchedAt > 7 * day) return false;
-    const match = /^(\d{2})\.(\d{2})\.(\d{4})$/.exec(value.date);
-    if (!match) return false;
-    const officialDate = Date.UTC(+match[3], +match[2] - 1, +match[1]);
-    return officialDate <= Date.now() + day && Date.now() - officialDate <= 14 * day;
-  }
-
-  let currency = read(currencyKey) === "RUB" ? "RUB" : "UZS";
-  let quote = null;
+  // Ignore and clear only obsolete local display preferences. Prices always remain UZS.
   try {
-    const cached = JSON.parse(read(quoteKey));
-    if (validQuote(cached)) quote = cached;
+    localStorage.removeItem("stars-shop:display-currency:v1");
+    localStorage.removeItem("stars-shop:rub-quote:v1");
   } catch {}
-  let pending = null;
 
-  function formatPrice(amount, fixedRub) {
-    if (!Number.isFinite(amount)) return "—";
-    if (currency === "RUB") {
-      if (Number.isFinite(fixedRub)) return integer.format(fixedRub) + " ₽";
-      if (amount === 0) return "0 ₽";
-      if (validQuote(quote)) return "≈ " + integer.format(amount / quote.rate) + " ₽";
-    }
-    return integer.format(amount) + " сум";
+  function formatPrice(amount) {
+    return Number.isFinite(amount) ? integer.format(amount) + " сум" : "—";
   }
 
   function render() {
-    buttons.forEach(button => button.setAttribute("aria-pressed", String(button.dataset.shopCurrency === currency)));
     document.querySelectorAll("[data-price-uzs]").forEach(node => {
-      const fixedRub = node.dataset.priceRub === undefined ? undefined : Number(node.dataset.priceRub);
-      node.textContent = (node.dataset.pricePrefix || "") + formatPrice(Number(node.dataset.priceUzs), fixedRub);
+      node.textContent = (node.dataset.pricePrefix || "") + formatPrice(Number(node.dataset.priceUzs));
     });
-  }
-
-  function loadQuote() {
-    if (pending || (validQuote(quote) && Date.now() - quote.fetchedAt < 6 * 36e5)) return;
-    const abort = new AbortController();
-    const timeout = setTimeout(() => abort.abort(), 6500);
-    pending = fetch(rubUrl, {credentials: "omit", referrerPolicy: "no-referrer", signal: abort.signal})
-      .then(response => { if (!response.ok) throw Error("Rate not available"); return response.json(); })
-      .then(data => {
-        const row = Array.isArray(data) && data.find(item => item.Ccy === "RUB");
-        const next = row && {rate: Number(row.Rate) / Number(row.Nominal), date: row.Date, fetchedAt: Date.now()};
-        if (!validQuote(next)) throw Error("Invalid rate");
-        quote = next;
-        save(quoteKey, JSON.stringify(next));
-      })
-      .catch(() => {})
-      .finally(() => { clearTimeout(timeout); pending = null; render(); });
-  }
-
-  function setCurrency(value) {
-    if (value !== "RUB" && value !== "UZS") return;
-    currency = value;
-    save(currencyKey, value);
-    if (currency === "RUB") loadQuote();
-    render();
   }
 
   function detectDevice() {
@@ -101,8 +47,6 @@
   }
 
   window.StarsDisplay = {formatPrice, updateDevice};
-  buttons.forEach(button => button.addEventListener("click", () => setCurrency(button.dataset.shopCurrency)));
-  if (currency === "RUB") loadQuote();
   render();
   updateDevice();
 })();

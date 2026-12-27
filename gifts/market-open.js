@@ -182,7 +182,7 @@
     const image=button?.querySelector(".market-lot-art img");
     if(image){const img=node("img");img.alt="";img.src=image.src;img.addEventListener("error",()=>{art.textContent="🎁";});art.append(img);}
     else {const img=node("img");img.alt="";img.src="./design/amber/art/extra0.webp";art.append(img);}
-    field("marketSheetPrice").textContent=row?.fragment && price(row)!==null ? (window.StarsDisplay?.formatPrice(row.estimateUzs,row.estimateRub) ?? new Intl.NumberFormat("ru").format(row.estimateUzs)+" сум") : "По запросу";
+    field("marketSheetPrice").textContent=row?.fragment && price(row)!==null ? (window.StarsDisplay?.formatPrice(row.estimateUzs) ?? new Intl.NumberFormat("ru").format(row.estimateUzs)+" сум") : "По запросу";
     field("marketPreferences").hidden=Boolean(lot);
     wantedField.value=lot?"":title;detailsField.value="";
     pickRecipient(Boolean(ownUser()));
@@ -219,10 +219,10 @@
     content.append(node("strong","",title));
     content.append(node("small","market-lot-id","№ "+lot.id));
     if (sandbox) content.append(node("small","","Архив"));
-    else if (row.fragment && price(row)!==null && Number.isSafeInteger(row.estimateRub) && row.estimateRub>0) {
+    else if (row.fragment && price(row)!==null && Number.isSafeInteger(row.estimateUzs) && row.estimateUzs>0) {
       const prefix="Ориентир: ";
-      const money=node("small","market-lot-price",prefix+(window.StarsDisplay?.formatPrice(row.estimateUzs,row.estimateRub) ?? row.estimateUzs+" сум"));
-      money.dataset.priceUzs=row.estimateUzs;money.dataset.priceRub=row.estimateRub;money.dataset.pricePrefix=prefix;
+      const money=node("small","market-lot-price",prefix+(window.StarsDisplay?.formatPrice(row.estimateUzs) ?? row.estimateUzs+" сум"));
+      money.dataset.priceUzs=row.estimateUzs;money.dataset.pricePrefix=prefix;
       content.append(money);
     } else if (price(row)!==null) {
       content.append(node("small","",new Intl.NumberFormat("ru").format(row.stars)+" ⭐ · ориентир"));

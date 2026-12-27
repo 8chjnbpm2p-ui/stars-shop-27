@@ -9,7 +9,7 @@
   const collectionSlug=s=>s.toLowerCase().replace(/[^a-z0-9]/g,"");
   const rows=source.filter(r=>typeof r.name==="string"&&Array.isArray(r.models)&&r.models.length).map(r=>({...r,slug:collectionSlug(r.name)}));
   const listings=r=>{const group=snapshot.byCollection[r.slug];return (group?.lots||[]).filter(l=>Array.isArray(l)&&/^[1-9][0-9]*$/.test(l[0])&&Number.isSafeInteger(l[1])&&l[1]>0).map(l=>({slug:r.slug+"-"+l[0],number:l[0],uzs:l[1],rub:l[2],checkedAt:group.checkedAt}));};
-  const money=(lot,prefix="≈ ")=>prefix+(window.StarsDisplay?.formatPrice(lot.uzs,lot.rub)||new Intl.NumberFormat("ru-RU").format(lot.uzs)+" сум");
+  const money=(lot,prefix="")=>prefix+(window.StarsDisplay?.formatPrice(lot.uzs,lot.rub)||new Intl.NumberFormat("ru-RU").format(lot.uzs)+" сум");
   const api="https://api.changes.tg", cdn="https://cdn.changes.tg/gifts", github="https://cdn.jsdelivr.net/gh/ssamy2/TelegramGiftsAssests@main";
   const enc=s=>encodeURIComponent(s).replace(/'/g,"%27");
   const raw="https://raw.githubusercontent.com/ssamy2/TelegramGiftsAssests/main";
@@ -28,7 +28,7 @@
     img.addEventListener("error",()=>{index+=1;if(index<urls.length)img.src=urls[index];else{img.remove();wrap.classList.add("gc-art-missing");wrap.append(node("small","",t("missing")));}});
     wrap.append(img);img.src=urls[0];return wrap;};
   const tr=(r,u)=>lang()==="uz"?u:r;
-  const priceNode=(lot,cls,prefix="≈ ")=>{const e=node("span",cls,money(lot,prefix));e.dataset.priceUzs=String(lot.uzs);if(Number.isSafeInteger(lot.rub))e.dataset.priceRub=String(lot.rub);e.dataset.pricePrefix=prefix;return e;};
+  const priceNode=(lot,cls,prefix="")=>{const e=node("span",cls,money(lot,prefix));e.dataset.priceUzs=String(lot.uzs);if(Number.isSafeInteger(lot.rub))e.dataset.priceRub=String(lot.rub);e.dataset.pricePrefix=prefix;return e;};
   const dated=iso=>{const x=new Date(iso);return Number.isFinite(x.getTime())?new Intl.DateTimeFormat(lang()==="uz"?"uz-UZ":"ru-RU",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit",timeZone:"Asia/Tashkent"}).format(x):"—";};
   const description=()=>tr("Цены ориентировочные по котировкам Fragment. Наличие уточняется перед покупкой.","Narxlar Fragment kotirovkalari asosida taxminiy. Mavjudligi xariddan oldin tekshiriladi.");
   const creditText=()=>tr("Лоты: Fragment. Изображения коллекций: @GiftChanges и TelegramGiftsAssests.","Lotlar: Fragment. Kolleksiya rasmlari: @GiftChanges va TelegramGiftsAssests.");

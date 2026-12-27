@@ -15,13 +15,12 @@
   const esc = x => String(x).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
   const chevron = '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6" stroke="currentColor" stroke-width="2.3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   const back = '<button type="button" class="r-back" data-home>← В магазин</button>';
-  const notice = '<div class="r-info">Цены предварительные. Заказы и оплата временно недоступны.</div>';
   const resetTop=()=>{window.scrollTo({top:0,left:0,behavior:"instant"});if(document.scrollingElement)document.scrollingElement.scrollTop=0;};
   function home(){
     shopPage.classList.remove("r-telegram");
     const titles = {tg:"Telegram",pubg:"PUBG<br>Mobile",ml:"Mobile<br>Legends",gi:"Genshin<br>Impact",rb:"Roblox"};
     const descriptions = {tg:"Stars, Premium<br>и подарки",pubg:"UC, Prime<br>и Royale Pass",ml:"Алмазы<br>и пропуски",gi:"Кристаллы<br>и благословение",rb:"Подарочные карты"};
-    root.innerHTML=notice+'<div class="r-grid s27-claude-grid">'+Object.entries(brands).map(([id,v])=>
+    root.innerHTML='<div class="r-grid s27-claude-grid">'+Object.entries(brands).map(([id,v])=>
       '<button type="button" class="r-card s27-claude-card" data-id="'+id+'" aria-label="'+esc(v[0]+", "+v[1])+'"><span class="s27-claude-art"><img alt="" class="r-cover" src="./retail/web/'+id+(id==='tg'?'-claude-v2.svg':'-claude-v3.svg')+'" loading="eager"></span><span class="s27-claude-copy"><b>'+titles[id]+'</b><small>'+descriptions[id]+'</small></span>'+(id==="rb"?'<span class="s27-claude-go" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M5 11L11 5M6 5h5v5"/></svg></span>':'')+'</button>'
     ).join("")+'</div>';
     resetTop();
@@ -45,7 +44,7 @@
   let telegramPrepared=false;
   function telegramCategory(){
     shopPage.classList.add("r-telegram");
-    root.innerHTML=back+'<span class="r-preview-pill">Цены предварительные</span>';
+    root.innerHTML=back;
     if(!telegramPrepared){
       const stars=document.querySelector("#shopStarsCategory .products");
       const existing=[...stars.querySelectorAll(".card")];
@@ -160,7 +159,7 @@
       const score=o=>Number(o.name.match(/\d+/)?.[0])*2+(o.name.includes("Plus")?1:0);
       return score(a)-score(b);
     });
-    root.innerHTML=back+'<span class="r-preview-pill">Цены предварительные</span>'+
+    root.innerHTML=back+
       '<div class="r-game-view" data-game="'+id+'" data-subsection="'+tabIndex+'"><div class="r-game-hero"><div class="r-game-hero-copy"><small>'+esc(brands[id][0])+'</small><h1>'+esc(title)+'</h1><p>'+esc(subtitle)+'</p></div><div class="r-game-hero-art">'+gameArt(id,kind,undefined,key)+'</div></div>'+
       '<div class="r-game-tabs" role="tablist" aria-label="Тип товара">'+tabs.map((t,i)=>'<button type="button" role="tab" aria-selected="'+String(i===tabIndex)+'" data-game-tab="'+i+'">'+esc(t[1])+'</button>').join("")+'</div>'+
       (id==="rb"?'<p class="r-info">Продажа карт станет доступна после подтверждения авторизации продавца.</p>':'')+

@@ -2,6 +2,11 @@
 import asyncio
 import json
 import logging
+import gzip
+import io
+from urllib.request import Request, urlopen
+from jwt import PyJWKClient
+from jwt.exceptions import PyJWKClientConnectionError
 import re
 import secrets
 from time import time
@@ -57,8 +62,39 @@ def signed_page(data):
     return page('<div class="hero"><span>Баланс</span><strong>'+escape(fmt(data["balance"]))+'</strong></div><section class="panel"><h2>Пополнение баланса</h2><p class="muted">Выбор суммы · Приём платежей пока не подключён</p><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><button disabled>50 000 сум</button><button disabled>100 000 сум</button><button disabled>250 000 сум</button><button disabled>500 000 сум</button><button style="grid-column:1/-1" disabled>1 000 000 сум</button></div></section><section class="panel"><h2>Операции</h2>'+
                   (items or '<p class="muted">Операций пока нет.</p>')+'</section><form method="post" action="/uzs/logout"><button class="secondary">Выйти</button></form>')
 
+class TelegramKeys(PyJWKClient):
+    """Retrieve the official key set even when a CDN returns gzip to urllib."""
+    def fetch_data(self):
+        try:
+            request=Request(self.uri,headers={"Accept":"application/json","Accept-Encoding":"identity"})
+            with urlopen(request,timeout=self.timeout,context=getattr(self,"ssl_context",None)) as response:
+                if response.geturl()!=self.uri or response.status!=200:
+                    raise ValueError("Unexpected key endpoint")
+                raw=response.read(65537)
+                if len(raw)>65536:
+                    raise ValueError("Key set too large")
+                if raw.startswith(b"\x1f\x8b"):
+                    with gzip.GzipFile(fileobj=io.BytesIO(raw)) as stream:
+                        raw=stream.read(65537)
+                if len(raw)>65536:
+                    raise ValueError("Key set too large")
+                data=json.loads(raw.decode("utf-8"))
+                if not isinstance(data,dict) or not isinstance(data.get("keys"),list):
+                    raise ValueError("Invalid key set")
+        except Exception as exc:
+            log.warning("Telegram public key fetch failed: %s",type(exc).__name__)
+            raise PyJWKClientConnectionError("Telegram keys unavailable") from None
+        if self.jwk_set_cache is not None:
+            self.jwk_set_cache.put(data)
+        return data
+
+
 class WidgetAuth(BrowserAuth):
     """Official Telegram JS Login: signature, audience and one-time nonce, no client secret."""
+    def __init__(self,*args,**kwargs):
+        super().__init__(*args,**kwargs)
+        self.keys=TelegramKeys(ISSUER+"/.well-known/jwks.json",timeout=8)
+
     def challenge(self, browser_key):
         nonce = secrets.token_urlsafe(32)
         with self.tx() as db:
@@ -74,7 +110,14 @@ class WidgetAuth(BrowserAuth):
         check(browser_key_valid(browser_key),"COOKIE")
         check(browser_key_valid(nonce),"NONCE")
         try:
-            key = self.keys.get_signing_key_from_jwt(raw)
+            header=jwt.get_unverified_header(raw)
+            check(header.get("alg")=="RS256" and isinstance(header.get("kid"),str) and 0<len(header["kid"])<=256,"TOKEN")
+        except LoginProblem:
+            raise
+        except Exception:
+            raise LoginProblem("TOKEN") from None
+        try:
+            key = self.keys.get_signing_key(header["kid"])
         except Exception as exc:
             log.warning("Telegram login key lookup: %s",type(exc).__name__)
             raise LoginProblem("KEYS") from None

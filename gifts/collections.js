@@ -1,10 +1,15 @@
-/* Read-only gallery. All names are public collection/model references; no cart or checkout. */
+/* Fragment listing snapshot and inquiry gallery. No payment, checkout, or automatic sending. */
 (() => {
   "use strict";
   const host=document.getElementById("giftCollections");
   const source=window.S27GiftCollections;
   if(!host||!document.getElementById("s27Store")||!Array.isArray(source))return;
-  const rows=source.filter(r=>typeof r.name==="string"&&Array.isArray(r.models)&&r.models.length);
+  const snapshot=window.S27FragmentLots;
+  if(!snapshot||!snapshot.byCollection)return;
+  const collectionSlug=s=>s.toLowerCase().replace(/[^a-z0-9]/g,"");
+  const rows=source.filter(r=>typeof r.name==="string"&&Array.isArray(r.models)&&r.models.length).map(r=>({...r,slug:collectionSlug(r.name)}));
+  const listings=r=>{const group=snapshot.byCollection[r.slug];return (group?.lots||[]).filter(l=>Array.isArray(l)&&/^[1-9][0-9]*$/.test(l[0])&&Number.isSafeInteger(l[1])&&l[1]>0).map(l=>({slug:r.slug+"-"+l[0],number:l[0],uzs:l[1],rub:l[2],checkedAt:group.checkedAt}));};
+  const money=(lot,prefix="≈ ")=>prefix+(window.StarsDisplay?.formatPrice(lot.uzs,lot.rub)||new Intl.NumberFormat("ru-RU").format(lot.uzs)+" сум");
   const api="https://api.changes.tg", cdn="https://cdn.changes.tg/gifts", github="https://cdn.jsdelivr.net/gh/ssamy2/TelegramGiftsAssests@main";
   const enc=s=>encodeURIComponent(s).replace(/'/g,"%27");
   const raw="https://raw.githubusercontent.com/ssamy2/TelegramGiftsAssests/main";
@@ -12,7 +17,7 @@
   const alias={"Santa Hat":"шапка санты","Holiday Drink":"горячий напиток какао","Party Sparkler":"бенгальский огонь","Candy Cane":"леденец трость","Xmas Stocking":"рождественский носок","Ginger Cookie":"пряник","Jingle Bells":"колокольчики","Cookie Heart":"сердце печенье","Winter Wreath":"венок","Snow Globe":"снежный шар","Snow Mittens":"варежки","Sleigh Bell":"бубенчик","Hanging Star":"звезда","Liberty Figure":"статуя свободы","Creamy Bowl":"мороженое","Toy Bear":"медведь мишка","Plush Pepe":"пепе","Money Pot":"копилка","Pretty Posy":"букет","Scared Cat":"кот кошка"};
   const words={ru:{title:"Коллекции",search:"Найти подарок",more:"Показать ещё",back:"← Все подарки",empty:"Подарки не найдены",models:"Модели",missing:"Нет изображения",note:"Модели для просмотра. Наличие и цены не подтверждены.",credit:"Изображения и данные: @GiftChanges и TelegramGiftsAssests",found:"Найдено",collection:"коллекций",variant:"вариантов",all:"Все коллекции"},uz:{title:"Kolleksiyalar",search:"Sovg‘ani topish",more:"Yana ko‘rsatish",back:"← Barcha sovg‘alar",empty:"Sovg‘alar topilmadi",models:"Modellar",missing:"Rasm mavjud emas",note:"Modellar ko‘rish uchun. Mavjudligi va narxi tasdiqlanmagan.",credit:"Rasmlar va ma’lumotlar: @GiftChanges va TelegramGiftsAssests",found:"Topildi",collection:"kolleksiya",variant:"variant",all:"Barcha kolleksiyalar"}};
   const lang=()=>document.documentElement.lang==="uz"?"uz":"ru", t=k=>words[lang()][k];
-  const count=n=>lang()==="uz"?n+" variant":n+" "+(n%100>=11&&n%100<=14?"вариантов":n%10===1?"вариант":n%10>=2&&n%10<=4?"варианта":"вариантов");
+  const count=n=>lang()==="uz"?n+" lot":n+" "+(n%100>=11&&n%100<=14?"лотов":n%10===1?"лот":n%10>=2&&n%10<=4?"лота":"лотов");
   const node=(tag,cls,label)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(label!==undefined)e.textContent=label;return e;};
   const button=(cls,label)=>{const e=node("button",cls,label);e.type="button";e.dataset.giftBrowse="1";return e;};
   const art=(row,model)=>{const wrap=node("div","gc-art");const img=node("img");img.alt="";img.loading="lazy";img.decoding="async";img.referrerPolicy="no-referrer";
@@ -22,22 +27,52 @@
     const urls=variants.filter(Boolean);let index=0;
     img.addEventListener("error",()=>{index+=1;if(index<urls.length)img.src=urls[index];else{img.remove();wrap.classList.add("gc-art-missing");wrap.append(node("small","",t("missing")));}});
     wrap.append(img);img.src=urls[0];return wrap;};
+  const tr=(r,u)=>lang()==="uz"?u:r;
+  const priceNode=(lot,cls,prefix="≈ ")=>{const e=node("span",cls,money(lot,prefix));e.dataset.priceUzs=String(lot.uzs);if(Number.isSafeInteger(lot.rub))e.dataset.priceRub=String(lot.rub);e.dataset.pricePrefix=prefix;return e;};
+  const dated=iso=>{const x=new Date(iso);return Number.isFinite(x.getTime())?new Intl.DateTimeFormat(lang()==="uz"?"uz-UZ":"ru-RU",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit",timeZone:"Asia/Tashkent"}).format(x):"—";};
+  const description=()=>tr("Цены ориентировочные по котировкам Fragment. Наличие уточняется перед покупкой.","Narxlar Fragment kotirovkalari asosida taxminiy. Mavjudligi xariddan oldin tekshiriladi.");
+  const creditText=()=>tr("Лоты: Fragment. Изображения коллекций: @GiftChanges и TelegramGiftsAssests.","Lotlar: Fragment. Kolleksiya rasmlari: @GiftChanges va TelegramGiftsAssests.");
+  const imgFor=lot=>{const wrap=node("div","gc-nft-art"),img=node("img");img.alt="";img.loading="lazy";img.decoding="async";img.referrerPolicy="no-referrer";const urls=["https://nft.fragment.com/gift/"+lot.slug+".medium.jpg","https://nft.fragment.com/gift/"+lot.slug+".webp"];let i=0;img.addEventListener("error",()=>{if(++i<urls.length)img.src=urls[i];else{img.remove();wrap.classList.add("gc-art-missing");wrap.append(node("small","",t("missing")));}});img.src=urls[0];wrap.append(img);return wrap;};
   let query="",shown=24,selected=null,scrollBack=0;
   const head=node("div","gc-head"), title=node("h2","gc-title"), info=node("p","gc-meta");
   const search=node("input","gc-search");search.type="search";search.autocomplete="off";search.setAttribute("aria-label",t("search"));
-  const grid=node("div","gc-grid");const more=button("gc-more",t("more"));
-  const note=node("p","gc-note",t("note"));const credit=node("p","gc-credit",t("credit"));
-  head.append(title,info);host.append(head,search,grid,more,note,credit);
+  const grid=node("div","gc-grid"), more=button("gc-more",t("more"));
+  const note=node("p","gc-note",description()), credit=node("p","gc-credit",creditText());
+  const dialog=node("dialog","gc-detail");dialog.setAttribute("aria-label",tr("Информация о лоте","Lot haqida ma’lumot"));
+  host.append(head,search,grid,more,note,credit,dialog);
   const norm=s=>s.toLowerCase().replace(/ё/g,"е").replace(/['’]/g,"");
   const filtered=()=>{const q=norm(query.trim());return q?rows.filter(r=>norm(r.name+" "+(alias[r.name]||"")).includes(q)):rows;};
+  const lotTotal=rows.reduce((n,r)=>n+listings(r).length,0);
   const replaceCards=()=>{grid.replaceChildren();let visible=filtered();
     if(!visible.length){grid.append(node("p","gc-empty",t("empty")));more.hidden=true;return;}
-    for(const row of visible.slice(0,shown)){const card=button("gc-card");card.dataset.giftCollection=row.name;card.setAttribute("aria-label",row.name+", "+count(row.models.length));card.append(art(row),node("strong","gc-name",row.name),node("span","gc-badge",count(row.models.length)));card.addEventListener("click",()=>open(row));grid.append(card);}
+    for(const row of visible.slice(0,shown)){const lots=listings(row),card=button("gc-card");card.dataset.giftCollection=row.name;card.setAttribute("aria-label",row.name+", "+count(lots.length));card.append(art(row),node("strong","gc-name",row.name));
+      if(lots.length){card.append(priceNode(lots[0],"gc-badge",tr("от ","dan ")),node("span","gc-model-label",count(lots.length)));}else{card.append(node("span","gc-model-label",tr("Нет лотов","Lotlar yo‘q")));}
+      card.addEventListener("click",()=>open(row));grid.append(card);}
     more.hidden=shown>=visible.length;};
-  function showCollections(restore=false){selected=null;head.replaceChildren(title,info);title.textContent=t("title");info.textContent=(query?t("found")+": "+filtered().length:rows.length+" "+t("collection"))+" · "+rows.reduce((n,r)=>n+r.models.length,0)+" "+t("variant");search.hidden=false;search.placeholder=t("search");search.setAttribute("aria-label",t("search"));search.value=query;more.textContent=t("more");grid.classList.remove("gc-variants");note.textContent=t("note");credit.textContent=t("credit");replaceCards();if(restore)requestAnimationFrame(()=>window.scrollTo({top:scrollBack,behavior:"instant"}));}
-  function open(row){scrollBack=window.scrollY;selected=row;const back=button("gc-back",t("back"));back.addEventListener("click",()=>showCollections(true));title.textContent=row.name;info.textContent=count(row.models.length);head.replaceChildren(back,title,info);search.hidden=true;more.hidden=true;grid.replaceChildren();grid.classList.add("gc-variants");
-    for(const model of row.models){const card=node("article","gc-card gc-model");card.setAttribute("aria-label",model);card.append(art(row,model),node("strong","gc-name",model),node("span","gc-model-label",t("models")));grid.append(card);}
-    note.textContent=t("note");credit.textContent=t("credit");host.scrollIntoView({block:"start",behavior:"instant"});}
+  function showCollections(restore=false){selected=null;head.replaceChildren(title,info);title.textContent=t("title");info.textContent=(query?t("found")+": "+filtered().length:rows.length+" "+t("collection"))+" · "+count(lotTotal);search.hidden=false;search.placeholder=t("search");search.setAttribute("aria-label",t("search"));search.value=query;more.textContent=t("more");grid.classList.remove("gc-variants");note.textContent=description()+" "+tr("Обновлено: ","Yangilangan: ")+dated(snapshot.checkedAt);credit.textContent=creditText();replaceCards();if(restore)requestAnimationFrame(()=>window.scrollTo({top:scrollBack,behavior:"instant"}));}
+  function open(row){scrollBack=window.scrollY;selected=row;const lots=listings(row),back=button("gc-back",t("back"));back.addEventListener("click",()=>showCollections(true));title.textContent=row.name;info.textContent=count(lots.length)+" · "+tr("Fragment","Fragment");head.replaceChildren(back,title,info);search.hidden=true;more.hidden=true;grid.replaceChildren();grid.classList.add("gc-variants");
+    if(!lots.length)grid.append(node("p","gc-empty",tr("Выставленных лотов пока нет.","Sotuvdagi lotlar hozircha yo‘q.")));
+    for(const lot of lots){const card=button("gc-card gc-model gc-lot");card.setAttribute("aria-label",row.name+" №"+lot.number+", "+money(lot));card.append(imgFor(lot),node("strong","gc-name","#"+lot.number),priceNode(lot,"gc-badge"),node("span","gc-model-label",tr("Подробнее","Batafsil")));card.addEventListener("click",()=>detail(row,lot));grid.append(card);}
+    note.textContent=description()+(lots.length?" "+tr("Проверено: ","Tekshirildi: ")+dated(lots[0].checkedAt):"");credit.textContent=creditText();host.scrollIntoView({block:"start",behavior:"instant"});}
+  let detailSeq=0;
+  const sourceURL=lot=>"https://fragment.com/gift/"+lot.slug;
+  function detail(row,lot){
+    const seq=++detailSeq;dialog.replaceChildren();const close=button("gc-detail-close","×");close.setAttribute("aria-label",tr("Закрыть","Yopish"));close.addEventListener("click",()=>dialog.close());
+    const heading=node("h2","gc-detail-title",row.name+" #"+lot.number),picture=imgFor(lot),price=priceNode(lot,"gc-detail-price"),stamp=node("p","gc-detail-stamp",tr("Ориентир от ","Taxminiy narx: ")+dated(lot.checkedAt));
+    const attrs=node("div","gc-attrs",tr("Загружаем атрибуты…","Xususiyatlar yuklanmoqda…"));
+    const sourceLink=node("a","gc-source-link",tr("Посмотреть лот на Fragment","Fragment’da ko‘rish"));sourceLink.href=sourceURL(lot);sourceLink.target="_blank";sourceLink.rel="noopener noreferrer";
+    const contact=button("gc-contact",tr("Написать продавцу","Sotuvchiga yozish"));
+    contact.addEventListener("click",()=>{const fresh=Date.now()-Date.parse(lot.checkedAt)<4*3600000;
+      const message=tr("Привет! Подскажи, пожалуйста, актуальную цену и наличие подарка:","Salom! Sovg‘aning mavjudligi va hozirgi narxini ayting:")+"\n"+row.name+" #"+lot.number+"\n"+sourceURL(lot)+(fresh?"\n"+tr("Ориентир на витрине: ","Vitrrinadagi taxminiy narx: ")+money(lot):"");
+      const link="https://t.me/mr_mirohodec?text="+encodeURIComponent(message);try{const clip=navigator.clipboard?.writeText(message);if(clip?.catch)clip.catch(()=>{});}catch{}
+      const tg=window.Telegram?.WebApp;if(tg?.platform&&tg.platform!=="unknown"&&typeof tg.openTelegramLink==="function"){try{tg.openTelegramLink(link);return;}catch{}}window.location.assign(link);
+    });
+    const hint=node("p","gc-detail-stamp",tr("Откроется черновик сообщения. Оплата не списывается.","Xabar qoralamasi ochiladi. To‘lov yechilmaydi."));
+    dialog.append(close,heading,picture,price,stamp,attrs,sourceLink,contact,hint);if(!dialog.open)dialog.showModal();
+    const ac=new AbortController(),timer=setTimeout(()=>ac.abort(),5000);fetch("https://nft.fragment.com/gift/"+lot.slug+".json",{credentials:"omit",signal:ac.signal,referrerPolicy:"no-referrer"}).then(r=>{if(!r.ok)throw Error();return r.json();}).then(data=>{if(seq!==detailSeq||!dialog.open)return;const a=Object.fromEntries((Array.isArray(data.attributes)?data.attributes:[]).filter(x=>["Model","Backdrop","Symbol"].includes(x.trait_type)&&typeof x.value==="string"&&x.value.length<100).map(x=>[x.trait_type,x.value]));
+      if(!a.Model||!a.Backdrop||!a.Symbol)throw Error();attrs.replaceChildren();for(const [key,label] of [["Model",tr("Модель","Model")],["Backdrop",tr("Фон","Fon")],["Symbol",tr("Узор","Naqsh")]]){const line=node("div","gc-attr");line.append(node("span","",label),node("strong","",a[key]));attrs.append(line);}
+    }).catch(()=>{if(seq===detailSeq&&dialog.open)attrs.textContent=tr("Модель, фон и узор доступны по ссылке Fragment.","Model, fon va naqsh Fragment havolasida.");}).finally(()=>clearTimeout(timer));
+  }
   search.addEventListener("input",()=>{query=search.value;shown=24;showCollections();});
   more.addEventListener("click",()=>{shown+=24;replaceCards();});
   document.getElementById("amberLanguage")?.addEventListener("change",()=>setTimeout(()=>{if(selected)open(selected);else showCollections();},0));

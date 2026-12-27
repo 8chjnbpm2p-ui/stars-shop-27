@@ -30,4 +30,4 @@
 .s27wallet-method-icon{display:block;width:34px;height:34px;flex:none;border-radius:10px;object-fit:cover;border:1px solid #0000000b;box-sizing:border-box}
 
 /* Wallet presentation; never use masked numbers as payment instructions. */
-.mwMasked{display:grid;gap:15px;border-radius:18px;margin:14px 0;padding:20px;background:linear-gradient(125deg,#396f93,#353487);color:white;box-shadow:0 8px 18px #0002}.mwMasked small{font-size:12px;opacity:.86}.mwMasked strong{font-size:clamp(14px,4vw,22px);letter-spacing:.08em;white-space:nowrap}.mwBody>.s27wallet-close{margin-top:10px}#mwError{color:#c03b32;font-size:13px;margin-top:10px}
+.mwBody>.s27wallet-close{margin-top:10px}#mwError{color:#c03b32;font-size:13px;margin-top:10px}

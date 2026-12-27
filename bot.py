@@ -3284,7 +3284,7 @@ async def main(*, retail_runtime=None):
     )
 
     from retail.mini import install_mini
-    install_mini(web_app, os.environ)
+    install_mini(web_app, os.environ, orders_live=retail_runtime is not None)
 
     if retail_runtime is not None:
         retail_runtime.install(web_app, telegram_app, polling_installed=True)

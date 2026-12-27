@@ -51,7 +51,6 @@
     return products;
   }
   const moneyUZS=v=>num(v)+" сум";
-  const maskedCard=()=>`<div class="mwMasked"><small>UZCARD</small><strong>•••• &nbsp; •••• &nbsp; •••• &nbsp; ••••</strong><small>${t("Перевод недоступен","O‘tkazma mavjud emas")}</small></div>`;
   async function wallet(page=0){
     const title=t("Кошелёк","Hamyon");
     show(title,`<p role="status">${t("Проверяем баланс…","Balans tekshirilmoqda…")}</p>`);
@@ -59,11 +58,11 @@
     let data=null;try{data=await api("wallet?page="+page)}catch{}
     if(generation!==current||!modal.open)return;
     const items=data?[...data.operations,...data.requests].sort((a,b)=>Date.parse(b.created)-Date.parse(a.created)):[];
-    const html=`<div class="s27wallet-hero"><small>${t("Баланс магазина","Do‘kon balansi")}</small><strong>${data?moneyUZS(data.balance):"— UZS"}</strong></div>`+
-      maskedCard()+btn("orders",t("Мои заказы","Buyurtmalarim"),true)+`<h3>${t("Операции","Amaliyotlar")}</h3>`+
+    const html=`<div class="s27wallet-hero"><small>${t("Баланс","Balans")}</small><strong>${data?moneyUZS(data.balance):"— UZS"}</strong></div>`+
+      `<h3>${t("Операции","Amaliyotlar")}</h3>`+
       items.map(r=>`<article class="mwItem">${row(badge(r.kind||r.state),num(r.amount)+" UZS")}<small>${date(r.created)} · ${esc(r.kind==="purchase"?r.ref.slice(0,10):(r.ref||r.id))}</small></article>`).join("")+
       (items.length?"":`<p>${data?t("Операций пока нет.","Hali amaliyotlar yo‘q."):t("Не удалось загрузить баланс.","Balans yuklanmadi.")}</p>`)+
-      '<div class="mwPair">'+(page?btn("wallet:"+(page-1),"←",true):"")+btn("wallet:"+page,t("Обновить","Yangilash"),true)+(data?.more?btn("wallet:"+(page+1),"→",true):"")+"</div>";
+      (page||data?.more?'<div class="mwPair">'+(page?btn("wallet:"+(page-1),"←",true):"")+(data?.more?btn("wallet:"+(page+1),"→",true):"")+"</div>":"");
     show(title,html);
   }
   function recipient(p){
@@ -86,14 +85,15 @@
   async function orders(){
     const rev=++ordersRev;
     try{
-      const list=await api("orders");
+      const data=demo?{orders:await api("orders"),actions_available:true}:await api("order-history");
+      const list=data.orders;
       if(rev!==ordersRev)return;
-      out.innerHTML=`<h3>${t("Заказы в Stars","Stars buyurtmalari")}</h3>`+(list.length?list.map(o=>
+      out.innerHTML=list.length?`<h3>${t("Заказы","Buyurtmalar")}</h3>`+list.map(o=>
         `<article class="mwItem">${row(o.name,num(o.xtr)+" XTR")}<small>${esc(o.nick)} · ${date(o.created*1000)}</small>
-        <b>${badge(o.state)}</b><small>${esc(o.id)}</small>${o.state==="WAIT_PAYMENT"?btn("resume:"+o.id,t("Проверить счёт","Hisobni tekshirish"),true):""}
-        ${o.state==="DELIVERED"&&o.category==="rb"?btn("voucher:"+o.id,t("Показать код","Kodni ko‘rish"),true):""}</article>`).join(""):
-        `<p>${t("Заказов пока нет.","Hozircha buyurtma yo‘q.")}</p>`);
-    }catch(e){if(rev===ordersRev)out.innerHTML=`<p>${t("Заказы пока недоступны.","Buyurtmalar hozircha mavjud emas.")}</p>`}
+        <b>${badge(o.state)}</b><small>${esc(o.id)}</small>${data.actions_available&&o.state==="WAIT_PAYMENT"?btn("resume:"+o.id,t("Проверить счёт","Hisobni tekshirish"),true):""}
+        ${data.actions_available&&o.state==="DELIVERED"&&o.category==="rb"?btn("voucher:"+o.id,t("Показать код","Kodni ko‘rish"),true):""}</article>`).join(""):
+        `<p>${t("Заказов пока нет.","Hozircha buyurtma yo‘q.")}</p>`;
+    }catch(e){if(rev===ordersRev)out.innerHTML=`<p>${t("Не удалось загрузить заказы.","Buyurtmalar yuklanmadi.")}</p>`}
   }
   async function run(task){
     if(busy)return;

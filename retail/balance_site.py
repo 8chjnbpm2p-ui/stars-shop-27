@@ -1,6 +1,8 @@
 """Independent read-only UZS balance viewer. No payment or supplier endpoints."""
 import asyncio
 import json
+import logging
+import re
 import secrets
 from time import time
 from html import escape
@@ -13,6 +15,19 @@ from .providers import Problem, require, equal
 from .wallet_http import BrowserAuth, COOKIE, NONCE, ISSUER, digest
 
 ORIGIN = "https://starsshopbot27.onrender.com"
+log = logging.getLogger("retail.balance_site")
+
+class LoginProblem(Problem):
+    def __init__(self, reason, status=403):
+        super().__init__("Войдите снова.", status)
+        self.reason = reason
+
+def check(condition, reason):
+    if not condition:
+        raise LoginProblem(reason)
+
+def browser_key_valid(value):
+    return isinstance(value,str) and re.fullmatch(r"[A-Za-z0-9_-]{43}",value) is not None
 HEADERS = {
     "Cache-Control": "private, no-store", "X-Frame-Options": "DENY",
     "Referrer-Policy": "no-referrer", "X-Content-Type-Options": "nosniff",
@@ -39,43 +54,55 @@ def login_page(ready, message="", status=200):
 def signed_page(data):
     labels={"topup":"Пополнение","purchase":"Покупка","refund":"Возврат"}
     items=''.join('<div class="row"><span>'+escape(labels.get(r["kind"],"Операция"))+'</span><b>'+escape(fmt(r["amount"]))+'</b></div>' for r in data["operations"])
-    return page('<div class="hero"><span>Баланс</span><strong>'+escape(fmt(data["balance"]))+'</strong></div><section class="panel"><h2>Операции</h2>'+
+    return page('<div class="hero"><span>Баланс</span><strong>'+escape(fmt(data["balance"]))+'</strong></div><section class="panel"><h2>Пополнение баланса</h2><p class="muted">Выбор суммы · Приём платежей пока не подключён</p><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><button disabled>10 000 сум</button><button disabled>50 000 сум</button><button disabled>100 000 сум</button><button disabled>250 000 сум</button></div></section><section class="panel"><h2>Операции</h2>'+
                   (items or '<p class="muted">Операций пока нет.</p>')+'</section><form method="post" action="/uzs/logout"><button class="secondary">Выйти</button></form>')
 
 class WidgetAuth(BrowserAuth):
     """Official Telegram JS Login: signature, audience and one-time nonce, no client secret."""
-    def challenge(self):
+    def challenge(self, browser_key):
         nonce = secrets.token_urlsafe(32)
         with self.tx() as db:
+            db.execute("""DELETE FROM w_sessions WHERE purpose='nonce' AND expires<=now()""")
             db.execute("""INSERT INTO w_sessions(digest,purpose,expires)
-                          VALUES(?,'nonce',now()+interval '5 minutes')""",(digest("widget:"+nonce),))
+                          VALUES(?,'nonce',now()+interval '5 minutes')""",
+                       (digest("widget:"+browser_key+":"+nonce),))
         return nonce
 
-    def accept(self, raw, nonce):
+    def accept(self, raw, nonce, browser_key):
         import jwt
-        require(isinstance(raw,str) and 0<len(raw)<=16384 and isinstance(nonce,str) and len(nonce)==43,
-                "Войдите снова.",403)
+        check(isinstance(raw,str) and 0<len(raw)<=16384,"TOKEN")
+        check(browser_key_valid(browser_key),"COOKIE")
+        check(browser_key_valid(nonce),"NONCE")
         try:
             key = self.keys.get_signing_key_from_jwt(raw)
-            require(key.algorithm_name=="RS256", "Войдите снова.",403)
-            claims = jwt.decode(raw,key.key,algorithms=["RS256"],issuer=ISSUER,audience=self.client,
-                options={"require":["exp","iat","aud","iss","sub","id","nonce"]})
-            uid = claims["id"]
-            require(type(uid) is int and 0<uid<2**53 and isinstance(claims["nonce"],str)
-                    and equal(claims["nonce"],nonce) and -15<=time()-claims["iat"]<=300,
-                    "Войдите снова.",403)
-        except Problem:
-            raise
-        except Exception:
-            raise Problem("Войдите снова.",403) from None
+        except Exception as exc:
+            log.warning("Telegram login key lookup: %s",type(exc).__name__)
+            raise LoginProblem("KEYS") from None
+        check(key.algorithm_name=="RS256","ALGORITHM")
+        try:
+            claims = jwt.decode(raw,key.key,algorithms=["RS256"],issuer=ISSUER,
+                leeway=15,options={"require":["exp","iat","aud","iss","sub","id","nonce"],"verify_aud":False})
+        except Exception as exc:
+            log.warning("Telegram login token verification: %s",type(exc).__name__)
+            raise LoginProblem("SIGNATURE") from None
+        # Validate audience exactly, including Telegram's numeric identifier representation.
+        audience=claims["aud"]
+        accepted = [audience] if not isinstance(audience,list) else audience
+        check(bool(accepted) and all(type(v) in (str,int) for v in accepted)
+              and [str(v) for v in accepted]==[str(self.client)],"AUDIENCE")
+        uid = claims["id"]
+        if isinstance(uid,str) and re.fullmatch(r"[1-9][0-9]{0,15}",uid):
+            uid=int(uid)
+        check(type(uid) is int and 0<uid<2**53,"USER")
+        check(isinstance(claims["nonce"],str) and equal(claims["nonce"],nonce),"NONCE")
         with self.tx() as db:
-            require(db.execute("""DELETE FROM w_sessions WHERE digest=? AND purpose='nonce'
-                   AND expires>now() RETURNING digest""",(digest("widget:"+nonce),)).fetchone(),
-                   "Войдите снова.",403)
+            check(db.execute("""DELETE FROM w_sessions WHERE digest=? AND purpose='nonce'
+                  AND expires>now() RETURNING digest""",
+                  (digest("widget:"+browser_key+":"+nonce),)).fetchone(),"EXPIRED")
         return self.issue(uid)
 
 
-def widget_page(client, nonce):
+def widget_page(client, nonce, browser_key):
     csp = secrets.token_urlsafe(24)
     options = json.dumps({"client_id":int(client),"scope":["profile"],"nonce":nonce,"lang":"ru"})
     body = '<div class="hero"><span>Баланс</span><strong>— сум</strong></div><section class="panel"><h2>Войти в аккаунт</h2><p class="muted">Твой баланс в Telegram и на сайте общий.</p><button id="tg-login">Войти через Telegram</button><p id="tg-login-status" class="muted fine" role="status"></p></section>'
@@ -89,8 +116,8 @@ button.addEventListener("click",()=>{
     if(!result?.id_token){status.textContent="Вход не завершён.";button.disabled=false;return;}
     try{
       const response=await fetch("/uzs/widget-return",{method:"POST",credentials:"same-origin",
-        headers:{"Content-Type":"application/json"},body:JSON.stringify({id_token:result.id_token})});
-      if(!response.ok)throw Error("login failed");
+        headers:{"Content-Type":"application/json"},body:JSON.stringify({id_token:result.id_token,nonce:config.nonce})});
+      if(!response.ok){const error=await response.json().catch(()=>({}));status.textContent="Не удалось войти. Код: "+(error.code||response.status)+". Обнови страницу.";button.disabled=false;return;}
       location.replace("/uzs/");
     }catch{status.textContent="Не удалось войти. Обнови страницу.";button.disabled=false;}
   });}catch{status.textContent="Разреши открытие окна Telegram.";button.disabled=false;}
@@ -101,7 +128,7 @@ button.addEventListener("click",()=>{
         "' https://oauth.telegram.org; connect-src 'self' https://oauth.telegram.org; frame-src https://oauth.telegram.org; "+
         "form-action 'self'; frame-ancestors 'none'; base-uri 'none'; object-src 'none'")
     result.headers["Cross-Origin-Opener-Policy"]="same-origin-allow-popups"
-    result.set_cookie(NONCE,nonce,httponly=True,secure=True,samesite="Lax",path="/",max_age=300)
+    result.set_cookie(NONCE,browser_key,httponly=True,secure=True,samesite="Lax",path="/",max_age=900)
     return result
 
 
@@ -129,10 +156,12 @@ class BalanceSite:
         self.count+=1
         require(self.count<=120 and not self.gate.locked(),"Попробуйте позже.",429)
 
-    async def sign_in_page(self):
+    async def sign_in_page(self,request):
         if isinstance(self.auth,WidgetAuth):
-            nonce=await asyncio.to_thread(self.auth.challenge)
-            return widget_page(self.auth.client,nonce)
+            browser_key=request.cookies.get(NONCE,"")
+            if not browser_key_valid(browser_key): browser_key=secrets.token_urlsafe(32)
+            nonce=await asyncio.to_thread(self.auth.challenge,browser_key)
+            return widget_page(self.auth.client,nonce,browser_key)
         return login_page(bool(self.auth))
 
     async def handle(self,request):
@@ -145,11 +174,11 @@ class BalanceSite:
                         return login_page(False)
                     sid=request.cookies.get(COOKIE,"")
                     if not sid:
-                        return await self.sign_in_page()
+                        return await self.sign_in_page(request)
                     try:
                         uid=await asyncio.to_thread(self.auth.identity,sid)
                     except Problem:
-                        return await self.sign_in_page()
+                        return await self.sign_in_page(request)
                     return signed_page(await asyncio.to_thread(statement,self.ledger,uid,0))
                 require(self.auth is not None,"Вход ещё подключается.",503)
                 if path=="/uzs/widget-return":
@@ -163,10 +192,9 @@ class BalanceSite:
                             raw.extend(chunk)
                             require(len(raw)<=18000,"Запрос слишком большой.",413)
                     data=json.loads(raw)
-                    require(type(data) is dict and set(data)=={"id_token"},"Войдите снова.",403)
-                    sid=await asyncio.to_thread(self.auth.accept,data["id_token"],request.cookies.get(NONCE,""))
+                    check(type(data) is dict and set(data)=={"id_token","nonce"},"BODY")
+                    sid=await asyncio.to_thread(self.auth.accept,data["id_token"],data["nonce"],request.cookies.get(NONCE,""))
                     result=web.json_response({"ok":True},headers=HEADERS)
-                    result.del_cookie(NONCE,path="/",secure=True)
                     result.set_cookie(COOKIE,sid,httponly=True,secure=True,samesite="Lax",path="/",max_age=43200)
                     return result
                 require(not isinstance(self.auth,WidgetAuth) or path=="/uzs/logout","Войдите через кнопку сайта.",403)
@@ -192,10 +220,17 @@ class BalanceSite:
                     return result
                 raise Problem("Страница не найдена.",404)
         except Problem as e:
+            if request.path=="/uzs/widget-return":
+                code=getattr(e,"reason","REQUEST")
+                log.warning("Telegram login rejected: %s (HTTP %s)",code,e.code)
+                return web.json_response({"ok":False,"code":code},status=e.code,headers=HEADERS)
             if e.code in (401,403,400):
                 return login_page(bool(self.auth),"Войдите через Telegram заново.",e.code)
             return page('<section class="panel"><p class="muted">Сервис временно недоступен.</p></section>',e.code)
-        except Exception:
+        except Exception as exc:
+            if request.path=="/uzs/widget-return":
+                log.warning("Telegram login error: %s",type(exc).__name__)
+                return web.json_response({"ok":False,"code":"SERVER"},status=503,headers=HEADERS)
             return page('<section class="panel"><p class="muted">Сервис временно недоступен.</p></section>',503)
 
 def install_balance_site(app,env):

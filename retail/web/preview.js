@@ -63,9 +63,10 @@
       for(const card of shopPage.querySelectorAll("#shopStarsCategory .card,#shopPremiumCategory .card"))lockCard(card);
       // Archive only. Never let the inherited gift panel start a request.
       const gifts=document.getElementById("shopNFTCategory"), list=document.getElementById("marketList");
-      const lockGifts=()=>{gifts.querySelectorAll("button").forEach(b=>{b.disabled=true;if(b.classList.contains("market-lot"))b.setAttribute("aria-label",b.querySelector("strong")?.textContent+" · архив");});};
+      const allowBrowse=b=>Boolean(b?.closest("#giftCollections")&&b.hasAttribute("data-gift-browse"));
+       const lockGifts=()=>{gifts.querySelectorAll("button").forEach(b=>{if(allowBrowse(b))return;b.disabled=true;if(b.classList.contains("market-lot"))b.setAttribute("aria-label",b.querySelector("strong")?.textContent+" · архив");});};
       new MutationObserver(lockGifts).observe(list,{childList:true,subtree:true});
-      gifts.addEventListener("click",e=>{if(e.target.closest("button")){e.preventDefault();e.stopImmediatePropagation();}},true);
+      gifts.addEventListener("click",e=>{const b=e.target.closest("button");if(b&&!allowBrowse(b)){e.preventDefault();e.stopImmediatePropagation();}},true);
       gifts.addEventListener("submit",e=>{e.preventDefault();e.stopImmediatePropagation();},true);
       lockGifts();
       telegramPrepared=true;

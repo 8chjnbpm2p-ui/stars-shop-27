@@ -4,7 +4,7 @@
   const sandbox = Boolean(field("s27Store"));
   const form = field("marketRequest");
   const list = field("marketList");
-  if (!form || !list) return;
+  if (!form || !list || (sandbox && field("giftCollections"))) return;
 
   if(sandbox){
     const draft=document.createElement("div");

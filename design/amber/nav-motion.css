@@ -1,0 +1,108 @@
+/* Compact adaptive navigation — only the selected destination shows its label.
+   This stylesheet does not change navigation callbacks or store data. */
+body:is(:not(.game-mode):not(.vpn-mode),.game-mode:has(#gameLibrary:not(.hidden))) .bottom-nav{
+  --dock-surface:rgba(255,253,250,.97);
+  --dock-outline:#e8e4db;
+  --dock-ink:#625f5a;
+  --dock-gold:#ffbf35;
+  --dock-selected:#30230e;
+  display:flex;
+  align-items:center;
+  gap:4px;
+  width:calc(100% - 24px - var(--stars-left,0px) - var(--stars-right,0px));
+  max-width:456px;
+  bottom:calc(8px + max(env(safe-area-inset-bottom,0px),var(--stars-bottom,0px)));
+  padding:6px;
+  box-sizing:border-box;
+  background:var(--dock-surface);
+  border:1px solid var(--dock-outline);
+  border-radius:999px;
+  box-shadow:0 6px 26px #34260e17,0 1px 5px #34260e0a;
+  backdrop-filter:blur(16px);
+  -webkit-backdrop-filter:blur(16px);
+}
+html[data-appearance=dark] body:is(:not(.game-mode):not(.vpn-mode),.game-mode:has(#gameLibrary:not(.hidden))) .bottom-nav{
+  --dock-surface:rgba(39,39,43,.97);
+  --dock-outline:#444348;
+  --dock-ink:#bbb9c1;
+  background:var(--dock-surface);
+  box-shadow:0 6px 26px #0005,0 1px 5px #0004;
+}
+body:is(:not(.game-mode):not(.vpn-mode),.game-mode:has(#gameLibrary:not(.hidden))) .bottom-nav .nav-slide-pill{visibility:hidden}
+body:is(:not(.game-mode):not(.vpn-mode),.game-mode:has(#gameLibrary:not(.hidden))) .bottom-nav .winter-dock-gifts{display:none}
+body:is(:not(.game-mode):not(.vpn-mode),.game-mode:has(#gameLibrary:not(.hidden))) .bottom-nav .nav-button{
+  flex:1 1 0%;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  min-width:44px;
+  min-height:48px;
+  height:48px;
+  gap:0;
+  padding:0 6px;
+  position:relative;
+  isolation:isolate;
+  border-radius:999px;
+  color:var(--dock-ink);
+  background:transparent;
+  box-shadow:none;
+  font-size:clamp(11px,3.2vw,13px);
+  font-weight:650;
+  white-space:nowrap;
+  transition:flex-grow .23s cubic-bezier(.2,.8,.25,1),gap .23s ease,color .18s ease,transform .15s ease;
+}
+body:is(:not(.game-mode):not(.vpn-mode),.game-mode:has(#gameLibrary:not(.hidden))) .bottom-nav .nav-button::before{
+  content:"";
+  position:absolute;
+  inset:0;
+  z-index:-1;
+  border-radius:inherit;
+  pointer-events:none;
+  background:linear-gradient(130deg,#ffd771,var(--dock-gold));
+  opacity:0;
+  transform:scale(.88);
+  transition:opacity .18s ease,transform .23s cubic-bezier(.2,.8,.25,1);
+}
+body:is(:not(.game-mode):not(.vpn-mode),.game-mode:has(#gameLibrary:not(.hidden))) .bottom-nav .nav-button.active{
+  flex-grow:3.1;
+  gap:7px;
+  color:var(--dock-selected);
+  background:transparent;
+  font-weight:750;
+}
+body:is(:not(.game-mode):not(.vpn-mode),.game-mode:has(#gameLibrary:not(.hidden))) .bottom-nav .nav-button.active::before{opacity:1;transform:scale(1)}
+body:is(:not(.game-mode):not(.vpn-mode),.game-mode:has(#gameLibrary:not(.hidden))) .bottom-nav .nav-button .nav-icon{
+  flex:0 0 23px;
+  width:23px;
+  height:23px;
+  margin:0;
+  color:currentColor;
+  fill:none;
+}
+html[data-appearance=dark] body:is(:not(.game-mode):not(.vpn-mode),.game-mode:has(#gameLibrary:not(.hidden))) .bottom-nav .nav-button .nav-icon{color:currentColor;fill:none}
+body:is(:not(.game-mode):not(.vpn-mode),.game-mode:has(#gameLibrary:not(.hidden))) .bottom-nav .nav-button>span{
+  min-width:0;
+  max-width:0;
+  opacity:0;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  transform:translateX(-4px);
+  transition:max-width .23s cubic-bezier(.2,.8,.25,1),opacity .14s ease,transform .21s ease;
+}
+body:is(:not(.game-mode):not(.vpn-mode),.game-mode:has(#gameLibrary:not(.hidden))) .bottom-nav .nav-button.active>span{
+  max-width:112px;
+  opacity:1;
+  transform:translateX(0);
+}
+body:is(:not(.game-mode):not(.vpn-mode),.game-mode:has(#gameLibrary:not(.hidden))) .bottom-nav .nav-button:active{transform:scale(.97)}
+body:is(:not(.game-mode):not(.vpn-mode),.game-mode:has(#gameLibrary:not(.hidden))) .bottom-nav.is-dragging .nav-button.is-swipe-target:not(.active)::before{opacity:.35;transform:scale(1)}
+body:is(:not(.game-mode):not(.vpn-mode),.game-mode:has(#gameLibrary:not(.hidden))) .bottom-nav .nav-button:focus-visible{outline:2px solid #d09116;outline-offset:2px}
+@media (max-width:340px){
+  body:is(:not(.game-mode):not(.vpn-mode),.game-mode:has(#gameLibrary:not(.hidden))) .bottom-nav{width:calc(100% - 16px - var(--stars-left,0px) - var(--stars-right,0px));gap:2px;padding:5px}
+  body:is(:not(.game-mode):not(.vpn-mode),.game-mode:has(#gameLibrary:not(.hidden))) .bottom-nav .nav-button.active{gap:5px}
+}
+@media (prefers-reduced-motion:reduce){
+  body:is(:not(.game-mode):not(.vpn-mode),.game-mode:has(#gameLibrary:not(.hidden))) .bottom-nav .nav-button,
+  body:is(:not(.game-mode):not(.vpn-mode),.game-mode:has(#gameLibrary:not(.hidden))) .bottom-nav .nav-button::before,
+  body:is(:not(.game-mode):not(.vpn-mode),.game-mode:has(#gameLibrary:not(.hidden))) .bottom-nav .nav-button>span{transition:none}
+}

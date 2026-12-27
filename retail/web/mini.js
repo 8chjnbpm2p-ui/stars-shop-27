@@ -94,7 +94,6 @@
         ${o.state==="DELIVERED"&&o.category==="rb"?btn("voucher:"+o.id,t("Показать код","Kodni ko‘rish"),true):""}</article>`).join(""):
         `<p>${t("Заказов пока нет.","Hozircha buyurtma yo‘q.")}</p>`);
     }catch(e){if(rev===ordersRev)out.innerHTML=`<p>${t("Заказы пока недоступны.","Buyurtmalar hozircha mavjud emas.")}</p>`}
-    if(rev===ordersRev)out.insertAdjacentHTML("beforeend",btn("refresh",t("Обновить","Yangilash"),true)+btn("shop",t("В магазин","Do‘konga"),true));
   }
   async function run(task){
     if(busy)return;

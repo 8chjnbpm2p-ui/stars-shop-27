@@ -23,10 +23,10 @@ def digest(s):
 
 
 class BrowserAuth:
-    def __init__(self, wallet, origin, client, secret):
+    def __init__(self, wallet, origin, client, secret, *, scope="openid profile telegram:bot_access"):
         import jwt
         self.tx = wallet.tx
-        self.client, self.secret = client, secret
+        self.client, self.secret, self.scope = client, secret, scope
         self.redirect = origin + "/uzs/return"
         self.keys = jwt.PyJWKClient(ISSUER + "/.well-known/jwks.json", timeout=5)
 
@@ -38,7 +38,7 @@ class BrowserAuth:
             db.execute("""INSERT INTO w_sessions(digest,purpose,expires)
                           VALUES(?,'nonce',now()+interval '5 minutes')""", (digest(state+":"+verifier),))
         return verifier, ISSUER+"/auth?"+urlencode(dict(client_id=self.client,redirect_uri=self.redirect,
-            scope="openid profile telegram:bot_access",response_type="code",state=state,
+            scope=self.scope,response_type="code",state=state,
             code_challenge=challenge,code_challenge_method="S256"))
 
     def consume(self, state, verifier):
@@ -62,7 +62,7 @@ class BrowserAuth:
         require(code and len(code)<4096)
         async with ClientSession(timeout=ClientTimeout(total=8),trust_env=False) as client:
             async with client.post(ISSUER+"/token",auth=BasicAuth(self.client,self.secret),
-                    data=dict(grant_type="authorization_code",code=code,redirect_uri=self.redirect,
+                    data=dict(grant_type="authorization_code",code=code,client_id=self.client,redirect_uri=self.redirect,
                               code_verifier=verifier),allow_redirects=False) as res:
                 require(res.status==200)
                 raw=(await res.json())["id_token"]

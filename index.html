@@ -916,6 +916,8 @@ html[data-appearance=dark] #recipientSkeleton{--skeleton-base:#38383e;--skeleton
 <header class="header">
   <div class="brand"><img class="amber-logo" src="./design/amber/art/logo.svg" alt="" width="34" height="34"> Mirohodec Shop</div><button type="button" class="s27wallet" id="s27WalletOpen" aria-label="Кошелёк"><i><svg viewBox="0 0 24 24" aria-hidden="true" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v2M3 7v12a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-2M3 7l13-4"/><path d="M16 10h6v7h-6a3.5 3.5 0 0 1 0-7z"/><path d="M17 13.5h.01"/></svg></i><span>Баланс</span></button>
 </header>
+<dialog id="s27WalletDialog" aria-labelledby="s27WalletTitle"><div class="s27wallet-heading"><h2 id="s27WalletTitle">Кошелёк</h2><button class="s27wallet-x" type="button" data-mini="close" aria-label="Закрыть">×</button></div><div class="s27wallet-hero"><small>Баланс</small><strong>— сум</strong></div><p class="s27wallet-text">Загрузка…</p></dialog>
+<!-- Владелец: исходный дополнительный блок сохранён без запуска, чтобы не ломать окно и не принимать неподтверждённые переводы.
  <a href="https://onrender.com" target="_blank" rel="noopener noreferrer" class="primary-button" style="display: block; text-align: center; text-decoration: none; margin: 12px 0;">
   Пополнить баланс на сайте
 </a>
@@ -943,6 +945,7 @@ aria-labelledby="s27WalletTitle">
   <button type="button" class="primary-button" id="s27PaidBtn" onclick="submitWalletDeposit()">Я оплатил</button>
   <button type="button" class="s27wallet-close" data-wallet-close style="margin-top: 8px;">Закрыть</button>
 </dialog>
+-->
 
 
 <section id="shopPage">
@@ -2858,7 +2861,7 @@ apply(root.dataset.appearance==="dark",false);
 <script src="./gifts/fragment-metadata.js?v=2"></script>
 <script src="./gifts/collections.js?v=7"></script>
 
-<script>
+<script type="text/plain" id="owner-wallet-code">
   // Укажите адрес вашего сервера, где запущен main.py
   const API_BASE = "https://ВАШ-ДОМЕН.uz";
 

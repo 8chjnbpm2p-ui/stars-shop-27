@@ -32,7 +32,17 @@
   const dated=iso=>{const x=new Date(iso);return Number.isFinite(x.getTime())?new Intl.DateTimeFormat(lang()==="uz"?"uz-UZ":"ru-RU",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit",timeZone:"Asia/Tashkent"}).format(x):"—";};
   const description=()=>tr("Цены ориентировочные по котировкам Fragment. Наличие уточняется перед покупкой.","Narxlar Fragment kotirovkalari asosida taxminiy. Mavjudligi xariddan oldin tekshiriladi.");
   const creditText=()=>tr("Лоты: Fragment. Изображения коллекций: @GiftChanges и TelegramGiftsAssests.","Lotlar: Fragment. Kolleksiya rasmlari: @GiftChanges va TelegramGiftsAssests.");
-  const imgFor=lot=>{const wrap=node("div","gc-nft-art"),img=node("img");img.alt="";img.loading="lazy";img.decoding="async";img.referrerPolicy="no-referrer";const urls=["https://nft.fragment.com/gift/"+lot.slug+".medium.jpg","https://nft.fragment.com/gift/"+lot.slug+".webp"];let i=0;img.addEventListener("error",()=>{if(++i<urls.length)img.src=urls[i];else{img.remove();wrap.classList.add("gc-art-missing");wrap.append(node("small","",t("missing")));}});img.src=urls[0];wrap.append(img);return wrap;};
+  const seeds=window.S27FragmentMetadata||{}, metadataCache=new Map();
+  function validMetadata(m){if(!m||typeof m.image!=="string"||!["model","backdrop","symbol"].every(k=>typeof m[k]==="string"&&m[k].length>0&&m[k].length<100))return false;
+    try{const u=new URL(m.image);return u.protocol==="https:"&&/^cdn[0-9]*\.telesco\.pe$/.test(u.hostname)&&u.pathname.startsWith("/file/")&&!u.username&&!u.password;}catch{return false;}}
+  function getMetadata(lot){const seed=seeds[lot.slug];if(validMetadata(seed))return Promise.resolve(seed);if(metadataCache.has(lot.slug))return metadataCache.get(lot.slug);
+    const ac=new AbortController(),timer=setTimeout(()=>ac.abort(),65000);
+    const p=fetch("https://starsshopbot27.onrender.com/api/gifts/metadata?slug="+encodeURIComponent(lot.slug),{credentials:"omit",signal:ac.signal,referrerPolicy:"no-referrer"}).then(r=>{if(!r.ok)throw Error();return r.json();}).then(m=>validMetadata(m)?m:null).catch(()=>null).finally(()=>clearTimeout(timer));metadataCache.set(lot.slug,p);return p;}
+  const imgFor=lot=>{const wrap=node("div","gc-nft-art"),img=node("img");img.alt="";img.loading="lazy";img.decoding="async";img.referrerPolicy="no-referrer";
+    const seed=seeds[lot.slug];const urls=[validMetadata(seed)?seed.image:null,"https://nft.fragment.com/gift/"+lot.slug+".medium.jpg","https://nft.fragment.com/gift/"+lot.slug+".webp"].filter(Boolean);
+    let i=0,asked=false;const missing=()=>{img.remove();wrap.classList.add("gc-art-missing");wrap.append(node("small","",t("missing")));};
+    img.addEventListener("error",async()=>{if(++i<urls.length){img.src=urls[i];return;}if(!asked){asked=true;const m=await getMetadata(lot);if(m&&!urls.includes(m.image)){img.src=m.image;return;}}missing();});
+    img.src=urls[0];wrap.append(img);return wrap;};
   let query="",shown=24,selected=null,scrollBack=0;
   const head=node("div","gc-head"), title=node("h2","gc-title"), info=node("p","gc-meta");
   const search=node("input","gc-search");search.type="search";search.autocomplete="off";search.setAttribute("aria-label",t("search"));
@@ -69,9 +79,8 @@
     });
     const hint=node("p","gc-detail-stamp",tr("Откроется черновик сообщения. Оплата не списывается.","Xabar qoralamasi ochiladi. To‘lov yechilmaydi."));
     dialog.append(close,heading,picture,price,stamp,attrs,sourceLink,contact,hint);if(!dialog.open)dialog.showModal();
-    const ac=new AbortController(),timer=setTimeout(()=>ac.abort(),5000);fetch("https://nft.fragment.com/gift/"+lot.slug+".json",{credentials:"omit",signal:ac.signal,referrerPolicy:"no-referrer"}).then(r=>{if(!r.ok)throw Error();return r.json();}).then(data=>{if(seq!==detailSeq||!dialog.open)return;const a=Object.fromEntries((Array.isArray(data.attributes)?data.attributes:[]).filter(x=>["Model","Backdrop","Symbol"].includes(x.trait_type)&&typeof x.value==="string"&&x.value.length<100).map(x=>[x.trait_type,x.value]));
-      if(!a.Model||!a.Backdrop||!a.Symbol)throw Error();attrs.replaceChildren();for(const [key,label] of [["Model",tr("Модель","Model")],["Backdrop",tr("Фон","Fon")],["Symbol",tr("Узор","Naqsh")]]){const line=node("div","gc-attr");line.append(node("span","",label),node("strong","",a[key]));attrs.append(line);}
-    }).catch(()=>{if(seq===detailSeq&&dialog.open)attrs.textContent=tr("Модель, фон и узор доступны по ссылке Fragment.","Model, fon va naqsh Fragment havolasida.");}).finally(()=>clearTimeout(timer));
+    getMetadata(lot).then(m=>{if(seq!==detailSeq||!dialog.open)return;if(!m)throw Error();attrs.replaceChildren();for(const [key,label] of [["model",tr("Модель","Model")],["backdrop",tr("Фон","Fon")],["symbol",tr("Узор","Naqsh")]]){const line=node("div","gc-attr");line.append(node("span","",label),node("strong","",m[key]));attrs.append(line);}
+    }).catch(()=>{if(seq===detailSeq&&dialog.open)attrs.textContent=tr("Модель, фон и узор доступны по ссылке Fragment.","Model, fon va naqsh Fragment havolasida.");});
   }
   search.addEventListener("input",()=>{query=search.value;shown=24;showCollections();});
   more.addEventListener("click",()=>{shown+=24;replaceCards();});

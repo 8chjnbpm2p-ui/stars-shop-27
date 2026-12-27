@@ -19,6 +19,7 @@ from aiohttp import web
 from channel_admin import install_channel_admin
 from menu_messages import show_private_menu
 from blockworld_relay import make_blockworld_relay
+from gift_metadata import gift_metadata
 
 from telegram import (
     Update,
@@ -3193,6 +3194,8 @@ async def main(*, retail_runtime=None):
         "/api/{tail:.*}",
         options_handler,
     )
+
+    web_app.router.add_get("/api/gifts/metadata", gift_metadata)
 
     web_app.router.add_post(
         "/api/recipient/check",

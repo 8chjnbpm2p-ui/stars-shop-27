@@ -33,6 +33,12 @@ class Database:
     def __init__(self, conn): self.conn = conn
     def execute(self, query, params=()):
         return Cursor(self.conn.execute(postgres_sql(query), params))
+    def wallet_holds(self):
+        if not self.conn.execute("SELECT to_regclass('stars_retail.w_lines') AS oid").fetchone()['oid']:
+            return 0
+        return self.conn.execute("""SELECT coalesce(sum(cost),0) AS total FROM stars_retail.w_lines
+              WHERE state IN ('queued','sent','review','pending') AND charged IS NULL""").fetchone()['total']
+
     def executescript(self, _schema):
         # DDL is applied separately under a database owner in a private schema.
         # Refuse to start if any of the required tables does not exist.

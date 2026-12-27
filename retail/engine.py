@@ -80,7 +80,9 @@ def held(db, exclude=""):
     rows = db.execute("""SELECT cost FROM orders WHERE id<>? AND
         (state='WAIT_ADMIN' OR (state='WAIT_PAYMENT' AND hold>?) OR
         (state='PROCESSING' AND charged IS NULL))""", (exclude, now()))
-    return sum((D(row[0]) for row in rows), D(0))
+    # PostgreSQL's shared deposit includes reservations of the independent web shop.
+    extra = db.wallet_holds() if hasattr(db, "wallet_holds") else D(0)
+    return sum((D(row[0]) for row in rows), D(0)) + extra
 
 
 def public(row, admin=False):

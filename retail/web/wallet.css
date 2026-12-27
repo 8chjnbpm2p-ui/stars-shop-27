@@ -1,0 +1,26 @@
+.mwBody,#mwOrders{display:grid;gap:12px;overflow-wrap:anywhere;min-width:0}
+.mwBody>* ,#mwOrders>* {min-width:0}
+.mwBody h3,.mwBody p,#mwOrders h3{margin:4px 0}
+.mwBody h3,#mwOrders h3{font-size:17px;letter-spacing:-.02em}
+.mwBody p,.mwBody small,#mwOrders small,.mwItem small{font-size:13px;color:var(--amber-muted,#6b665e);line-height:1.45;white-space:pre-wrap}
+.mwBody label,.mwBody form{display:grid;gap:8px;font-weight:600;font-size:14px}
+.mwBody form{gap:14px}
+.mwBody input,.mwBody select{margin:0;box-sizing:border-box;width:100%;min-width:0;padding:12px;font:inherit;font-weight:500;font-size:16px;border-radius:12px;border:1px solid var(--amber-edge,#e9e6de);background:var(--appearance-surface,#fff);color:inherit}
+.mwBody button,.mwBody input,.mwBody select,#mwOrders button{min-height:44px;touch-action:manipulation}
+.mwPair,.mwRow{display:flex;justify-content:space-between;gap:10px;align-items:center;min-width:0}
+.mwPair button{flex:1;min-width:0}
+.mwRow{font-size:14px}.mwRow strong{font-variant-numeric:tabular-nums;flex-shrink:0;font-size:14px}
+.mwItem{padding:13px 14px;border:1px solid var(--amber-edge,#eae7de);border-radius:17px;display:grid;gap:7px;min-width:0;background:var(--appearance-surface,#fff)}
+.mwBody .mwLite,#mwOrders .mwLite,#mwError .mwLite{font-weight:650;font-size:14px;padding:12px;background:var(--amber-soft,#fff3d5);color:var(--amber-ink,#3c2a0a);text-align:center;border-radius:12px}
+.mwDelete{border:none;border-radius:12px;font-size:22px;min-width:42px;background:transparent;color:var(--amber-muted,#757575);margin:-11px -8px -11px 0}
+#mwError:not(:empty){margin-top:12px;color:#be4e32;font-size:14px}
+#mwError button{margin-top:8px}
+#s27WalletDialog[aria-busy=true] form button{opacity:.6}
+#orderPanel>:not(#mwOrders){display:none!important}
+#mwOrders{padding-block:10px;color:inherit}
+#s27Store button.r-game-buy:not(:disabled){opacity:1;cursor:pointer;background:#ffbf35;color:#33250a}
+#s27Store .r-game-buy:disabled{opacity:.45}
+#shopPage.r-telegram .shop-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}
+#shopNFTCategory{display:none!important}
+.s27wallet>span{max-width:30vw;overflow-wrap:anywhere;line-height:1.2}
+@media(max-width:375px){.mwRow{flex-wrap:wrap;gap:6px}.mwPair button{padding-inline:6px}.mwItem{padding:11px}.s27wallet i{display:none}}

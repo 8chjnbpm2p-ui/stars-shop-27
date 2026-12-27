@@ -47,7 +47,11 @@ class Runtime:
                 require(len(raw) <= 65536, "Запрос слишком большой.", 413)
                 path = request.path.rsplit("/",1)[1]
                 if path in ("telegram","yupay"):
-                    await asyncio.to_thread(getattr(self.shop,path),request.headers,raw)
+                    wallet = getattr(self, "wallet", None)
+                    handled = path=="yupay" and wallet and await asyncio.to_thread(
+                        wallet.w.webhook,request.headers,raw,self.shop.yp_key,shared=True)
+                    if not handled:
+                        await asyncio.to_thread(getattr(self.shop,path),request.headers,raw)
                     result = {"ok":True}
                 else:
                     body = json.loads(raw) if raw else {}

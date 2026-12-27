@@ -3,3 +3,5 @@ python-telegram-bot>=21,<23
 aiohttp>=3.9,<4
 Telethon>=1.36,<2
 psycopg[binary]>=3.2,<4
+
+PyJWT[crypto]>=2.10.1,<3

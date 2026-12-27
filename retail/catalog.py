@@ -108,7 +108,7 @@ def approved_fields(raw, rules, category):
     return result if len({f["key"] for f in result}) == count else []
 
 
-def catalogue(api, approved):
+def catalogue(api, approved, *, quantities=None):
     """No approval = no listings. Only available denominations from GET responses."""
     offers = {}
     if approved.get("stars") or approved.get("premium"):
@@ -149,6 +149,8 @@ def catalogue(api, approved):
                     continue
                 fields = approved_fields(s.get("fields"), rule["fields"], cat)
                 if fields and str(UUID(sku)) == sku and sku not in offers:
+                    if quantities is not None and s.get("stock") is not None:
+                        quantities[sku] = s["stock"]
                     offers[sku] = Offer(sku, s["name"], cat, rule["group"], money(s["price_usd"]),
                                         fields, brand=slug)
     if approved.get("vouchers"):
@@ -174,6 +176,8 @@ def catalogue(api, approved):
                     continue
                 fields = [dict(key="region", label="Регион карты", type="text",
                                options=[region], pattern=r".{1,64}")]
+                if quantities is not None and s.get("stock") is not None:
+                    quantities[sku] = s["stock"]
                 offers[sku] = Offer(sku, s["name"], "rb", region, money(s["price_usd"]),
                                     fields, brand=slug, kind="voucher", region=region)
     # The OpenAPI max_price contract allows at most two significant fractional digits.

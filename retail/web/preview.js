@@ -15,12 +15,13 @@
   const esc = x => String(x).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
   const chevron = '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6" stroke="currentColor" stroke-width="2.3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   const back = '<button type="button" class="r-back" data-home>← В магазин</button>';
+  const wallet = window.MiroWallet;
   const resetTop=()=>{window.scrollTo({top:0,left:0,behavior:"instant"});if(document.scrollingElement)document.scrollingElement.scrollTop=0;};
   function home(){
     shopPage.classList.remove("r-telegram");
     const titles = {tg:"Telegram",pubg:"PUBG<br>Mobile",ml:"Mobile<br>Legends",gi:"Genshin<br>Impact",rb:"Roblox"};
     const descriptions = {tg:"Stars, Premium<br>и подарки",pubg:"UC, Prime<br>и Royale Pass",ml:"Алмазы<br>и пропуски",gi:"Кристаллы<br>и благословение",rb:"Подарочные карты"};
-    root.innerHTML='<div class="r-grid s27-claude-grid">'+Object.entries(brands).map(([id,v])=>
+    root.innerHTML=(wallet?.banner||'')+'<div class="r-grid s27-claude-grid">'+Object.entries(brands).map(([id,v])=>
       '<button type="button" class="r-card s27-claude-card" data-id="'+id+'" aria-label="'+esc(v[0]+", "+v[1])+'"><span class="s27-claude-art"><img alt="" class="r-cover" src="./retail/web/'+id+(id==='tg'?'-claude-v2.svg':'-claude-v3.svg')+'" loading="eager"></span><span class="s27-claude-copy"><b>'+titles[id]+'</b><small>'+descriptions[id]+'</small></span>'+(id==="rb"?'<span class="s27-claude-go" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M5 11L11 5M6 5h5v5"/></svg></span>':'')+'</button>'
     ).join("")+'</div>';
     resetTop();
@@ -149,6 +150,10 @@
   let activeGame=null;
   function category(id,tabIndex=0) {
     if(!Object.hasOwn(brands,id))return;
+    if(wallet){
+      activeGame=id;
+      return wallet.category({id,tabIndex,gameTabs,gameArt,bag,root,shopPage,back,resetTop,brands});
+    }
     if(id==="tg"){activeGame=null;telegramCategory();const tab=["stars","premium","nft"][tabIndex];if(tab&&tab!=="stars"){showShopCategory(tab);resetTop();}return;}
     shopPage.classList.remove("r-telegram");
     const tabs=gameTabs[id]||[],section=tabs[tabIndex];
@@ -185,6 +190,7 @@
   // Existing profile, game library, VPN, support and historical order UI stay intact.
   window.StarsRetail={show(page){
     if(page==="shop")home();
+    if(page==="orders" && wallet){wallet.orders();return;}
     if(page==="orders"){setOrderTab("active");loadOrders();}
   }};
   // Old purchase controls are hidden by CSS and disabled, preventing accidental use.

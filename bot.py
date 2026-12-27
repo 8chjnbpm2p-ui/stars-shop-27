@@ -53,6 +53,9 @@ logging.basicConfig(
     level=logging.INFO,
 )
 
+# The Telegram HTTP client embeds the bot token in the request URL.
+logging.getLogger("httpx").setLevel(logging.WARNING)
+logging.getLogger("httpcore").setLevel(logging.WARNING)
 logger = logging.getLogger(__name__)
 
 BOT_TOKEN = os.getenv("BOT_TOKEN", "")
@@ -513,6 +516,9 @@ async def api_middleware(request, handler):
         "",
     )
 
+    # Separate same-origin browser API. Its own middleware rejects Mini App credentials.
+    if request.path.startswith("/uzs/") or request.path == "/api/wallet/yupay":
+        return await handler(request)
     if origin and origin != SHOP_ORIGIN:
         return web.json_response(
             {"error": "Origin not allowed"},
@@ -3000,7 +3006,11 @@ async def main(*, retail_runtime=None):
         from retail.production import build_runtime
         retail_runtime = build_runtime(os.environ, telegram_app.bot, asyncio.get_running_loop())
     
-    channel_worker = install_channel_admin(telegram_app, db, admin_id)
+    from retail.wallet_runtime import build_wallet
+    wallet_runtime = build_wallet(os.environ, telegram_app.bot, asyncio.get_running_loop(), admin_id())
+    if wallet_runtime:
+        wallet_runtime.install_polling(telegram_app)
+    channel_worker = install_channel_admin(telegram_app, db, admin_id, wallet=wallet_runtime)
 
     conversation = ConversationHandler(
         entry_points=[
@@ -3281,9 +3291,10 @@ async def main(*, retail_runtime=None):
     if retail_runtime is not None:
         retail_runtime.install(web_app, telegram_app, polling_installed=True)
 
-    runner = web.AppRunner(
-        web_app
-    )
+    if wallet_runtime:
+        wallet_runtime.install(web_app, retail_runtime)
+    # Never put OAuth codes or webhook query strings in access logs.
+    runner = web.AppRunner(web_app, access_log=None) if wallet_runtime else web.AppRunner(web_app)
 
     await runner.setup()
 

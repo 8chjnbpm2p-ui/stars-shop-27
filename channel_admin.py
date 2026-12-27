@@ -47,7 +47,7 @@ def checked_post(body, photo=None):
         raise ValueError("Текст с подписью слишком длинный для Telegram. Сократи его.")
     return text
 
-def install_channel_admin(app, db, admin_id):
+def install_channel_admin(app, db, admin_id, *, wallet=None):
     def owner(update):
         return bool(update.effective_user and update.effective_chat
                     and update.effective_chat.type == "private"
@@ -100,7 +100,8 @@ def install_channel_admin(app, db, admin_id):
 
     def owner_keyboard():
         return K([
-            [B("📦 Заказы", callback_data="ca:owner_orders"), B("💳 Пополнения", callback_data="ca:owner_payments")],
+            [B("📦 Заказы", callback_data="ca:owner_orders"), B("💳 Пополнения", callback_data="mw:requests:0" if wallet else "ca:owner_payments")],
+            *([[B("Кошелёк UZS · заказы и баланс", callback_data="mw:requests:0")]] if wallet else []),
             [B("📊 Статистика магазина", callback_data="ca:owner_stats")],
             [B("📣 Управление каналом", callback_data="ca:owner_channel")],
             [B("🛍 Открыть магазин", url="https://8chjnbpm2p-ui.github.io/stars-shop-27/")]
@@ -110,7 +111,7 @@ def install_channel_admin(app, db, admin_id):
         return K([[B("← В панель владельца", callback_data="ca:owner_home")]])
 
     async def menu(m, context, *, edit=False):
-        await show_private_menu(m, context, db, "👑 Mirohodec Shop\nПанель владельца\n\nЗаказы, кошелёк, статистика и управление каналом.\nПриём оплаты пока отключён.", reply_markup=owner_keyboard(), edit=edit)
+        await show_private_menu(m, context, db, "👑 Mirohodec Shop\nПанель владельца\n\nЗаказы, кошелёк, статистика и управление каналом.\n" + ("Кошелёк веб-магазина подключён." if wallet else "Приём оплаты пока отключён."), reply_markup=owner_keyboard(), edit=edit)
 
     async def channel_menu(m, context, *, edit=False):
         ch = await ensure_channel(app.bot)

@@ -73,7 +73,7 @@
   function deposit(){
     pending=nonce();
     show(t("Пополнение","Balansni to‘ldirish"),`<p>${esc(state.instructions)}</p>
-    <form id="mwDeposit"><label>${t("Сумма в UZS","Miqdor, UZS")}<input required type="number" inputmode="numeric" name="amount" min="1000" step="1" max="100000000"></label>
+    <form id="mwDeposit"><label>${t("Сумма в UZS","Miqdor, UZS")}<input required type="number" inputmode="numeric" name="amount" min="1000" step="1" max="100000000"></label><div class="s27wallet-presets">${[50000,100000,250000,500000,1000000].map(n=>`<button type="button" data-mw-amount="${n}" aria-pressed="false">${n.toLocaleString("ru-RU")}</button>`).join("")}</div><div class="s27wallet-methods"><div class="s27wallet-method"><i style="--method-color:#c79a33">↔</i><span><b>${t("Банковский перевод","Bank o‘tkazmasi")}</b><small>${t("Подтверждение владельцем по фактической операции","Egasi operatsiyani tekshiradi")}</small></span></div></div>
     <label>${t("Номер операции в банке","Bankdagi operatsiya raqami")}<input required name="reference" autocomplete="off" minlength="6" maxlength="64"></label>
     <p>${t("Укажите только номер операции. Не вводите номер карты, пароль или код из SMS. Зачисление после сверки в банке.","Faqat operatsiya raqamini yozing. Karta raqami, parol yoki SMS kodini kiritmang. Balans bank tekshiruvidan so‘ng to‘ldiriladi.")}</p>
     <button class="s27wallet-close">${t("Отправить заявку","Ariza yuborish")}</button></form>`+btn("wallet",t("Назад","Orqaga"),true));
@@ -144,6 +144,13 @@
         await account();const item=products.find(p=>p.sku===target.dataset.sku);if(item?.available)recipient(item);
       }else await action(target===open?"wallet":target.dataset.mw);
     });
+  });
+  modal.addEventListener("click",e=>{
+    const preset=e.target.closest("[data-mw-amount]");
+    if(!preset)return;
+    const input=modal.querySelector('#mwDeposit input[name="amount"]');
+    if(!input)return;input.value=preset.dataset.mwAmount;
+    modal.querySelectorAll("[data-mw-amount]").forEach(x=>x.setAttribute("aria-pressed",String(x===preset)));
   });
   modal.addEventListener("close",()=>modal.replaceChildren());
   modal.addEventListener("submit",e=>{

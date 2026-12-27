@@ -51,6 +51,7 @@
     return products;
   }
   const moneyUZS=v=>num(v)+" сум";
+  const balanceSite="https://starsshopbot27.onrender.com/uzs/";
   async function wallet(page=0){
     const title=t("Кошелёк","Hamyon");
     show(title,`<p role="status">${t("Проверяем баланс…","Balans tekshirilmoqda…")}</p>`);
@@ -59,11 +60,11 @@
     if(generation!==current||!modal.open)return;
     const items=data?[...data.operations,...data.requests].sort((a,b)=>Date.parse(b.created)-Date.parse(a.created)):[];
     const html=`<div class="s27wallet-hero"><small>${t("Баланс","Balans")}</small><strong>${data?moneyUZS(data.balance):"— UZS"}</strong></div>`+
-      `<h3>${t("Операции","Amaliyotlar")}</h3>`+
+      (items.length?`<h3>${t("Операции","Amaliyotlar")}</h3>`:"")+
       items.map(r=>`<article class="mwItem">${row(badge(r.kind||r.state),num(r.amount)+" UZS")}<small>${date(r.created)} · ${esc(r.kind==="purchase"?r.ref.slice(0,10):(r.ref||r.id))}</small></article>`).join("")+
-      (items.length?"":`<p>${data?t("Операций пока нет.","Hali amaliyotlar yo‘q."):t("Не удалось загрузить баланс.","Balans yuklanmadi.")}</p>`)+
+      (!data?`<p>${t("Не удалось загрузить баланс.","Balans yuklanmadi.")}</p>`:"")+
       (page||data?.more?'<div class="mwPair">'+(page?btn("wallet:"+(page-1),"←",true):"")+(data?.more?btn("wallet:"+(page+1),"→",true):"")+"</div>":"");
-    show(title,html);
+    show(title,html+`<h3>${t("Пополнение","To‘ldirish")}</h3><p>${t("Пока недоступно.","Hozircha mavjud emas.")}</p><a class="s27wallet-close" style="display:block;text-align:center;text-decoration:none;box-sizing:border-box" href="${balanceSite}" target="_blank" rel="noopener noreferrer" data-mini="balance-site">${t("Баланс на сайте","Saytdagi balans")}</a>`);
   }
   function recipient(p){
     selected=p;attempt=nonce();
@@ -108,6 +109,11 @@
     ev.preventDefault();
     const [cmd,id]=(b===open?"wallet":b.dataset.mini||"buy").split(":");
     if(cmd==="close"){modal.close();return}
+    if(cmd==="balance-site"){
+      if(window.Telegram?.WebApp?.openLink)window.Telegram.WebApp.openLink(balanceSite);
+      else window.open(balanceSite,"_blank","noopener,noreferrer");
+      return;
+    }
     run(async()=>{
       if(cmd==="wallet")return wallet(Number(id||0));
       if(cmd==="buy"){

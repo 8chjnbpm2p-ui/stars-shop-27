@@ -1,5 +1,5 @@
 import * as T from '../../game2/three.module.js';
-import {pad,tex,vehicle,paintMaps,rasterCar,normalizeVisuals,visualKey} from './garage.js?v=8';
+import {pad,tex,vehicle,paintMaps,rasterCar,normalizeVisuals,visualKey} from './garage.js?v=9';
 import {getCar} from './car-catalog.js?v=1';
 
 const clamp=(v,lo,hi)=>Math.min(hi,Math.max(lo,v));
@@ -151,7 +151,7 @@ export class GarageView{
       alloy:this._keep(new T.MeshPhysicalMaterial({...option,roughness:.24,metalness:.82,clearcoat:.48,clearcoatRoughness:.19,envMapIntensity:1.25})),
       trim:this._keep(new T.MeshStandardMaterial({...option,roughness:.43,metalness:.25,envMapIntensity:.72})),
       interior:this._keep(new T.MeshStandardMaterial({...option,roughness:.66,metalness:.02,envMapIntensity:.55})),
-      lens:this._keep(new T.MeshPhysicalMaterial({...option,roughness:.06,metalness:.14,clearcoat:.95,transparent:true,opacity:.48,depthWrite:false,forceSinglePass:true,envMapIntensity:1.15})),
+      lens:this._keep(new T.MeshPhysicalMaterial({...option,roughness:.06,metalness:.14,clearcoat:.95,transparent:true,opacity:.26,depthWrite:false,forceSinglePass:true,envMapIntensity:1.12})),
       light:this._keep(new T.MeshBasicMaterial(option))
     };
     scene.add(new T.HemisphereLight(0xe4f6ff,0x263c63,1.28));

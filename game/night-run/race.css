@@ -151,3 +151,11 @@ div.nr-health .nr-heart[data-alive=false]:not(.shatter) .heart-full{opacity:0}
 #hud .race-status{top:calc(var(--t) + clamp(91px,18vh,126px))}
 @media(max-height:510px) and (orientation:landscape){.nr-health{margin-top:5px;min-height:19px;gap:4px}.nr-heart,.nr-heart svg{width:21px;height:20px}#hud .race-status{top:calc(var(--t) + 77px)}}
 @media(prefers-reduced-motion:reduce){.nr-heart.shatter .heart-full,.nr-heart.shatter i{animation-duration:.01ms}}
+
+/* Upgrade tracks represent upgrade level, not base stats; duel audio control. */
+.stat-bar i{transition:width .25s ease}
+.patrol.safe{background:linear-gradient(120deg,#14364cdb,#1b314ddb);font-size:clamp(12px,1.8vw,20px);color:#abf2ff}
+.race-sound{align-self:flex-start;min-width:40px;min-height:40px}
+@media(max-width:385px){.hudTop{gap:5px}.race-sound{min-width:34px;min-height:36px}.race-sound svg{width:18px}}
+
+.race-status #peer{color:#bcf9ff;border-color:#65e8ff66}

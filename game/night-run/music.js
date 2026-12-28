@@ -60,7 +60,7 @@ export class NightRunMusic{
     if(this.wanted&&!this.muted&&this.ctx.state!=='closed'){
       if(this.timer!==null)return;
       this.next=this.ctx.currentTime+.065;
-      this._volume(.80);
+      this._volume(1.02);
       this._schedule();
       this.timer=setInterval(()=>this._schedule(),30);
     }else{

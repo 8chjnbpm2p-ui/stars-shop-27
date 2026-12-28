@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#080d1d">
 <title>Night Run · Mirohodec</title>
-<link rel="stylesheet" href="./race.css?v=6">
+<link rel="stylesheet" href="./race.css?v=7">
 </head>
 <body data-mode="home">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -48,7 +48,7 @@
    <div class="hudTop">
     <div class="distance"><div class="dLine"><svg><use href="#finish"/></svg><b id="dist">0</b><span id="time"></span></div><div class="bar"><i id="path"></i></div><div id="health" class="nr-health" role="status" aria-label="Здоровье машины: 3/3"><span class="nr-heart" data-alive="true"><svg class="heart-empty"><use href="#heart"/></svg><svg class="heart-full"><use href="#heart"/></svg><i aria-hidden="true"></i></span><span class="nr-heart" data-alive="true"><svg class="heart-empty"><use href="#heart"/></svg><svg class="heart-full"><use href="#heart"/></svg><i aria-hidden="true"></i></span><span class="nr-heart" data-alive="true"><svg class="heart-empty"><use href="#heart"/></svg><svg class="heart-full"><use href="#heart"/></svg><i aria-hidden="true"></i></span></div></div>
     <div class="patrol"><svg><use href="#cop"/></svg><b id="gap"></b></div>
-    <button id="pause" class="icon" aria-label="Пауза"><svg><use href="#ii"/></svg></button>
+    <button id="raceSound" class="icon race-sound" aria-label="Звук"><svg><use href="#vol"/></svg></button><button id="pause" class="icon" aria-label="Пауза"><svg><use href="#ii"/></svg></button>
    </div>
    <div class="race-status"><span id="earned"></span><span id="damage"></span><span id="peer" hidden></span></div><div id="event" role="status"></div>
    <div class="bottom">
@@ -69,5 +69,5 @@
  </div>
 </main>
 <noscript>Включите JavaScript для игры.</noscript>
-<script type="module" src="./drive.js?v=8"></script>
+<script type="module" src="./drive.js?v=9"></script>
 </body></html>

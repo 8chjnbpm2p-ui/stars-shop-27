@@ -1,6 +1,6 @@
-import {pad,vehicle,rasterCar} from './garage.js?v=4';
-import {neon,haze,glassTower,signTile,bitumen,panorama,cameraSpec} from './city.js?v=6';
-import {bend,limit} from './sim.js?v=6';
+import {pad,vehicle,rasterCar} from './garage.js?v=5';
+import {neon,haze,glassTower,signTile,bitumen,panorama,cameraSpec} from './city.js?v=7';
+import {bend,limit} from './sim.js?v=7';
 import {getCar} from './car-catalog.js?v=1';
 import {paletteFor} from './map-palette.js?v=1';
 

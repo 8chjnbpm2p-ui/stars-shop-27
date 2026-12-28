@@ -31,6 +31,8 @@ MAX_MESSAGE = 16384
 MAX_SECONDS = 1800
 MAX_DISTANCE = MAX_SECONDS * MAX_SPEED
 TOP_SIZE = 20
+PURSUIT_HYSTERESIS = 2.5
+PURSUIT_MAX_PROJECT_SECONDS = .25
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS night_run_records_v1 (
@@ -150,6 +152,43 @@ def validate_progress(packet, player, elapsed, track, finish=False):
             "time": float(t), "done": end}
 
 
+def pursuit_update(room):
+    """Choose one active trailing racer from server-accepted progress only.
+
+    On an initial tie P2 (guest) is pursued. Inside a 2.5m deadband preserve
+    the existing target, so simultaneous packets don't flicker. Finished
+    racers are never targets. The monotonic revision protects event ordering.
+    """
+    if room["mode"] != "create" or len(room["players"]) != 2:
+        return None
+    active = [p for p in room["players"].values() if not p["finished"]]
+    current_id = room.get("target_id")
+    current = next((p for p in active if p["id"] == current_id), None)
+    # Packets from the two racers are staggered. Compare both at a common
+    # accepted simulation time, extrapolating only the older snapshot and
+    # only by 250ms. A delayed or stalled player cannot be projected ahead
+    # indefinitely; speed itself was already validated by validate_progress.
+    common_time = max((p["state"]["time"] for p in active), default=0.0)
+    def position(p):
+        state = p["state"]
+        dt = min(PURSUIT_MAX_PROJECT_SECONDS, max(0.0, common_time - state["time"]))
+        return min(TRACKS[room["track"]] or MAX_DISTANCE, state["d"] + dt * state["speed"])
+    if not active:
+        desired = None
+    elif len(active) == 1:
+        desired = active[0]["id"]
+    elif current is None:
+        desired = min(active, key=lambda p: (position(p), p["role"] != "guest"))["id"]
+    else:
+        other = next(p for p in active if p is not current)
+        desired = other["id"] if position(current) - position(other) > PURSUIT_HYSTERESIS else current_id
+    if desired == current_id:
+        return None
+    room["target_id"] = desired
+    room["pursuit_revision"] = room.get("pursuit_revision", 0) + 1
+    return {"type": "pursuit", "targetId": desired, "revision": room["pursuit_revision"]}
+
+
 def winner(players, track):
     if not players or not all(p["finished"] for p in players):
         return None
@@ -256,15 +295,25 @@ def install_night_run(app, verify, allowed_origin, public_key, store):
         return {"id": rid, "uid": uid, "name": name, "role": role, "ws": ws,
                 "finished": False, "last_progress": 0.0, "invalid": 0,
                 "state": {"id": rid, "name": name, "role": role,
-                          "d": 0., "x": -1.8, "speed": 24., "time": 0., "done": ""}}
+                          "d": 0., "x": 1.8 if role == "guest" else -1.8, "speed": 24., "time": 0., "done": ""}}
 
     async def begin(room):
-        # Set state synchronously before sending so two start requests cannot race.
+        # Reserve start synchronously. In friend races send the initial pursuit
+        # before the countdown begins, so both clients already know their role.
+        room["phase"] = "starting"
+        initial = pursuit_update(room)
+        if initial:
+            await publish(room, initial)
+        if rooms.get(room["code"]) is not room:
+            return
         room["phase"] = "run"
         room["start_mono"] = time.monotonic() + 3
         start_at = int(time.time() * 1000) + 3000
-        await publish(room, {"type": "start", "track": room["track"],
-                             "startAt": start_at, "serverNow": int(time.time() * 1000)})
+        packet = {"type": "start", "track": room["track"],
+                  "startAt": start_at, "serverNow": int(time.time() * 1000)}
+        if initial:
+            packet.update(targetId=initial["targetId"], revision=initial["revision"])
+        await publish(room, packet)
 
     async def save_result(room, player):
         state = player["state"]
@@ -335,7 +384,8 @@ def install_night_run(app, verify, allowed_origin, public_key, store):
                     code = "NR" + secrets.token_hex(4).upper()
                 player = new_player(ws, uid, "host")
                 room = {"code": code, "track": track, "phase": "wait", "mode": mode,
-                        "players": {player["id"]: player}, "created": time.monotonic(), "start_mono": None}
+                        "players": {player["id"]: player}, "created": time.monotonic(), "start_mono": None,
+                        "target_id": None, "pursuit_revision": 0}
                 rooms[code] = room
             elif mode == "join":
                 code = auth.get("code")
@@ -403,13 +453,22 @@ def install_night_run(app, verify, allowed_origin, public_key, store):
                     player["last_progress"] = now
                     player["state"] = state
                     player["finished"] = finish
+                    # Update authoritative pursuit and reserve the result before
+                    # the first await: progress from another socket may interleave
+                    # on I/O, but decisions always use both accepted snapshots.
+                    change = pursuit_update(room)
+                    result = None
+                    if finish and all(p["finished"] for p in room["players"].values()):
+                        room["phase"] = "end"
+                        all_players = list(room["players"].values())
+                        result = {"type": "result", "players": [p["state"] for p in all_players],
+                                  "winner": winner(all_players, room["track"])}
                     await publish(room, {"type": "peer", "player": state}, omit=player)
+                    if change:
+                        await publish(room, change)
+                    if result:
+                        await publish(room, result)
                     if finish:
-                        if all(p["finished"] for p in room["players"].values()):
-                            room["phase"] = "end"
-                            all_players = list(room["players"].values())
-                            await publish(room, {"type": "result", "players": [p["state"] for p in all_players],
-                                                 "winner": winner(all_players, room["track"])})
                         await save_result(room, player)
                 elif kind == "leave":
                     break

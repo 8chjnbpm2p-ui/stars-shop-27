@@ -96,3 +96,16 @@ for(let strike=1;strike<=3;strike++){
 assert.equal(lives.done,'caught');assert.equal(lives.lossReason,'damage');
 const finalD=lives.d;lives.step(.12,{boost:true});assert.equal(lives.d,finalD);
 console.log('PASS three lives, no duplicate impact, third crash ends race');
+
+// Duel players spawn in different lanes, and only the trailing target takes
+// pursuit damage. An overtake changes which local car is under pursuit.
+const host=new Race(0,{playerNumber:1,pursued:false}),guest=new Race(0,{playerNumber:2,pursued:true});
+assert.equal(host.x,-1.8);assert.equal(guest.x,1.8);
+host.cars=[];host.next=Infinity;host.peer={d:host.d-30,x:1.8,speed:30,done:''};
+host.gap=0;host.policeCars=[{...host.policeCars[0],x:host.x,lane:host.lane,z:host.d,v:10,cooldown:0,decision:10}];
+host.step(.01);assert.equal(host.crashes,0);assert.equal(host.done,'');assert.equal(host.gap,110);
+host.setPursuit(true);assert(host.pursued&&host.gap>=35&&host.gap<=95);
+const chasing=host.policeCars[0];chasing.z=host.d;chasing.x=host.x;chasing.cooldown=0;
+host.chase(.01,.85);assert.equal(host.crashes,1);
+guest.setPursuit(false);assert(!guest.pursued&&guest.gap===110);
+console.log('PASS duel distinct start lanes and pursuit switches');

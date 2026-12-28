@@ -1,12 +1,12 @@
-import {Race,limit,routes} from './sim.js?v=6';
-import {Weather} from './city.js?v=6';
-import {Lite} from './lite.js?v=6';
-import {Metro} from './webgl.js?v=6';
+import {Race,limit,routes} from './sim.js?v=7';
+import {Weather} from './city.js?v=7';
+import {Lite} from './lite.js?v=7';
+import {Metro} from './webgl.js?v=7';
 
 import {cars,upgrades,upgradeCost,statsFor} from './car-catalog.js?v=1';
-import {carPreview} from './garage.js?v=4';
-import {NightRunMusic} from './music.js?v=1';
-import {NightRunOnline,leaderboard,hasTelegramAuth} from './online.js?v=2';
+import {carPreview} from './garage.js?v=5';
+import {NightRunMusic} from './music.js?v=2';
+import {NightRunOnline,leaderboard,hasTelegramAuth} from './online.js?v=3';
 
 const el=id=>document.getElementById(id);
 const nrQuery=new URLSearchParams(location.search);
@@ -19,7 +19,7 @@ const strings={
   ranking:t('Рейтинг','Reyting'),garage:t('Гараж','Garaj'),turn:t('Руль','Rul'),brake:t('Тормоз','Tormoz'),boost:t('Нитро','Nitro')
 };
 for(const n of document.querySelectorAll('[data-l]'))n.textContent=strings[n.dataset.l];
-if(lang)for(const [id,v] of Object.entries({garageOpen:'Garaj',mapSelect:'Yo‘lni tanlash',exit:'O‘yinlar',sound:'Ovoz',config:'Sozlamalar',help:'Qo‘llanma',prev:'Oldingi yo‘l',next:'Keyingi yo‘l',pause:'Pauza',left:'Chapga',right:'O‘ngga',brake:'Tormoz',boost:'Nitro',labClose:'Orqaga',before:'Oldingi effekt',after:'Keyingi effekt'}))el(id).ariaLabel=v;
+if(lang)for(const [id,v] of Object.entries({raceSound:'Ovoz',garageOpen:'Garaj',mapSelect:'Yo‘lni tanlash',exit:'O‘yinlar',sound:'Ovoz',config:'Sozlamalar',help:'Qo‘llanma',prev:'Oldingi yo‘l',next:'Keyingi yo‘l',pause:'Pauza',left:'Chapga',right:'O‘ngga',brake:'Tormoz',boost:'Nitro',labClose:'Orqaga',before:'Oldingi effekt',after:'Keyingi effekt'}))el(id).ariaLabel=v;
 const storage='mirohodec:night-run:v1:';
 function read(key,def=0){try{const v=JSON.parse(localStorage.getItem(storage+key));return typeof v===typeof def?v:def}catch{return def}}
 function save(key,v){try{localStorage.setItem(storage+key,JSON.stringify(v))}catch{}}
@@ -85,8 +85,7 @@ function ping(hz,end,length,level=.26,type='sine'){
   o.connect(v);v.connect(gain);o.start(now);o.stop(now+length+.02);
 }
 function soundIcon(){
-  el('sound').querySelector('use').setAttribute('href',muted?'#quiet':'#vol');
-  el('sound').setAttribute('aria-pressed',String(!muted))
+  for(const id of ['sound','raceSound']){const b=el(id);if(b){b.querySelector('use').setAttribute('href',muted?'#quiet':'#vol');b.setAttribute('aria-pressed',String(!muted))}}
 }
 function soundChange(){
   muted=!muted;save('mute',muted);soundIcon();
@@ -193,7 +192,7 @@ function carDetail(id){
   for(const [key,u] of Object.entries(upgrades)){
     const level=validInt(levels[key],0,u.max),line=document.createElement('div');line.className='upgrade-row';
     const label=document.createElement('div'),caption=document.createElement('strong'),value=document.createElement('small');caption.textContent=u.name[lang];value.textContent=t('Уровень ','Daraja ')+level+'/'+u.max;
-    const bar=document.createElement('div');bar.className='stat-bar';const fill=document.createElement('i');fill.style.width=limit((stats[key]-.70)/.65*100,10,100)+'%';bar.append(fill);label.append(caption,value,bar);line.append(label);
+    const bar=document.createElement('div');bar.className='stat-bar';bar.setAttribute('role','progressbar');bar.setAttribute('aria-valuemin','0');bar.setAttribute('aria-valuemax',String(u.max));bar.setAttribute('aria-valuenow',String(level));const fill=document.createElement('i');fill.style.width=(100*level/u.max)+'%';bar.append(fill);label.append(caption,value,bar);line.append(label);
     if(owned){
       const cost=upgradeCost(key,level),b=document.createElement('button');b.className='upgrade-buy';b.textContent=cost===null?t('МАКС','MAKS'):'↑ '+creditFmt(cost);b.disabled=cost===null||garage.credits<cost;
       b.onclick=()=>{const current=garage.levels[id]?.[key]||0,price=upgradeCost(key,current);if(price!==null&&garage.credits>=price&&garage.owned.includes(id)){garage.credits-=price;garage.levels[id][key]=current+1;saveGarage();carDetail(id)}};line.append(b);
@@ -283,8 +282,8 @@ function display(){
   el('dist').textContent=(route===2?Math.floor(g.d):Math.ceil(g.remaining))+metre;
   el('time').textContent=duration(g.time);
   el('path').style.transform='scaleX('+(route===2?g.d%1000/1000:g.level)+')';
-  el('gap').textContent=Math.ceil(g.gap)+metre;
-  el('gap').parentNode.classList.toggle('hot',g.gap<28);
+  const safe=g.duel&&!g.pursued;el('gap').textContent=safe?t('За P','P ortidan ')+(3-g.playerNumber):Math.ceil(g.gap)+metre;
+  el('gap').parentNode.classList.toggle('hot',!safe&&g.gap<28);el('gap').parentNode.classList.toggle('safe',safe);
   el('speed').textContent=Math.round(g.speed*3.6);
   el('nitro').style.transform='scaleX('+g.nitro/100+')';
   if(g.time>=msgUntil)el('event').className='';
@@ -292,13 +291,13 @@ function display(){
   el('earned').textContent='+'+creditFmt(g.credits||0);
   const peer=g.peer,peerLine=el('peer');
   peerLine.hidden=!peer;
-  if(peer){const delta=Math.round(peer.d-g.d);peerLine.textContent=t('Друг','Do‘st')+' · '+(peer.done?t('Финиш','Marra'):(delta>0?'+':'')+delta+metre)}
+  if(peer){const delta=Math.round(peer.d-g.d);peerLine.textContent='P'+peer.playerNumber+' · '+(peer.done?t('Финиш','Marra'):(delta>0?'+':'')+delta+metre)}
 
 }
-let online=null,onlineKind='',onlineStartAt=0,connectionEpoch=0,friendRoom=null,peerState=null;
+let online=null,onlineKind='',onlineStartAt=0,connectionEpoch=0,friendRoom=null,peerState=null,peerSeenAt=0,pursuitTarget=null;
 let onlineRanked=false,netLost=false;
 function leaveOnline(){
-  connectionEpoch++;const previous=online;online=null;onlineKind='';friendRoom=null;peerState=null;onlineRanked=false;onlineStartAt=0;netLost=false;
+  connectionEpoch++;const previous=online;online=null;onlineKind='';friendRoom=null;peerState=null;peerSeenAt=0;pursuitTarget=null;onlineRanked=false;onlineStartAt=0;netLost=false;
   try{previous?.close()}catch{}
 }
 function updateHealth(value,reset=false){
@@ -312,9 +311,23 @@ function updateHealth(value,reset=false){
     else heart.dataset.alive=String(alive);
   });
 }
+function updatePeer(dt=0){
+  if(!race?.duel||!peerState)return;
+  const age=peerSeenAt?limit((performance.now()-peerSeenAt)/1000,0,.18):0;
+  const targetD=peerState.d+(peerState.done?0:(peerState.speed||0)*age);
+  const old=race.peer;const blend=dt>0?1-Math.exp(-dt*14):1;
+  race.peer={...peerState,d:old&&Math.abs(old.d-targetD)<55?old.d+(targetD-old.d)*blend:targetD,
+    x:old?old.x+(peerState.x-old.x)*blend:peerState.x};
+}
 function launchRace(delayMs=2100){
-  soundStart();init();race=new Race(route,raceOptions());bankedRaceCredits=0;finishBonus=0;bonusPaid=false;updateHealth(3,true);
-  if(peerState)race.peer=peerState;
+  soundStart();init();
+  const number=onlineKind==='friend'?(online?.role==='guest'?2:1):0;
+  const pursued=number? (pursuitTarget!==null?pursuitTarget===online?.id:number===2):true;
+  race=new Race(route,{...raceOptions(),playerNumber:number,pursued});bankedRaceCredits=0;finishBonus=0;bonusPaid=false;updateHealth(3,true);
+  if(number){
+    if(!peerState){const other=(friendRoom?.players||[]).find(p=>p.id!==online?.id);peerState={id:other?.id||'',role:number===1?'guest':'host',playerNumber:3-number,d:0,x:number===1?1.8:-1.8,speed:0,time:0,done:''}}
+    updatePeer();
+  }
   onlineStartAt=online?performance.now()+Math.max(0,delayMs):0;
   count=Math.max(0,delayMs/1000);msgUntil=0;el('count').textContent=String(Math.max(1,Math.ceil(count/(online?1:.7))));el('event').className='';
   mode('count');display();paint(0);ping(380,330,.14);
@@ -407,7 +420,8 @@ function roomView(room){
   }
   p.text(t('Друг откроет приглашение и войдёт в твою комнату.','Do‘stingiz taklifni ochib xonaga kiradi.'));
   p.metric(t('Игроки','O‘yinchilar'),String(room.players?.length||1)+'/2');
-  for(const player of room.players||[])p.text((player.id===online?.id?t('Ты','Siz'):t('Друг','Do‘st'))+' · '+String(player.name||'Racer'));
+  for(const player of room.players||[])p.text((player.role==='host'?'P1':'P2')+' · '+(player.id===online?.id?t('Ты','Siz'):t('Друг','Do‘st')));
+  const audio=p.button(t('Включить звук','Ovozni yoqish'),()=>{muted=false;save('mute',false);soundIcon();soundStart();if(gain)gain.gain.value=.27;ping(520,700,.15);audio.textContent=t('Звук включён','Ovoz yoqildi')});
   if(room.role==='host'){
     const b=p.button(t('Старт гонки','Poyga boshlash'),()=>{try{if(!online?.start())onlineFailed()}catch{onlineFailed()}},true);
     b.disabled=(room.players?.length||0)<2;
@@ -418,10 +432,16 @@ function onlineEvent(e){
   if(e.type==='room'){if(onlineKind==='friend'&&['lobby','connect'].includes(view))roomView(e);return}
   if(e.type==='start'){
     if(!['connect','lobby'].includes(view))return;
+    if(e.targetId!==undefined)pursuitTarget=e.targetId;
     if(Number.isInteger(e.track)&&routes[e.track])route=e.track;
     onlineRanked=true;launchRace(Number.isFinite(e.delayMs)?Math.max(0,e.delayMs):3000);return;
   }
-  if(e.type==='peer'){peerState=e.player;if(race&&onlineKind==='friend')race.peer=peerState;return}
+  if(e.type==='pursuit'){
+    pursuitTarget=e.targetId??null;
+    if(race?.duel)race.setPursuit(pursuitTarget===online?.id);
+    return;
+  }
+  if(e.type==='peer'){const role=e.player?.role;peerState={...e.player,playerNumber:role==='host'?1:role==='guest'?2:(online?.role==='host'?2:1)};peerSeenAt=performance.now();return}
   if(e.type==='ranked'||e.type==='ranking-error'){
     const status=el('rankStatus');if(status)status.textContent=e.type==='ranked'?t('Результат сохранён в рейтинге','Natija reytingda saqlandi'):t('Личный результат на устройстве','Shaxsiy natija qurilmada');
     return;
@@ -431,7 +451,7 @@ function onlineEvent(e){
   }
   if(e.type==='closed'||e.type==='error'){
     if(['connect','lobby'].includes(view)){onlineFailed();return}
-    if(['count','run','pause','end'].includes(view)){netLost=true;onlineRanked=false;const r=el('onlineResult');if(r)r.textContent=t('Связь потеряна','Aloqa uzildi');const status=el('rankStatus');if(status)status.textContent=t('Личный результат на устройстве','Shaxsiy natija qurilmada');if(race)race.peer=null}
+    if(['count','run','pause','end'].includes(view)){netLost=true;onlineRanked=false;const r=el('onlineResult');if(r)r.textContent=t('Связь потеряна','Aloqa uzildi');const status=el('rankStatus');if(status)status.textContent=t('Личный результат на устройстве','Shaxsiy natija qurilmada');if(race){race.peer=null;race.duel=false;race.playerNumber=0;race.pursued=true}}
   }
 }
 async function showRanking(){
@@ -509,7 +529,7 @@ function tick(now){
     if(count<=0){mode('run');ping(660,840,.21);notice(t('Уйди от погони','Ta’qibdan qoching'))}
     else if(n!==Math.ceil(count/unit)){el('count').textContent=Math.ceil(count/unit);ping(380,330,.14)}
   }else if(view==='run'){
-    race.step(dt,input);
+    updatePeer(dt);race.step(dt,input);
     const gained=creditRun();
     if(online&&!netLost)try{online.update(race)}catch{}
     if(volume&&!muted){
@@ -602,10 +622,11 @@ window.addEventListener('keydown',e=>{
   }
 });
 window.addEventListener('keyup',e=>pedal('',e.code,false));
+document.addEventListener('pointerdown',()=>{if(!muted&&['lobby','count','run'].includes(view)&&(!sound||sound.state!=='running'))soundStart()},{passive:true});
 document.addEventListener('contextmenu',e=>e.preventDefault());
 el('prev').onclick=()=>track(-1);el('next').onclick=()=>track(1);
 el('exit').hidden=!embedded;el('exit').onclick=back;
-el('garageOpen').onclick=garageMenu;el('mapSelect').onclick=maps;el('help').onclick=help;el('config').onclick=settings;el('sound').onclick=soundChange;
+el('garageOpen').onclick=garageMenu;el('mapSelect').onclick=maps;el('help').onclick=help;el('config').onclick=settings;el('sound').onclick=soundChange;el('raceSound').onclick=soundChange;
 el('start').onclick=start;el('pause').onclick=pause;el('ranking').onclick=showRanking;
 el('before').onclick=()=>labStep(-1);el('after').onclick=()=>labStep(1);
 el('labClose').onclick=settings;

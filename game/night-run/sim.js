@@ -74,7 +74,9 @@ export class Race{
     this.id=Number.isInteger(id)&&routes[id]?id:0;this.route=routes[this.id];this.random=randomSource(this.route.seed);
     this.carId=typeof options?.carId==='string'&&/^[a-z0-9_-]{1,32}$/.test(options.carId)?options.carId:'vortex';
     this.stats=normalizeStats(options?.stats);
-    this.lane=1;this.x=lanes[1];this.vel=0;this.speed=24;this.d=0;this.time=0;
+    this.playerNumber=options.playerNumber===1||options.playerNumber===2?options.playerNumber:0;
+    this.duel=!!this.playerNumber;this.pursued=!this.duel||options.pursued!==false;
+    this.lane=this.playerNumber===2?2:1;this.x=lanes[this.lane];this.vel=0;this.speed=24;this.d=0;this.time=0;
     this.gap=this.route.gap;this.nitro=62;this.boost=false;this.impact=0;
     this.invul=0;this.pulse=0;this.damage=0;this.impactSide=1;this.score=0;this.clean=0;this.crashes=0;this.passed=0;
     this.chain=0;this.chainTime=0;this.rivalV=23;this.done='';this.events=[];
@@ -88,6 +90,10 @@ export class Race{
     }));
   }
   get level(){return this.id===2?Math.min(1.5,this.d/4200):this.d/this.route.length}
+  setPursuit(pursued){
+    const next=!this.duel||Boolean(pursued);
+    if(this.pursued!==next){this.pursued=next;this.gap=next?Math.max(35,Math.min(95,this.gap)):110}
+  }
   get health(){return Math.max(0,3-this.crashes)}
   get remaining(){return Math.max(0,this.route.length-this.d)}
   get points(){return Math.floor(this.d)+this.score}
@@ -147,7 +153,7 @@ export class Race{
     this.x=limit(this.x+this.vel*t,-5.58,5.58);
     const pressure=this.id===2?this.route.pressure+this.level*2.8:this.route.pressure+this.level*.9;
     this.rivalV+=limit((this.route.reach+pressure-this.rivalV)*2,-22,10.2)*t;
-    this.gap=limit(this.gap+t*(this.speed-this.rivalV),0,110);
+    this.gap=this.pursued?limit(this.gap+t*(this.speed-this.rivalV),0,110):110;
     const npcPool=[...this.cars,...this.policeCars];
     // Front cars move first, so rear cars and patrols react to actual positions.
     for(const c of [...this.cars].sort((a,b)=>b.z-a.z)){
@@ -165,7 +171,7 @@ export class Race{
       if(!this.invul&&Math.abs(z)<4.08 && lateral<1.86){
         this.invul=1.65;this.impact=.9;this.crashes++;this.damage=Math.min(100,this.damage+(c.wreck?25:14)/this.stats.armor);this.impactSide=Math.sign(this.x-c.x)||Math.sign(this.vel)||1;this.chain=this.chainTime=0;
         this.speed=Math.max(12,this.speed*(1-(c.wreck?.62:.43)/this.stats.armor));this.nitro=Math.max(0,this.nitro-(c.wreck?20:12)/this.stats.armor);
-        this.gap-=((this.id===1?21:17)+(c.wreck?7:0))/this.stats.armor;c.passed=c.hit=true;if(!c.wreck){c.v=10;c.push=-this.impactSide;c.spin=c.push*.18}
+        if(this.pursued)this.gap-=((this.id===1?21:17)+(c.wreck?7:0))/this.stats.armor;c.passed=c.hit=true;if(!c.wreck){c.v=10;c.push=-this.impactSide;c.spin=c.push*.18}
         // Nudge into a free neighbouring lane on impact.
         const from=lanes.reduce((best,x,i)=>Math.abs(x-c.x)<Math.abs(lanes[best]-c.x)?i:best,0);
         const free=[from-1,from+1].filter(i=>i>=0&&i<4&&!this.cars.some(a=>a!==c&&!a.passed&&a.x===lanes[i]&&Math.abs(a.z-this.d)<17));
@@ -194,17 +200,23 @@ export class Race{
     this.coins=this.coins.filter(c=>c.z>=this.d-15);
     this.fill();
     if(this.health===0){this.lossReason='damage';this.done='caught'}
-    else if(this.gap<=0){this.gap=0;this.lossReason='patrol';this.done='caught'}
+    else if(this.pursued&&this.gap<=0){this.gap=0;this.lossReason='patrol';this.done='caught'}
     else if(this.d>=this.route.length){this.d=this.route.length;this.done='escape'}
     if(this.done)this.events.push(this.done);
   }
   chase(t,pressure,pool=[...this.cars,...this.policeCars]){
+    const opponent=this.duel&&!this.pursued&&this.peer&&!this.peer.done&&Number.isFinite(this.peer.d)&&Number.isFinite(this.peer.x)?this.peer:null;
+    // The remote car is a non-mutating physical obstacle in this client's view.
+    if(opponent)pool=[...pool,{x:opponent.x,z:opponent.d,v:Number.isFinite(opponent.speed)?opponent.speed:0,remote:true}];
+    const targetD=opponent?opponent.d:this.d,targetX=opponent?opponent.x:this.x;
+    const targetSpeed=opponent&&Number.isFinite(opponent.speed)?opponent.speed:this.speed;
+    const targetLane=opponent?lanes.reduce((best,x,i)=>Math.abs(x-targetX)<Math.abs(lanes[best]-targetX)?i:best,0):this.lane;
     for(const p of [...this.policeCars].sort((a,b)=>b.z-a.z)){
-      const offset=p.z-this.d;
+      const localOffset=p.z-this.d,offset=p.z-targetD;
       p.cooldown=fall(p.cooldown,t);p.hit=p.cooldown>2.2;
       if(p.cooldown===0&&offset < -260){
         // Units that fell far behind rejoin from outside the visible roadway.
-        p.z=this.d-180-p.index*18;p.v=this.route.reach*.92;
+        p.z=targetD-180-p.index*18;p.v=this.route.reach*.92;
       }
       p.decision-=t;
       if(p.decision<=0){
@@ -212,7 +224,7 @@ export class Race{
         // Approach from a predictable lane before following the player. A lane
         // change gives the driver a real opportunity to evade a closing unit.
         const side=(Math.floor(this.time/4)+p.index)%2===0?1:-1;
-        const preferred=Math.abs(offset)<28?this.lane:limit(this.lane+side,0,3);
+        const preferred=Math.abs(offset)<28?targetLane:limit(targetLane+side,0,3);
         const current=lanes.reduce((best,x,i)=>Math.abs(x-p.x)<Math.abs(lanes[best]-p.x)?i:best,0);
         const lead=forwardCar(p,pool),blocked=lead&&lead.z-p.z<npcGap+Math.max(12,(p.v-lead.v)*1.6);
         const choices=[current-1,current,current+1].filter(l=>l>=0&&l<lanes.length&&(l===current||safeLane(p,l,pool)));
@@ -228,11 +240,11 @@ export class Race{
       let target=this.route.reach+pressure+2.7+.9*p.index;
       if(p.role==='interceptor'&&offset>30)target=this.route.reach*.67;
       else if(offset>26)target=this.route.reach*.81;
-      else if(Math.abs(offset)<10)target=limit(this.speed+1.2,this.route.reach*.76,this.route.reach+pressure+3);
+      else if(Math.abs(offset)<10)target=limit(targetSpeed+1.2,this.route.reach*.76,this.route.reach+pressure+3);
       if(p.cooldown)target=this.route.reach*.72;
       target=followingSpeed(p,pool,target,nextX);
       p.v+=limit((target-p.v)*2,-42,9.2)*t;advanceNPC(p,t,pool,nextX);
-      if(!p.cooldown&&!this.invul&&Math.abs(p.z-this.d)<4.0&&Math.abs(p.x-this.x)<1.75){
+      if(this.pursued&&!p.cooldown&&!this.invul&&Math.abs(p.z-this.d)<4.0&&Math.abs(p.x-this.x)<1.75){
         this.invul=1.65;this.impact=.72;this.crashes++;
         this.damage=Math.min(100,this.damage+9/this.stats.armor);
         this.impactSide=Math.sign(this.x-p.x)||p.direction;
@@ -244,7 +256,7 @@ export class Race{
       }
       // Collision cooldown suppresses duplicate damage, not the physical body.
       if(Math.abs(p.z-this.d)<4.5&&Math.abs(p.x-this.x)<1.9){
-        p.z=this.d+(offset>=0?4.5:-4.5);if(offset<0)p.v=Math.min(p.v,this.speed);
+        p.z=this.d+(localOffset>=0?4.5:-4.5);if(localOffset<0)p.v=Math.min(p.v,this.speed);
         const escape=[p.lane+p.direction,p.lane-p.direction].find(l=>l>=0&&l<4&&safeLane(p,l,pool));if(escape!==undefined)p.lane=escape;
       }
       // If the player shunts a patrol into a stopped vehicle, resolve the squeeze.

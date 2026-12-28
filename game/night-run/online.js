@@ -35,9 +35,16 @@ export class NightRunOnline{
   constructor({onEvent=()=>{}}={}){
     this.onEvent=onEvent;this.ws=null;this.timer=0;this.pingTimer=0;this.pending=null;
     this.id=null;this.code=null;this.track=null;this.role=null;this.phase='idle';this.players=[];
-    this.last=0;this.finished=false;
+    this.last=0;this.finished=false;this.targetId=null;this.pursuitRevision=0;
   }
   emit(e){try{this.onEvent(e)}catch(err){console.error('Night Run callback failed',err)}}
+  acceptPursuit(msg){
+    if(!Number.isSafeInteger(msg.revision)||msg.revision<=this.pursuitRevision)return false;
+    if(msg.targetId!==null&&!this.players.some(p=>p.id===msg.targetId))return false;
+    // The local role may still be waiting for the countdown, so do not
+    // require phase=run. The first authoritative event precedes start.
+    this.targetId=msg.targetId;this.pursuitRevision=msg.revision;return true;
+  }
   create(track){return this.connect('create',track)}
   solo(track){return this.connect('solo',track)}
   join(code){return this.connect('join',String(code||'').trim().toUpperCase())}
@@ -88,7 +95,14 @@ export class NightRunOnline{
           this.phase='run';this.finished=false;this.last=0;
           // Use relative server time rather than trusting device wall clock.
           const delayMs=Math.min(3000,Math.max(0,msg.startAt-msg.serverNow));
-          this.emit({...msg,delayMs});
+          // Start repeats the initial target as fallback. Retain any newer
+          // revision already received while another socket began moving.
+          if(Object.prototype.hasOwnProperty.call(msg,'targetId')){
+            this.acceptPursuit(msg);
+            this.emit({...msg,targetId:this.targetId,revision:this.pursuitRevision,delayMs});
+          }else this.emit({...msg,delayMs});
+        }else if(msg.type==='pursuit'){
+          if(this.acceptPursuit(msg))this.emit(msg);
         }else if(msg.type==='result'){
           this.phase='end';this.emit(msg);
         }else if(msg.type==='peer'||msg.type==='ranked'||msg.type==='ranking-error'){
@@ -105,7 +119,7 @@ export class NightRunOnline{
       ws.onclose=()=>{
         if(this.ws!==ws)return;
         const pending=this.pending,wasEnd=this.phase==='end';
-        this.ws=null;this.pending=null;this.phase='idle';
+        this.ws=null;this.pending=null;this.phase='idle';this.targetId=null;this.pursuitRevision=0;
         clearTimeout(this.timer);clearInterval(this.pingTimer);this.timer=this.pingTimer=0;
         if(pending)pending.reject(Error(errorText));
         else if(!wasEnd)this.emit({type:'closed',reason:'network'});
@@ -133,7 +147,7 @@ export class NightRunOnline{
   }
   close(){
     const ws=this.ws,pending=this.pending;
-    this.ws=null;this.pending=null;this.phase='idle';this.players=[];this.role=null;this.track=null;this.id=null;this.code=null;
+    this.ws=null;this.pending=null;this.phase='idle';this.players=[];this.role=null;this.track=null;this.id=null;this.code=null;this.targetId=null;this.pursuitRevision=0;
     clearTimeout(this.timer);clearInterval(this.pingTimer);this.timer=this.pingTimer=0;
     if(pending)pending.reject(Error('Соединение отменено.'));
     if(ws){ws.onclose=ws.onopen=ws.onmessage=ws.onerror=null;try{ws.close()}catch{}}

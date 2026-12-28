@@ -1,7 +1,10 @@
-import {Race,limit,routes} from './sim.js';
-import {Weather} from './city.js';
-import {Lite} from './lite.js';
-import {Metro} from './webgl.js';
+import {Race,limit,routes} from './sim.js?v=3';
+import {Weather} from './city.js?v=3';
+import {Lite} from './lite.js?v=3';
+import {Metro} from './webgl.js?v=3';
+
+import {NightRunMusic} from './music.js?v=1';
+import {NightRunOnline,leaderboard,hasTelegramAuth} from './online.js?v=1';
 
 const el=id=>document.getElementById(id);
 const nrQuery=new URLSearchParams(location.search);
@@ -11,7 +14,7 @@ const t=(ru,uz)=>lang?uz:ru;
 const metre=t(' м',' m');
 const strings={
   tag:t('Ночная погоня','Tungi ta’qib'),start:t('На старт','Boshlash'),kmh:t('км/ч','km/h'),
-  turn:t('Руль','Rul'),brake:t('Тормоз','Tormoz'),boost:t('Нитро','Nitro')
+  ranking:t('Рейтинг','Reyting'),turn:t('Руль','Rul'),brake:t('Тормоз','Tormoz'),boost:t('Нитро','Nitro')
 };
 for(const n of document.querySelectorAll('[data-l]'))n.textContent=strings[n.dataset.l];
 if(lang)for(const [id,v] of Object.entries({exit:'O‘yinlar',sound:'Ovoz',config:'Sozlamalar',help:'Qo‘llanma',prev:'Oldingi yo‘l',next:'Keyingi yo‘l',pause:'Pauza',left:'Chapga',right:'O‘ngga',brake:'Tormoz',boost:'Nitro',labClose:'Orqaga',before:'Oldingi effekt',after:'Keyingi effekt'}))el(id).ariaLabel=v;
@@ -26,7 +29,7 @@ let reduced=read('calm',matchMedia('(prefers-reduced-motion:reduce)').matches);
 let view='home',pausedFrom='',race,painter,weather,stage=6,world=el('world');
 let scale=1,frames=0,elapsed=0,last=0,task=0,msgUntil=0,count=0;
 const input={brake:false,boost:false},held=new Map();
-let sound,gain,motor,volume;
+let sound,gain,motor,volume,music;
 function soundStart(){
   if(muted)return;
   try{
@@ -34,9 +37,10 @@ function soundStart(){
       sound=new (window.AudioContext||window.webkitAudioContext)();
       gain=sound.createGain();gain.gain.value=.27;gain.connect(sound.destination);
       motor=sound.createOscillator();volume=sound.createGain();volume.gain.value=0;
-      motor.type='triangle';motor.frequency.value=55;motor.connect(volume);volume.connect(gain);motor.start()
+      motor.type='triangle';motor.frequency.value=55;motor.connect(volume);volume.connect(gain);motor.start();music=new NightRunMusic(sound,gain);
     }
-    sound.resume().catch(()=>{})
+    sound.resume().catch(()=>{});
+    music?.setMuted(muted);if(['count','run'].includes(view))music?.start();
   }catch{}
 }
 function ping(hz,end,length,level=.26,type='sine'){
@@ -54,6 +58,7 @@ function soundChange(){
   muted=!muted;save('mute',muted);soundIcon();
   if(!muted)soundStart();
   if(gain)gain.gain.value=muted?0:.27;
+  music?.setMuted(muted);
   ping(520,700,.13)
 }
 function menu(){
@@ -74,15 +79,16 @@ function schedule(){
 }
 function mode(name){
   view=name;document.body.dataset.mode=name;
-  const home=name==='home'||name==='options'||name==='help';
+  const home=['home','options','help','select-mode','lobby','connect','ranking'].includes(name);
   el('home').hidden=el('art').hidden=!home;
   el('home').inert=name!=='home';
   el('hud').hidden=!['run','count','pause','end'].includes(name);
   el('hud').inert=!['run','count'].includes(name);
   el('count').hidden=name!=='count';
   el('lab').hidden=name!=='lab';
-  el('panels').hidden=!['options','help','pause','end'].includes(name);
+  el('panels').hidden=!['options','help','pause','end','select-mode','lobby','connect','ranking'].includes(name);
   if(volume&&name!=='run')volume.gain.value=0;
+  if(['count','run'].includes(name)&&!muted)music?.start();else music?.pause();
   if(name!=='run')loseKeys();
   if(name==='home')menu();
   if(task)cancelAnimationFrame(task);task=0;
@@ -100,10 +106,10 @@ function panel(name,title){
     page.append(n);
     return n
   }
-  return {text:label=>row(label,''),button:(label,fn,primary=false)=>row(label,primary?'gold':'soft',fn),
+  return {page,text:label=>row(label,''),button:(label,fn,primary=false)=>row(label,primary?'gold':'soft',fn),
     pick:(label,v,fn)=>row(label,'option',fn,v),metric:(label,v)=>row(label,'metric',null,v)}
 }
-const toHome=()=>mode('home');
+const toHome=()=>{leaveOnline();mode('home')};
 const backLabel=t('Назад','Orqaga'),again=t('Ещё раз','Qayta o‘ynash'),mainLabel=t('В меню','Menyu');
 function settings(){
   const p=panel('options',t('Настройки','Sozlamalar'));
@@ -185,14 +191,142 @@ function display(){
   el('speed').textContent=Math.round(g.speed*3.6);
   el('nitro').style.transform='scaleX('+g.nitro/100+')';
   if(g.time>=msgUntil)el('event').className='';
+  el('damage').textContent=g.crashes+' '+t('аварий','to‘qnashuv');
+  const peer=g.peer,peerLine=el('peer');
+  peerLine.hidden=!peer;
+  if(peer){const delta=Math.round(peer.d-g.d);peerLine.textContent=t('Друг','Do‘st')+' · '+(peer.done?t('Финиш','Marra'):(delta>0?'+':'')+delta+metre)}
+
 }
-function start(){
+let online=null,onlineKind='',onlineStartAt=0,connectionEpoch=0,friendRoom=null,peerState=null;
+let onlineRanked=false,netLost=false;
+function leaveOnline(){
+  connectionEpoch++;const previous=online;online=null;onlineKind='';friendRoom=null;peerState=null;onlineRanked=false;onlineStartAt=0;netLost=false;
+  try{previous?.close()}catch{}
+}
+function launchRace(delayMs=2100){
   soundStart();init();race=new Race(route);
-  count=2.1;msgUntil=0;el('count').textContent='3';el('event').className='';
-  mode('count');display();paint(0);ping(380,330,.14)
+  if(peerState)race.peer=peerState;
+  onlineStartAt=online?performance.now()+Math.max(0,delayMs):0;
+  count=Math.max(0,delayMs/1000);msgUntil=0;el('count').textContent=String(Math.max(1,Math.ceil(count/(online?1:.7))));el('event').className='';
+  mode('count');display();paint(0);ping(380,330,.14);
+}
+function start(){ 
+  leaveOnline();
+  const p=panel('select-mode',t('Режим игры','O‘yin rejimi'));
+  p.text(routes[route].name[lang]);
+  p.button(t('Одиночная гонка','Yakka poyga'),startSolo,true);
+  p.button(t('С другом онлайн','Do‘st bilan onlayn'),friendMenu);
+  p.button(t('Рейтинг трассы','Yo‘l reytingi'),showRanking);
+  p.button(backLabel,toHome);
+}
+function startSolo(){
+  soundStart();leaveOnline();
+  if(!hasTelegramAuth()){launchRace();return}
+  connectOnline('solo');
+}
+function friendMenu(){
+  leaveOnline();
+  const p=panel('lobby',t('Гонка с другом','Do‘st bilan poyga'));
+  p.text(routes[route].name[lang]);
+  if(!hasTelegramAuth()){
+    p.text(t('Открой игру через Telegram, чтобы играть онлайн.','Onlayn o‘ynash uchun Telegram orqali oching.'));
+    p.button(backLabel,start);return;
+  }
+  p.button(t('Создать комнату','Xona yaratish'),()=>{soundStart();connectOnline('create')},true);
+  const inputCode=document.createElement('input');inputCode.className='room-code-input';
+  inputCode.placeholder=t('Код комнаты','Xona kodi');inputCode.autocomplete='off';inputCode.maxLength=12;inputCode.autocapitalize='characters';inputCode.setAttribute('aria-label',inputCode.placeholder);
+  const join=()=>{const code=inputCode.value.trim().toUpperCase();if(code){soundStart();connectOnline('join',code)}};
+  inputCode.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();e.stopPropagation();join()}});
+  p.page.append(inputCode);p.button(t('Войти в комнату','Xonaga kirish'),join);
+  p.button(backLabel,start);
+}
+function connectionPanel(kind){
+  const p=panel('connect',t('Подключение','Ulanmoqda'));
+  p.text(t('Соединяемся с сервером игры…','O‘yin serveriga ulanmoqda…'));
+  p.button(t('Отмена','Bekor qilish'),kind==='solo'?start:friendMenu);
+}
+async function connectOnline(kind,code){
+  leaveOnline();onlineKind=kind==='solo'?'solo':'friend';connectionPanel(kind);
+  const rev=connectionEpoch;
+  let client;
+  try{
+    client=new NightRunOnline({onEvent:event=>{if(online===client&&rev===connectionEpoch)onlineEvent(event)}});
+    online=client;
+    if(kind==='solo')await client.solo(route);
+    else if(kind==='create')await client.create(route);
+    else await client.join(code);
+  }catch(e){if(rev===connectionEpoch)onlineFailed()}
+}
+function onlineFailed(){
+  const kind=onlineKind;leaveOnline();
+  if(kind==='solo'){launchRace();return}
+  const p=panel('lobby',t('Не удалось подключиться','Ulanib bo‘lmadi'));
+  p.text(t('Проверь интернет или код комнаты и попробуй ещё раз.','Internet yoki xona kodini tekshirib qayta urinib ko‘ring.'));
+  p.button(t('Повторить','Qayta urinish'),friendMenu,true);p.button(backLabel,start);
+}
+function roomView(room){
+  friendRoom=room;
+  if(Number.isInteger(room.track)&&routes[room.track])route=room.track;
+  const p=panel('lobby',t('Комната','Xona'));
+  p.text(routes[route].name[lang]);
+  const tag=document.createElement('button');tag.className='room-code';
+  tag.textContent=String(room.code);tag.onclick=async()=>{try{await navigator.clipboard.writeText(String(room.code));tag.textContent=t('Скопировано','Nusxalandi');setTimeout(()=>{if(tag.isConnected)tag.textContent=String(room.code)},1000)}catch{}};
+  p.page.append(tag);p.text(t('Отправь код другу.','Kodni do‘stingizga yuboring.'));
+  p.metric(t('Игроки','O‘yinchilar'),String(room.players?.length||1)+'/2');
+  for(const player of room.players||[])p.text((player.id===online?.id?t('Ты','Siz'):t('Друг','Do‘st'))+' · '+String(player.name||'Racer'));
+  if(room.role==='host'){
+    const b=p.button(t('Старт гонки','Poyga boshlash'),()=>{try{if(!online?.start())onlineFailed()}catch{onlineFailed()}},true);
+    b.disabled=(room.players?.length||0)<2;
+  }else p.text(t('Ждём старта от создателя комнаты.','Xona egasi startini kutamiz.'));
+  p.button(t('Покинуть комнату','Xonadan chiqish'),friendMenu);
+}
+function onlineEvent(e){
+  if(e.type==='room'){if(onlineKind==='friend'&&['lobby','connect'].includes(view))roomView(e);return}
+  if(e.type==='start'){
+    if(!['connect','lobby'].includes(view))return;
+    if(Number.isInteger(e.track)&&routes[e.track])route=e.track;
+    onlineRanked=true;launchRace(Number.isFinite(e.delayMs)?Math.max(0,e.delayMs):3000);return;
+  }
+  if(e.type==='peer'){peerState=e.player;if(race&&onlineKind==='friend')race.peer=peerState;return}
+  if(e.type==='ranked'||e.type==='ranking-error'){
+    const status=el('rankStatus');if(status)status.textContent=e.type==='ranked'?t('Результат сохранён в рейтинге','Natija reytingda saqlandi'):t('Личный результат на устройстве','Shaxsiy natija qurilmada');
+    return;
+  }
+  if(e.type==='result'){
+    const r=el('onlineResult');if(r)r.textContent=e.winner===online?.id?t('Победа в гонке!','Poygada g‘alaba!'):e.winner?t('Друг победил','Do‘st g‘olib'):t('Гонка завершена','Poyga tugadi');return;
+  }
+  if(e.type==='closed'||e.type==='error'){
+    if(['connect','lobby'].includes(view)){onlineFailed();return}
+    if(['count','run','pause','end'].includes(view)){netLost=true;onlineRanked=false;const r=el('onlineResult');if(r)r.textContent=t('Связь потеряна','Aloqa uzildi');const status=el('rankStatus');if(status)status.textContent=t('Личный результат на устройстве','Shaxsiy natija qurilmada');if(race)race.peer=null}
+  }
+}
+async function showRanking(){
+  leaveOnline();
+  const p=panel('ranking',t('Рейтинг трассы','Yo‘l reytingi'));
+  p.text(routes[route].name[lang]);const current=route;
+  const best=read('record'+route);p.metric(t('Твой рекорд','Rekordingiz'),best?(route===2?best+metre:duration(best)):'—');
+  const state=p.text(t('Загрузка рейтинга…','Reyting yuklanmoqda…'));
+  p.button(t('Другая трасса','Boshqa yo‘l'),()=>{track(1);showRanking()});
+  p.button(backLabel,start,true);
+  try{
+    const result=await leaderboard(current);
+    if(view!=='ranking'||route!==current||!state.isConnected)return;
+    const entries=result.entries||[];state.textContent=entries.length?t('Лучшие гонщики','Eng yaxshi poygachilar'):t('Результатов пока нет.','Hozircha natija yo‘q.');
+    const table=document.createElement('div');table.className='rank-table';
+    for(const entry of entries.slice(0,20)){
+      const row=document.createElement('div');row.className='rank-row'+(entry.you?' mine':'');
+      const name=document.createElement('span'),score=document.createElement('strong');
+      name.textContent=entry.rank+' · '+entry.name+(entry.you?' · '+t('Ты','Siz'):'');
+      score.textContent=current===2?Math.floor(entry.distance)+metre:duration(entry.time);
+      row.append(name,score);table.append(row)
+    }
+    state.after(table);
+  }catch{if(state.isConnected)state.textContent=t('Рейтинг пока недоступен.','Reyting hozircha mavjud emas.')}
 }
 function pause(){
   if(!['count','run'].includes(view))return;
+  if(onlineKind==='friend'&&!netLost){notice(t('Онлайн-гонка без паузы','Onlayn poygada pauza yo‘q'),true);return}
+  if(onlineKind==='solo')leaveOnline();
   pausedFrom=view;
   const p=panel('pause',t('Пауза','Pauza'));
   p.text(routes[route].name[lang]+'  ·  '+Math.round(race.d)+metre);
@@ -204,6 +338,8 @@ function resume(){
 }
 function finish(){
   const win=race.done==='escape',endless=route===2;
+  if(online&&!netLost)try{online.finish(race)}catch{}
+  const friend=onlineKind==='friend';
   const best=read('record'+route),score=endless?Math.floor(race.d):race.time;
   const record=endless?score>best:win&&(!best||score<best);
   if(record)save('record'+route,score);
@@ -212,8 +348,12 @@ function finish(){
   p.metric(t('Дистанция','Masofa'),Math.floor(race.d)+metre);
   p.metric(t('Время','Vaqt'),duration(race.time));
   p.metric(t('Обгоны','Quvib o‘tishlar'),String(race.passed));
+  p.metric(t('Аварии','To‘qnashuvlar'),String(race.crashes));
   p.metric(t('Очки','Ballar'),String(race.points));
+  if(win||endless){const status=p.text(onlineRanked?t('Сохраняем результат в рейтинге…','Natija reytingga saqlanmoqda…'):t('Личный результат на устройстве','Shaxsiy natija qurilmada'));status.id='rankStatus'}
+  if(friend){const result=p.text(netLost?t('Связь потеряна','Aloqa uzildi'):t('Ожидаем результат друга…','Do‘st natijasi kutilmoqda…'));result.id='onlineResult'}
   p.button(again,start,true);
+  p.button(t('Рейтинг трассы','Yo‘l reytingi'),showRanking);
   if(win&&route===0)p.button(t('Следующая трасса','Keyingi yo‘l'),()=>{track(1);start()});
   p.button(mainLabel,toHome);
   ping(win?450:150,win?1020:42,.56)
@@ -225,11 +365,14 @@ function tick(now){
   task=0;
   const dt=last?Math.max(.001,(now-last)/1000):0;last=now;
   if(view==='count'){
-    const n=Math.ceil(count/.7);count-=Math.min(dt,.16);
+    const unit=onlineStartAt?1:.7,n=Math.ceil(count/unit);
+    if(onlineStartAt)count=Math.max(0,(onlineStartAt-performance.now())/1000);
+    else count-=Math.min(dt,.16);
     if(count<=0){mode('run');ping(660,840,.21);notice(t('Уйди от погони','Ta’qibdan qoching'))}
-    else if(n!==Math.ceil(count/.7)){el('count').textContent=Math.ceil(count/.7);ping(380,330,.14)}
+    else if(n!==Math.ceil(count/unit)){el('count').textContent=Math.ceil(count/unit);ping(380,330,.14)}
   }else if(view==='run'){
     race.step(dt,input);
+    if(online&&!netLost)try{online.update(race)}catch{}
     if(volume&&!muted){
       volume.gain.setTargetAtTime(race.boost?.18:.105,sound.currentTime,.04);
       motor.frequency.setTargetAtTime(32+race.speed*1.45+(race.speed%11)*2.5,sound.currentTime,.06);
@@ -261,15 +404,15 @@ function tick(now){
 }
 function back(){
   if(view==='pause')resume();
-  else if(view==='count'||view==='run')pause();
+  else if(view==='count'||view==='run'){if(onlineKind==='friend'&&!netLost)toHome();else pause()}
   else if(view==='home'&&embedded)parent.postMessage({type:'night-run:exit'},location.origin);
   else if(view==='lab')settings();
   else toHome()
 }
 window.nightRunBack=back;
-window.addEventListener('pagehide',()=>{pause();sound?.close().catch(()=>{});sound=motor=volume=gain=null});
-document.addEventListener('visibilitychange',()=>{if(document.hidden){pause();last=0}else schedule()});
-window.addEventListener('blur',pause);
+window.addEventListener('pagehide',()=>{leaveOnline();music?.dispose();music=null;sound?.close().catch(()=>{});sound=motor=volume=gain=null});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){if(onlineKind==='friend'){loseKeys();music?.pause()}else pause();last=0}else{if(view==='run'&&!muted)music?.start();schedule()}});
+window.addEventListener('blur',()=>{if(onlineKind==='friend')loseKeys();else pause()});
 window.addEventListener('resize',()=>{if(painter){size();if(race&&view!=='home')paint(0)}});
 function pedal(id,key,pressed){
   if(pressed)held.set(key,id);else held.delete(key);
@@ -299,6 +442,7 @@ window.addEventListener('pointermove',e=>{
 for(const event of ['pointerup','pointercancel'])window.addEventListener(event,e=>{if(e.pointerId===swipe?.id)swipe=null});
 window.addEventListener('keydown',e=>{
   const k=e.code;
+  if(e.target?.matches?.('input,textarea'))return;
   if(k==='Escape'||k==='KeyP'){if(!e.repeat)back();return}
   const dir=['ArrowLeft','KeyA'].includes(k)?-1:['ArrowRight','KeyD'].includes(k)?1:0;
   if(dir&&!e.repeat){
@@ -318,7 +462,8 @@ document.addEventListener('contextmenu',e=>e.preventDefault());
 el('prev').onclick=()=>track(-1);el('next').onclick=()=>track(1);
 el('exit').hidden=!embedded;el('exit').onclick=back;
 el('help').onclick=help;el('config').onclick=settings;el('sound').onclick=soundChange;
-el('start').onclick=start;el('pause').onclick=pause;
+el('start').onclick=start;el('pause').onclick=pause;el('ranking').onclick=showRanking;
 el('before').onclick=()=>labStep(-1);el('after').onclick=()=>labStep(1);
 el('labClose').onclick=settings;
 menu();soundIcon();el('start').disabled=false;
+

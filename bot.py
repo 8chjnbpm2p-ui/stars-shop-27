@@ -3227,6 +3227,17 @@ async def main(*, retail_runtime=None):
         make_blockworld_relay(verify_telegram_init_data, SHOP_ORIGIN),
     )
 
+    # Night Run has its own authenticated relay and dedicated leaderboard table.
+    # Reuse an existing durable DB if present; never access payment tables.
+    from night_run_online import RecordStore, install_night_run
+    install_night_run(
+        web_app, verify_telegram_init_data, SHOP_ORIGIN, os.getenv("NIGHTRUN_ID_KEY") or BOT_TOKEN,
+        RecordStore(
+            dsn=os.getenv("NIGHTRUN_DATABASE_URL") or os.getenv("S27_DATABASE_URL", ""),
+            sqlite_path=os.getenv("NIGHTRUN_DB_PATH") or str(Path(DB_PATH).with_name("night_run_records.db")),
+        ),
+    )
+
     web_app.router.add_get(
         "/api/game/blockworld/turn",
         api_blockworld_turn,

@@ -24,7 +24,7 @@ export class Race{
     this.id=id;this.route=routes[id];this.random=randomSource(this.route.seed);
     this.lane=1;this.x=lanes[1];this.vel=0;this.speed=24;this.d=0;this.time=0;
     this.gap=this.route.gap;this.nitro=62;this.boost=false;this.impact=0;
-    this.invul=0;this.pulse=0;this.score=0;this.clean=0;this.crashes=0;this.passed=0;
+    this.invul=0;this.pulse=0;this.damage=0;this.impactSide=1;this.score=0;this.clean=0;this.crashes=0;this.passed=0;
     this.chain=0;this.chainTime=0;this.rivalV=23;this.done='';this.events=[];
     this.cars=[];this.cells=[];this.rows=0;this.next=102;this.fill();
   }
@@ -38,7 +38,16 @@ export class Race{
       const r=this.random,l=[0,1,2,3];let n=this.rows++;
       for(let i=3;i>0;i--){let j=Math.floor(r()*(i+1));[l[i],l[j]]=[l[j],l[i]]}
       if(n===0) l.splice(0,4,1,3,2,0);
+      const accident=n>=4&&n%6===4;
       const v=16+(this.id===1?1:0);
+      if(accident){
+        // A stopped wreck and a second vehicle on a different lane: two clear lanes remain.
+        this.cars.push({z:this.next,x:lanes[l[0]],v:0,type:Math.floor(r()*5),passed:false,hit:false,wreck:true,spin:l[0]<2?.48:-.48});
+        this.cars.push({z:this.next+9,x:lanes[l[1]],v:0,type:Math.floor(r()*5),passed:false,hit:false,wreck:true,spin:l[1]<2?-.22:.22});
+        this.cells.push({z:this.next-23,x:lanes[l[2]],taken:false});
+        this.next+=this.route.spacing+30;
+        continue;
+      }
       const count=n===0?1:(r()<(this.id===1?.71:.45)+this.level*.15?2:1);
       for(let i=0;i<count;i++){
         this.cars.push({z:this.next+i*7,x:lanes[l[i]],v,type:Math.floor(r()*5),passed:false,hit:false});
@@ -79,19 +88,19 @@ export class Race{
       c.z+=c.v*t;
       const z=c.z-this.d,lateral=Math.abs(c.x-this.x);
       if(c.z>=this.route.length-4)c.passed=true;
-      if(c.hit)c.x+=Math.sign(c.x||1)*t*3.1;
+      if(c.hit&&!c.wreck){c.x=limit(c.x+(c.push||Math.sign(c.x||1))*t*3.1,-7.2,7.2);c.spin=limit((c.spin||0)+(c.push||1)*t*.55,-.65,.65)}
       if(c.passed)continue;
       if(!this.invul&&Math.abs(z)<4.08 && lateral<1.86){
-        this.invul=1.65;this.impact=.64;this.crashes++;this.chain=this.chainTime=0;
-        this.speed=Math.max(19,this.speed*.57);this.nitro=Math.max(0,this.nitro-12);
-        this.gap-=this.id===1?21:17;c.passed=c.hit=true;c.v=10;
+        this.invul=1.65;this.impact=.9;this.crashes++;this.damage=Math.min(100,this.damage+(c.wreck?25:14));this.impactSide=Math.sign(this.x-c.x)||Math.sign(this.vel)||1;this.chain=this.chainTime=0;
+        this.speed=Math.max(12,this.speed*(c.wreck?.38:.57));this.nitro=Math.max(0,this.nitro-(c.wreck?20:12));
+        this.gap-=(this.id===1?21:17)+(c.wreck?7:0);c.passed=c.hit=true;if(!c.wreck){c.v=10;c.push=-this.impactSide;c.spin=c.push*.18}
         // Nudge into a free neighbouring lane on impact.
-        const from=lanes.indexOf(c.x);
+        const from=lanes.reduce((best,x,i)=>Math.abs(x-c.x)<Math.abs(lanes[best]-c.x)?i:best,0);
         const free=[from-1,from+1].filter(i=>i>=0&&i<4&&!this.cars.some(a=>a!==c&&!a.passed&&a.x===lanes[i]&&Math.abs(a.z-this.d)<17));
         if(free.length)this.lane=free.sort((a,b)=>Math.abs(a-this.lane)-Math.abs(b-this.lane))[0];
         this.events.push('crash');
       }else if(z< -4.1){
-        c.passed=true;this.passed++;this.score+=60;
+        c.passed=true;if(c.wreck){this.score+=90;continue}this.passed++;this.score+=60;
         if(!this.invul && lateral<4.3){
           this.clean++;this.chain=Math.min(5,this.chain+1);this.chainTime=5.5;
           this.score+=120*this.chain;this.nitro=Math.min(100,this.nitro+7);
@@ -103,8 +112,9 @@ export class Race{
       a.taken=true;this.pulse=.4;this.score+=225;this.gap=Math.min(110,this.gap+5);
       this.nitro=Math.min(100,this.nitro+31);this.events.push('cell');
     }
-    if(this.cars[0]?.z<this.d-25)this.cars.shift();
-    if(this.cells[0]?.z<this.d-15)this.cells.shift();
+    // Wrecks stay still; traffic can overtake their original spawn order.
+    this.cars=this.cars.filter(c=>c.z>=this.d-25);
+    this.cells=this.cells.filter(c=>c.z>=this.d-15);
     this.fill();
     if(this.gap<=0){this.gap=0;this.done='caught'}
     else if(this.d>=this.route.length){this.d=this.route.length;this.done='escape'}

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#080d1d">
 <title>Night Run · Mirohodec</title>
-<link rel="stylesheet" href="./race.css?v=3">
+<link rel="stylesheet" href="./race.css?v=4">
 </head>
 <body data-mode="home">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -39,7 +39,7 @@
      <button id="next" aria-label="Следующая трасса"><svg class="flip"><use href="#arrow"/></svg></button>
     </div>
     <button class="gold" id="start" disabled><span data-l="start"></span><svg><use href="#go"/></svg></button>
-    <div class="record"><svg><use href="#chrono"/></svg><span id="record"></span></div>
+    <button class="record" type="button" id="ranking"><svg><use href="#chrono"/></svg><span id="record"></span><b data-l="ranking">Рейтинг</b></button>
    </div>
  </div>
  <div id="hud" class="layer" hidden>
@@ -48,7 +48,7 @@
     <div class="patrol"><svg><use href="#cop"/></svg><b id="gap"></b></div>
     <button id="pause" class="icon" aria-label="Пауза"><svg><use href="#ii"/></svg></button>
    </div>
-   <div id="event" role="status"></div>
+   <div class="race-status"><span id="damage"></span><span id="peer" hidden></span></div><div id="event" role="status"></div>
    <div class="bottom">
      <div class="touch steer"><button id="left" aria-label="Влево"><svg><use href="#arrow"/></svg></button><button id="right" aria-label="Вправо"><svg class="flip"><use href="#arrow"/></svg></button></div>
      <div class="dashboard"><div class="digits"><b id="speed">0</b><small data-l="kmh"></small></div>
@@ -67,5 +67,5 @@
  </div>
 </main>
 <noscript>Включите JavaScript для игры.</noscript>
-<script type="module" src="./drive.js?v=2"></script>
+<script type="module" src="./drive.js?v=4"></script>
 </body></html>

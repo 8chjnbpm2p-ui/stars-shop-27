@@ -98,7 +98,7 @@ export class Lite {
       c.textAlign='center';c.fillStyle='#13182b';c.font='italic 900 '+K(fin)*1.45+'px sans-serif';
       c.fillText('FINISH',X(fin),Y(fin,5.16));
     }
-    const car=(x,z,img,hero=false)=>{
+    const car=(x,z,img,hero=false,damaged=false,spin=0)=>{
       if(z<=-back+2.9||z>175)return;
       const scale=K(z),cx=X(z,x),base=Y(z-1.73),u=scale*(hero?3.54:3.07),v=u*.69;
       if(cx< -u||cx>w+u)return;
@@ -107,7 +107,8 @@ export class Lite {
         c.drawImage(img,-u/2,-v*.816,u,v);c.restore()
       }
       haze(c,cx,base-v*.04,u*.53,v*.23,'#020519',.99);
-      c.drawImage(img,cx-u/2,base-v*.809,u,v);
+      c.save();c.translate(cx,base);c.rotate(spin*.18+(hero?(g.impactSide||1)*Math.sin(g.impact*13)*g.impact*.045:0));c.drawImage(img,-u/2,-v*.809,u,v);c.restore();
+      if(damaged&&Math.sin(g.time*7)>-.15)for(const s of [-1,1])haze(c,cx+u*.36*s,base-v*.29,u*.22,u*.15,'#ffb526',.99);
       for(const s of [-1,1]){
         const lx=cx+u*.238*s;
         if(stage>=4)haze(c,lx,base-v*.312,u*.23,u*.08,'#ff0f37',hero&&brake?.95:.52);
@@ -125,7 +126,8 @@ export class Lite {
       c.strokeStyle='#4cf3ff';c.lineWidth=.085;c.beginPath();c.moveTo(0,-1.05);c.lineTo(.8,0);c.lineTo(0,1.05);c.lineTo(-.8,0);c.closePath();c.stroke();
       c.fillStyle='white';c.beginPath();c.moveTo(.14,-.64);c.lineTo(-.41,.1);c.lineTo(-.07,.1);c.lineTo(-.16,.64);c.lineTo(.39,-.12);c.lineTo(.05,-.12);c.closePath();c.fill();c.restore()
     }
-    for(let i=g.cars.length-1;i>=0;i--){const a=g.cars[i];car(a.x,a.z-d,this.traffic[a.type])}
+    for(let i=g.cars.length-1;i>=0;i--){const a=g.cars[i];car(a.x,a.z-d,this.traffic[a.type],false,a.wreck||a.hit,a.spin||0)}
+    if(g.peer&&Number.isFinite(g.peer.d)&&Number.isFinite(g.peer.x))car(g.peer.x,g.peer.d-d,this.traffic[4]);
     car(g.x,0,this.poses[limit(Math.round(turn*10)+(show?3:2),0,4)],true);
   }
 }

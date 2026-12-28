@@ -107,3 +107,15 @@ kbd{display:inline-block;padding:5px 7px;border-radius:6px;background:#101629bc;
 /* Fill the complete webview; safe area spacing belongs to HUD controls, never the world. */
 html,body{background:#050b19!important;margin:0!important;padding:0!important;border:0!important;overflow:hidden!important}
 #screen{position:fixed!important;inset:0!important;width:100%!important;height:100%!important;margin:0!important;padding:0!important;border:0!important;max-width:none!important;max-height:none!important;border-radius:0!important}
+
+/* Mode picker, friend room and track standings. */
+#ranking{width:100%;border:1px solid #c3e4ff24;border-radius:12px;background:#0a1229a0;padding:7px;min-height:36px}
+#ranking b{font-size:11px;color:var(--blue);flex:none;margin-left:auto}
+#ranking #record{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.race-status{position:absolute;top:calc(var(--t) + clamp(63px,13vh,92px));left:calc(var(--l) + var(--pad));display:flex;flex-direction:column;align-items:flex-start;gap:4px;pointer-events:none;color:#eef6ff;font-size:12px;text-shadow:0 2px 6px #000b}
+.race-status span{padding:4px 8px;background:#0c1327ae;border:1px solid #b4cdff30;border-radius:8px;font-weight:700}
+.race-status #peer{color:#e2c7ff;border-color:#c194ff66}
+#box .room-code{font-variant-numeric:tabular-nums;letter-spacing:.18em;font-size:26px;min-height:54px;font-weight:900;color:var(--blue);border:1px solid #48edff52;border-radius:14px;background:#081429}
+.room-code-input{font:700 18px system-ui;color:#fff;text-transform:uppercase;letter-spacing:.1em;background:#081429;border:1px solid #b4cdff42;border-radius:12px;width:100%;padding:12px;min-height:48px;user-select:text;-webkit-user-select:text;touch-action:manipulation}
+.rank-table{display:grid;gap:6px;max-height:230px;overflow:auto;touch-action:pan-y}.rank-row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px;background:#0b152a;border-radius:9px;font-size:13px}.rank-row strong{color:var(--gold);white-space:nowrap}.rank-row span{overflow:hidden;text-overflow:ellipsis}.rank-row.mine{outline:1px solid var(--blue)}
+@media(max-height:510px) and (orientation:landscape){#ranking{min-height:27px;padding:4px 5px}#ranking b{font-size:10px}.race-status{top:calc(var(--t) + 60px);font-size:10px}.race-status span{padding:2px 5px}}

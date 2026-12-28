@@ -163,7 +163,17 @@ export class Weather{
       }
       c.restore()
     }
-    if(g.impact>0&&!reduced){c.fillStyle='rgba(255,49,42,'+g.impact*.46+')';c.fillRect(0,0,w,h)}
+    if(g.impact>0&&!reduced){
+      c.fillStyle='rgba(255,49,42,'+g.impact*.23+')';c.fillRect(0,0,w,h);
+      const power=g.impact/.9,age=1-power,side=g.impactSide||1,cx=w*.5,cy=h*.78;
+      c.save();c.globalAlpha=power;c.lineWidth=Math.max(1,w/650);c.strokeStyle='#ffcb6b';c.beginPath();
+      for(let i=0;i<22;i++){
+        const a=this.rain[i],vx=(a[0]-.48)*w*.55-side*w*.12,vy=-h*(.09+a[1]*.33);
+        const x=cx+vx*age,y=cy+vy*age+age*age*h*.12;
+        c.moveTo(x,y);c.lineTo(x-vx*.055,y-vy*.055);
+      }
+      c.stroke();c.restore();
+    }
     if(g.pulse>0)haze(c,w*.5,h*.77,w*.53,h*.43,'#1adfff',g.pulse*.75);
   }
 }

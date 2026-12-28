@@ -238,14 +238,25 @@ export class Metro {
     if(g.remaining<166)put(this.finish,0,5.3,g.remaining,16,2);
     for(const obj of g.cars){
       const z=obj.z-d;if(z< -5||z>159)continue;
-      for(const mesh of this.vehicles[obj.type])put(mesh,obj.x,0,z,1,1,1,roadRot(d,z));
+      const yaw=roadRot(d,z)+(obj.spin||0);for(const mesh of this.vehicles[obj.type])put(mesh,obj.x,0,z,1,1,1,yaw);
+      if((obj.wreck||obj.hit)&&Math.sin(g.time*7)>-.15){
+        for(const s of [-1,1])put(this.amber,obj.x+s*.9,.76,z-1.6,1.22,.7);
+      }
       put(this.shade,obj.x,.02,z,3.52,1,6.5);
       if(stage>=4)for(const s of [-1,1])put(this.red,obj.x+s*.55,.65,z-2.25,1.07,.52)
+    }
+    const peer=g.peer;
+    if(peer&&Number.isFinite(peer.x)&&Number.isFinite(peer.d)){
+      const z=peer.d-d;
+      if(z>-5&&z<159){
+        for(const mesh of this.vehicles[4])put(mesh,peer.x,0,z,1,1,1,roadRot(d,z));
+        put(this.shade,peer.x,.021,z,3.52,1,6.5);
+      }
     }
     if(g.gap<10){
       for(const mesh of this.vehicles[5])put(mesh,g.getPoliceX(),0,-Math.max(4.5,g.gap),1,1,1);
     }
-    this.hero.position.x=g.x;this.hero.rotation.y=turn;this.hero.rotation.z=-g.vel*.002;
+    this.hero.position.x=g.x;this.hero.rotation.y=turn;this.hero.rotation.z=-g.vel*.002+(g.impactSide||1)*Math.sin(g.impact*13)*g.impact*.05;
     for(const m of this.hero.children)m.material=stage>=2?this.pbr[m.userData.key]:this.pbr.flat;
     put(this.shade,g.x,.012,0,4,1,6.9);
     for(const s of [-1,1]){

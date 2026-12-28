@@ -73,7 +73,7 @@ export class Race{
   constructor(id=0,options={}){
     this.id=Number.isInteger(id)&&routes[id]?id:0;this.route=routes[this.id];this.random=randomSource(this.route.seed);
     this.carId=typeof options?.carId==='string'&&/^[a-z0-9_-]{1,32}$/.test(options.carId)?options.carId:'vortex';
-    this.stats=normalizeStats(options?.stats);
+    this.stats=normalizeStats(options?.stats);this.tuningVisuals=options?.tuningVisuals&&typeof options.tuningVisuals==='object'?{...options.tuningVisuals}:{};
     this.playerNumber=options.playerNumber===1||options.playerNumber===2?options.playerNumber:0;
     this.duel=!!this.playerNumber;this.pursued=!this.duel||options.pursued!==false;
     this.lane=this.playerNumber===2?2:1;this.x=lanes[this.lane];this.vel=0;this.speed=24;this.d=0;this.time=0;

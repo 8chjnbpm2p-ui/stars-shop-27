@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#080d1d">
 <title>Night Run · Mirohodec</title>
-<link rel="stylesheet" href="./race.css?v=7">
+<link rel="stylesheet" href="./race.css?v=8">
 </head>
 <body data-mode="home">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -24,6 +24,11 @@
  <symbol id="chrono" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M9 2h6m-3 3V2m7 5 2-2m-9 8 3-4"/></symbol>
  <symbol id="question" viewBox="0 0 24 24"><path d="M7 8a5 5 0 1 1 8 4q-3 1-3 4m0 4v.2" stroke-width="2.8"/></symbol>
  <symbol id="ii" viewBox="0 0 24 24"><path d="M8 6v12m8-12v12" stroke-width="4"/></symbol>
+ <symbol id="partEngine" viewBox="0 0 24 24"><path d="M5 8h13l3 4v6H6l-3-3v-4h2zM9 8V5h7v3M1 12v5M3 14H1M21 13h2v4h-2M9 12h5m-2-2v4"/></symbol>
+ <symbol id="partTransmission" viewBox="0 0 24 24"><path d="m9 3 2 3h2l2-3 3 2-1 3 1 2 3 1v3l-3 1-1 2 1 3-3 2-2-3h-2l-2 3-3-2 1-3-1-2-3-1v-3l3-1 1-2-1-3z"/><circle cx="12" cy="12" r="3"/></symbol>
+ <symbol id="partSuspension" viewBox="0 0 24 24"><path d="M9 2h6M9 22h6M12 2v3M12 19v3M8 5h8l-8 3 8 3-8 3 8 3h-8"/></symbol>
+ <symbol id="partTires" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="5"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5M5 5l3 3m8 8 3 3M5 19l3-3m8-8 3-3"/></symbol>
+ <symbol id="partBodyKit" viewBox="0 0 24 24"><path d="M12 2 4 5v6c0 5 4 9 8 11 4-2 8-6 8-11V5zM8 12l3 3 5-6"/></symbol>
 </defs>
 </svg>
 <main id="screen">
@@ -31,7 +36,7 @@
  <div id="art"></div>
  <div id="home" class="layer">
    <nav><button class="icon" id="exit" aria-label="Игры"><svg><use href="#arrow"/></svg></button>
-    <div class="icons"><button class="icon garage-open" id="garageOpen" aria-label="Гараж"><svg><use href="#garageCar"/></svg><span><b data-l="garage">Гараж</b><small id="garageFunds">0 CR</small></span></button><button class="icon" id="sound" aria-label="Звук"><svg><use href="#vol"/></svg></button><button class="icon" id="config" aria-label="Настройки"><svg><use href="#settings"/></svg></button><button class="icon" id="help" aria-label="Как играть"><svg><use href="#question"/></svg></button></div>
+    <div class="icons"><button class="icon" id="sound" aria-label="Звук"><svg><use href="#vol"/></svg></button><button class="icon" id="help" aria-label="Как играть"><svg><use href="#question"/></svg></button></div>
    </nav>
    <div class="title"><img src="./mark.svg" alt="Night Run"><div class="cap"><i></i><span data-l="tag"></span><i></i></div></div>
    <div class="launch">
@@ -40,10 +45,42 @@
      <button type="button" class="route map-select" id="mapSelect" aria-label="Выбрать трассу" aria-live="polite"><span class="routeNo"><b id="index"></b><span></span><b id="length"></b></span><strong id="name"></strong></button>
      <button id="next" aria-label="Следующая трасса"><svg class="flip"><use href="#arrow"/></svg></button>
     </div>
-    <button class="gold" id="start" disabled><span data-l="start"></span><svg><use href="#go"/></svg></button>
+    <div class="home-actions">
+      <button class="home-action primary-home" id="start" disabled><svg><use href="#go"/></svg><span data-l="start"></span></button>
+      <button class="home-action garage-open" id="garageOpen" aria-label="Гараж"><svg><use href="#garageCar"/></svg><span><b data-l="garage"></b><small id="garageFunds">0 CR</small></span></button>
+      <button class="home-action" id="config" aria-label="Настройки"><svg><use href="#settings"/></svg><span data-l="config"></span></button>
+    </div>
     <button class="record" type="button" id="ranking"><svg><use href="#chrono"/></svg><span id="record"></span><b data-l="ranking">Рейтинг</b></button>
    </div>
  </div>
+ <section id="garageScreen" class="layer" hidden aria-label="Гараж">
+   <header class="garage-header">
+     <button id="garageBack" class="icon" aria-label="Назад"><svg><use href="#arrow"/></svg></button>
+     <div class="garage-heading"><svg><use href="#garageCar"/></svg><strong data-l="garage">Гараж</strong></div>
+     <div class="garage-balance"><svg><use href="#bolt"/></svg><b id="garageBalance">0 CR</b></div>
+   </header>
+   <div class="garage-layout">
+     <aside class="garage-sidebar">
+       <div class="garage-side-title"><strong data-l="parts">Детали и тюнинг</strong><small data-l="slots">5 слотов</small></div>
+       <div id="garageParts" class="garage-parts" tabindex="0"></div>
+     </aside>
+     <div class="garage-preview">
+       <div class="garage-model-title"><strong id="garageModel"></strong><small id="garageOrdinal"></small></div>
+       <div id="garageStatStrip" class="garage-stat-strip"></div>
+       <div class="garage-stage" id="garageStage">
+         <canvas id="garageCanvas" aria-label="3D просмотр автомобиля"></canvas>
+         <div id="garageFallback" hidden></div>
+         <span class="garage-rotate-hint"><svg><use href="#arrow"/></svg><span data-l="rotate"></span><svg class="flip"><use href="#arrow"/></svg></span>
+       </div>
+       <div class="garage-selector">
+         <button id="garagePrev" class="icon" aria-label="Предыдущая машина"><svg><use href="#arrow"/></svg></button>
+         <select id="garageCarSelect" aria-label="Выбрать машину"></select>
+         <button id="garageNext" class="icon" aria-label="Следующая машина"><svg class="flip"><use href="#arrow"/></svg></button>
+         <button id="garageEquip" class="garage-equip"></button>
+       </div>
+     </div>
+   </div>
+ </section>
  <div id="hud" class="layer" hidden>
    <div class="hudTop">
     <div class="distance"><div class="dLine"><svg><use href="#finish"/></svg><b id="dist">0</b><span id="time"></span></div><div class="bar"><i id="path"></i></div><div id="health" class="nr-health" role="status" aria-label="Здоровье машины: 3/3"><span class="nr-heart" data-alive="true"><svg class="heart-empty"><use href="#heart"/></svg><svg class="heart-full"><use href="#heart"/></svg><i aria-hidden="true"></i></span><span class="nr-heart" data-alive="true"><svg class="heart-empty"><use href="#heart"/></svg><svg class="heart-full"><use href="#heart"/></svg><i aria-hidden="true"></i></span><span class="nr-heart" data-alive="true"><svg class="heart-empty"><use href="#heart"/></svg><svg class="heart-full"><use href="#heart"/></svg><i aria-hidden="true"></i></span></div></div>
@@ -69,5 +106,5 @@
  </div>
 </main>
 <noscript>Включите JavaScript для игры.</noscript>
-<script type="module" src="./drive.js?v=9"></script>
+<script type="module" src="./drive.js?v=10"></script>
 </body></html>

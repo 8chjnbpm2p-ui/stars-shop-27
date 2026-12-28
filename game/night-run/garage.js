@@ -1,5 +1,5 @@
 import * as T from '../../game2/three.module.js';
-import {randomSource,limit} from './sim.js?v=7';
+import {randomSource,limit} from './sim.js?v=8';
 import {getCar} from './car-catalog.js?v=1';
 
 export function pad(w,h){
@@ -50,9 +50,26 @@ const silhouettes={
 export const colors=[0xee3149,0xe8efff,0x307de2,0x40c8af,0xa577ef,0xffbe08,0xf7faff];
 // Bespoke six-sided body loft, flared fenders, louvres, rear aerofoil and LED segments.
 // For inexpensive traffic all triangles are packed into one vertex-coloured geometry.
-export function vehicle(type){
+export function normalizeVisuals(value={}){
+  const level=v=>{
+    if(typeof v==='number')return Number.isFinite(v)?Math.max(0,Math.min(3,Math.floor(v))):0;
+    const str=String(v??'').toLowerCase();
+    if(/^(sport|street)$/.test(str))return 1;
+    if(/^(race|pro)$/.test(str))return 2;
+    if(/^(track|extreme|elite)$/.test(str))return 3;
+    const m=str.match(/(?:^|[-_ ])([0-3])$/);
+    return m?Number(m[1]):0;
+  };
+  return {bodykit:level(value?.bodykit??value?.bodyKit),spoiler:level(value?.spoiler),wheels:level(value?.wheels)};
+}
+export const visualKey=value=>{const v=normalizeVisuals(value);return ''+v.bodykit+v.spoiler+v.wheels};
+export function vehicle(type,carOrVisuals,visuals){
+  // Both vehicle(carId,visuals) and vehicle(type,carId,visuals) are supported.
+  if(typeof carOrVisuals==='string')type=carOrVisuals;
+  const opts=normalizeVisuals(typeof carOrVisuals==='string'?visuals:carOrVisuals??visuals);
   const car=typeof type==='string'?getCar(type):null;
   const hero=!!car||type===5,police=type===6,kind=car?.kind||'classic',shape=silhouettes[kind];
+  const {bodykit,spoiler,wheels}=hero?opts:{bodykit:0,spoiler:0,wheels:0};
   const buckets={};
   const color=car?car.color:(colors[type]??colors[5]),black=0x121723,dark=0x242935,metal=0xb5c2ce;
   const group=hero?'coat':'flat',tail=hero?0xff1744:0xff1337;
@@ -130,8 +147,8 @@ export function vehicle(type){
       for(let j=0;j<4;j++)b(.52+j*.086,.25,2.219,.03,.19,.076,dark);
       for(let j=0;j<3;j++)b(1.04,.72-j*.048,1.515,.02,.029,.37,black);
       if(!shape){
-        b(.645,1.045,1.925,.062,.317,.162,black);
-        b(1.03,1.224,2.004,.065,.195,.382,black,'carbon');
+        if(!spoiler){b(.645,1.045,1.925,.062,.317,.162,black);
+        b(1.03,1.224,2.004,.065,.195,.382,black,'carbon');}
         b(.109,1.343,.095,.093,.009,.72,black,'carbon');
       }else{
         const trim=shape.trim;
@@ -163,12 +180,43 @@ export function vehicle(type){
           tube(.57*s,.697,2.189,.081,.016,0xffc343);
           b(.77,.36,2.198,.25,.08,.045,metal);
         }
-        if(['rally','hyper','prototype'].includes(kind)){
+        if(!spoiler&&['rally','hyper','prototype'].includes(kind)){
           b(.65,1.14,1.92,.075,.48,.18,black);
           b(1.02,1.35,2.01,.07,.29,.41,black,'carbon');
-        }else if(kind==='wedge'){
+        }else if(!spoiler&&kind==='wedge'){
           b(.75,1.05,1.91,.54,.08,.37,trim,'carbon');
           b(.91,1.124,2.02,.08,.23,.39,black);
+        }
+      }
+      if(bodykit){
+        // Wider rocker panels and a longer front/rear splitter. Keep the
+        // physical car footprint stable; this is visible bolt-on aero only.
+        const width=.12+bodykit*.026;
+        b(1.04,.165,.05,width,.10,3.54,black,'carbon');
+        b(1.10+bodykit*.018,.19,.05,.025,.035,3.42,bodykit===3?0x55eacf:color,bodykit===3?'light':group);
+        b(.83,.23,-2.16,.52,.06,.36,black,'carbon',.08);
+        if(bodykit>1){
+          // Scalloped riveted overfenders around each wheel (curved mesh).
+          for(const cz of [-1.39,1.38]){
+            const outer=.438+bodykit*.009,inner=.351,fx=1.07+bodykit*.039;
+            for(let i=0;i<12;i++){
+              const a=i/12*Math.PI,d=(i+1)/12*Math.PI;
+              const p=(r,t,x)=>[s*x,.346+r*Math.sin(t),cz+r*Math.cos(t)];
+              quad(p(outer,a,fx),p(outer,d,fx),p(inner,d,fx),p(inner,a,fx),color,group);
+              quad(p(outer,a,fx),p(outer,a,1.0),p(outer,d,1.0),p(outer,d,fx),color,group);
+              if(i%3===0)b(fx+.005,.346+outer*Math.sin(a+.1),cz+outer*Math.cos(a+.1),.012,.025,.025,metal);
+            }
+          }
+          b(1.14,.42,-.57,.14,.12,.43,black,'carbon');
+          b(1.17,.44,-.58,.025,.055,.29,bodykit===3?0x55eacf:color,bodykit===3?'light':group);
+          b(.98,.22,2.15,.22,.11,.39,black,'carbon');
+        }
+        if(bodykit===3){
+          // Triangular canards and a stepped diffuser visible in profile.
+          tri([s*1.04,.32,-1.98],[s*1.26,.27,-2.12],[s*1.07,.27,-2.37],black,'carbon');
+          tri([s*1.04,.36,-1.98],[s*1.26,.31,-2.12],[s*1.07,.31,-2.37],0x38485a);
+          for(let j=0;j<4;j++)b(.51+j*.14,.15,2.22,.035,.16,.34,black,'carbon');
+          for(let j=0;j<3;j++)b(1.09,.61-j*.06,1.50,.022,.035,.31,black);
         }
       }
       b(.109,.9005,1.967,.093,.018,.17,black);
@@ -179,22 +227,45 @@ export function vehicle(type){
     }
     for(const z of [-1.39,1.38]){
       tube(.913*s,.346,z,.346,.152,0x0b0e15,true,hero?24:10);
-      tube(1.058*s,.346,z,.239,.013,dark,true);
-      if(hero){
-        tube(1.068*s,.346,z,.163,.009,0x070816,true);
-        tube(1.076*s,.346,z,.073,.008,metal,true);
+      const rimX=1.079+(wheels>1?.026:0);
+      if(wheels){
+        const rim=wheels===1?0xcbd8e8:wheels===2?0xc99046:0x79f3de;
+        const rings=wheels===1?6:wheels===2?5:10;
+        // Actual tyre/rim geometry: machined outer lip, brake disc, separate
+        // spokes and lugs. The stock wheel caps are not retained underneath.
+        tube(s*1.071,.346,z,.267,.016,rim,true,28);
+        tube(s*rimX,.346,z,.230,.010,0x151b29,true,28);
+        tube(s*(rimX+.011),.346,z,.183,.007,0x596778,true,24);
+        b(rimX+.018,.42,z+.126,.035,.094,.084,wheels===3?0x5affd2:0xd43b36);
+        const point=(r,a,x=rimX+.026)=>[s*x,.346+r*Math.sin(a),z+r*Math.cos(a)];
+        for(let j=0;j<rings;j++){
+          const a=j/rings*2*Math.PI,q=wheels===3?.036:.095;
+          quad(point(.068,a-.15),point(.225,a-q),point(.225,a+q),point(.068,a+.15),rim);
+          if(wheels===3)quad(point(.104,a+.07),point(.225,a+.05),point(.225,a+.085),point(.104,a+.12),0x52667d);
+        }
+        tube(s*(rimX+.028),.346,z,.064,.012,0xa9bbc9,true,16);
+        for(let j=0;j<5;j++){
+          const a=j/5*2*Math.PI;
+          tube(s*(rimX+.043),.346+.041*Math.sin(a),z+.041*Math.cos(a),.012,.006,0x202c3b,true,8);
+        }
+      }else{
+        tube(1.058*s,.346,z,.239,.013,dark,true);
+        if(hero){
+          tube(1.068*s,.346,z,.163,.009,0x070816,true);
+          tube(1.076*s,.346,z,.073,.008,metal,true);
+        }
       }
     }
   }
   if(hero){
     if(!shape){
-      box(0,1.216,2.018,2.105,.071,.28,0xf5f5ff,'carbon');
-      box(0,1.247,2.146,2.05,.027,.044,0x435069);
+      if(!spoiler){box(0,1.216,2.018,2.105,.071,.28,0xf5f5ff,'carbon');
+      box(0,1.247,2.146,2.05,.027,.044,0x435069);}
       for(let i=0;i<4;i++)box(0,roof-.075-i*.059,.76+i*.136,1.17+i*.053,.03,.073,black);
     }else{
       const k=kind;
-      if(shape.wing==='lip')box(0,.95,2.02,1.81,.074,.27,shape.trim,group);
-      if(shape.wing==='rally'||shape.wing==='hyper'||shape.wing==='prototype'){
+      if(!spoiler&&shape.wing==='lip')box(0,.95,2.02,1.81,.074,.27,shape.trim,group);
+      if(!spoiler&&(shape.wing==='rally'||shape.wing==='hyper'||shape.wing==='prototype')){
         box(0,1.33,2.02,2.12,.078,.32,k==='rally'?shape.trim:0x191f2a,k==='rally'?group:'carbon');
         box(0,1.379,2.15,2.06,.032,.06,shape.trim);
       }
@@ -214,6 +285,29 @@ export function vehicle(type){
         for(const x of [-.16,.16])box(x,.756,-1.67,.19,.026,.81,shape.trim,group);
         box(0,.56,2.187,1.53,.08,.03,metal);
       }
+    }
+    if(bodykit){
+      box(0,.122,-2.23,2.04+bodykit*.09,.065,.31+bodykit*.04,black,'carbon');
+      box(0,.157,2.18,2.03+bodykit*.08,.077,.32+bodykit*.035,black,'carbon');
+      box(0,.17,-2.40-bodykit*.015,1.76,.025,.02,bodykit===3?0x55eacf:color,bodykit===3?'light':group);
+      if(bodykit>1){
+        box(0,.37,2.22,.82,.16,.16,0x11151e,'carbon');
+        for(let j=-2;j<=2;j++)box(j*.14,.31,2.28,.032,.17,.28,black,'carbon');
+      }
+    }
+    if(spoiler===1){
+      box(0,.924,2.07,1.90,.12,.27,color,group);
+      box(0,.985,2.18,1.88,.055,.16,black,'carbon');
+      box(0,1.003,2.258,1.58,.028,.02,0xff264f,'light');
+    }else if(spoiler>1){
+      const high=spoiler===3?1.56:1.28,lift=high-.90;
+      for(const sign of [-1,1]){
+        box(sign*.64,.91+lift*.5,1.94,.075,lift,.20,black,'carbon');
+        box(sign*(spoiler===3?1.16:1.04),high-.035,2.02,.067,spoiler===3?.34:.24,.47,color,group);
+      }
+      box(0,high,2.02,spoiler===3?2.36:2.13,.089,spoiler===3?.46:.34,black,'carbon');
+      box(0,high+.04,2.19,spoiler===3?2.23:2.00,.035,.075,color,group);
+      if(spoiler===3)box(0,high+.035,2.26,1.74,.026,.026,0xff294e,'light');
     }
     for(let j=-3;j<=3;j++)box(j*.054,.668,2.184,.025,.102,.03,dark);
     box(0,.675,2.205,.097,.042,.04,metal);
@@ -279,13 +373,13 @@ export function rasterCar(meshes,angle,high=true,front=false,zoom=1){
 
 // Small, lazy-rendered canvas for garage cards, independent of WebGL availability.
 const previews=new Map();
-export function carPreview(id,angle=.31){
-  const key=getCar(id).id;
+export function carPreview(id,angle=.31,visuals={}){
+  const carId=getCar(id).id,key=carId+':'+visualKey(visuals);
   if(angle===.31&&previews.has(key))return previews.get(key);
-  const meshes=vehicle(key);
+  const meshes=vehicle(carId,visuals);
   try{
     const c=rasterCar(meshes,angle,false,false,.62);
-    if(angle===.31)previews.set(key,c);
+    if(angle===.31){previews.set(key,c);if(previews.size>32)previews.delete(previews.keys().next().value)}
     return c;
   }finally{for(const {geo} of meshes)geo.dispose()}
 }

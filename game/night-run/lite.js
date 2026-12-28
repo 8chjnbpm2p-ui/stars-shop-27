@@ -1,0 +1,131 @@
+import {pad,vehicle,rasterCar} from './garage.js';
+import {neon,haze,glassTower,signTile,bitumen,panorama,cameraSpec} from './city.js';
+import {bend,limit} from './sim.js';
+
+// Perspective fallback for iOS WebViews with WebGL disabled or a lost context.
+// The car frames are projected from our actual meshes, not separate artwork.
+export class Lite {
+  constructor(canvas){
+    this.c=canvas.getContext('2d',{alpha:false});
+    this.sky=panorama();this.buildings=neon.map((_,i)=>glassTower(i));
+    this.ads=neon.map((_,i)=>signTile(i));this.ground=bitumen().map;
+    this.mirror=pad(512,256);
+    const player=vehicle(5);
+    this.poses=[-.2,-.11,0,.11,.2].map(a=>rasterCar(player,a));
+    this.traffic=Array.from({length:5},(_,i)=>rasterCar(vehicle(i),0,false));
+    this.lite=true;
+  }
+  resize(w,h){this.c.canvas.width=w;this.c.canvas.height=h}
+  draw(g,stage,show,brake){
+    const c=this.c,w=c.canvas.width,h=c.canvas.height;
+    const {f,back,lift,ox,hy,turn}=cameraSpec(g,w,h,show),d=g.d;
+    const K=z=>f/(back+z),X=(z,x=0)=>w/2+(bend(d,z)+x-ox)*K(z),Y=(z,a=0)=>hy+(lift-a)*K(z);
+    const poly=(x,y,r,b,q,t,a,l,col)=>{
+      c.fillStyle=col;c.beginPath();c.moveTo(x,y);c.lineTo(r,b);c.lineTo(q,t);c.lineTo(a,l);c.closePath();c.fill()
+    };
+    const strip=(z,e,x,dx,col,y=0)=>poly(X(z,x),Y(z,y),X(z,x+dx),Y(z,y),X(e,x+dx),Y(e,y),X(e,x),Y(e,y),col);
+    const sw=Math.max(w,hy*3.56);
+    c.drawImage(this.sky,(w-sw)/2,0,sw,hy+1);
+    c.fillStyle='#12192e';c.fillRect(0,hy,w,h);
+    for(let j=10;j>=0;j--){
+      const n=Math.floor(d/17)+j,z=n*17-d,k=K(z);
+      if(z< -back+1)continue;
+      for(const s of [-1,1]){
+        const code=n*7+s*29+g.route.seed,i=(code%6+6)%6,H=25+(code*7%19);
+        const x=10.65*s,xa=X(z,x),xb=X(z+16,x),co=neon[i];
+        if((s<0&&xb<0&&xa<0)||(s>0&&xb>w&&xa>w))continue;
+        const face=this.buildings[i];
+        c.globalAlpha=limit(1.16-z/192,.12,1);
+        c.drawImage(face,xa-(s<0?13*k:0),Y(z,H),13*k,H*k);
+        const count=limit(Math.ceil(Math.abs(xa-xb)/10),2,54);
+        for(let p=0;p<count;p++){
+          const v=p/count,a=z+16*v,b=z+16*(p+1)/count,x1=X(a,x),x2=X(b,x);
+          c.drawImage(face,(s<0?p:count-1-p)*256/count,0,256/count,768,
+            Math.min(x1,x2),Y(a,H),Math.abs(x1-x2)+1,H*K(a)+1)
+        }
+        if(code%3){
+          const ax=X(z,9.48*s),ay=Y(z,8.55);
+          c.drawImage(this.ads[i],ax-.94*k,ay,1.88*k,6.45*k);
+          if(stage>=4)haze(c,ax,ay+3*k,2.2*k,5*k,co,.27);
+        }
+        const px=X(z,8.15*s),lx=X(z,6.4*s),ly=Y(z,6.5);
+        c.fillStyle='#131f35';c.fillRect(px,ly,Math.max(1,k*.13),6.5*k);
+        c.fillRect(Math.min(px,lx),ly,Math.abs(px-lx),k*.15);
+        c.fillStyle='#fff4d7';c.fillRect(lx-.58*k,ly,k*1.16,Math.max(1,k*.105));
+        if(stage>=4)haze(c,lx,ly,2.15*k,1.35*k,'#ffb862',.88);
+        if(stage>=5){
+          const light=c.createLinearGradient(0,ly,0,Y(z));
+          light.addColorStop(0,'#fee3a74a');light.addColorStop(1,'#fff1c200');
+          poly(lx-.45*k,ly,lx+.45*k,ly,lx+2.5*k,Y(z),lx-2.5*k,Y(z),light);
+        }
+        c.globalAlpha=1;
+      }
+    }
+    haze(c,X(120),hy,w*.3,h*.16,'#6959ba',.46);
+    if(stage>=3){
+      const m=this.mirror;m.getContext('2d').drawImage(c.canvas,0,0,w,hy,0,0,512,256);
+      c.globalAlpha=.5;
+      for(let y=0;y<hy;y+=4){
+        const j=Math.sin(y*43.2+d*.6)*w*.005;
+        c.drawImage(m,0,Math.max(0,254-y*252/hy),512,2,j,hy+y,w,4.3)
+      }
+      c.globalAlpha=1;
+    }
+    if(stage>=2){
+      c.globalAlpha=.37;
+      for(let y=hy+1;y<h;y+=6){
+        const z=f*lift/(y-hy)-back;
+        c.drawImage(this.ground,0,((d+z+50)*46)%480,512,6,0,y,w,6)
+      }
+      c.globalAlpha=1;
+    }
+    for(let j=39;j>=0;j--){
+      const n=Math.floor(d/5)+j,z=n*5-d,e=z+5,a=Math.max(z,-back+1);
+      for(let i=-1;i<=1;i++)strip(a,a+2.65,i*3.6-.064,.128,'#cee1fcad');
+      for(const s of [-1,1]){
+        strip(a,e,7.16*s,.11*s,'#ffc050');
+        const x=s*7.85;
+        poly(X(a,x),Y(a),X(a,x),Y(a,.76),X(e,x),Y(e,.76),X(e,x),Y(e),'#222d49');
+        strip(a,e,x,.31*s,n%4===0?'#f2be41':'#c0ccea',.76);
+        strip(a,e,x-.02*s,.04*s,s===1?'#ff3170':'#42dbff',.54);
+        if(n%3===0&&stage>=3)haze(c,X(a,6.15*s),Y(a),K(a)*1.25,K(a)*2.42,neon[(n+(s<0?1:0))%6],.32);
+      }
+    }
+    const fin=g.remaining;
+    if(fin<160){
+      for(let i=-8;i<8;i++)for(let j=0;j<2;j++)strip(fin+j,fin+j+1,i,1,(i+j)%2?'#eef3ff':'#161d32');
+      c.fillStyle='#ffca19';c.fillRect(X(fin,-8),Y(fin,6.5),16*K(fin),K(fin)*1.65);
+      c.textAlign='center';c.fillStyle='#13182b';c.font='italic 900 '+K(fin)*1.45+'px sans-serif';
+      c.fillText('FINISH',X(fin),Y(fin,5.16));
+    }
+    const car=(x,z,img,hero=false)=>{
+      if(z<=-back+2.9||z>175)return;
+      const scale=K(z),cx=X(z,x),base=Y(z-1.73),u=scale*(hero?3.54:3.07),v=u*.69;
+      if(cx< -u||cx>w+u)return;
+      if(stage>=3){
+        c.save();c.globalAlpha=.33;c.translate(cx,base);c.scale(1,-1);
+        c.drawImage(img,-u/2,-v*.816,u,v);c.restore()
+      }
+      haze(c,cx,base-v*.04,u*.53,v*.23,'#020519',.99);
+      c.drawImage(img,cx-u/2,base-v*.809,u,v);
+      for(const s of [-1,1]){
+        const lx=cx+u*.238*s;
+        if(stage>=4)haze(c,lx,base-v*.312,u*.23,u*.08,'#ff0f37',hero&&brake?.95:.52);
+        if(stage>=3)haze(c,lx,base+.1*v,u*.138,u*.47,'#ff042c',hero&&brake?.87:.37);
+        if(hero&&g.boost){
+          const nozzle=cx+u*.098*s;haze(c,nozzle,base,u*.12,u*.29,'#16baff',1);haze(c,nozzle,base-.08*v,u*.036,u*.13,'#cfffff',1)
+        }
+      }
+    };
+    for(let i=g.cells.length-1;i>=0;i--){
+      const a=g.cells[i],z=a.z-d;if(a.taken||z<0||z>145)continue;
+      const u=K(z),cx=X(z,a.x),cy=Y(z,1.27+.16*Math.sin(g.time*4));
+      haze(c,cx,cy,u*1.45,u*1.78,'#18ccff',.94);
+      c.save();c.translate(cx,cy);c.scale(u,u);
+      c.strokeStyle='#4cf3ff';c.lineWidth=.085;c.beginPath();c.moveTo(0,-1.05);c.lineTo(.8,0);c.lineTo(0,1.05);c.lineTo(-.8,0);c.closePath();c.stroke();
+      c.fillStyle='white';c.beginPath();c.moveTo(.14,-.64);c.lineTo(-.41,.1);c.lineTo(-.07,.1);c.lineTo(-.16,.64);c.lineTo(.39,-.12);c.lineTo(.05,-.12);c.closePath();c.fill();c.restore()
+    }
+    for(let i=g.cars.length-1;i>=0;i--){const a=g.cars[i];car(a.x,a.z-d,this.traffic[a.type])}
+    car(g.x,0,this.poses[limit(Math.round(turn*10)+(show?3:2),0,4)],true);
+  }
+}

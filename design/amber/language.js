@@ -151,3 +151,10 @@
   setLanguage(lang);
   observer.observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['placeholder','aria-label','title']});
 })();
+
+// Keep the game card in sync with the Mini App language. Load no 3D code here.
+if (document.getElementById('gameLibrary')) {
+  const nightCard = document.createElement('script');
+  nightCard.src = new URL('../../game/night-run/entry.js', document.currentScript.src).href;
+  document.body.appendChild(nightCard);
+}

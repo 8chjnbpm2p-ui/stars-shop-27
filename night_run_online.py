@@ -145,6 +145,7 @@ def winner(players, track):
 def install_night_run(app, verify, allowed_origin, public_key, store):
     rooms, active, sockets = {}, set(), set()
     rank_calls = defaultdict(deque)
+    connect_calls = defaultdict(deque)
     rank_lock = asyncio.Semaphore(1)
     key = public_key.encode()
 
@@ -220,7 +221,9 @@ def install_night_run(app, verify, allowed_origin, public_key, store):
 
     async def room_state(room):
         players = [{"id": p["id"], "name": p["name"], "role": p["role"]} for p in room["players"].values()]
-        for p in list(room["players"].values()):
+        # Deliver the guest's room state before showing the host a ready room.
+        # Otherwise a fast host could start before the guest receives its room.
+        for p in sorted(room["players"].values(), key=lambda p: p["role"] != "guest"):
             await send(p["ws"], {"type": "room", "code": room["code"], "track": room["track"],
                                  "role": p["role"], "id": p["id"], "phase": room["phase"], "players": players})
 
@@ -278,6 +281,21 @@ def install_night_run(app, verify, allowed_origin, public_key, store):
                 await error(ws, "auth", "Открой игру через Telegram заново.")
                 return ws
             uid = user["id"]
+            now = time.monotonic()
+            for old_uid in list(connect_calls):
+                history = connect_calls[old_uid]
+                while history and now - history[0] >= 60:
+                    history.popleft()
+                if not history:
+                    del connect_calls[old_uid]
+            if len(connect_calls) >= 512 and uid not in connect_calls:
+                await error(ws, "busy", "Сервер гонок занят.")
+                return ws
+            history = connect_calls[uid]
+            if len(history) >= 12:
+                await error(ws, "rate", "Подожди минуту перед новым подключением.")
+                return ws
+            history.append(now)
             if uid in active:
                 await error(ws, "busy", "Закрой другое окно Night Run.")
                 return ws

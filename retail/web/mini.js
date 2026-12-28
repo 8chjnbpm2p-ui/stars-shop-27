@@ -57,9 +57,30 @@
       <h3>${t("Способы оплаты на сайте","Saytdagi to‘lov usullari")}</h3>
       <div class="s27wallet-methods">
         <div class="s27wallet-method" aria-disabled="true"><i style="--method-color:#169d58;overflow:hidden"><img src="https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/1b/6c/de/1b6cdec7-7cf1-bfec-820a-c0c711755b95/AppIcon-0-0-1x_U007emarketing-0-8-0-85-220.png/512x512bb.png" alt="" referrerpolicy="no-referrer" width="44" height="44" style="display:block;width:100%;height:100%;object-fit:cover;border-radius:inherit"></i><span><b>Xolis <small class="mwMethodCurrency">UZS</small></b><small>${t("Оплата по ссылке","Havola orqali to‘lov")}</small></span><em class="mwMethodPending">${t("Готовится","Tayyorlanmoqda")}</em></div>
-        <div class="s27wallet-method" aria-disabled="true"><i style="--method-color:#b78a36"><svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 10h18M7 15h4"/></svg></i><span><b>${t("Перевод на карту","Kartaga o‘tkazma")} <small class="mwMethodCurrency">UZS</small></b><small>Uzcard · Humo</small></span><em class="mwMethodPending">${t("Готовится","Tayyorlanmoqda")}</em></div>
+        <button type="button" class="s27wallet-method mwCardChoice" data-mini="card-menu"><i style="--method-color:#b78a36"><svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 10h18M7 15h4"/></svg></i><span><b>${t("Перевод на карту","Kartaga o‘tkazma")} <small class="mwMethodCurrency">UZS</small></b><small>Uzcard · Humo</small></span><em class="mwCardArrow" aria-hidden="true">›</em></button>
       </div>
     </section>`;
+  }
+  const cardPresets=[50000,100000,250000,500000,1000000];
+  function selectCardAmount(value){
+    const input=el("mwCardAmount");if(!input)return;
+    input.value=String(value).replace(/\D/g,"").slice(0,7).replace(/\B(?=(\d{3})+(?!\d))/g," ");
+    const amount=Number(input.value.replace(/\s/g,""));
+    modal.querySelectorAll("[data-card-preset]").forEach(b=>b.setAttribute("aria-pressed",String(Number(b.dataset.cardPreset)===amount)));
+    const summary=el("mwCardSummary");
+    if(summary)summary.textContent=amount>=50000&&amount<=1000000?moneyUZS(amount):"";
+  }
+  function cardMenu(){
+    show(t("Перевод на карту","Kartaga o‘tkazma"),
+      `<div class="mwCardMenu">
+        <label class="s27wallet-amount" for="mwCardAmount"><small>${t("Сумма пополнения","To‘ldirish summasi")}</small><div><input id="mwCardAmount" inputmode="numeric" type="text" autocomplete="off" maxlength="9" placeholder="0"><b>UZS</b></div></label>
+        <div class="s27wallet-presets mwCardPresets">${cardPresets.map(v=>`<button type="button" data-mini="card-amount:${v}" data-card-preset="${v}" aria-pressed="false">${num(v)}</button>`).join("")}</div>
+        <div class="mwCardTotal" id="mwCardSummary" aria-live="polite"></div>
+        <p class="s27wallet-notice" role="status">${t("Перевод пока не подключён.","O‘tkazma hali ulanmagan.")}</p>
+        <button type="button" class="s27wallet-close s27wallet-disabled" disabled>${t("Продолжить","Davom etish")}</button>
+        ${btn("wallet",t("Назад","Orqaga"),true)}
+      </div>`);
+    el("mwCardAmount").addEventListener("input",e=>selectCardAmount(e.target.value));
   }
   async function wallet(page=0){
     const title=t("Кошелёк","Hamyon");
@@ -118,6 +139,8 @@
     ev.preventDefault();
     const [cmd,id]=(b===open?"wallet":b.dataset.mini||"buy").split(":");
     if(cmd==="close"){modal.close();return}
+    if(cmd==="card-menu"){cardMenu();return}
+    if(cmd==="card-amount"){if(cardPresets.includes(Number(id)))selectCardAmount(id);return}
     if(cmd==="balance-site"){
       if(window.Telegram?.WebApp?.openLink)window.Telegram.WebApp.openLink(balanceSite);
       else window.open(balanceSite,"_blank","noopener,noreferrer");

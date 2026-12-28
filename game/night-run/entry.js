@@ -32,8 +32,15 @@
   new MutationObserver(translate).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
   const api=window.Telegram?.WebApp;
   const events=['safeAreaChanged','contentSafeAreaChanged','fullscreenChanged','viewportChanged'];
-  let frame,oldOverflow,hadBack,swipes;
+  let frame,oldOverflow,hadBack,swipes,nativeColors;
   function sync(){
+    if(!frame)return;
+    const vv=window.visualViewport;
+    const w=Math.ceil(Math.max(1,vv?.width||innerWidth)),h=Math.ceil(Math.max(1,vv?.height||innerHeight));
+    frame.style.setProperty('left',Math.max(0,vv?.offsetLeft||0)+'px','important');
+    frame.style.setProperty('top',Math.max(0,vv?.offsetTop||0)+'px','important');
+    frame.style.setProperty('width',w+'px','important');
+    frame.style.setProperty('height',h+'px','important');
     const root=frame?.contentDocument?.documentElement;
     if(!root)return;
     for(const side of ['top','bottom','left','right']){
@@ -41,6 +48,10 @@
       root.style.setProperty('--inset-'+side,Math.max(0,Number(size)||0)+'px');
     }
   }
+  function syncLater(){sync();requestAnimationFrame(sync);setTimeout(sync,160);setTimeout(sync,450)}
+  const paintNative = color => {
+    for(const [method,previous] of nativeColors||[])if(previous)try{api?.[method]?.(color)}catch{}
+  };
   function back(){
     if(frame?.contentWindow?.nightRunBack)frame.contentWindow.nightRunBack();
     else close()
@@ -49,8 +60,13 @@
     if(!frame)return;
     const old=frame;frame=null;old.remove();
     document.body.style.overflow=oldOverflow;
-    window.removeEventListener('resize',sync);
-    for(const e of events)api?.offEvent?.(e,sync);
+    document.documentElement.classList.remove('night-run-open');
+    window.removeEventListener('resize',syncLater);
+    window.removeEventListener('orientationchange',syncLater);
+    window.visualViewport?.removeEventListener('resize',syncLater);
+    window.visualViewport?.removeEventListener('scroll',sync);
+    for(const e of events)api?.offEvent?.(e,syncLater);
+    for(const [method,color] of nativeColors||[])if(color)try{api?.[method]?.(color)}catch{}
     try{
       api?.BackButton?.offClick(back);
       if(!hadBack)api?.BackButton?.hide();
@@ -63,16 +79,24 @@
   });
   card.onclick=ev=>{
     if(frame)return;
-    const url=new URL('game.html',base);
+    const url=new URL('game.html?v=3',base);
     url.searchParams.set('lang',uz()?'uz':'ru');
     frame=document.createElement('iframe');
     frame.id='nightRunFrame';frame.title='Night Run';frame.allow='fullscreen';frame.src=url.href;
-    frame.style.cssText='display:block;position:fixed;inset:0;width:100%;height:100%;height:100dvh;border:0;z-index:2147483646;background:#070c1c';
+    frame.style.cssText='display:block!important;position:fixed!important;inset:0 auto auto 0!important;width:100vw!important;height:100dvh!important;min-width:0!important;min-height:0!important;max-width:none!important;max-height:none!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;transform:none!important;z-index:2147483646;background:#070c1c;box-sizing:border-box';
     oldOverflow=document.body.style.overflow;document.body.style.overflow='hidden';
-    frame.onload=()=>{sync();frame?.contentWindow?.focus()};
-    document.body.appendChild(frame);
-    window.addEventListener('resize',sync);
-    for(const e of events)api?.onEvent?.(e,sync);
+    if(!document.querySelector('#nightRunViewportStyle')){
+      const style=document.createElement('style');style.id='nightRunViewportStyle';style.textContent='html.night-run-open,html.night-run-open body{background:#070c1c!important;overflow:hidden!important;overscroll-behavior:none!important;margin:0!important;padding:0!important}html.night-run-open body>.app,html.night-run-open body>.bottom-nav{visibility:hidden!important}';document.head.appendChild(style);
+    }
+    document.documentElement.classList.add('night-run-open');
+    nativeColors=[['setBackgroundColor',api?.backgroundColor],['setHeaderColor',api?.headerColor],['setBottomBarColor',api?.bottomBarColor]];paintNative('#070c1c');
+    frame.onload=()=>{syncLater();frame?.contentWindow?.focus()};
+    document.body.appendChild(frame);syncLater();
+    window.addEventListener('resize',syncLater);
+    window.addEventListener('orientationchange',syncLater);
+    window.visualViewport?.addEventListener('resize',syncLater);
+    window.visualViewport?.addEventListener('scroll',sync);
+    for(const e of events)api?.onEvent?.(e,syncLater);
     hadBack=api?.BackButton?.isVisible;
     swipes=api?.isVerticalSwipesEnabled&&api?.isVersionAtLeast?.('7.7');
     try{

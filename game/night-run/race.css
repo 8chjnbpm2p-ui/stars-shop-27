@@ -103,3 +103,7 @@ kbd{display:inline-block;padding:5px 7px;border-radius:6px;background:#101629bc;
 @media(pointer:coarse) and (orientation:landscape){.dashboard{position:absolute;right:calc(var(--r) + var(--pad));bottom:calc(var(--b) + 75px)}}
 @media(max-height:510px) and (orientation:landscape){#home .title{width:min(25vw,42vh)}#home .launch{gap:6px}#home .record{min-height:15px;padding:0}#home nav{min-height:36px}}
 @media(max-height:360px) and (orientation:landscape){#home .record{display:none}}
+
+/* Fill the complete webview; safe area spacing belongs to HUD controls, never the world. */
+html,body{background:#050b19!important;margin:0!important;padding:0!important;border:0!important;overflow:hidden!important}
+#screen{position:fixed!important;inset:0!important;width:100%!important;height:100%!important;margin:0!important;padding:0!important;border:0!important;max-width:none!important;max-height:none!important;border-radius:0!important}

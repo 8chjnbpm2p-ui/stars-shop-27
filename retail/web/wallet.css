@@ -39,3 +39,28 @@ html[data-appearance=dark] .mwStars{color:#ffcd69}
 #s27WalletDialog{max-height:min(90dvh,calc(100dvh - 32px));overflow:auto;overscroll-behavior:contain}
 #s27WalletDialog .s27wallet-hero strong{font-size:clamp(21px,6.9vw,32px);font-variant-numeric:tabular-nums}
 #s27WalletDialog .s27wallet-x{width:40px;height:40px;flex-shrink:0}
+
+/* Two-method direct checkout, independent web storefront only. */
+.mwPayAmount{display:grid;gap:10px;padding:20px 18px;border:1px solid var(--amber-edge,#e9e6de);border-radius:22px;background:var(--appearance-surface,#fff)}
+.mwPayCaption{font-size:12px;font-weight:750;letter-spacing:.09em;text-transform:uppercase;color:var(--amber-muted,#6b665e)}
+.mwPayTotal{display:flex;justify-content:space-between;align-items:baseline;gap:8px;min-width:0}
+.mwPayTotal strong{font-size:clamp(26px,8vw,38px);font-variant-numeric:tabular-nums;line-height:1.1;overflow-wrap:anywhere}
+.mwPayTotal>span{font-size:14px;font-weight:700;color:var(--amber-muted,#6b665e)}
+.mwPayMethods{display:grid;gap:10px;min-width:0;border:0;padding:0;margin:4px 0}
+.mwPayMethods legend{padding:0;margin-bottom:10px}
+#s27WalletDialog .mwPayMethod{position:relative;display:grid;grid-template-columns:44px minmax(0,1fr) 20px;align-items:center;gap:12px;padding:13px 12px;min-width:0;border:1px solid var(--amber-edge,#e9e6de);border-radius:17px;background:var(--appearance-surface,#fff);cursor:pointer}
+#s27WalletDialog .mwPayMethod:has(input:checked){border:2px solid #ffbf35;padding:12px 11px;background:var(--amber-soft,#fff3d5)}
+#s27WalletDialog .mwPayMethod:has(input:focus-visible){outline:2px solid #ffbf35;outline-offset:2px}
+#s27WalletDialog .mwPayMethod:has(input:disabled){opacity:.58;cursor:not-allowed}
+#s27WalletDialog .mwPayMethod input{position:absolute;width:1px;height:1px;opacity:0;min-height:0;padding:0;margin:0}
+.mwPayIcon{width:44px;height:44px;border-radius:13px;display:grid;place-items:center;font-size:24px;font-weight:800;line-height:1}
+.mwPayIcon svg{width:26px;height:26px}
+.mwPayXolis{background:#169d58;color:#fff}
+.mwPayCard{background:#b78a36;color:#fff}
+.mwPayText{display:grid;gap:4px;min-width:0}
+.mwPayText b{font-size:15px;line-height:1.25}
+.mwPayText b em{font-size:10px;letter-spacing:.04em;font-style:normal;padding:2px 5px;border-radius:6px;background:var(--appearance-surface,#fff);color:var(--amber-muted,#6b665e);white-space:nowrap}
+.mwPayDot{width:18px;height:18px;border:2px solid var(--amber-edge,#d9d4cb);border-radius:50%;box-sizing:border-box}
+.mwPayMethod:has(input:checked) .mwPayDot{border:5px solid #ffbf35}
+.mwPayLink{display:block;text-align:center;text-decoration:none}
+@media(max-width:350px){#s27WalletDialog .mwPayMethod{grid-template-columns:36px minmax(0,1fr) 18px;gap:8px}.mwPayIcon{width:36px;height:36px}.mwPayText b{font-size:14px}}

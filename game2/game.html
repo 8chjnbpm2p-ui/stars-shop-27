@@ -838,7 +838,160 @@ body.menu-open #endBossHud,body.inventory-open #endBossHud{display:none!importan
 #avatar.skin-custom .avatar-head:after,.menuAvatar.skin-custom .avatar-head:after{display:none!important}
 .custom-skin-upload input{width:100%;max-width:100%;font-size:14px;min-height:36px;color:#edf4f9}.custom-skin-upload input::file-selector-button{background:#326345;color:white;border:1px solid #8ab493;padding:7px 10px;font:inherit}.custom-skin-upload small{display:block;line-height:1.35}
 </style>
-<link rel="stylesheet" href="./dawn.css"></head>
+<link rel="stylesheet" href="./dawn.css"><style id="compactContainersV73">
+/* Keep V72 gameplay and its sorted recipes, but restore a compact, aligned
+   container layout. These intentionally follow dawn.css: its static panel
+   widths and full-width recipe list had overridden the old mobile fitting. */
+body #inventory.open:not(.furnace-mode){
+ --dialog-edge:6px;
+ --dialog-top:max(var(--safe-t,0px),var(--bw-content-top,0px));
+ --dialog-w:calc(100vw - var(--safe-l,0px) - var(--safe-r,0px) - 2 * var(--dialog-edge));
+ --dialog-h:calc(100dvh - var(--dialog-top) - var(--safe-b,0px) - 2 * var(--dialog-edge));
+ --u:max(13px,min(38px,calc((var(--dialog-h) - 76px)/7.25),calc((var(--dialog-w) - 48px)/14.5)));
+ --inv-main-w:calc(9 * var(--u) + 16px);
+ --inv-book-w:calc(5.5 * var(--u) + 6px);
+ left:calc(50% + (var(--safe-l,0px) - var(--safe-r,0px))/2)!important;
+ top:calc(var(--dialog-top) + var(--dialog-edge) + var(--dialog-h)/2)!important;bottom:auto!important;
+ transform:translate(-50%,-50%)!important;
+ width:calc(var(--inv-book-w) + var(--inv-main-w) + 23px)!important;
+ height:calc(7.25 * var(--u) + 72px)!important;
+ max-width:var(--dialog-w)!important;max-height:var(--dialog-h)!important;
+ padding:6px!important;gap:4px!important;overflow:hidden!important;
+}
+body #inventory.open:not(.furnace-mode) #inventoryHead{height:28px!important;min-height:28px!important;flex:0 0 28px!important;margin:0!important;padding:0!important;gap:4px!important}
+body #inventory.open:not(.furnace-mode) #inventoryTitle{display:block!important;line-height:1.15!important;font-size:13px!important;font-weight:700}
+body #inventory.open:not(.furnace-mode) #inventoryHead :is(#closeInventory,#split72,#inventoryRecipeToggle){min-height:28px!important;height:28px!important;min-width:28px!important;padding:2px 6px!important;line-height:1!important;flex:none!important}
+body #inventory.open:not(.furnace-mode) #inventoryLayout{
+ grid-template-columns:var(--inv-book-w) var(--inv-main-w)!important;
+ gap:7px!important;flex:1 1 0!important;min-height:0!important;overflow:hidden!important;
+}
+body #inventory.open:not(.furnace-mode) #inventoryMain{
+ width:var(--inv-main-w)!important;max-width:none!important;min-height:0!important;min-width:0!important;
+ padding:0!important;gap:4px!important;overflow:hidden!important;justify-content:flex-start!important;
+}
+body #inventory.open:not(.furnace-mode) #inventoryUpper{
+ flex:0 0 calc(var(--u)*3.25)!important;height:calc(var(--u)*3.25)!important;
+ width:100%!important;max-width:none!important;min-height:0!important;gap:3px!important;
+}
+body #inventory.open:not(.furnace-mode) #inventoryGrid{
+ width:var(--inv-main-w)!important;height:calc(3 * var(--u) + 4px)!important;
+ flex:0 0 calc(3 * var(--u) + 4px)!important;
+ min-height:0!important;max-width:none!important;grid-auto-rows:var(--u)!important;
+ grid-template-columns:repeat(9,var(--u))!important;gap:2px!important;
+ overflow-x:hidden!important;overflow-y:auto!important;
+}
+body #inventory.open:not(.furnace-mode) #inventoryHotbar{
+ width:var(--inv-main-w)!important;max-width:none!important;grid-template-columns:repeat(9,var(--u))!important;
+ gap:2px!important;flex:0 0 auto!important;padding-top:2px!important;margin-top:1px!important;
+}
+body #inventory.open:not(.furnace-mode) :is(#inventoryGrid,#inventoryHotbar) .invslot{
+ width:var(--u)!important;height:var(--u)!important;min-height:0!important;max-height:var(--u)!important;
+}
+body #inventory.open:not(.furnace-mode) #recipePanel{min-height:0!important;min-width:0!important;gap:3px!important;padding:4px!important;overflow:hidden!important}
+body #inventory.open:not(.furnace-mode) #recipePanel h3{margin:0!important;font-size:10px!important;line-height:1.2}
+body #inventory.open:not(.furnace-mode) #recipePanel .recipe-tabs{gap:2px!important}
+body #inventory.open:not(.furnace-mode) #recipePanel .recipe-tabs .recipe-tab{height:clamp(20px,calc(var(--u)*.8),29px)!important;min-height:0!important;padding:2px!important}
+body #inventory.open:not(.furnace-mode) #recipePanel #recipeSearch{height:26px!important;min-height:26px!important;max-width:100%;margin:0;padding:2px 5px!important;font-size:16px!important;line-height:20px!important}
+body #inventory.open:not(.furnace-mode) #recipePanel #recipeBook,
+body #inventory.open:not(.furnace-mode) #recipePanel #recipeBook.list72{
+ display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;
+ grid-auto-rows:clamp(35px,calc(var(--u)*1.5),55px)!important;grid-template-rows:none!important;
+ min-height:0!important;max-height:none!important;flex:1 1 0!important;align-content:start!important;align-items:stretch!important;
+ overflow-y:auto!important;overflow-x:hidden!important;gap:2px!important;margin:0!important;padding:0!important;
+ touch-action:pan-y!important;overscroll-behavior:contain;
+}
+body #inventory.open:not(.furnace-mode) #recipePanel #recipeBook .recipeBookItem,
+body #inventory.open:not(.furnace-mode) #recipePanel #recipeBook.list72 button.row72{
+ min-height:0!important;height:100%!important;max-height:100%!important;width:100%!important;min-width:0!important;max-width:100%!important;
+ display:grid!important;grid-template-columns:minmax(0,1fr)!important;grid-template-rows:minmax(0,1fr) auto!important;
+ justify-items:center!important;align-items:center!important;gap:0!important;position:relative;
+ padding:2px!important;border-width:1px!important;overflow:hidden!important;text-align:center!important;
+}
+body #inventory.open:not(.furnace-mode) #recipePanel #recipeBook .recipeBookItem>.item-icon{
+ width:clamp(15px,calc(var(--u)*.65),25px)!important;height:clamp(15px,calc(var(--u)*.65),25px)!important;
+ max-width:100%!important;max-height:100%!important;align-self:center;justify-self:center;pointer-events:none;
+}
+body #inventory.open:not(.furnace-mode) #recipePanel #recipeBook .row72 .details72{
+ width:100%;min-width:0;display:grid;grid-template-columns:minmax(0,1fr);gap:0;line-height:1;align-self:end;
+}
+body #inventory.open:not(.furnace-mode) #recipePanel #recipeBook .row72 b{
+ display:block;font:600 clamp(7px,calc(var(--u)*.25),10px)/1.1 system-ui!important;
+ overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%;text-align:center;
+}
+body #inventory.open:not(.furnace-mode) #recipePanel #recipeBook .row72 em{
+ position:absolute;right:1px;top:1px;padding:0 1px;border-radius:2px;background:#101b2ed9;
+ font:600 clamp(6px,calc(var(--u)*.19),8px)/1.1 system-ui!important;pointer-events:none;
+}
+body #inventory.open:not(.furnace-mode) #recipePanel #recipeBook .row72 .cost72{
+ display:flex;flex-wrap:nowrap;justify-content:center;gap:1px;min-width:0;max-width:100%;
+ height:10px;overflow:hidden;white-space:nowrap;font-size:7px;line-height:1;
+}
+body #inventory.open:not(.furnace-mode) #recipePanel #recipeBook .row72 .cost72>span{
+ display:inline-flex;flex:none;flex-wrap:nowrap;gap:1px;font-size:7px;line-height:1;
+}
+body #inventory.open:not(.furnace-mode) #recipePanel #recipeBook .row72 .cost72 :is(.item-icon,img){
+ width:9px!important;height:9px!important;min-width:9px!important;max-width:9px!important;max-height:9px!important;pointer-events:none
+}
+body #inventory.open:not(.furnace-mode) #recipePanel #recipeBook .recipeBookItem small{
+ font-size:clamp(7px,calc(var(--u)*.24),10px)!important;line-height:1.05!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;max-height:1.1em!important;
+}
+body #inventory.open:not(.furnace-mode) #recipePanel #recipeBook .row72.can72{border-color:var(--mint72,#91d5ba)!important}
+body #inventory.open:not(.furnace-mode) #recipePanel #creativeCatalogControls{flex-wrap:wrap;margin:0!important;gap:3px;font-size:10px;padding:0}
+body #inventory.open:not(.furnace-mode) #recipePanel #creativeCatalogControls button{min-height:23px;padding:1px 5px!important;font-size:10px}
+@media (orientation:portrait),(max-width:540px){
+ body #inventory.open:not(.furnace-mode){
+  --u:max(13px,min(38px,calc((var(--dialog-h) - 76px)/7.25),calc((var(--dialog-w) - 32px)/9)));
+  width:calc(var(--inv-main-w) + 16px)!important;
+ }
+ body #inventory.open:not(.furnace-mode) #inventoryLayout{grid-template-columns:var(--inv-main-w)!important}
+ body #inventory.open.recipes-only:not(.furnace-mode) #recipePanel{display:flex!important}
+ body #inventory.open.recipes-only:not(.furnace-mode) #inventoryMain{display:none!important}
+ body #inventory.open:not(.recipes-only):not(.furnace-mode) #recipePanel{display:none!important}
+ body #inventory.open:not(.furnace-mode) #recipePanel #recipeBook,
+ body #inventory.open:not(.furnace-mode) #recipePanel #recipeBook.list72{grid-template-columns:repeat(6,minmax(0,1fr))!important}
+}
+@media(max-height:360px){body #inventory.open:not(.furnace-mode) #recipePanel #recipeBook .row72 .cost72{height:8px}body #inventory.open:not(.furnace-mode) #recipePanel h3{display:none!important}}
+
+/* Ordinary chest 3 + player 3 + actual hotbar 1. Large chest has 10 rows.
+   The final slot unit is limited by the safe available height, not panel width. */
+body #chestPanel:not([hidden]){
+ --chest-edge:6px;--chest-pad:6px;--chest-gap:2px;
+ --chest-top:max(var(--safe-t,0px),var(--bw-content-top,0px));
+ --chest-wide:calc(100vw - var(--safe-l,0px) - var(--safe-r,0px) - 2 * var(--chest-edge));
+ --chest-high:calc(100dvh - var(--chest-top) - var(--safe-b,0px) - 2 * var(--chest-edge));
+ --chest-cell:max(12px,min(40px,calc((var(--chest-wide) - 32px)/9),calc((var(--chest-high) - 94px)/var(--chest-rows))));
+ --chest-grid-wide:calc(9 * var(--chest-cell) + 16px);
+ width:calc(var(--chest-grid-wide) + 16px)!important;
+ max-width:var(--chest-wide)!important;max-height:var(--chest-high)!important;
+ top:calc(var(--chest-top) + var(--chest-edge) + var(--chest-high)/2)!important;
+ left:calc(50% + (var(--safe-l,0px) - var(--safe-r,0px))/2)!important;
+ transform:translate(-50%,-50%)!important;
+ padding:var(--chest-pad)!important;overflow:hidden!important;touch-action:none!important;
+}
+body #chestPanel:not([hidden]) .chest-heading{
+ height:28px!important;min-height:28px!important;margin:0 0 4px!important;background:transparent!important;
+ position:relative!important;top:auto!important;font-size:14px!important;gap:4px!important;
+}
+body #chestPanel:not([hidden]) .chest-heading :is(#halfChest72,#chestClose){
+ width:28px!important;height:28px!important;min-width:28px!important;min-height:28px!important;padding:0!important;font-size:14px!important;flex:none!important;
+}
+body #chestPanel:not([hidden]) .chest-layout{gap:5px!important}
+body #chestPanel:not([hidden]) .chest-subhead{
+ min-height:18px!important;height:18px!important;margin:0 0 3px!important;font-size:12px!important;
+}
+body #chestPanel:not([hidden]) .chest-nav button{width:18px!important;height:18px!important;min-width:18px!important;min-height:18px!important;padding:0!important}
+body #chestPanel:not([hidden]) .chest-grid{
+ width:var(--chest-grid-wide)!important;max-width:none!important;min-width:0!important;
+ grid-template-columns:repeat(9,var(--chest-cell))!important;grid-auto-rows:var(--chest-cell)!important;gap:var(--chest-gap)!important;
+ touch-action:none!important;overflow:visible!important;
+}
+body #chestPanel:not([hidden]) .chest-slot{
+ width:var(--chest-cell)!important;height:var(--chest-cell)!important;min-height:0!important;max-height:var(--chest-cell)!important;
+ padding:1px!important;touch-action:none!important;aspect-ratio:1!important;
+}
+body #chestPanel:not([hidden]) #chestHotbar{margin-top:5px!important}
+body #chestPanel:not([hidden]) .chest-slot small{font-size:clamp(7px,calc(var(--chest-cell)*.31),12px)!important;line-height:1!important}
+</style></head>
 <body>
 <div id="game"></div><button id="view71" type="button" aria-label="Сменить вид"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 7h5l2-3h6l2 3h5v13H2z"/><circle cx="12" cy="13" r="4"/></svg></button><div id="portalLoading" hidden role="status" aria-live="polite"><div class="portal-travel-frame" aria-hidden="true"><i></i><i></i><i></i></div><small>BLOCK WORLD</small><strong id="portalLoadingTitle">Переход в Ад</strong><span>Открываем другой мир…</span><i class="portal-travel-bar" aria-hidden="true"></i></div><div id="playerHurtV42" aria-hidden="true"></div><div id="arrowFireV44" aria-hidden="true"></div><div id="survivalStation" hidden><section role="dialog" aria-modal="true" aria-labelledby="survivalTitle"><header><h2 id="survivalTitle"></h2><button id="survivalClose" type="button" aria-label="Закрыть">✕</button></header><p id="survivalHint"></p><div id="survivalOptions"></div><p id="survivalFeedback" aria-live="polite"></p></section></div><div id="villageTrade" hidden><section><header><h2 id="tradeTitle">Житель</h2><button id="tradeClose" type="button" aria-label="Закрыть">✕</button></header><p id="tradeBalance"></p><p class="tradeHint">Выбери обмен. Ресурсы списываются только при успешной сделке.</p><div id="tradeOffers"></div></section></div><div id="mainMenu"><span class="version71">BLOCK WORLD &nbsp; / &nbsp; 72</span><div class="menuBrand"><div class="menuTitle"><img src="headline.svg" alt="Block World"></div><div class="menuSubtitle">Северный тракт</div><div class="menuButtons"><a class="menuNav primary" id="createWorld" href="#worldPanel"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" fill="currentColor" d="M5 2L20 12 5 22Z"/></svg>Играть</a><a class="menuNav" id="menuSettings" href="#settingsPanel"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" fill="currentColor" d="M10 2H14L15 5 18 4 21 8 19 11 21 15 18 19 15 18 14 22H10L9 18 6 19 3 15 5 11 3 8 6 4 9 5Z M12 8A4 4 0 1 0 12 16A4 4 0 1 0 12 8"/></svg>Настройки</a><a class="menuNav" id="menuBack" href="#mainMenu"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" fill="currentColor" d="M2 3H13V6H5V18H13V21H2Z M8 10H16V6L23 12 16 18V14H8Z"/></svg>Выйти</a></div><div id="settingsPanel" aria-labelledby="settingsTitle">
 <header class="settings-head"><h3 id="settingsTitle">Настройки</h3><a class="menuNav" id="settingsDone" href="#mainMenu">‹ Назад</a></header>

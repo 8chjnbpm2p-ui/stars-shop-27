@@ -1,7 +1,9 @@
 import * as T from '../../game2/three.module.js';
-import {pad,tex,vehicle,paintMaps} from './garage.js';
-import {neon,haze,glassTower,signTile,bitumen,panorama,cameraSpec} from './city.js';
-import {bend,roadRot,limit} from './sim.js';
+import {pad,tex,vehicle,paintMaps} from './garage.js?v=2';
+import {neon,haze,glassTower,signTile,bitumen,panorama,cameraSpec} from './city.js?v=4';
+import {bend,roadRot,limit} from './sim.js?v=4';
+import {getCar} from './car-catalog.js?v=1';
+import {paletteFor} from './map-palette.js?v=1';
 
 const groundVertex=`
  varying vec2 vRoad;
@@ -13,6 +15,7 @@ const groundFragment=`
  uniform vec2 res;
  uniform sampler2D mirrored,asphalt,normalTex;
  uniform float distanceM,player,beam,stage;
+ uniform vec3 roadBase,edgeL,edgeR,mist;
  varying vec2 vRoad;
  void main(){
    float x=(vRoad.x-.5)*16.;
@@ -21,7 +24,7 @@ const groundFragment=`
    vec2 uv=vec2(x,depth)*.186;
    vec3 n=texture2D(normalTex,uv).rgb*2.-1.;
    vec3 t=texture2D(asphalt,uv).rgb;
-   vec3 base=vec3(.016,.024,.053);
+   vec3 base=roadBase;
    if(stage>1.5)base=mix(base,t, .73);
    float lane=abs(mod(x+1.8,3.6)-1.8);
    float dash=1.-step(3.1,mod(depth,6.8));
@@ -43,9 +46,9 @@ const groundFragment=`
    float beamx=abs(abs(x-player)-.62)/(.57+.092*max(z,0.));
    float focus=exp(-beamx*beamx)*smoothstep(.7,4.,z)*(1.-smoothstep(6.,28.,z));
    base+=vec3(.29,.46,.55)*focus*(.65+n.y*.64);
-   base+=vec3(.007,.16,.24)*exp(-.6*abs(x+7.9));
-   base+=vec3(.27,.005,.03)*exp(-.6*abs(x-7.9));
-   gl_FragColor=vec4(mix(base,vec3(.062,.075,.178),smoothstep(45.,189.,z)),1.);
+   base+=edgeL*exp(-.6*abs(x+7.9));
+   base+=edgeR*exp(-.6*abs(x-7.9));
+   gl_FragColor=vec4(mix(base,mist,smoothstep(45.,189.,z)),1.);
  }`;
 const quadVert=`
  varying vec2 vUv;
@@ -98,6 +101,16 @@ function billboard(){
   c.beginPath();c.moveTo(96,32);c.lineTo(49,88);c.lineTo(76,88);c.lineTo(65,128);c.lineTo(111,69);c.lineTo(87,69);c.closePath();c.fill();
   return tex(a);
 }
+function coinTile(){
+  const a=pad(128,128),c=a.getContext('2d');
+  haze(c,64,64,63,63,'#ffb647',.78);
+  const g=c.createLinearGradient(25,10,101,114);g.addColorStop(0,'#fff5b9');g.addColorStop(.4,'#ffc429');g.addColorStop(1,'#b76717');
+  c.beginPath();c.arc(64,64,39,0,Math.PI*2);c.fillStyle=g;c.fill();
+  c.strokeStyle='#fff4a8';c.lineWidth=4;c.stroke();
+  c.beginPath();c.arc(64,64,31,0,Math.PI*2);c.strokeStyle='#a96b17';c.lineWidth=2;c.stroke();
+  c.beginPath();c.moveTo(64,37);c.lineTo(82,64);c.lineTo(64,91);c.lineTo(46,64);c.closePath();c.fillStyle='#fff4a5';c.fill();
+  return tex(a);
+}
 function banner(){
   const a=pad(1024,128),c=a.getContext('2d');
   c.fillStyle='#ffca14';c.fillRect(0,0,1024,128);c.fillStyle='#0c172c';
@@ -114,7 +127,8 @@ export class Metro {
     this.cam=new T.PerspectiveCamera(60,1,.16,236);
     this.ref=this.cam.clone();
     scene.fog=new T.Fog(0x4a5484,43,176);
-    this.sky=tex(panorama());this.sky.wrapT=T.ClampToEdgeWrapping;scene.background=this.sky;
+    this.palette=paletteFor('neon');
+    this.sky=tex(panorama(this.palette));this.sky.wrapT=T.ClampToEdgeWrapping;scene.background=this.sky;
     const full=this.full=new T.WebGLRenderTarget(1,1);
     const wet=this.wet=new T.WebGLRenderTarget(1,1);
     const bright=this.bright=new T.WebGLRenderTarget(1,1,{depthBuffer:false});
@@ -126,7 +140,9 @@ export class Metro {
     this.quad.frustumCulled=false;
     this.flatCam=new T.Camera();
     const asphalt=bitumen(),uv=this.roadU={res:uniform(res),stage:uniform(6),distanceM:uniform(0),player:uniform(0),beam:uniform(1),
-      asphalt:uniform(tex(asphalt.map)),normalTex:uniform(tex(asphalt.normal,false)),mirrored:uniform(wet.texture)};
+      asphalt:uniform(tex(asphalt.map)),normalTex:uniform(tex(asphalt.normal,false)),mirrored:uniform(wet.texture),
+      roadBase:uniform(new T.Vector3(...this.palette.roadBase)),edgeL:uniform(new T.Vector3(...this.palette.edgeL)),
+      edgeR:uniform(new T.Vector3(...this.palette.edgeR)),mist:uniform(new T.Vector3(...this.palette.mist))};
     const mat=new T.ShaderMaterial({vertexShader:groundVertex,fragmentShader:groundFragment,uniforms:uv,side:T.DoubleSide});
     const ground=new T.PlaneGeometry(16,208,1,104);
     ground.rotateX(-Math.PI/2);ground.translate(0,0,-96);
@@ -162,22 +178,44 @@ export class Metro {
       carbon:new T.MeshStandardMaterial({side:T.DoubleSide,map:pm.carbon,metalness:.2,roughness:.36}),
       light:basic(options),flat:basic(options)
     };
-    this.hero=new T.Group();scene.add(this.hero);
-    for(const {geo,key} of vehicle(5)){
-      const part=new T.Mesh(geo,this.pbr[key]);part.userData.key=key;this.hero.add(part);
-    }
+    this.hero=new T.Group();scene.add(this.hero);this.carId=null;this.selectHero('vortex');
     this.vehicles=Array.from({length:6},(_,j)=>vehicle(j===5?6:j).map(({geo})=>batch(geo,this.pbr.flat,16)));
-    this.cells=batch(flat,basic({map:billboard(),transparent:true,depthWrite:false}),8);
+    this.cells=batch(flat,basic({map:billboard(),transparent:true,depthWrite:false}),16);
+    this.coins=batch(flat,basic({map:coinTile(),transparent:true,depthWrite:false}),48);
     this.finish=batch(flat,basic({map:banner()}),1);
     const spark=pad(96,96);haze(spark.getContext('2d'),48,48,48,48,'#ffffff');
     const flare=(color,count)=>batch(flat,basic({map:tex(spark),color,depthWrite:false,transparent:true,blending:T.AdditiveBlending}),count);
-    this.red=flare(0xff083d,54);this.jet=flare(0x14eaff,16);this.amber=flare(0xffbc62,58);
-    const shade=batch(new T.PlaneGeometry(1,1).rotateX(-Math.PI/2),basic({map:tex(spark),color:0x000000,transparent:true,depthWrite:false}),40);
+    this.red=flare(0xff083d,76);this.blue=flare(0x168bff,32);this.jet=flare(0x14eaff,16);this.amber=flare(0xffbc62,74);
+    const shade=batch(new T.PlaneGeometry(1,1).rotateX(-Math.PI/2),basic({map:tex(spark),color:0x000000,transparent:true,depthWrite:false}),64);
     this.shade=shade;
     const sun=new T.DirectionalLight(0xfff2d6,2.36);sun.position.set(4,9,4);scene.add(sun);
     scene.add(new T.HemisphereLight(0xfffbff,0x718acb,1.7));
     this.rim=[0x37bcff,0xff3666].map(color=>{const bulb=new T.PointLight(color,48,10);scene.add(bulb);return bulb});
     this.dummy=new T.Object3D();
+  }
+  selectHero(id){
+    const key=getCar(id).id;if(key===this.carId)return;
+    for(const part of [...this.hero.children]){this.hero.remove(part);part.geometry.dispose()}
+    for(const {geo,key:material} of vehicle(key)){
+      const part=new T.Mesh(geo,this.pbr[material]);part.userData.key=material;this.hero.add(part);
+    }
+    this.carId=key;
+  }
+  selectPalette(route){
+    const p=paletteFor(route);if(p.key===this.palette.key)return;
+    const replace=(mesh,canvas)=>{
+      const old=mesh.material.map;mesh.material.map=tex(canvas);mesh.material.needsUpdate=true;old?.dispose();
+    };
+    const sky=this.sky;
+    this.sky=tex(panorama(p));this.sky.wrapT=T.ClampToEdgeWrapping;this.s.background=this.sky;sky.dispose();
+    this.s.fog.color.set(p.fog);
+    this.towers.forEach((m,i)=>replace(m,glassTower(i,p)));
+    this.signs.forEach((m,i)=>replace(m,signTile(i,p)));
+    this.line.forEach((m,i)=>m.material.color.set(p.neon[i]));
+    this.rail.material.color.set(p.rail);this.lights.material.color.set(p.light);
+    this.rim.forEach((l,i)=>l.color.set(p.rim[i]));
+    for(const k of ['roadBase','edgeL','edgeR','mist'])this.roadU[k].value.set(...p[k]);
+    this.palette=p;
   }
   resize(w,h){
     this.r.setSize(w,h,false);this.res.set(w,h);this.px.set(1/w,1/h);
@@ -185,6 +223,7 @@ export class Metro {
     this.bright.setSize(Math.ceil(w/4),Math.ceil(h/4));
   }
   draw(g,stage,show,brake){
+    this.selectHero(g.carId);this.selectPalette(g.route);
     const {x:w,y:h}=this.res,d=g.d,{f,back,lift,ox,hy,turn}=cameraSpec(g,w,h,show);
     const cam=this.cam,ref=this.ref;
     cam.aspect=w/h;cam.fov=360/Math.PI*Math.atan(h*.5/f);
@@ -200,15 +239,21 @@ export class Metro {
     for(const m of this.meshes)m.count=0;
     const a=this.dummy;
     function put(m,x,y,z,width,height,length=1,yaw=0){
+      if(m.count>=m.instanceMatrix.count)return;
       a.position.set(x+bend(d,z),y,-z);a.scale.set(width,height,length);a.rotation.y=yaw;
       a.updateMatrix();m.setMatrixAt(m.count++,a.matrix);
     }
     for(let j=-1;j<12;j++){
       const n=Math.floor(d/17)+j,z=n*17-d;
       for(const side of [-1,1]){
-        const ci=Math.abs(n*7+side*29+g.route.seed),i=ci%6,H=24+(ci*7%22);
-        put(this.towers[i],side*17.45,H/2,z+8,13.7,H,16.8,roadRot(d,z+8));
-        if(ci%3)put(this.signs[i],side*9.71,6.4,z,2.04,7.08,1,-side*.28);
+        const ci=Math.abs(n*7+side*29+g.route.seed),i=ci%6,H=(24+(ci*7%22))*this.palette.height;
+        const land=this.palette.landscape;
+        const built=land==='desert'?ci%3===0:(land==='mountain'||land==='polar'||land==='bridge')?ci%2===0:true;
+        if(built){
+          put(this.towers[i],side*17.45,H/2,z+8,13.7,H,16.8,roadRot(d,z+8));
+          if(ci%3)put(this.signs[i],side*9.71,Math.min(6.4,H*.62),z,2.04,Math.min(7.08,H*.8),1,-side*.28);
+          if(land==='factory'&&ci%2===0){put(this.rail,side*20,H+4,z+7,2.0,8.0,2.0);put(this.line[1],side*20,H+8.1,z+7,2.1,.19,2.1)}
+        }
         put(this.rail,side*8.21,3.38,z,.14,6.76,.14);
         put(this.rail,side*7.32,6.68,z,2,.15,.25);
         put(this.lights,side*6.65,6.55,z,1.27,.13,.35);
@@ -235,15 +280,31 @@ export class Metro {
       const z=obj.z-d;if(obj.taken||z<0||z>152)continue;
       put(this.cells,obj.x,1.36+.14*Math.sin(g.time*4),z,2.5,2.5)
     }
+    for(const obj of g.coins||[]){
+      const z=obj.z-d;if(obj.taken||z< -2||z>155)continue;
+      const spin=.24+.76*Math.abs(Math.cos(g.time*5.2+obj.z*.035));
+      put(this.coins,obj.x,1.03+.09*Math.sin(g.time*4+obj.z),z,1.72*spin,1.72);
+    }
     if(g.remaining<166)put(this.finish,0,5.3,g.remaining,16,2);
     for(const obj of g.cars){
       const z=obj.z-d;if(z< -5||z>159)continue;
-      const yaw=roadRot(d,z)+(obj.spin||0);for(const mesh of this.vehicles[obj.type])put(mesh,obj.x,0,z,1,1,1,yaw);
+      const yaw=roadRot(d,z)+(obj.spin||0),index=obj.type===6?5:limit(Number(obj.type)||0,0,4);for(const mesh of this.vehicles[index])put(mesh,obj.x,0,z,1,1,1,yaw);
       if((obj.wreck||obj.hit)&&Math.sin(g.time*7)>-.15){
         for(const s of [-1,1])put(this.amber,obj.x+s*.9,.76,z-1.6,1.22,.7);
       }
       put(this.shade,obj.x,.02,z,3.52,1,6.5);
       if(stage>=4)for(const s of [-1,1])put(this.red,obj.x+s*.55,.65,z-2.25,1.07,.52)
+    }
+    for(const obj of g.policeCars||[]){
+      const z=obj.z-d;if(z< -6||z>159||!Number.isFinite(obj.x))continue;
+      const yaw=roadRot(d,z)+(obj.spin||0);
+      for(const mesh of this.vehicles[5])put(mesh,obj.x,0,z,1,1,1,yaw);
+      put(this.shade,obj.x,.021,z,3.54,1,6.5);
+      if(stage>=3){
+        const flash=Math.sin(g.time*12+obj.z*.1)>0;
+        put(flash?this.blue:this.red,obj.x+(flash?.29:-.29),1.62,z-.1,1.95,1.25);
+        if(stage>=4)put(this.red,obj.x,.68,z-2.22,1.58,.42);
+      }
     }
     const peer=g.peer;
     if(peer&&Number.isFinite(peer.x)&&Number.isFinite(peer.d)){

@@ -79,7 +79,7 @@
   });
   card.onclick=ev=>{
     if(frame)return;
-    const url=new URL('game.html?v=3',base);
+    const url=new URL('game.html?v=5',base);
     url.searchParams.set('lang',uz()?'uz':'ru');
     frame=document.createElement('iframe');
     frame.id='nightRunFrame';frame.title='Night Run';frame.allow='fullscreen';frame.src=url.href;

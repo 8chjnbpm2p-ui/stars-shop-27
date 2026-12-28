@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#080d1d">
 <title>Night Run · Mirohodec</title>
-<link rel="stylesheet" href="./race.css?v=4">
+<link rel="stylesheet" href="./race.css?v=5">
 </head>
 <body data-mode="home">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -18,6 +18,7 @@
  <symbol id="bolt" viewBox="0 0 24 24"><path d="M14 1 4 14h7l-1 9 10-14h-7Z" stroke="none" fill="currentColor"/></symbol>
  <symbol id="brakes" viewBox="0 0 24 24"><path d="M4 5q-6 7 0 14m16-14q6 7 0 14M12 8v5m0 3v.2"/><circle cx="12" cy="12" r="7"/></symbol>
  <symbol id="cop" viewBox="0 0 24 24"><path d="M3 20h18M6 17h12l-1-6a5 5 0 0 0-10 0ZM12 1v2m7 3 2-2M5 6 3 4M10 13v-2"/></symbol>
+ <symbol id="garageCar" viewBox="0 0 24 24"><path d="M3 16v-4l2-5h14l2 5v4M3 12h18M5 16v2M19 16v2M6 14h2m8 0h2"/><path d="M8 7l1-2h6l1 2"/></symbol>
  <symbol id="finish" viewBox="0 0 24 24"><path d="M5 21V3m1 1c6-4 7 4 14 0v10c-7 4-8-4-14 0"/></symbol>
  <symbol id="chrono" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M9 2h6m-3 3V2m7 5 2-2m-9 8 3-4"/></symbol>
  <symbol id="question" viewBox="0 0 24 24"><path d="M7 8a5 5 0 1 1 8 4q-3 1-3 4m0 4v.2" stroke-width="2.8"/></symbol>
@@ -29,13 +30,13 @@
  <div id="art"></div>
  <div id="home" class="layer">
    <nav><button class="icon" id="exit" aria-label="Игры"><svg><use href="#arrow"/></svg></button>
-    <div class="icons"><button class="icon" id="sound" aria-label="Звук"><svg><use href="#vol"/></svg></button><button class="icon" id="config" aria-label="Настройки"><svg><use href="#settings"/></svg></button><button class="icon" id="help" aria-label="Как играть"><svg><use href="#question"/></svg></button></div>
+    <div class="icons"><button class="icon garage-open" id="garageOpen" aria-label="Гараж"><svg><use href="#garageCar"/></svg><span><b data-l="garage">Гараж</b><small id="garageFunds">0 CR</small></span></button><button class="icon" id="sound" aria-label="Звук"><svg><use href="#vol"/></svg></button><button class="icon" id="config" aria-label="Настройки"><svg><use href="#settings"/></svg></button><button class="icon" id="help" aria-label="Как играть"><svg><use href="#question"/></svg></button></div>
    </nav>
    <div class="title"><img src="./mark.svg" alt="Night Run"><div class="cap"><i></i><span data-l="tag"></span><i></i></div></div>
    <div class="launch">
     <div class="select">
      <button id="prev" aria-label="Предыдущая трасса"><svg><use href="#arrow"/></svg></button>
-     <div class="route" aria-live="polite"><div class="routeNo"><b id="index"></b><span></span><b id="length"></b></div><strong id="name"></strong></div>
+     <button type="button" class="route map-select" id="mapSelect" aria-label="Выбрать трассу" aria-live="polite"><span class="routeNo"><b id="index"></b><span></span><b id="length"></b></span><strong id="name"></strong></button>
      <button id="next" aria-label="Следующая трасса"><svg class="flip"><use href="#arrow"/></svg></button>
     </div>
     <button class="gold" id="start" disabled><span data-l="start"></span><svg><use href="#go"/></svg></button>
@@ -48,7 +49,7 @@
     <div class="patrol"><svg><use href="#cop"/></svg><b id="gap"></b></div>
     <button id="pause" class="icon" aria-label="Пауза"><svg><use href="#ii"/></svg></button>
    </div>
-   <div class="race-status"><span id="damage"></span><span id="peer" hidden></span></div><div id="event" role="status"></div>
+   <div class="race-status"><span id="earned"></span><span id="damage"></span><span id="peer" hidden></span></div><div id="event" role="status"></div>
    <div class="bottom">
      <div class="touch steer"><button id="left" aria-label="Влево"><svg><use href="#arrow"/></svg></button><button id="right" aria-label="Вправо"><svg class="flip"><use href="#arrow"/></svg></button></div>
      <div class="dashboard"><div class="digits"><b id="speed">0</b><small data-l="kmh"></small></div>
@@ -67,5 +68,5 @@
  </div>
 </main>
 <noscript>Включите JavaScript для игры.</noscript>
-<script type="module" src="./drive.js?v=4"></script>
+<script type="module" src="./drive.js?v=5"></script>
 </body></html>

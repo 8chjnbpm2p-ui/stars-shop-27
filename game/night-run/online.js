@@ -13,7 +13,8 @@ function initData(){
   return typeof raw==='string'&&raw.length>0&&raw.length<=15000?raw:'';
 }
 export const hasTelegramAuth=()=>!!initData();
-const trackValid=v=>Number.isInteger(v)&&v>=0&&v<=2;
+// Stable route IDs 0–7 mirror Night Run simulation and relay validation.
+const trackValid=v=>Number.isInteger(v)&&v>=0&&v<8;
 const errorText='Сервер гонок недоступен. Попробуй снова.';
 export async function leaderboard(track){
   if(!trackValid(track))throw Error('Неизвестная трасса.');

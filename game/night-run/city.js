@@ -1,5 +1,6 @@
-import {pad,vehicle,rasterCar} from './garage.js';
-import {limit,randomSource,bend,roadRot} from './sim.js';
+import {pad,vehicle,rasterCar} from './garage.js?v=2';
+import {limit,randomSource,bend,roadRot} from './sim.js?v=4';
+import {paletteFor} from './map-palette.js?v=1';
 
 export const neon=['#24dcff','#fb3679','#ffad43','#63a5ff','#b37bff','#2bf5cc'];
 export function haze(c,x,y,rx,ry,col,a=1){
@@ -7,11 +8,11 @@ export function haze(c,x,y,rx,ry,col,a=1){
   const f=c.createRadialGradient(0,0,0,0,0,1);f.addColorStop(0,col);f.addColorStop(1,col+'00');
   c.fillStyle=f;c.fillRect(-1,-1,2,2);c.restore();
 }
-export function glassTower(i){
+export function glassTower(i,palette=paletteFor('neon')){
   const r=randomSource(17+i*13),tile=pad(256,768),c=tile.getContext('2d');
-  const co=neon[i%neon.length],cols=6+i%4;
+  const co=palette.neon[i%palette.neon.length],cols=6+i%4;
   const wall=c.createLinearGradient(0,0,256,700);
-  wall.addColorStop(0,'#152347');wall.addColorStop(.81,'#0a122c');wall.addColorStop(1,'#272658');
+  wall.addColorStop(0,palette.wall[0]);wall.addColorStop(.81,palette.wall[1]);wall.addColorStop(1,palette.wall[2]);
   c.fillStyle=wall;c.fillRect(0,0,256,768);
   for(let y=12;y<662;y+=19){
     c.fillStyle='#070d25';c.fillRect(0,y,256,14);
@@ -36,19 +37,19 @@ export function glassTower(i){
   c.fillStyle='#101023';c.fillRect(0,668,256,34);
   c.font='900 28px sans-serif';c.textAlign='center';
   c.fillStyle=co;c.shadowBlur=12;c.shadowColor=co;
-  c.fillText(['A R C A D E','M O T E L','S O L A R','K A I  27','M I R A I','O P E N'][i%6],128,695);
+  c.fillText(palette.key==='neon'?['A R C A D E','M O T E L','S O L A R','K A I  27','M I R A I','O P E N'][i%6]:palette.labels[i%6].split('').join(' '),128,695);
   c.shadowBlur=0;
   for(let x=0;x<256;x+=32){c.fillStyle=x%64?co:'#5778ab';c.globalAlpha=.72;c.fillRect(x+2,711,28,38);c.fillStyle='#070e21';c.fillRect(x,723,32,2)}
   c.globalAlpha=1;
   for(let x=10;x<256;x+=72)glow(x,753,54,3,'#fff1bb');
   return tile;
 }
-export function signTile(i){
-  const t=pad(112,384),p=t.getContext('2d'),hue=neon[i%6];
-  p.fillStyle='#111832';p.fillRect(0,0,112,384);p.strokeStyle=p.shadowColor=p.fillStyle=hue;p.shadowBlur=16;p.lineWidth=6;
+export function signTile(i,palette=paletteFor('neon')){
+  const t=pad(112,384),p=t.getContext('2d'),hue=palette.neon[i%6];
+  p.fillStyle=palette.wall[1];p.fillRect(0,0,112,384);p.strokeStyle=p.shadowColor=p.fillStyle=hue;p.shadowBlur=16;p.lineWidth=6;
   p.strokeRect(7,7,98,370);
   p.font='italic 900 73px sans-serif';p.textAlign='center';
-  const word=['NOVA','KAI','RUSH','NITE','VOID','ECHO'][i%6];
+  const word=palette.labels[i%6];
   for(let j=0;j<word.length;j++)p.fillText(word[j],56,(j+.5)*340/word.length+46);
   return t;
 }
@@ -70,25 +71,39 @@ export function bitumen(){
   for(let i=0;i<55;i++)haze(p,r()*512,r()*512,4+r()*25,16+r()*55,'#090e19',.67);
   return {map:t,normal:n};
 }
-export function panorama(){
+export function panorama(palette=paletteFor('neon')){
   const bg=pad(1920,540),p=bg.getContext('2d'),r=randomSource(721);
   const sky=p.createLinearGradient(0,0,0,540);
-  sky.addColorStop(0,'#060f29');sky.addColorStop(.6,'#2b3772');sky.addColorStop(1,'#93658b');
+  sky.addColorStop(0,palette.sky[0]);sky.addColorStop(.6,palette.sky[1]);sky.addColorStop(1,palette.sky[2]);
   p.fillStyle=sky;p.fillRect(0,0,1920,540);
+  if(['mountain','desert','polar'].includes(palette.landscape)){
+    // Distinct silhouettes on the horizon: jagged alpine ridges, stepped mesas, ice cliffs.
+    for(let b=0;b<3;b++){
+      p.beginPath();p.moveTo(-20,540);
+      for(let x=-30;x<1990;){
+        const span=90+r()*190,base=210+b*67,peak=base-r()*(palette.landscape==='desert'?65:148);
+        p.lineTo(x,base+20);p.lineTo(x+span*.23,peak);
+        if(palette.landscape==='desert'){p.lineTo(x+span*.64,peak+4);p.lineTo(x+span*.76,base)}
+        else{p.lineTo(x+span*.48,peak+35+r()*90);p.lineTo(x+span*.74,peak+8+r()*45)}
+        x+=span;
+      }
+      p.lineTo(1950,540);p.closePath();p.fillStyle=palette.bands[b];p.fill();
+    }
+  }
   for(let band=0;band<3;band++){
     for(let x=-15;x<1920;){
-      const w=8+Math.floor(r()*50),y=105+Math.floor(r()*215)+band*58;
-      p.fillStyle=['#263563','#192c55','#121e48'][band];p.fillRect(x,y,w,550);
+      const w=8+Math.floor(r()*50),y=Math.floor(540-(435-r()*215-band*58)*Math.min(1.35,palette.height));
+      p.fillStyle=palette.bands[band];p.fillRect(x,y,w,550);
       if(r()>.45){p.fillRect(x+w/2,y-21,2,21);p.fillStyle='#fc5476';p.fillRect(x+w/2,y-23,2,2)}
       for(let z=y+4;z<540;z+=6){
         p.fillStyle=r()>.8?'#f2a75c88':'#62c9f288';
         for(let j=3;j<w-1;j+=6)if(r()>.58)p.fillRect(x+j,z,3,2);
       }
-      if(r()>.68){p.fillStyle=neon[(r()*6)|0];p.fillRect(x,y,2,540)}
+      if(r()>.68){p.fillStyle=palette.neon[(r()*6)|0];p.fillRect(x,y,2,540)}
       x+=w+3
     }
   }
-  haze(p,960,515,520,225,'#ea5eae',.48);
+  haze(p,960,515,520,225,palette.glow,.48);
   return bg;
 }
 export function cameraSpec(race,w,h,show){

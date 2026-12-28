@@ -3,7 +3,7 @@ import asyncio
 import sqlite3
 import unittest
 from aiohttp import web
-from night_run_online import RecordStore, install_night_run, validate_progress
+from night_run_online import RecordStore, install_night_run, validate_progress, TRACKS, track_id, SCHEMA
 from aiohttp.test_utils import TestServer,TestClient
 class NightRunTest(unittest.IsolatedAsyncioTestCase):
     async def asyncSetUp(self):
@@ -85,5 +85,50 @@ class NightRunTest(unittest.IsolatedAsyncioTestCase):
         self.store.put(0,"ABC",2400,50)
         self.assertEqual([x[0] for x in self.store.top(0)],["ABC","DEF"])
         self.assertEqual(self.store.top(0)[0][2],50)
+    async def test_long_route_compatibility_and_legacy_storage(self):
+        self.assertEqual(TRACKS, (2400, 4200, None, 6000, 8500, 10000, 12000, 15000))
+        self.assertIsNone(track_id(8))
+        # Simulate a real existing deployed v1 ranking, then read the new routes.
+        with self.keep:
+            self.keep.execute(SCHEMA)
+            self.keep.execute("INSERT INTO night_run_records_v1 VALUES (?,?,?,?,?)",
+                              (0, "LEGACY", 2400, 51, 123))
+        self.store.put(7, "POLAR", 15000, 267)
+        self.store.put(7, "POLAR", 15000, 280)
+        self.store.put(6, "DESERT", 12000, 182)
+        self.assertEqual(self.store.top(0)[0][0], "LEGACY")
+        self.assertEqual(self.store.top(7)[0][2], 267)
+        self.assertEqual(self.store.top(6)[0][2], 182)
+        self.assertFalse(self.store.top(4))
+        for track in range(3,8):
+            response=await self.client.get('/api/game/night-run/leaderboard/'+str(track),
+                headers={**self.header,"X-Telegram-Init-Data":"one"})
+            self.assertEqual(response.status,200)
+            board=await response.json()
+            self.assertEqual(board["track"],track)
+            self.assertEqual(board["metric"],"time")
+        host=await self.ws({"initData":"one","mode":"create","track":7})
+        room=await self.packet(host,"room")
+        guest=await self.ws({"initData":"two","mode":"join","code":room["code"]})
+        self.assertEqual((await self.packet(guest,"room"))["track"],7)
+        await self.packet(host,"room")
+        await host.send_json({"type":"start"})
+        self.assertEqual((await self.packet(host,"start"))["track"],7)
+        self.assertEqual((await self.packet(guest,"start"))["track"],7)
+        await asyncio.sleep(3.65)
+        await host.send_json({"type":"progress","d":14,"x":1.8,"speed":30,"time":.5,"done":""})
+        self.assertEqual((await self.packet(guest,"peer"))["player"]["d"],14)
+        await host.send_json({"type":"finish","d":18,"x":1.8,"speed":30,"time":.6,"done":"caught"})
+        await guest.send_json({"type":"finish","d":15,"x":-1.8,"speed":26,"time":.6,"done":"caught"})
+        result=await self.packet(host,"result")
+        self.assertEqual(result["winner"],room["id"])
+        self.assertEqual(self.store.top(7)[0][0],"POLAR") # caught is not a finite-route record
+        await host.close();await guest.close()
+    async def test_barriers_allow_real_upgrades_but_reject_impossible_finish(self):
+        p={"id":"1","name":"Racer","role":"host","finished":False,"state":{"d":11800,"time":180}}
+        self.assertIsNotNone(validate_progress({"d":12000,"x":0,"speed":94.5,"time":182.3,"done":"escape"},p,182.3,6,True))
+        self.assertIsNone(validate_progress({"d":12000,"x":0,"speed":99,"time":182.3,"done":"escape"},p,182.3,6,True))
+        self.assertIsNone(validate_progress({"d":12000,"x":0,"speed":90,"time":181,"done":"escape"},p,181,6,True))
+        self.assertIsNone(validate_progress({"d":11900,"x":0,"speed":80,"time":182.3,"done":"escape"},p,182.3,6,True))
 if __name__ == "__main__":
     unittest.main(verbosity=2)

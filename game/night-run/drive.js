@@ -1,10 +1,12 @@
-import {Race,limit,routes} from './sim.js?v=3';
-import {Weather} from './city.js?v=3';
-import {Lite} from './lite.js?v=3';
-import {Metro} from './webgl.js?v=3';
+import {Race,limit,routes} from './sim.js?v=4';
+import {Weather} from './city.js?v=4';
+import {Lite} from './lite.js?v=4';
+import {Metro} from './webgl.js?v=4';
 
+import {cars,upgrades,upgradeCost,statsFor} from './car-catalog.js?v=1';
+import {carPreview} from './garage.js?v=2';
 import {NightRunMusic} from './music.js?v=1';
-import {NightRunOnline,leaderboard,hasTelegramAuth} from './online.js?v=1';
+import {NightRunOnline,leaderboard,hasTelegramAuth} from './online.js?v=2';
 
 const el=id=>document.getElementById(id);
 const nrQuery=new URLSearchParams(location.search);
@@ -14,16 +16,48 @@ const t=(ru,uz)=>lang?uz:ru;
 const metre=t(' м',' m');
 const strings={
   tag:t('Ночная погоня','Tungi ta’qib'),start:t('На старт','Boshlash'),kmh:t('км/ч','km/h'),
-  ranking:t('Рейтинг','Reyting'),turn:t('Руль','Rul'),brake:t('Тормоз','Tormoz'),boost:t('Нитро','Nitro')
+  ranking:t('Рейтинг','Reyting'),garage:t('Гараж','Garaj'),turn:t('Руль','Rul'),brake:t('Тормоз','Tormoz'),boost:t('Нитро','Nitro')
 };
 for(const n of document.querySelectorAll('[data-l]'))n.textContent=strings[n.dataset.l];
-if(lang)for(const [id,v] of Object.entries({exit:'O‘yinlar',sound:'Ovoz',config:'Sozlamalar',help:'Qo‘llanma',prev:'Oldingi yo‘l',next:'Keyingi yo‘l',pause:'Pauza',left:'Chapga',right:'O‘ngga',brake:'Tormoz',boost:'Nitro',labClose:'Orqaga',before:'Oldingi effekt',after:'Keyingi effekt'}))el(id).ariaLabel=v;
+if(lang)for(const [id,v] of Object.entries({garageOpen:'Garaj',mapSelect:'Yo‘lni tanlash',exit:'O‘yinlar',sound:'Ovoz',config:'Sozlamalar',help:'Qo‘llanma',prev:'Oldingi yo‘l',next:'Keyingi yo‘l',pause:'Pauza',left:'Chapga',right:'O‘ngga',brake:'Tormoz',boost:'Nitro',labClose:'Orqaga',before:'Oldingi effekt',after:'Keyingi effekt'}))el(id).ariaLabel=v;
 const storage='mirohodec:night-run:v1:';
 function read(key,def=0){try{const v=JSON.parse(localStorage.getItem(storage+key));return typeof v===typeof def?v:def}catch{return def}}
 function save(key,v){try{localStorage.setItem(storage+key,JSON.stringify(v))}catch{}}
 const embedded=window.parent!==window;
+const walletKey='garageEarned';
+const creditLabel='CR';
+const creditFmt=n=>Math.floor(n).toLocaleString(lang?'uz-UZ':'ru-RU')+' '+creditLabel;
+const validInt=(n,lo,hi)=>Number.isFinite(n)?limit(Math.floor(n),lo,hi):lo;
+const defaultCar='vortex';
+const normalizeGarage=raw=>{
+  const g=raw&&typeof raw==='object'?raw:{};const valid=new Set(cars.map(c=>c.id));
+  const owned=[...new Set([defaultCar,...(Array.isArray(g.owned)?g.owned.filter(v=>typeof v==='string'&&valid.has(v)):[])])];
+  const levels={};
+  for(const id of owned){
+    levels[id]={};for(const [key,u] of Object.entries(upgrades))levels[id][key]=validInt(g.levels?.[id]?.[key],0,u.max);
+  }
+  return {credits:validInt(g.credits,0,1e9),owned,equipped:owned.includes(g.equipped)?g.equipped:defaultCar,levels};
+};
+let garage=normalizeGarage(read(walletKey,{})),bankedRaceCredits=0,finishBonus=0,bonusPaid=false,garageObserver=null;
+function saveGarage(){garage=normalizeGarage(garage);save(walletKey,garage);if(el('garageFunds'))el('garageFunds').textContent=creditFmt(garage.credits)}
+function creditRun(){
+  if(!race)return 0;const earned=validInt(race.credits,0,1e8),delta=earned-bankedRaceCredits;
+  if(delta>0){garage.credits=validInt(garage.credits+delta,0,1e9);bankedRaceCredits=earned;saveGarage();return delta}
+  return 0;
+}
+const selectedCar=()=>cars.find(c=>c.id===garage.equipped)||cars[0];
+function raceOptions(){const car=selectedCar();return {carId:car.id,stats:statsFor(car.id,garage.levels[car.id]||{})}}
+function carName(car){return car?.name?.[lang]||car?.id||'Night Run'}
+const previewCache=new Map();
+function previewImage(car){
+  if(!previewCache.has(car.id)){
+    try{const c=carPreview(car.id);previewCache.set(car.id,typeof c==='string'?c:c.toDataURL('image/png'))}
+    catch{previewCache.set(car.id,'')}
+  }
+  const img=document.createElement('img');img.className='vehicle-preview';img.alt='';const src=previewCache.get(car.id);if(src)img.src=src;else img.hidden=true;return img
+}
 const duration=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0')+'.'+Math.floor(s*10%10);
-let route=limit(Math.round(read('track')),0,2),muted=read('mute',false);
+let route=limit(Math.round(read('track')),0,routes.length-1),muted=read('mute',false);
 let quality=nrQuery.get('engine')==='lite'?2:limit(Math.round(read('quality')),0,2);
 let reduced=read('calm',matchMedia('(prefers-reduced-motion:reduce)').matches);
 let view='home',pausedFrom='',race,painter,weather,stage=6,world=el('world');
@@ -66,8 +100,9 @@ function menu(){
   el('index').textContent=t('Трасса ','Yo‘l ')+'0'+(route+1);
   el('name').textContent=r.name[lang];
   el('length').textContent=route===2?'∞':(r.length/1000).toFixed(1).replace('.',',')+t(' км',' km');
+  el('garageFunds').textContent=creditFmt(garage.credits);
   el('record').textContent=record?t('Рекорд  ','Rekord  ')+(route===2?record+metre:duration(record)):
-    [t('Уйди от погони','Ta’qibdan qoching'),t('Плотный поток','Tirband yo‘l'),t('Продержись как можно дольше','Imkon qadar uzoq yuring')][route];
+    [t('Уйди от погони','Ta’qibdan qoching'),t('Плотный поток','Tirband yo‘l'),t('Продержись как можно дольше','Imkon qadar uzoq yuring') ][route]||t('Новая трасса','Yangi yo‘l');
 }
 function track(s){route=(route+s+routes.length)%routes.length;save('track',route);menu()}
 function loseKeys(){
@@ -78,15 +113,16 @@ function schedule(){
   if(!task&&['count','run','lab'].includes(view)&&!document.hidden)task=requestAnimationFrame(tick)
 }
 function mode(name){
+  garageObserver?.disconnect();garageObserver=null;
   view=name;document.body.dataset.mode=name;
-  const home=['home','options','help','select-mode','lobby','connect','ranking'].includes(name);
+  const home=['home','options','help','select-mode','lobby','connect','ranking','garage','car-detail','maps'].includes(name);
   el('home').hidden=el('art').hidden=!home;
   el('home').inert=name!=='home';
   el('hud').hidden=!['run','count','pause','end'].includes(name);
   el('hud').inert=!['run','count'].includes(name);
   el('count').hidden=name!=='count';
   el('lab').hidden=name!=='lab';
-  el('panels').hidden=!['options','help','pause','end','select-mode','lobby','connect','ranking'].includes(name);
+  el('panels').hidden=!['options','help','pause','end','select-mode','lobby','connect','ranking','garage','car-detail','maps'].includes(name);
   if(volume&&name!=='run')volume.gain.value=0;
   if(['count','run'].includes(name)&&!muted)music?.start();else music?.pause();
   if(name!=='run')loseKeys();
@@ -96,7 +132,7 @@ function mode(name){
 }
 function panel(name,title){
   mode(name);
-  const page=el('box');page.replaceChildren();
+  const page=el('box');page.classList.remove('nr-garage-panel');page.replaceChildren();
   const h=document.createElement('h1');h.id='panelTitle';h.textContent=title;page.append(h);
   function row(label,css='soft',fn,value=''){
     const n=document.createElement(fn?'button':css==='metric'?'div':'p');
@@ -111,6 +147,66 @@ function panel(name,title){
 }
 const toHome=()=>{leaveOnline();mode('home')};
 const backLabel=t('Назад','Orqaga'),again=t('Ещё раз','Qayta o‘ynash'),mainLabel=t('В меню','Menyu');
+function maps(){
+  const p=panel('maps',t('Трассы','Yo‘llar'));p.page.classList.add('nr-garage-panel');
+  const list=document.createElement('div');list.className='map-list';
+  for(let i=0;i<routes.length;i++){
+    const r=routes[i],b=document.createElement('button');b.className='map-card'+(i===route?' current':'');
+    const icon=document.createElement('div');icon.className='map-icon';icon.dataset.palette=r.palette||'neon';icon.textContent=String(i+1).padStart(2,'0');
+    const info=document.createElement('div'),name=document.createElement('strong'),distance=document.createElement('small');
+    name.textContent=r.name[lang];distance.textContent=Number.isFinite(r.length)?(r.length/1000).toLocaleString(lang?'uz-UZ':'ru-RU')+t(' км',' km'):t('Бесконечная','Cheksiz');
+    info.append(name,distance);b.append(icon,info);b.onclick=()=>{route=i;save('track',route);toHome()};list.append(b)
+  }
+  p.page.append(list);p.button(backLabel,toHome,true);
+}
+function garageMenu(){
+  leaveOnline();const p=panel('garage',t('Гараж','Garaj'));p.page.classList.add('nr-garage-panel');
+  p.metric(t('Игровые кредиты','O‘yin kreditlari'),creditFmt(garage.credits));
+  const grid=document.createElement('div');grid.className='car-grid';p.page.append(grid);
+  const lazy=[];
+  for(const car of cars){
+    const equipped=car.id===garage.equipped,owned=garage.owned.includes(car.id);
+    const b=document.createElement('button');b.className='car-card'+(equipped?' current':'');
+    const preview=document.createElement('div');preview.className='car-thumb';preview.style.setProperty('--car-color',car.color||'#ffca19');
+    const fallback=document.createElement('span');fallback.className='car-thumb-fallback';fallback.textContent='◈';preview.append(fallback);
+    const label=document.createElement('strong'),price=document.createElement('small');label.textContent=carName(car);
+    price.textContent=equipped?t('Выбрана','Tanlangan'):owned?t('В гараже','Garajda'):creditFmt(car.price);
+    b.append(preview,label,price);b.onclick=()=>carDetail(car.id);grid.append(b);lazy.push([preview,car]);
+  }
+  p.button(backLabel,toHome,true);
+  // Only render visible previews, one per animation frame on a phone.
+  let pending=[],working=false;
+  const flush=()=>{if(working)return;working=true;const next=()=>{if(view!=='garage'||!grid.isConnected){working=false;return}const item=pending.shift();if(!item){working=false;return}const [node,car]=item;if(node.isConnected){const img=previewImage(car);if(img.getAttribute('src'))node.replaceChildren(img)}requestAnimationFrame(next)};requestAnimationFrame(next)};
+  if(typeof IntersectionObserver==='function'){
+    const observer=garageObserver=new IntersectionObserver(entries=>{for(const entry of entries)if(entry.isIntersecting){const item=lazy.find(x=>x[0]===entry.target);if(item){pending.push(item);observer.unobserve(entry.target)}}flush()},{root:p.page,rootMargin:'70px'});
+    for(const [node] of lazy)observer.observe(node);
+  }else{pending=lazy.slice(0,4);flush()}
+}
+function carDetail(id){
+  const car=cars.find(c=>c.id===id);if(!car){garageMenu();return}
+  const p=panel('car-detail',carName(car));p.page.classList.add('nr-garage-panel');
+  const showcase=document.createElement('div');showcase.className='car-showcase';showcase.style.setProperty('--car-color',car.color||'#ffca19');showcase.append(previewImage(car));p.page.append(showcase);
+  p.metric(t('Игровые кредиты','O‘yin kreditlari'),creditFmt(garage.credits));
+  const owned=garage.owned.includes(id),levels=garage.levels[id]||{},stats=statsFor(id,levels);
+  const statTable=document.createElement('div');statTable.className='garage-stats';
+  for(const [key,u] of Object.entries(upgrades)){
+    const level=validInt(levels[key],0,u.max),line=document.createElement('div');line.className='upgrade-row';
+    const label=document.createElement('div'),caption=document.createElement('strong'),value=document.createElement('small');caption.textContent=u.name[lang];value.textContent=t('Уровень ','Daraja ')+level+'/'+u.max;
+    const bar=document.createElement('div');bar.className='stat-bar';const fill=document.createElement('i');fill.style.width=limit((stats[key]-.70)/.65*100,10,100)+'%';bar.append(fill);label.append(caption,value,bar);line.append(label);
+    if(owned){
+      const cost=upgradeCost(key,level),b=document.createElement('button');b.className='upgrade-buy';b.textContent=cost===null?t('МАКС','MAKS'):'↑ '+creditFmt(cost);b.disabled=cost===null||garage.credits<cost;
+      b.onclick=()=>{const current=garage.levels[id]?.[key]||0,price=upgradeCost(key,current);if(price!==null&&garage.credits>=price&&garage.owned.includes(id)){garage.credits-=price;garage.levels[id][key]=current+1;saveGarage();carDetail(id)}};line.append(b);
+    }
+    statTable.append(line);
+  }
+  p.page.append(statTable);
+  if(!owned){
+    const b=p.button(t('Купить за ','Sotib olish: ')+creditFmt(car.price),()=>{if(!garage.owned.includes(id)&&garage.credits>=car.price){garage.credits-=car.price;garage.owned.push(id);garage.equipped=id;garage.levels[id]={};saveGarage();carDetail(id)}},true);b.disabled=garage.credits<car.price;
+  }else if(garage.equipped!==id)p.button(t('Выбрать машину','Mashinani tanlash'),()=>{garage.equipped=id;saveGarage();garageMenu()},true);
+  else {const b=p.button(t('Машина выбрана','Mashina tanlangan'),()=>{},true);b.disabled=true}
+  p.button(t('Все машины','Barcha mashinalar'),garageMenu);
+}
+
 function settings(){
   const p=panel('options',t('Настройки','Sozlamalar'));
   p.pick(t('Графика','Grafika'),[t('Авто','Avto'),t('Высокая','Yuqori'),t('Экономная','Tejamkor')][quality],()=>{
@@ -171,7 +267,7 @@ function paint(dt){
   weather.draw(race,dt,k,painter.lite||scale<.8,reduced)
 }
 function labOpen(){
-  stage=1;race=new Race(route);race.d=38;race.cars[0].x=5.4;race.cars[0].z=61;race.cells[0].z=54;
+  stage=1;race=new Race(route,raceOptions());race.d=38;race.cars[0].x=5.4;race.cars[0].z=61;race.cells[0].z=54;
   init();mode('lab');labStep(0)
 }
 function labStep(n){
@@ -192,6 +288,7 @@ function display(){
   el('nitro').style.transform='scaleX('+g.nitro/100+')';
   if(g.time>=msgUntil)el('event').className='';
   el('damage').textContent=g.crashes+' '+t('аварий','to‘qnashuv');
+  el('earned').textContent='+'+creditFmt(g.credits||0);
   const peer=g.peer,peerLine=el('peer');
   peerLine.hidden=!peer;
   if(peer){const delta=Math.round(peer.d-g.d);peerLine.textContent=t('Друг','Do‘st')+' · '+(peer.done?t('Финиш','Marra'):(delta>0?'+':'')+delta+metre)}
@@ -204,7 +301,7 @@ function leaveOnline(){
   try{previous?.close()}catch{}
 }
 function launchRace(delayMs=2100){
-  soundStart();init();race=new Race(route);
+  soundStart();init();race=new Race(route,raceOptions());bankedRaceCredits=0;finishBonus=0;bonusPaid=false;
   if(peerState)race.peer=peerState;
   onlineStartAt=online?performance.now()+Math.max(0,delayMs):0;
   count=Math.max(0,delayMs/1000);msgUntil=0;el('count').textContent=String(Math.max(1,Math.ceil(count/(online?1:.7))));el('event').className='';
@@ -339,6 +436,7 @@ function resume(){
 function finish(){
   const win=race.done==='escape',endless=route===2;
   if(online&&!netLost)try{online.finish(race)}catch{}
+  creditRun();if(win&&!bonusPaid){finishBonus=Math.max(50,Math.round(routes[route].length/40));garage.credits=validInt(garage.credits+finishBonus,0,1e9);bonusPaid=true;saveGarage()}
   const friend=onlineKind==='friend';
   const best=read('record'+route),score=endless?Math.floor(race.d):race.time;
   const record=endless?score>best:win&&(!best||score<best);
@@ -349,6 +447,8 @@ function finish(){
   p.metric(t('Время','Vaqt'),duration(race.time));
   p.metric(t('Обгоны','Quvib o‘tishlar'),String(race.passed));
   p.metric(t('Аварии','To‘qnashuvlar'),String(race.crashes));
+  p.metric(t('Заработано','Daromad'),'+'+creditFmt((race.credits||0)+finishBonus));
+  p.button(t('Гараж','Garaj'),garageMenu);
   p.metric(t('Очки','Ballar'),String(race.points));
   if(win||endless){const status=p.text(onlineRanked?t('Сохраняем результат в рейтинге…','Natija reytingga saqlanmoqda…'):t('Личный результат на устройстве','Shaxsiy natija qurilmada'));status.id='rankStatus'}
   if(friend){const result=p.text(netLost?t('Связь потеряна','Aloqa uzildi'):t('Ожидаем результат друга…','Do‘st natijasi kutilmoqda…'));result.id='onlineResult'}
@@ -372,15 +472,17 @@ function tick(now){
     else if(n!==Math.ceil(count/unit)){el('count').textContent=Math.ceil(count/unit);ping(380,330,.14)}
   }else if(view==='run'){
     race.step(dt,input);
+    const gained=creditRun();
     if(online&&!netLost)try{online.update(race)}catch{}
     if(volume&&!muted){
       volume.gain.setTargetAtTime(race.boost?.18:.105,sound.currentTime,.04);
       motor.frequency.setTargetAtTime(32+race.speed*1.45+(race.speed%11)*2.5,sound.currentTime,.06);
     }
     for(const e of race.events){
-      if(e==='crash'){notice(t('Столкновение','To‘qnashuv'),true);ping(119,25,.34,.86,'sawtooth')}
+      if(e==='crash'){notice(race.events.includes('police')?t('Столкновение с патрулём','Patrul bilan to‘qnashuv'):t('Столкновение','To‘qnashuv'),true);ping(119,25,.34,.86,'sawtooth')}
       if(e==='near'){notice(t('Обгон','Quvib o‘tish')+' ×'+race.chain);ping(470,650,.13,.14)}
       if(e==='cell'){notice(t('Нитро +31','Nitro +31'));ping(660,1200,.26)}
+      if(e==='coin'){notice(t('Кредиты +','Kreditlar +')+creditFmt(gained));ping(740,1440,.18,.23)}
       if(e==='boost')ping(87,336,.41,.27,'triangle');
     }
     race.events.length=0;display();
@@ -407,6 +509,7 @@ function back(){
   else if(view==='count'||view==='run'){if(onlineKind==='friend'&&!netLost)toHome();else pause()}
   else if(view==='home'&&embedded)parent.postMessage({type:'night-run:exit'},location.origin);
   else if(view==='lab')settings();
+  else if(view==='car-detail')garageMenu();
   else toHome()
 }
 window.nightRunBack=back;
@@ -461,7 +564,7 @@ window.addEventListener('keyup',e=>pedal('',e.code,false));
 document.addEventListener('contextmenu',e=>e.preventDefault());
 el('prev').onclick=()=>track(-1);el('next').onclick=()=>track(1);
 el('exit').hidden=!embedded;el('exit').onclick=back;
-el('help').onclick=help;el('config').onclick=settings;el('sound').onclick=soundChange;
+el('garageOpen').onclick=garageMenu;el('mapSelect').onclick=maps;el('help').onclick=help;el('config').onclick=settings;el('sound').onclick=soundChange;
 el('start').onclick=start;el('pause').onclick=pause;el('ranking').onclick=showRanking;
 el('before').onclick=()=>labStep(-1);el('after').onclick=()=>labStep(1);
 el('labClose').onclick=settings;

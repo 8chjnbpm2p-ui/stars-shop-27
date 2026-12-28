@@ -1,0 +1,62 @@
+
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+const SOURCE=readFileSync(new URL('../game/night-run/sim.js',import.meta.url),'utf8');
+const {Race,routes,lanes,maxSpeed}=await import('data:text/javascript;base64,'+Buffer.from(SOURCE).toString('base64'));
+function pilot(r, dt){
+  // Determine lane from time-to-contact with traffic moving along the road.
+  const candidates=lanes.map((x, i)=>{
+    let rank=Math.abs(i-r.lane)*.4;
+    for(const c of r.cars){
+      if(c.hit||c.passed||Math.abs(c.x-x)>1.9)continue;
+      const dz=c.z-r.d, relative=r.speed-c.v, eta=dz/Math.max(1,relative);
+      if(dz>=-7&&eta<2.8)rank+=70/(Math.max(.15,eta)+.3);
+    }
+    for(const p of r.policeCars){
+      const dz=p.z-r.d, relative=r.speed-p.v, eta=Math.abs(dz)/Math.max(1,Math.abs(relative));
+      if(!p.cooldown&&Math.abs(p.x-x)<1.9&&Math.abs(dz)<14)rank+=15/(eta+.3);
+    }
+    for(const a of r.cells){
+      const dz=a.z-r.d;
+      if(!a.taken&&dz>=0&&dz<65&&Math.abs(a.x-x)<1.5)rank-=5*(1-dz/90);
+    }
+    for(const a of r.coins){
+      const dz=a.z-r.d;
+      if(!a.taken&&dz>=0&&dz<55&&Math.abs(a.x-x)<1.5)rank-=2*(1-dz/80);
+    }
+    return {i,rank}
+  }).sort((a,b)=>a.rank-b.rank);
+  if(candidates[0].i!==r.lane&&Math.abs(r.x-lanes[r.lane])<.9)r.steer(candidates[0].i-r.lane);
+  r.step(dt,{boost:r.nitro>4&&(r.boost||r.nitro>18&&(r.gap<65||r.nitro>85))});
+}
+assert.equal(routes.length,8);assert.deepEqual(routes.slice(0,3).map(r=>r.length),[2400,4200,Infinity]);
+for(let i=0;i<routes.length;i++){
+ const a=new Race(i),b=new Race(i);
+ assert.deepEqual(a.cars,b.cars);assert.deepEqual(a.coins,b.coins);assert.deepEqual(a.policeCars,b.policeCars);
+ for(let tick=0;tick<20000&&!a.done&&(i!==2||a.d<8000);tick++)pilot(a,.1);
+  assert(Number.isInteger(a.credits)&&a.credits>0);
+ if(i===2)assert(a.d>=8000&&!a.done,'Endless route should be sustainable');
+ else assert.equal(a.done,'escape','Default car can complete track '+i);
+ assert(a.speed<=maxSpeed);
+ console.log('track',i,a.done||'running',Math.round(a.d)+'m',Math.round(a.time)+'s',a.crashes+' crashes',a.credits+' credits');
+}
+const r=new Race(0,{carId:'test',stats:{speed:99,accel:NaN,grip:5,nitro:0,armor:1.2}});
+assert.equal(r.carId,'test');assert.equal(r.stats.speed,1.18);assert.equal(r.stats.accel,1);assert.equal(r.stats.grip,1.25);
+
+assert.equal(new Race().carId,'vortex');
+const pickup=new Race(0),coin=pickup.coins[0];
+pickup.d=coin.z-1;pickup.x=coin.x;pickup.lane=lanes.indexOf(coin.x);
+pickup.step(.05);
+assert.equal(pickup.credits,coin.value);assert.equal(pickup.events.filter(e=>e==='coin').length,1);
+pickup.step(.03);assert.equal(pickup.credits,coin.value);
+const patrol=new Race(0),police=patrol.policeCars[0];
+police.z=patrol.d;police.x=patrol.x;police.lane=patrol.lane;police.decision=10;
+patrol.chase(.01,.85);assert.equal(patrol.crashes,1);
+assert(patrol.events.includes('police')&&patrol.events.includes('crash'));assert(police.cooldown>0);
+patrol.chase(.01,.85);assert.equal(patrol.crashes,1);
+const vanilla=new Race(6),tuned=new Race(6,{carId:'tuned',stats:{speed:1.18,accel:1.25,grip:1.25,nitro:1.25,armor:1.25}});
+for(const a of [vanilla,tuned]){a.cars=[];a.policeCars=[];a.cells=[];a.coins=[];a.next=Infinity;}
+for(let k=0;k<15;k++){vanilla.step(.1,{boost:true});tuned.step(.1,{boost:true})}
+assert(tuned.speed>vanilla.speed);assert(tuned.nitro>vanilla.nitro);
+assert(tuned.speed<=maxSpeed);
+console.log('PASS upgrades, coin deduplication, police collision and cooldown, deterministic routes');

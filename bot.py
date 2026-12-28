@@ -1822,6 +1822,20 @@ async def start(
 ):
     context.user_data.pop("support_mode", None)
     payload = context.args[0] if context.args else ""
+    nr_match = re.fullmatch(r"nr_(NR[0-9A-F]{8})", payload, re.IGNORECASE)
+    if nr_match and update.effective_chat.type == "private":
+        room = nr_match.group(1).upper()
+        invite_url = f"{SHOP_URL}?nr_room={room}"
+        await update.effective_message.reply_text(
+            f"🏎 Night Run\nПриглашение в гонку · {room}",
+            reply_markup=InlineKeyboardMarkup([[
+                InlineKeyboardButton(
+                    "🏎 Войти в комнату",
+                    web_app=WebAppInfo(url=invite_url),
+                )
+            ]]),
+        )
+        return
     match = re.fullmatch(r"bw_(BW[A-Z0-9]{4,20})(?:_([A-F0-9]{24}))?", payload, re.IGNORECASE)
     if match and update.effective_chat.type == "private":
         room = match.group(1).upper()

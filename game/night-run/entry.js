@@ -77,10 +77,11 @@
   window.addEventListener('message',ev=>{
     if(frame&&ev.origin===location.origin&&ev.source===frame.contentWindow&&ev.data?.type==='night-run:exit')close()
   });
-  card.onclick=ev=>{
+  function openRace(invitedRoom='',trusted=false){
     if(frame)return;
-    const url=new URL('game.html?v=5',base);
+    const url=new URL('game.html?v=6',base);
     url.searchParams.set('lang',uz()?'uz':'ru');
+    if(/^NR[0-9A-F]{8}$/.test(invitedRoom))url.searchParams.set('nr_room',invitedRoom);
     frame=document.createElement('iframe');
     frame.id='nightRunFrame';frame.title='Night Run';frame.allow='fullscreen';frame.src=url.href;
     frame.style.cssText='display:block!important;position:fixed!important;inset:0 auto auto 0!important;width:100vw!important;height:100dvh!important;min-width:0!important;min-height:0!important;max-width:none!important;max-height:none!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;transform:none!important;z-index:2147483646;background:#070c1c;box-sizing:border-box';
@@ -100,10 +101,19 @@
     hadBack=api?.BackButton?.isVisible;
     swipes=api?.isVerticalSwipesEnabled&&api?.isVersionAtLeast?.('7.7');
     try{
-      if(ev.isTrusted&&typeof requestStarsFullscreen==='function')requestStarsFullscreen(true);
+      if(trusted&&typeof requestStarsFullscreen==='function')requestStarsFullscreen(true);
       api?.BackButton?.onClick(back);api?.BackButton?.show();
       if(swipes)api.disableVerticalSwipes();
     }catch{}
-  };
+  }
+  card.onclick=ev=>openRace('',ev.isTrusted);
+  const params=new URLSearchParams(location.search);
+  const start=String(api?.initDataUnsafe?.start_param||'');
+  const room=(params.get('nr_room')||(/^nr_(NR[0-9A-F]{8})$/i.exec(start)?.[1])||'').toUpperCase();
+  if(/^NR[0-9A-F]{8}$/.test(room)){
+    try{if(typeof showPage==='function')showPage('game')}catch{}
+    openRace(room,false);
+    try{const clean=new URL(location.href);clean.searchParams.delete('nr_room');history.replaceState(history.state,'',clean.href)}catch{}
+  }
   window.addEventListener('pagehide',close)
 })();

@@ -1455,6 +1455,10 @@ window.getBlockWorldInviteLink=function(room,token=""){
   if(bwInviteBot)return "https://t.me/"+bwInviteBot+"?start=bw_"+room+"_"+token;
   const url=new URL(location.pathname,location.origin);url.searchParams.set("bw_room",room);url.searchParams.set("bw_ticket",token);return url.href;
 };
+window.getNightRunInviteLink=function(room){
+  if(!/^NR[0-9A-F]{8}$/.test(room))return "";
+  return "https://t.me/"+(bwInviteBot||"Star_Shop_27_Bot")+"?start=nr_"+room;
+};
 window.shareBlockWorldInvite=function(room,token){
   const link=window.getBlockWorldInviteLink(room,token);if(!link)return false;
   const text="🎮 Block World — одноразовое приглашение (15 минут)";
@@ -2821,7 +2825,7 @@ openBlockWorldInvitation();
   settle();
 })();
 </script>
-<script src="./design/amber/language.js?v=261228-nr5"></script>
+<script src="./design/amber/language.js?v=261228-nr6"></script>
 <script>
 (() => {
  const sheet=document.getElementById("amberSettingsSheet"), select=document.getElementById("amberLanguage"), title=document.getElementById("amberSettingsTitle"), language=document.getElementById("amberLanguageOptions");

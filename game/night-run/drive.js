@@ -321,17 +321,18 @@ function startSolo(){
   if(!hasTelegramAuth()){launchRace();return}
   connectOnline('solo');
 }
-function friendMenu(){
+function friendMenu(inviteCode=''){
   leaveOnline();
   const p=panel('lobby',t('Гонка с другом','Do‘st bilan poyga'));
   p.text(routes[route].name[lang]);
   if(!hasTelegramAuth()){
     p.text(t('Открой игру через Telegram, чтобы играть онлайн.','Onlayn o‘ynash uchun Telegram orqali oching.'));
+    if(validRoom(inviteCode)){p.text(t('Код комнаты: ','Xona kodi: ')+inviteCode);p.button(t('Открыть Telegram','Telegramni ochish'),()=>window.open(roomInviteLink(inviteCode),'_blank','noopener,noreferrer'),true)}
     p.button(backLabel,start);return;
   }
   p.button(t('Создать комнату','Xona yaratish'),()=>{soundStart();connectOnline('create')},true);
   const inputCode=document.createElement('input');inputCode.className='room-code-input';
-  inputCode.placeholder=t('Код комнаты','Xona kodi');inputCode.autocomplete='off';inputCode.maxLength=12;inputCode.autocapitalize='characters';inputCode.setAttribute('aria-label',inputCode.placeholder);
+  inputCode.placeholder=t('Код комнаты','Xona kodi');if(validRoom(inviteCode))inputCode.value=inviteCode;inputCode.autocomplete='off';inputCode.maxLength=12;inputCode.autocapitalize='characters';inputCode.setAttribute('aria-label',inputCode.placeholder);
   const join=()=>{const code=inputCode.value.trim().toUpperCase();if(code){soundStart();connectOnline('join',code)}};
   inputCode.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();e.stopPropagation();join()}});
   p.page.append(inputCode);p.button(t('Войти в комнату','Xonaga kirish'),join);
@@ -361,6 +362,22 @@ function onlineFailed(){
   p.text(t('Проверь интернет или код комнаты и попробуй ещё раз.','Internet yoki xona kodini tekshirib qayta urinib ko‘ring.'));
   p.button(t('Повторить','Qayta urinish'),friendMenu,true);p.button(backLabel,start);
 }
+const validRoom=room=>typeof room==='string'&&/^NR[0-9A-F]{8}$/.test(room);
+function roomInviteLink(room){
+  if(!validRoom(room))return '';
+  try{if(embedded&&typeof parent.getNightRunInviteLink==='function')return parent.getNightRunInviteLink(room)}catch{}
+  return 'https://t.me/Star_Shop_27_Bot?start=nr_'+room;
+}
+function shareRoom(room){
+  const link=roomInviteLink(room);if(!link)return;
+  const message=t('🏎 Night Run — присоединяйся к моей гонке!','🏎 Night Run — poygamga qo‘shiling!');
+  const share='https://t.me/share/url?url='+encodeURIComponent(link)+'&text='+encodeURIComponent(message);
+  try{
+    const tg=(embedded?parent.Telegram:window.Telegram)?.WebApp;
+    if(tg?.initData&&typeof tg.openTelegramLink==='function'){tg.openTelegramLink(share);return}
+  }catch{}
+  window.open(share,'_blank','noopener,noreferrer');
+}
 function roomView(room){
   friendRoom=room;
   if(Number.isInteger(room.track)&&routes[room.track])route=room.track;
@@ -368,7 +385,15 @@ function roomView(room){
   p.text(routes[route].name[lang]);
   const tag=document.createElement('button');tag.className='room-code';
   tag.textContent=String(room.code);tag.onclick=async()=>{try{await navigator.clipboard.writeText(String(room.code));tag.textContent=t('Скопировано','Nusxalandi');setTimeout(()=>{if(tag.isConnected)tag.textContent=String(room.code)},1000)}catch{}};
-  p.page.append(tag);p.text(t('Отправь код другу.','Kodni do‘stingizga yuboring.'));
+  p.page.append(tag);
+  if(room.role==='host'&&validRoom(room.code)){
+    p.button(t('Пригласить друга','Do‘stni taklif qilish'),()=>shareRoom(room.code),true);
+    const copy=p.button(t('Скопировать ссылку','Havolani nusxalash'),async()=>{
+      try{await navigator.clipboard.writeText(roomInviteLink(room.code));copy.textContent=t('Ссылка скопирована','Havola nusxalandi')}
+      catch{const field=document.createElement('input');field.className='room-code-input';field.value=roomInviteLink(room.code);field.readOnly=true;p.page.append(field);field.focus();field.select()}
+    });
+  }
+  p.text(t('Друг откроет приглашение и войдёт в твою комнату.','Do‘stingiz taklifni ochib xonaga kiradi.'));
   p.metric(t('Игроки','O‘yinchilar'),String(room.players?.length||1)+'/2');
   for(const player of room.players||[])p.text((player.id===online?.id?t('Ты','Siz'):t('Друг','Do‘st'))+' · '+String(player.name||'Racer'));
   if(room.role==='host'){
@@ -569,4 +594,9 @@ el('start').onclick=start;el('pause').onclick=pause;el('ranking').onclick=showRa
 el('before').onclick=()=>labStep(-1);el('after').onclick=()=>labStep(1);
 el('labClose').onclick=settings;
 menu();soundIcon();el('start').disabled=false;
+const incomingRoom=(nrQuery.get('nr_room')||'').toUpperCase();
+if(validRoom(incomingRoom)){
+  if(hasTelegramAuth())connectOnline('join',incomingRoom);
+  else friendMenu(incomingRoom);
+}
 

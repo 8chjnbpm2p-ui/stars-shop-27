@@ -1,0 +1,407 @@
+"""Night Run: authenticated, separate two-player rooms and casual per-route records.
+
+Nothing here accesses shop orders, balances, or personal Telegram details in public
+packets. Rooms are temporary, and records are one best value per anonymous racer.
+The relay validates plausible monotonic client progress; it is not an authoritative
+anti-cheat simulation and the leaderboard is not suitable for prizes.
+"""
+import asyncio
+import hashlib
+import hmac
+import json
+import logging
+import math
+import re
+import secrets
+import sqlite3
+import time
+from pathlib import Path
+from collections import defaultdict, deque
+
+from aiohttp import web, WSMsgType
+
+LOGGER = logging.getLogger(__name__)
+TRACKS = (2400, 4200, None)
+CODE = re.compile(r"NR[0-9A-F]{8}")
+MAX_SOCKETS = 64
+MAX_MESSAGE = 16384
+MAX_SECONDS = 1800
+MAX_DISTANCE = MAX_SECONDS * 78
+TOP_SIZE = 20
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS night_run_records_v1 (
+    track INTEGER NOT NULL CHECK (track >= 0 AND track <= 2),
+    racer_id TEXT NOT NULL,
+    distance REAL NOT NULL,
+    elapsed REAL NOT NULL,
+    updated_at REAL NOT NULL,
+    PRIMARY KEY (track, racer_id)
+)
+"""
+
+
+class RecordStore:
+    """Only accesses a dedicated table; never falls back from a configured DB."""
+    def __init__(self, dsn="", sqlite_path="night_run_records.db"):
+        self.dsn = dsn
+        self.sqlite_path = str(sqlite_path)
+
+    def _connect(self):
+        if self.dsn:
+            import psycopg
+            return psycopg.connect(self.dsn, connect_timeout=5)
+        Path(self.sqlite_path).parent.mkdir(parents=True, exist_ok=True)
+        return sqlite3.connect(self.sqlite_path, timeout=5)
+
+    def _sql(self, query):
+        return query.replace("?", "%s") if self.dsn else query
+
+    def put(self, track, racer_id, distance, elapsed):
+        q = """
+            INSERT INTO night_run_records_v1
+            (track,racer_id,distance,elapsed,updated_at) VALUES (?,?,?,?,?)
+            ON CONFLICT (track,racer_id) DO UPDATE SET
+                distance=excluded.distance,elapsed=excluded.elapsed,
+                updated_at=excluded.updated_at
+            WHERE (excluded.track=2 AND excluded.distance > night_run_records_v1.distance)
+               OR (excluded.track<>2 AND excluded.elapsed < night_run_records_v1.elapsed)
+        """
+        conn = self._connect()
+        try:
+            with conn:
+                conn.execute(SCHEMA)
+                conn.execute(self._sql(q), (track, racer_id, distance, elapsed, time.time()))
+        finally:
+            conn.close()
+
+    def top(self, track):
+        order = "distance DESC, elapsed ASC" if track == 2 else "elapsed ASC"
+        conn = self._connect()
+        try:
+            with conn:
+                conn.execute(SCHEMA)
+                return conn.execute(
+                    self._sql("SELECT racer_id,distance,elapsed FROM night_run_records_v1 WHERE track=? ORDER BY " + order + ",racer_id ASC LIMIT ?"),
+                    (track, TOP_SIZE),
+                ).fetchall()
+        finally:
+            conn.close()
+
+
+def track_id(value):
+    return value if type(value) is int and value in (0, 1, 2) else None
+
+
+def number(v, lower, upper):
+    return type(v) in (float, int) and lower <= v <= upper and math.isfinite(v)
+
+
+def validate_progress(packet, player, elapsed, track, finish=False):
+    """Validate bounds and monotonically plausible progress in game time."""
+    if not isinstance(packet, dict):
+        return None
+    d, x = packet.get("d"), packet.get("x")
+    speed, t = packet.get("speed"), packet.get("time")
+    end = packet.get("done", "")
+    limit_d = TRACKS[track] or MAX_DISTANCE
+    if not (number(d, 0, limit_d + .2) and number(x, -5.7, 5.7)
+            and number(speed, 0, 78) and number(t, 0, MAX_SECONDS)
+            and elapsed >= -.25 and t <= elapsed + 1 and d <= 78 * t + 10):
+        return None
+    if finish:
+        if end not in ("escape", "caught") or t < .1:
+            return None
+        if end == "escape" and (track == 2 or d < limit_d - .2):
+            return None
+        if end == "caught" and track != 2 and d >= limit_d - .1:
+            return None
+    elif end != "":
+        return None
+    old = player["state"]
+    dt = t - old["time"]
+    if player["finished"] or dt < -.001 or d < old["d"] - .2 or d - old["d"] > 78 * max(dt, 0) + 4:
+        return None
+    return {"id": player["id"], "name": player["name"], "role": player["role"],
+            "d": min(float(d), limit_d), "x": float(x), "speed": float(speed),
+            "time": float(t), "done": end}
+
+
+def winner(players, track):
+    if not players or not all(p["finished"] for p in players):
+        return None
+    if len(players) == 1:
+        return players[0]["id"]
+    a, b = [p["state"] for p in players]
+    def ranking(p):
+        return (p["done"] == "escape", -p["time"] if p["done"] == "escape" else p["d"])
+    if track == 2:
+        key = lambda p: (p["d"],)
+    else:
+        key = ranking
+    return None if key(a) == key(b) else (a if key(a) > key(b) else b)["id"]
+
+
+def install_night_run(app, verify, allowed_origin, public_key, store):
+    rooms, active, sockets = {}, set(), set()
+    rank_calls = defaultdict(deque)
+    rank_lock = asyncio.Semaphore(1)
+    key = public_key.encode()
+
+    def racer_id(uid):
+        return hmac.new(key, ("night-run:" + str(uid)).encode(), hashlib.sha256).hexdigest()[:16].upper()
+
+    def racer_name(rid):
+        return "Racer-" + rid[:6]
+
+    def packet_user(request):
+        token = request.headers.get("X-Telegram-Init-Data", "")
+        if not token:
+            auth = request.headers.get("Authorization", "")
+            if auth.startswith("tma "):
+                token = auth[4:]
+        return verify(token) if token and len(token) <= 15000 else None
+
+    async def rank(request):
+        if request.headers.get("Origin") != allowed_origin:
+            return web.json_response({"error": "Origin not allowed"}, status=403)
+        user = packet_user(request)
+        if not user:
+            return web.json_response({"error": "Open the game through Telegram"}, status=401)
+        try:
+            track = track_id(int(request.match_info["track"]))
+        except (ValueError, KeyError):
+            track = None
+        if track is None:
+            return web.json_response({"error": "Unknown track"}, status=400)
+        now = time.monotonic()
+        # Bounded map and per-account budget; do not retain a growing user list.
+        for uid in list(rank_calls):
+            q = rank_calls[uid]
+            while q and now - q[0] >= 60:
+                q.popleft()
+            if not q:
+                del rank_calls[uid]
+        if len(rank_calls) >= 512 and user["id"] not in rank_calls:
+            return web.json_response({"error": "Leaderboard busy"}, status=503)
+        q = rank_calls[user["id"]]
+        if len(q) >= 15:
+            return web.json_response({"error": "Too many requests"}, status=429)
+        q.append(now)
+        try:
+            async with rank_lock:
+                records = await asyncio.to_thread(store.top, track)
+        except Exception as exc:
+            LOGGER.warning("Night Run leaderboard unavailable (%s)", type(exc).__name__)
+            return web.json_response({"error": "Leaderboard unavailable"}, status=503)
+        own = racer_id(user["id"])
+        entries = [
+            {"rank": index + 1, "name": racer_name(rid), "distance": math.floor(d),
+             "time": round(t, 2), "you": rid == own}
+            for index, (rid, d, t) in enumerate(records)
+        ]
+        return web.json_response({"track": track, "metric": "distance" if track == 2 else "time",
+                                  "entries": entries}, headers={"Cache-Control": "no-store"})
+
+    async def send(ws, data):
+        if ws.closed:
+            return False
+        try:
+            await asyncio.wait_for(ws.send_str(json.dumps(data, ensure_ascii=False, separators=(",", ":"), allow_nan=False)), 2)
+            return True
+        except (ConnectionError, asyncio.TimeoutError, RuntimeError, ValueError):
+            return False
+
+    async def error(ws, code, message):
+        await send(ws, {"type": "error", "code": code, "message": message})
+
+    async def publish(room, data, omit=None):
+        await asyncio.gather(*(send(p["ws"], data) for p in list(room["players"].values()) if p is not omit))
+
+    async def room_state(room):
+        players = [{"id": p["id"], "name": p["name"], "role": p["role"]} for p in room["players"].values()]
+        for p in list(room["players"].values()):
+            await send(p["ws"], {"type": "room", "code": room["code"], "track": room["track"],
+                                 "role": p["role"], "id": p["id"], "phase": room["phase"], "players": players})
+
+    def new_player(ws, uid, role):
+        rid = racer_id(uid)
+        name = racer_name(rid)
+        return {"id": rid, "uid": uid, "name": name, "role": role, "ws": ws,
+                "finished": False, "last_progress": 0.0, "invalid": 0,
+                "state": {"id": rid, "name": name, "role": role,
+                          "d": 0., "x": -1.8, "speed": 24., "time": 0., "done": ""}}
+
+    async def begin(room):
+        # Set state synchronously before sending so two start requests cannot race.
+        room["phase"] = "run"
+        room["start_mono"] = time.monotonic() + 3
+        start_at = int(time.time() * 1000) + 3000
+        await publish(room, {"type": "start", "track": room["track"],
+                             "startAt": start_at, "serverNow": int(time.time() * 1000)})
+
+    async def save_result(room, player):
+        state = player["state"]
+        if room["track"] != 2 and state["done"] != "escape":
+            return
+        try:
+            async with rank_lock:
+                await asyncio.to_thread(store.put, room["track"], player["id"], state["d"], state["time"])
+            await send(player["ws"], {"type": "ranked", "track": room["track"]})
+        except Exception as exc:
+            LOGGER.warning("Night Run record could not be saved (%s)", type(exc).__name__)
+            await send(player["ws"], {"type": "ranking-error", "message": "Leaderboard unavailable"})
+
+    async def relay(request):
+        if request.headers.get("Origin") != allowed_origin:
+            return web.json_response({"error": "Origin not allowed"}, status=403)
+        if len(sockets) >= MAX_SOCKETS:
+            return web.json_response({"error": "Game server busy"}, status=503)
+        ws = web.WebSocketResponse(heartbeat=25, max_msg_size=MAX_MESSAGE, compress=False)
+        sockets.add(ws)
+        uid = room = player = None
+        counted = False
+        try:
+            await ws.prepare(request)
+            msg = await ws.receive(timeout=10)
+            if msg.type != WSMsgType.TEXT:
+                return ws
+            try:
+                auth = json.loads(msg.data)
+            except ValueError:
+                return ws
+            if not isinstance(auth, dict) or auth.get("type") != "auth":
+                return ws
+            token = auth.get("initData")
+            user = verify(token) if isinstance(token, str) and len(token) <= 15000 else None
+            if not user:
+                await error(ws, "auth", "Открой игру через Telegram заново.")
+                return ws
+            uid = user["id"]
+            if uid in active:
+                await error(ws, "busy", "Закрой другое окно Night Run.")
+                return ws
+            active.add(uid)
+            counted = True
+            mode = auth.get("mode")
+            if mode in ("create", "solo"):
+                track = track_id(auth.get("track"))
+                if track is None:
+                    await error(ws, "track", "Неизвестная трасса.")
+                    return ws
+                code = "NR" + secrets.token_hex(4).upper()
+                while code in rooms:
+                    code = "NR" + secrets.token_hex(4).upper()
+                player = new_player(ws, uid, "host")
+                room = {"code": code, "track": track, "phase": "wait", "mode": mode,
+                        "players": {player["id"]: player}, "created": time.monotonic(), "start_mono": None}
+                rooms[code] = room
+            elif mode == "join":
+                code = auth.get("code")
+                candidate = rooms.get(code) if isinstance(code, str) and CODE.fullmatch(code) else None
+                if not candidate or candidate["mode"] != "create" or candidate["phase"] != "wait":
+                    await error(ws, "room", "Комната не найдена или гонка уже началась.")
+                    return ws
+                if len(candidate["players"]) != 1:
+                    await error(ws, "full", "Комната уже заполнена.")
+                    return ws
+                room = candidate
+                player = new_player(ws, uid, "guest")
+                room["players"][player["id"]] = player
+            else:
+                await error(ws, "mode", "Неизвестный режим.")
+                return ws
+            await room_state(room)
+            if room["mode"] == "solo":
+                await begin(room)
+            ticks = deque()
+            while not ws.closed:
+                # A finished player can wait for the other. The full room has a firm expiry.
+                if time.monotonic() - room["created"] > MAX_SECONDS + 180:
+                    await error(ws, "expired", "Время комнаты истекло.")
+                    break
+                msg = await ws.receive(timeout=180)
+                if msg.type != WSMsgType.TEXT:
+                    if msg.type in (WSMsgType.CLOSE, WSMsgType.CLOSED, WSMsgType.ERROR):
+                        break
+                    continue
+                now = time.monotonic()
+                while ticks and now - ticks[0] >= 1:
+                    ticks.popleft()
+                if len(ticks) >= 30:
+                    await error(ws, "rate", "Слишком много игровых данных.")
+                    break
+                ticks.append(now)
+                try:
+                    packet = json.loads(msg.data)
+                except ValueError:
+                    continue
+                if not isinstance(packet, dict):
+                    continue
+                kind = packet.get("type")
+                if kind == "ping":
+                    continue
+                if kind == "start" and player["role"] == "host" and room["phase"] == "wait":
+                    if len(room["players"]) != 2:
+                        await error(ws, "waiting", "Сначала дождись друга.")
+                    else:
+                        await begin(room)
+                elif kind in ("progress", "finish") and room["phase"] == "run":
+                    finish = kind == "finish"
+                    if not finish and now - player["last_progress"] < .08:
+                        continue
+                    if player["finished"]:
+                        continue
+                    state = validate_progress(packet, player, now - room["start_mono"], room["track"], finish)
+                    if state is None:
+                        player["invalid"] += 1
+                        if player["invalid"] > 20 or finish:
+                            await error(ws, "progress", "Результат не прошёл проверку.")
+                            break
+                        continue
+                    player["last_progress"] = now
+                    player["state"] = state
+                    player["finished"] = finish
+                    await publish(room, {"type": "peer", "player": state}, omit=player)
+                    if finish:
+                        if all(p["finished"] for p in room["players"].values()):
+                            room["phase"] = "end"
+                            all_players = list(room["players"].values())
+                            await publish(room, {"type": "result", "players": [p["state"] for p in all_players],
+                                                 "winner": winner(all_players, room["track"])})
+                        await save_result(room, player)
+                elif kind == "leave":
+                    break
+        except (asyncio.TimeoutError, ConnectionError):
+            pass
+        finally:
+            if room and player:
+                if room["phase"] == "wait" and player["role"] == "guest":
+                    room["players"].pop(player["id"], None)
+                    if room["players"]:
+                        await room_state(room)
+                elif room["phase"] == "run" and player["finished"]:
+                    # Keep a finished racer's state until their friend also finishes.
+                    pass
+                elif room["phase"] == "end":
+                    if rooms.get(room["code"]) is room:
+                        rooms.pop(room["code"], None)
+                else:
+                    if rooms.get(room["code"]) is room:
+                        rooms.pop(room["code"], None)
+                    await publish(room, {"type": "closed", "reason": "peer-left"}, omit=player)
+                    for p in list(room["players"].values()):
+                        if p is not player:
+                            await p["ws"].close(code=1000, message=b"Night Run room ended")
+            if counted:
+                active.discard(uid)
+            sockets.discard(ws)
+            await ws.close()
+        return ws
+
+    async def cleanup(_app):
+        await asyncio.gather(*(ws.close(code=1001) for ws in list(sockets)), return_exceptions=True)
+
+    app.router.add_get("/api/game/night-run/relay", relay)
+    app.router.add_get("/api/game/night-run/leaderboard/{track}", rank)
+    app.on_shutdown.append(cleanup)

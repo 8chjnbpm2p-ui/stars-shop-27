@@ -1,0 +1,140 @@
+/* Night Run authenticated transport, independent of the renderer. */
+const BASE = 'https://starsshopbot27.onrender.com/api/game/night-run/';
+function endpoint(path){return new URL(path,BASE)}
+function initData(){
+  // Same-origin parent owns Telegram.WebApp when this game is embedded.
+  try{
+    if(window.parent!==window&&window.parent.location.origin===window.location.origin){
+      const raw=window.parent.Telegram?.WebApp?.initData;
+      if(typeof raw==='string'&&raw.length>0&&raw.length<=15000)return raw;
+    }
+  }catch{}
+  const raw=window.Telegram?.WebApp?.initData;
+  return typeof raw==='string'&&raw.length>0&&raw.length<=15000?raw:'';
+}
+export const hasTelegramAuth=()=>!!initData();
+const trackValid=v=>Number.isInteger(v)&&v>=0&&v<=2;
+const errorText='Сервер гонок недоступен. Попробуй снова.';
+export async function leaderboard(track){
+  if(!trackValid(track))throw Error('Неизвестная трасса.');
+  const raw=initData();
+  if(!raw)throw Error('Открой игру через Telegram.');
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),8000);
+  try{
+    const r=await fetch(endpoint('leaderboard/'+track),{
+      headers:{'X-Telegram-Init-Data':raw},credentials:'omit',cache:'no-store',signal:controller.signal,redirect:'error'
+    });
+    if(!r.ok)throw Error(r.status===401?'Открой игру через Telegram заново.':errorText);
+    const data=await r.json();
+    if(data?.track!==track||!Array.isArray(data.entries)||!['time','distance'].includes(data.metric))throw Error(errorText);
+    return data;
+  }finally{clearTimeout(timer)}
+}
+export class NightRunOnline{
+  constructor({onEvent=()=>{}}={}){
+    this.onEvent=onEvent;this.ws=null;this.timer=0;this.pingTimer=0;this.pending=null;
+    this.id=null;this.code=null;this.track=null;this.role=null;this.phase='idle';this.players=[];
+    this.last=0;this.finished=false;
+  }
+  emit(e){try{this.onEvent(e)}catch(err){console.error('Night Run callback failed',err)}}
+  create(track){return this.connect('create',track)}
+  solo(track){return this.connect('solo',track)}
+  join(code){return this.connect('join',String(code||'').trim().toUpperCase())}
+  connect(mode,arg){
+    this.close();
+    if(!hasTelegramAuth())return Promise.reject(Error('Открой игру через Telegram.'));
+    if(mode==='join'&&!/^NR[0-9A-F]{8}$/.test(arg))return Promise.reject(Error('Проверь код комнаты.'));
+    if(mode!=='join'&&!trackValid(arg))return Promise.reject(Error('Неизвестная трасса.'));
+    this.phase='connecting';this.finished=false;this.last=0;
+    const url=endpoint('relay');url.protocol='wss:';
+    return new Promise((resolve,reject)=>{
+      let ws;
+      try{ws=new WebSocket(url.href)}catch(e){this.phase='idle';reject(Error(errorText));return}
+      this.ws=ws;
+      this.pending={resolve,reject};
+      const fail=(message,code='network')=>{
+        if(this.ws!==ws)return;
+        const pending=this.pending;
+        if(pending){this.pending=null;pending.reject(Error(message))}
+        this.emit({type:'error',code,message});
+        if(this.ws===ws)this.close();
+      };
+      this.timer=setTimeout(()=>fail(errorText,'timeout'),8000);
+      ws.onopen=()=>{
+        if(this.ws!==ws)return;
+        const raw=initData();
+        if(!raw){fail('Открой игру через Telegram заново.','auth');return}
+        this.send({type:'auth',initData:raw,mode,...(mode==='join'?{code:arg}:{track:arg})});
+      };
+      ws.onmessage=e=>{
+        if(this.ws!==ws||typeof e.data!=='string')return;
+        let msg;
+        try{msg=JSON.parse(e.data)}catch{return}
+        if(!msg||typeof msg!=='object')return;
+        if(msg.type==='room'){
+          if(!trackValid(msg.track)||!Array.isArray(msg.players)||!['host','guest'].includes(msg.role))return;
+          this.id=msg.id;this.code=msg.code;this.track=msg.track;this.role=msg.role;
+          this.players=msg.players;this.phase=msg.phase;
+          const pending=this.pending;
+          if(pending){
+            clearTimeout(this.timer);this.timer=0;this.pending=null;
+            this.pingTimer=setInterval(()=>this.send({type:'ping'}),20000);
+            pending.resolve(msg);
+          }
+          this.emit(msg);
+        }else if(msg.type==='start'){
+          if(!trackValid(msg.track)||!Number.isFinite(msg.startAt)||!Number.isFinite(msg.serverNow))return;
+          this.phase='run';this.finished=false;this.last=0;
+          // Use relative server time rather than trusting device wall clock.
+          const delayMs=Math.min(3000,Math.max(0,msg.startAt-msg.serverNow));
+          this.emit({...msg,delayMs});
+        }else if(msg.type==='result'){
+          this.phase='end';this.emit(msg);
+        }else if(msg.type==='peer'||msg.type==='ranked'||msg.type==='ranking-error'){
+          this.emit(msg);
+        }else if(msg.type==='error'){
+          if(this.pending){fail(String(msg.message||errorText),msg.code);return}
+          this.emit(msg);
+        }else if(msg.type==='closed'){
+          this.emit(msg);
+          if(this.ws===ws)this.close();
+        }
+      };
+      ws.onerror=()=>{if(this.ws===ws&&this.pending)fail(errorText)};
+      ws.onclose=()=>{
+        if(this.ws!==ws)return;
+        const pending=this.pending,wasEnd=this.phase==='end';
+        this.ws=null;this.pending=null;this.phase='idle';
+        clearTimeout(this.timer);clearInterval(this.pingTimer);this.timer=this.pingTimer=0;
+        if(pending)pending.reject(Error(errorText));
+        else if(!wasEnd)this.emit({type:'closed',reason:'network'});
+      };
+    });
+  }
+  send(packet){
+    if(!this.ws||this.ws.readyState!==WebSocket.OPEN||this.ws.bufferedAmount>32000)return false;
+    try{this.ws.send(JSON.stringify(packet));return true}catch{return false}
+  }
+  start(){return this.role==='host'&&this.phase==='wait'&&this.players.length===2&&this.send({type:'start'})}
+  update(race){
+    if(this.phase!=='run'||this.finished||!race||race.done||race.id!==this.track)return false;
+    const now=performance.now();if(now-this.last<125)return false;
+    if(this.send({type:'progress',d:race.d,x:race.x,speed:race.speed,time:race.time,done:''})){
+      this.last=now;return true;
+    }
+    return false;
+  }
+  finish(race){
+    if(this.phase!=='run'||this.finished||!race||race.id!==this.track||!['escape','caught'].includes(race.done))return false;
+    const sent=this.send({type:'finish',d:race.d,x:race.x,speed:race.speed,time:race.time,done:race.done});
+    if(sent)this.finished=true;
+    return sent;
+  }
+  close(){
+    const ws=this.ws,pending=this.pending;
+    this.ws=null;this.pending=null;this.phase='idle';this.players=[];this.role=null;this.track=null;this.id=null;this.code=null;
+    clearTimeout(this.timer);clearInterval(this.pingTimer);this.timer=this.pingTimer=0;
+    if(pending)pending.reject(Error('Соединение отменено.'));
+    if(ws){ws.onclose=ws.onopen=ws.onmessage=ws.onerror=null;try{ws.close()}catch{}}
+  }
+}

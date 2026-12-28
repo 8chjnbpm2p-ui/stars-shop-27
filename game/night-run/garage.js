@@ -104,15 +104,56 @@ export function vehicle(type,carOrVisuals,visuals){
     [-2.22,.78,.53],[-1.99,1,.69],[-1.5,1.03,.79],[-.78,.97,.8],[.26,.94,.83],
     [1.15,1.03,.94],[1.68,1.05,.95],[2.02,1,.9],[2.14,.91,.77]
   ];
+  // Subdivide only the player's/showroom body. NPCs retain the old compact mesh.
+  // Rounded cross-section shoulders and flowing longitudinal panels replace the
+  // very broad planar faces without introducing individual draw calls.
+  const rounded=hero?body.flatMap((p,i)=>{
+    if(i===body.length-1)return [p];
+    const a=body[Math.max(0,i-1)],b=body[i+1],c=body[Math.min(body.length-1,i+2)];
+    return [0,1/3,2/3].map(t=>{
+      const smooth=k=>{
+        const m0=(b[k]-a[k])*.5,m1=(c[k]-p[k])*.5,t2=t*t,t3=t2*t;
+        return limit((2*t3-3*t2+1)*p[k]+(t3-2*t2+t)*m0+(-2*t3+3*t2)*b[k]+(t3-t2)*m1,Math.min(p[k],b[k]),Math.max(p[k],b[k]));
+      };
+      return [p[0]+(b[0]-p[0])*t,smooth(1),smooth(2)];
+    });
+  }):body;
+  const section=(w,h)=>hero?[
+    [-w*.84,.14],[-w*.94,.19],[-w*.986,.27],[-w,.35],[-w,h*.65],[-w*.987,h*.80],
+    [-w*.95,h*.93],[-w*.86,h],[-w*.69,h+.022],[-w*.40,h+.03],[0,h+.033],
+    [w*.40,h+.03],[w*.69,h+.022],[w*.86,h],[w*.95,h*.93],[w*.987,h*.80],
+    [w,h*.65],[w,.35],[w*.986,.27],[w*.94,.19],[w*.84,.14]
+  ]:[[-w*.84,.14],[-w,.35],[-w,h*.81],[-w*.86,h],[-w*.59,h+.025],[w*.59,h+.025],[w*.86,h],[w,h*.81],[w,.35],[w*.84,.14]];
   let prev;
-  for(const [z,w,h] of body){
-    let ring=[[-w*.84,.14],[-w,.35],[-w,h*.81],[-w*.86,h],[-w*.59,h+.025],[w*.59,h+.025],[w*.86,h],[w,h*.81],[w,.35],[w*.84,.14]].map(([a,b])=>[a,b,z]);
+  for(let n=0;n<rounded.length;n++){
+    const [z,w,h]=rounded[n],ring=section(w,h).map(([a,b])=>[a,b,z]);
     if(prev)for(let i=0;i<ring.length;i++){
       const j=(i+1)%ring.length;
       quad(prev[i],ring[i],ring[j],prev[j],color,group);
     }
-    for(let i=1;i<ring.length-1;i++)tri(ring[0],ring[i],ring[i+1],color,group);
+    // Internal caps were unnecessary for closed exterior panels.
+    if(!hero||n===0||n===rounded.length-1)for(let i=1;i<ring.length-1;i++)tri(ring[0],ring[i],ring[i+1],color,group);
     prev=ring;
+  }
+  function bodySide(z,y){
+    let [a,b]=[rounded[0],rounded[rounded.length-1]];
+    for(let i=1;i<rounded.length;i++)if(z<=rounded[i][0]){a=rounded[i-1];b=rounded[i];break}
+    const t=limit((z-a[0])/(b[0]-a[0]||1),0,1),w=a[1]+(b[1]-a[1])*t,h=a[2]+(b[2]-a[2])*t;
+    let k=1;
+    if(y<.35)k=.84+.16*limit((y-.14)/.21,0,1);
+    else if(y>h*.65){
+      const f=limit((y/h-.65)/.35,0,1);
+      k=f<.43?1-.013*f/.43:f<.8?.987-.037*(f-.43)/.37:.95-.09*(f-.8)/.2;
+    }
+    return w*k+.009;
+  }
+  function seam(sign,path,thickness=.016,col=0x1d2634){
+    for(let i=1;i<path.length;i++){
+      const [y0,z0]=path[i-1],[y1,z1]=path[i],dy=y1-y0,dz=z1-z0,l=Math.hypot(dy,dz)||1;
+      const oy=dz/l*thickness*.5,oz=-dy/l*thickness*.5;
+      const at=(y,z)=>[sign*bodySide(z,y),y,z];
+      quad(at(y0-oy,z0-oz),at(y0+oy,z0+oz),at(y1+oy,z1+oz),at(y1-oy,z1-oz),col);
+    }
   }
   const roof=shape?.roof??(hero?1.33:1.49);
   const glass=0x162643;
@@ -127,11 +168,52 @@ export function vehicle(type,carOrVisuals,visuals){
     }
     top=p;
   }
+  if(hero){
+    // Windshield rubber seals, slim pillars, door-window trim and twin wipers.
+    const a=cabin[0],b=cabin[1],topPoint=(t,x,offset=.011)=>{
+      const w=a[1]+(b[1]-a[1])*t,h=a[2]+(b[2]-a[2])*t,z=a[0]+(b[0]-a[0])*t;
+      return [w*.86*x,h+offset,z-.005];
+    };
+    for(const sign of [-1,1]){
+      quad(topPoint(.015,sign*.91),topPoint(.015,sign*.99),topPoint(.985,sign*.99),topPoint(.985,sign*.91),black);
+      // A restrained tinted highlight inside each edge of the windshield.
+      quad(topPoint(.12,sign*.68,.014),topPoint(.12,sign*.77,.014),topPoint(.83,sign*.77,.014),topPoint(.83,sign*.68,.014),0x2c455d,'glass');
+      quad(topPoint(.08,sign*.85,.018),topPoint(.08,sign*.80,.018),topPoint(.26,sign*.15,.018),topPoint(.26,sign*.10,.018),black);
+      quad(topPoint(.25,sign*.12,.02),topPoint(.25,sign*.19,.02),topPoint(.28,sign*.53,.02),topPoint(.28,sign*.48,.02),0x263344);
+      const mid=cabin[2],z=mid[0],w=mid[1],h=mid[2];
+      quad([sign*(cabinBase+.009),.761,z-.036],[sign*(w+.009),h-.061,z-.036],[sign*(w+.009),h-.061,z+.036],[sign*(cabinBase+.009),.761,z+.036],black);
+      // The window sill follows the cabin profile, not a floating rectangle.
+      for(let i=1;i<cabin.length;i++){
+        const z0=cabin[i-1][0],z1=cabin[i][0];
+        quad([sign*(cabinBase+.012),.769,z0],[sign*(cabinBase+.012),.792,z0],
+             [sign*(cabinBase+.012),.792,z1],[sign*(cabinBase+.012),.769,z1],0x293848);
+      }
+    }
+    quad(topPoint(.02,-.99),topPoint(.02,.99),topPoint(.075,.99),topPoint(.075,-.99),black);
+    quad(topPoint(.94,-.98),topPoint(.94,.98),topPoint(.99,.98),topPoint(.99,-.98),black);
+  }
   box(0,.655,2.144,1.8,.253,.04,black);
   box(0,.28,2.096,1.76,.267,.158,black);
   box(0,.143,2.114,1.94,.095,.27,black,hero?'carbon':'flat');
   box(0,.479,2.146,.47,.128,.04,0x191d26);
   for(let i=-2;i<=2;i++)box(i*.058,.48,2.17,.036,.056,.009,0xefece8);
+  if(hero){
+    // Sculpted dark front grille, individual horizontal slats, flush splitter
+    // and lower intakes. No manufacturers' marks are copied.
+    box(0,.327,-2.238,.86,.206,.043,black);
+    box(0,.425,-2.262,.86,.019,.02,0x687987);
+    for(let j=0;j<5;j++)box(0,.245+j*.033,-2.263,.77,.013,.022,0x344653);
+    box(0,.146,-2.245,1.91,.068,.23,black,'carbon');
+    box(0,.176,-2.365,1.68,.016,.018,color,group);
+    box(0,.493,-2.227,.30,.042,.022,0x26394a);
+    box(0,.503,-2.245,.094,.023,.014,0x95aabc);
+    // Rear fascia: textured cooling panel and a tiny fictional blank plate.
+    box(0,.514,2.177,.60,.115,.025,0x1c2736);
+    box(0,.514,2.194,.47,.074,.009,0x8b9aac);
+    box(0,.514,2.201,.41,.050,.008,0x303b48);
+    for(let j=-4;j<=4;j++)box(j*.14,.283,2.201,.037,.103,.015,0x354153);
+  }
+
   for(const s of [-1,1]){
     const b=(x,y,z,w,h,l,col,k,tilt)=>box(s*x,y,z,w,h,l,col,k,(tilt||0)*s);
     b(.59,.692,2.175,.60,.068,.043,tail,'light',.055);
@@ -140,6 +222,55 @@ export function vehicle(type,carOrVisuals,visuals){
     b(.638,.497,-2.20,.43,.07,.05,0xffedcc,'light',-.11);
     b(.973,.183,0,.11,.124,3.94,black);b(1.008,.24,.03,.025,.035,3.8,color);
     if(hero){
+      // Deep lamp lenses follow the tapered nose, with projector optics and
+      // tiny LED accents instead of one flat rectangle. Retro designs keep
+      // circular lenses, others receive an angular swept housing.
+      const nose=(x,y,z)=>[x*s,y,z],paintLamp=kind==='retro'||kind==='muscle';
+      if(paintLamp){
+        for(const lx of [.44,.68]){
+          tube(s*lx,.493,-2.226,.104,.023,0x152536);
+          tube(s*lx,.493,-2.252,.082,.016,0x75889d);
+          tube(s*lx,.493,-2.271,.062,.010,0xeefaff);
+          tube(s*lx,.493,-2.283,.034,.007,0x9be5ff);
+        }
+      }else{
+        quad(nose(.27,.427,-2.251),nose(.77,.443,-2.216),nose(.93,.594,-2.067),nose(.37,.591,-2.195),black);
+        quad(nose(.32,.454,-2.256),nose(.75,.469,-2.221),nose(.87,.568,-2.097),nose(.40,.566,-2.201),0x536d8f,'glass');
+        quad(nose(.33,.555,-2.258),nose(.40,.578,-2.206),nose(.87,.584,-2.092),nose(.83,.554,-2.137),0xe6f8ff,'light');
+        for(let j=0;j<3;j++){
+          const x=.44+j*.12,z=-2.245+j*.026;
+          tube(s*x,.506,z,.043,.012,0x9cb8d3);
+          tube(s*x,.506,z-.014,.027,.008,0xe1faff);
+        }
+      }
+      // Angled lower air intake with actual vanes.
+      quad(nose(.44,.234,-2.254),nose(.81,.228,-2.214),nose(.91,.374,-2.127),nose(.48,.376,-2.231),black);
+      for(let j=0;j<3;j++)b(.68,.252+j*.039,-2.228+j*.019,.30,.013,.027,0x465768);
+      // Recessed rear lamp bezels and elegant three-segment tail signature.
+      b(.60,.688,2.137,.71,.143,.05,0x1a1e2d);
+      if(kind!=='retro'){
+        for(let j=0;j<4;j++)b(.39+j*.137,.705,2.207,.10,.032,.013,tail,'light',.055);
+        b(.62,.735,2.182,.51,.015,.014,0x5e2637);
+        if(['muscle','suv','pickup'].includes(kind))b(.60,.633,2.205,.39,.027,.014,0xfa304a,'light');
+      }
+      b(.88,.63,2.145,.073,.20,.034,0x333e4b);
+      // Authored panel shut-lines, flush metallic handles and fender vents.
+      const frontDoor=[ [.70,-.83],[.67,-.60],[.33,-.43],[.29,-.20] ];
+      const backDoor=[ [.29,-.20],[.29,.75],[.40,.89],[.72,.91] ];
+      seam(s,frontDoor,.017);seam(s,backDoor,.018);
+      seam(s,[[.744,-.60],[.737,.89]],.013,0x3c4652);
+      if(['suv','pickup','touring'].includes(kind))seam(s,[[.735,.22],[.48,.24],[.30,.26]],.017);
+      b(bodySide(.62,.695)+.013,.695,.62,.034,.039,.18,0x253443);
+      b(bodySide(.62,.695)+.031,.699,.62,.016,.017,.106,0xc0ccd3);
+      if(['suv','touring'].includes(kind))b(bodySide(-.08,.695)+.013,.695,-.08,.031,.034,.17,0x586776);
+      for(let j=0;j<3;j++){
+        const z=-.97+j*.09,y=.60-j*.029;
+        b(bodySide(z,y)+.01,y,z,.022,.035,.071,0x25313c);
+      }
+      b(bodySide(-1.50,.51)+.01,.51,-1.50,.020,.030,.13,0xffbd63,'light');
+      b(bodySide(1.57,.57)+.01,.57,1.57,.020,.024,.15,0xf7544b,'light');
+      // Roof rails and bumper edge accents are intentionally subtle.
+      b(.77,.84,1.98,.22,.025,.165,color,group);
       b(.894,.55,2.116,.082,.336,.038,dark);
       b(.608,.397,2.18,.36,.038,.028,0xff4b21,'light');
       b(1.01,.91,-.51,.20,.095,.14,black);
@@ -222,6 +353,7 @@ export function vehicle(type,carOrVisuals,visuals){
       b(.109,.9005,1.967,.093,.018,.17,black);
       b(.109,.47,2.144,.093,.12,.031,black);
       for(let i=0;i<5;i++)b(.108,.865+i*.016,2.061-i*.039,.093,.035,.075,black);
+      b(.24,.287,2.169,.33,.31,.05,0x273546);
       tube(.242*s,.297,2.17,.133,.14,metal);tube(.242*s,.297,2.205,.106,.115,0x150f1c);
       tube(.242*s,.297,2.235,.068,.09,0xff631e);
     }
@@ -248,11 +380,30 @@ export function vehicle(type,carOrVisuals,visuals){
           const a=j/5*2*Math.PI;
           tube(s*(rimX+.043),.346+.041*Math.sin(a),z+.041*Math.cos(a),.012,.006,0x202c3b,true,8);
         }
-      }else{
-        tube(1.058*s,.346,z,.239,.013,dark,true);
-        if(hero){
-          tube(1.068*s,.346,z,.163,.009,0x070816,true);
-          tube(1.076*s,.346,z,.073,.008,metal,true);
+      }else if(hero){
+        // Stock satin alloy wheels: outer machining lip, visible brake rotor,
+        // caliper, five tapered spokes and lug nuts. Upgraded rims retain their
+        // distinct six/five/ten-spoke colors and sizes above.
+        tube(s*1.063,.346,z,.273,.009,0x242d38,true,28);
+        tube(s*1.078,.346,z,.249,.012,0x9aa9bb,true,28);
+        tube(s*1.092,.346,z,.218,.010,0x17202b,true,24);
+        tube(s*1.103,.346,z,.180,.006,0x57616b,true,22);
+        b(1.112,.41,z+.115,.037,.105,.083,0xc53836);
+        const rp=(r,a,x=1.121)=>[s*x,.346+r*Math.sin(a),z+r*Math.cos(a)];
+        for(let j=0;j<5;j++){
+          const a=j/5*2*Math.PI;
+          quad(rp(.067,a-.17),rp(.224,a-.087),rp(.224,a+.087),rp(.067,a+.17),0xaab7c6);
+          quad(rp(.080,a-.125,1.125),rp(.217,a-.055,1.125),rp(.217,a-.015,1.125),rp(.080,a-.055,1.125),0xe1e6eb);
+        }
+        tube(s*1.130,.346,z,.062,.011,metal,true,16);
+        for(let j=0;j<5;j++){const a=j/5*2*Math.PI;tube(s*1.143,.346+.038*Math.sin(a),z+.038*Math.cos(a),.011,.005,0x26303f,true,8)}
+      }else tube(1.058*s,.346,z,.239,.013,dark,true);
+      if(hero){
+        // Shallow tread grooves around the rubber shoulder.
+        for(let j=0;j<16;j++){
+          const a=j/16*2*Math.PI,r=.347,q=.025;
+          const p=(x,t)=>[s*x,.346+r*Math.sin(t),z+r*Math.cos(t)];
+          quad(p(.795,a-q),p(1.053,a+q),p(1.053,a+q+.026),p(.795,a-q+.026),0x26313b);
         }
       }
     }
@@ -329,15 +480,17 @@ export function vehicle(type,carOrVisuals,visuals){
 
 // Project the same meshes to a small depth buffer on clients without WebGL.
 // Cached poses keep the per-frame work independent of triangle count.
-export function rasterCar(meshes,angle,high=true,front=false,zoom=1){
+export function rasterCar(meshes,angle,high=true,front=false,zoom=1,pitch){
   const w=high?480:220,h=Math.round(w*.69),out=pad(w,h),ctx=out.getContext('2d');
   const depth=new Float32Array(w*h).fill(1e5),image=ctx.createImageData(w,h),pix=image.data;
-  const cs=Math.cos(angle),sn=Math.sin(angle),eye=2.32,dist=6.55;
+  const cs=Math.cos(angle),sn=Math.sin(angle),dist=6.55;
+  const tilted=Number.isFinite(pitch),p=tilted?limit(pitch,.14,.67):0;
+  const eye=tilted?.75+dist*Math.tan(p):2.32,cp=tilted?Math.cos(p):.972,sp=tilted?Math.sin(p):.233;
   function project(x,y,z){
     const dx=x*cs+z*sn,dz=z*cs-x*sn;
     const zc=dist-dz,ya=eye-y;
-    const k=zc*.972+ya*.233;
-    return [w*.5+w*1.93*zoom*dx/k,h*(zoom===1?.338:.44)+w*1.93*zoom*(ya*.972-zc*.233)/k,k];
+    const k=zc*cp+ya*sp;
+    return [w*.5+w*1.93*zoom*dx/k,h*(zoom===1?.338:.44)+w*1.93*zoom*(ya*cp-zc*sp)/k,k];
   }
   for(const {key,geo} of meshes){
     const data=geo.attributes.position.array,rgb=geo.attributes.color.array;

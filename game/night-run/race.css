@@ -209,3 +209,9 @@ div.nr-health .nr-heart[data-alive=false]:not(.shatter) .heart-full{opacity:0}
 .result-action.primary-home{background:var(--gold);color:#141c28;border-color:#ffc94b}
 .result-action svg{width:19px;height:19px}
 @media(max-height:510px) and (orientation:landscape){#box.nr-result-panel{padding:10px 12px;gap:6px}.result-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}.result-metric{padding:5px 7px;gap:3px}.result-metric strong{font-size:21px}.result-metric>span{font-size:10px}.result-actions{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}.result-action{font-size:11px;padding:5px;min-height:36px}.result-action svg{width:16px;height:16px}.result-caption{font-size:11px!important}}
+
+/* User preference: live car preview on the left, tuning parts on the right. */
+.garage-layout{grid-template-columns:minmax(0,1fr) minmax(230px,37%);grid-template-areas:"preview sidebar"}
+.garage-preview{grid-area:preview}.garage-sidebar{grid-area:sidebar}
+@media(max-height:510px) and (orientation:landscape){.garage-layout{grid-template-columns:minmax(0,1fr) minmax(198px,37%)}}
+@media(max-aspect-ratio:1/1){.garage-layout{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(205px,.9fr) minmax(0,1fr);grid-template-areas:"preview" "sidebar"}.garage-preview{grid-area:preview}.garage-sidebar{grid-area:sidebar}}

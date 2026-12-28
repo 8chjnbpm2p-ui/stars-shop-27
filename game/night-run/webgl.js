@@ -1,6 +1,6 @@
 import * as T from '../../game2/three.module.js';
-import {pad,tex,vehicle,paintMaps,visualKey} from './garage.js?v=6';
-import {neon,haze,glassTower,signTile,bitumen,panorama,cameraSpec} from './city.js?v=8';
+import {pad,tex,vehicle,paintMaps,visualKey} from './garage.js?v=7';
+import {neon,haze,glassTower,signTile,bitumen,panorama,cameraSpec} from './city.js?v=9';
 import {bend,roadRot,limit} from './sim.js?v=8';
 import {getCar} from './car-catalog.js?v=1';
 import {paletteFor} from './map-palette.js?v=1';

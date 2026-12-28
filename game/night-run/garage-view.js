@@ -1,5 +1,5 @@
 import * as T from '../../game2/three.module.js';
-import {pad,tex,vehicle,paintMaps,rasterCar,normalizeVisuals,visualKey} from './garage.js?v=6';
+import {pad,tex,vehicle,paintMaps,rasterCar,normalizeVisuals,visualKey} from './garage.js?v=7';
 import {getCar} from './car-catalog.js?v=1';
 
 const clamp=(v,lo,hi)=>Math.min(hi,Math.max(lo,v));
@@ -55,7 +55,7 @@ export class GarageView{
     const r=this.renderer=new T.WebGLRenderer({canvas:this.canvas,antialias:true,alpha:false,powerPreference:'low-power'});
     r.setPixelRatio(1);
     r.outputColorSpace=T.SRGBColorSpace;
-    r.toneMapping=T.ACESFilmicToneMapping;r.toneMappingExposure=1.12;
+    r.toneMapping=T.ACESFilmicToneMapping;r.toneMappingExposure=1.05;
     if(r.debug)r.debug.onShaderError=()=>{this.bad=true};
     const scene=this.scene=new T.Scene();scene.background=new T.Color(color);
     this.camera=new T.PerspectiveCamera(42,1,.1,55);
@@ -87,13 +87,13 @@ export class GarageView{
     const pm=paintMaps();Object.values(pm).forEach(v=>this._keep(v));
     const option={vertexColors:true,side:T.DoubleSide};
     this.materials={
-      coat:this._keep(new T.MeshStandardMaterial({...option,map:pm.paint,roughnessMap:pm.rough,roughness:.40,metalness:.35})),
-      glass:this._keep(new T.MeshStandardMaterial({...option,roughness:.14,metalness:.28})),
+      coat:this._keep(new T.MeshPhysicalMaterial({...option,map:pm.paint,roughnessMap:pm.rough,roughness:.30,metalness:.35,clearcoat:.72,clearcoatRoughness:.18})),
+      glass:this._keep(new T.MeshPhysicalMaterial({...option,roughness:.12,metalness:.36,clearcoat:.45,clearcoatRoughness:.16})),
       carbon:this._keep(new T.MeshStandardMaterial({side:T.DoubleSide,map:pm.carbon,roughness:.42,metalness:.25})),
       flat:this._keep(new T.MeshStandardMaterial({...option,roughness:.49,metalness:.19})),
       light:this._keep(new T.MeshBasicMaterial(option))
     };
-    scene.add(new T.HemisphereLight(0xe4f6ff,0x263c63,2.05));
+    scene.add(new T.HemisphereLight(0xe4f6ff,0x263c63,1.65));
     const light=(c,intensity,x,y,z)=>{
       const l=new T.DirectionalLight(c,intensity);l.position.set(x,y,z);scene.add(l);
     };
@@ -146,7 +146,7 @@ export class GarageView{
     if(this.disposed)return;
     const rect=this.canvas.getBoundingClientRect(),w=Number(width)||rect.width,h=Number(height)||rect.height;
     if(w<2||h<2)return;
-    const density=Math.min(1.65,globalThis.devicePixelRatio||1,Math.sqrt(650000/(w*h)));
+    const density=Math.min(2,globalThis.devicePixelRatio||1,Math.sqrt(850000/(w*h)));
     const W=Math.max(2,Math.round(w*density)),H=Math.max(2,Math.round(h*density));
     if(this.canvas.width!==W||this.canvas.height!==H){
       if(this.mode==='webgl')this.renderer.setSize(W,H,false);
@@ -181,7 +181,7 @@ export class GarageView{
     if(e.cancelable)e.preventDefault();
     const now=performance.now(),dx=e.clientX-this.lastX,dy=e.clientY-this.lastY;
     this.yaw=wrap(this.yaw+dx*.012);
-    this.pitch=clamp(this.pitch-dy*.004,.14,.67);
+    this.pitch=clamp(this.pitch+dy*.004,.14,.67);
     this.velocity=clamp(dx*.012/Math.max(8,now-this.dragTime)*1000,-4,4);
     this.lastX=e.clientX;this.lastY=e.clientY;this.dragTime=now;this._invalidate();
   }
@@ -197,7 +197,7 @@ export class GarageView{
     if(!this.active||!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key))return;
     e.preventDefault();e.stopPropagation();
     if(e.key==='ArrowLeft'||e.key==='ArrowRight')this.yaw=wrap(this.yaw+(e.key==='ArrowLeft'?-.21:.21));
-    else this.pitch=clamp(this.pitch+(e.key==='ArrowUp'?.075:-.075),.14,.67);
+    else this.pitch=clamp(this.pitch+(e.key==='ArrowUp'?-.075:.075),.14,.67);
     this.velocity=0;this._invalidate();
   }
   _invalidate(){
@@ -220,8 +220,8 @@ export class GarageView{
     }else this.last=0;
   }
   _drawWebGL(){
-    const aspect=this.width/this.height,cam=this.camera,distance=Math.max(6.65,6.75/aspect);
-    cam.aspect=aspect;cam.fov=42;cam.position.set(0,.75+distance*Math.sin(this.pitch),distance*Math.cos(this.pitch));cam.lookAt(0,.75,0);cam.updateProjectionMatrix();
+    const aspect=this.width/this.height,cam=this.camera,distance=Math.max(5.95,6.55/aspect);
+    cam.aspect=aspect;cam.fov=41;cam.position.set(0,.83+distance*Math.sin(this.pitch),distance*Math.cos(this.pitch));cam.lookAt(0,.83,0);cam.updateProjectionMatrix();
     this.car.rotation.y=this.yaw;this.contact.rotation.z=this.yaw;
     this.renderer.render(this.scene,cam);if(this.bad)throw Error('garage shader');
   }
@@ -241,13 +241,14 @@ export class GarageView{
     // Bounded pose cache. A 15-degree step keeps software fallback manageable
     // on older phones while still showing every side as the user drags.
     const ticks=24,index=((Math.round(this.yaw/tau*ticks)%ticks)+ticks)%ticks;
-    let image=this.rasters.get(index);
+    const tiltIndex=Math.round((this.pitch-.14)/.075),posePitch=clamp(.14+tiltIndex*.075,.14,.67),poseKey=index+':'+tiltIndex;
+    let image=this.rasters.get(poseKey);
     if(!image){
-      image=rasterCar(this.meshes,index/ticks*tau,false,false,.62);
-      this.rasters.set(index,image);
+      image=rasterCar(this.meshes,index/ticks*tau,false,false,.62,posePitch);
+      this.rasters.set(poseKey,image);
       if(this.rasters.size>10)this.rasters.delete(this.rasters.keys().next().value);
     }
-    const iw=Math.min(w*.99,h*1.25),ih=iw*image.height/image.width;
+    const iw=Math.min(w*.99,h*1.39),ih=iw*image.height/image.width;
     c.imageSmoothingEnabled=true;
     c.drawImage(image,cx-iw/2,cy-ih*.91,iw,ih);
   }

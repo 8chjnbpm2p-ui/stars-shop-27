@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#080d1d">
 <title>Night Run · Mirohodec</title>
-<link rel="stylesheet" href="./race.css?v=9">
+<link rel="stylesheet" href="./race.css?v=10">
 </head>
 <body data-mode="home">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -61,12 +61,11 @@
    </header>
    <div class="garage-layout">
      <div class="garage-preview">
-       <div class="garage-model-title"><strong id="garageModel"></strong><small id="garageOrdinal"></small></div>
-       <div id="garageStatStrip" class="garage-stat-strip"></div>
        <div class="garage-stage" id="garageStage">
          <canvas id="garageCanvas" aria-label="3D просмотр автомобиля"></canvas>
          <div id="garageFallback" hidden></div>
-         <span class="garage-rotate-hint"><svg><use href="#arrow"/></svg><span data-l="rotate"></span><svg class="flip"><use href="#arrow"/></svg></span>
+         <small id="garageOrdinal" class="garage-ordinal"></small>
+         <span class="garage-rotate-hint" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 9a8 8 0 0 1 14-3l2 3M20 4v5h-5M20 15a8 8 0 0 1-14 3l-2-3M4 20v-5h5"/></svg></span>
        </div>
        <div class="garage-selector">
          <button id="garagePrev" class="icon" aria-label="Предыдущая машина"><svg><use href="#arrow"/></svg></button>
@@ -76,7 +75,7 @@
        </div>
      </div>
      <aside class="garage-sidebar">
-       <div class="garage-side-title"><strong data-l="parts">Детали и тюнинг</strong><small data-l="slots">5 слотов</small></div>
+       <div class="garage-side-title"><strong data-l="parts">Тюнинг</strong></div>
        <div id="garageParts" class="garage-parts" tabindex="0"></div>
      </aside>
    </div>
@@ -106,5 +105,5 @@
  </div>
 </main>
 <noscript>Включите JavaScript для игры.</noscript>
-<script type="module" src="./drive.js?v=11"></script>
+<script type="module" src="./drive.js?v=12"></script>
 </body></html>

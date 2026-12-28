@@ -157,7 +157,7 @@ export class Lite {
       drawCredit(c,1.13);c.restore();
     }
     const traffic=g.cars.map(a=>({a,img:a.type===6?this.patrol:this.traffic[a.type],police:a.type===6}));
-    for(const a of g.policeCars||[])traffic.push({a,img:this.patrol,police:true});
+    for(const a of g.policeCars||[])if(a.active!==false&&a.z<=g.policeCeiling&&a.z<d)traffic.push({a,img:this.patrol,police:true});
     if(g.peer&&Number.isFinite(g.peer.d)&&Number.isFinite(g.peer.x))traffic.push({a:{x:g.peer.x,z:g.peer.d},img:this.traffic[4],police:false});
     traffic.sort((a,b)=>b.a.z-a.a.z);
     for(const {a,img,police} of traffic){

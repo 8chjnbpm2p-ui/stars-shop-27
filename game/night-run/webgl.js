@@ -293,7 +293,7 @@ export class Metro {
       if(stage>=4)for(const s of [-1,1])put(this.red,obj.x+s*.55,.65,z-2.25,1.07,.52)
     }
     for(const obj of g.policeCars||[]){
-      const z=obj.z-d;if(z< -6||z>159||!Number.isFinite(obj.x))continue;
+      const z=obj.z-d;if(obj.active===false||obj.z>g.policeCeiling||z< -6||z>=0||!Number.isFinite(obj.x))continue;
       const yaw=roadRot(d,z)+(obj.spin||0);
       for(const mesh of this.vehicles[5])put(mesh,obj.x,0,z,1,1,1,yaw);
       put(this.shade,obj.x,.021,z,3.54,1,6.5);

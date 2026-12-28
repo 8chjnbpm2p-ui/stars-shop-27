@@ -451,7 +451,7 @@ class Wallet:
             if n["state"]=="pending":
                 args["reply_markup"]={"inline_keyboard":[[
                     {"text":label, "callback_data":"mw:"+action+":"+n["topup"]}
-                    for action,label in (("yes","Зачислить"),("no","Отклонить"))]]}
+                    for action,label in (("yes","Подтвердить" if n["topup"].startswith("D") else "Зачислить"),("no","Отклонить"))]]}
         if n["topup"] and n["state"]!="pending" or bot("sendMessage", args):
             with self.tx() as db:
                 db.execute("UPDATE w_notices SET sent=now() WHERE id=?", (n["id"],))

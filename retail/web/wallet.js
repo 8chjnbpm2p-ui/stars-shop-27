@@ -2,6 +2,7 @@
 (()=>{
   "use strict";
   const demo=document.currentScript.dataset.demo==="true";
+  const direct=document.currentScript.dataset.direct==="true";
   const $=id=>document.getElementById(id), modal=$("s27WalletDialog"), open=$("s27WalletOpen");
   const lang=()=>document.documentElement.lang==="uz"?"uz":"ru";
   const t=(ru,uz)=>lang()==="uz"?uz:ru;
@@ -18,7 +19,7 @@
   let state=null, products=[], active=null, busy=false, pending="", historyPage=0, tracking=null;
   function header(){
     const count=state?.cart.items.length||0;
-    open.querySelector("span").textContent=count?label()+" · "+count:state?cash(state.balance):t("Баланс","Balans");
+    open.querySelector("span").textContent=count?label()+" · "+count:state?.direct?label():state?cash(state.balance):t("Баланс","Balans");
     open.setAttribute("aria-label",t("Кошелёк и корзина","Hamyon va savat"));
   }
   function show(title,html){
@@ -70,19 +71,26 @@
   }
   function wallet(note=""){
     const items=state.cart.items,total=items.reduce((s,i)=>s+i.price,0);
-    const body=`<div class="s27wallet-hero"><small>${t("Баланс магазина","Do‘kon balansi")} · ID ${esc(state.uid)}</small><strong>${cash(state.balance)}</strong></div>
+    const body=`${state.direct?"":`<div class="s27wallet-hero"><small>${t("Баланс магазина","Do‘kon balansi")} · ID ${esc(state.uid)}</small><strong>${cash(state.balance)}</strong></div>`}
      ${note?`<p role="status">${esc(note)}</p>`:""}
-     <div class="mwPair">${state.instructions?btn("deposit",t("Пополнить","To‘ldirish")):""}${btn("history",t("История","Tarix"),true)}</div>
+     <div class="mwPair">${state.instructions&&!state.direct?btn("deposit",t("Пополнить","To‘ldirish")):""}${btn("history",t("История","Tarix"),true)}</div>
      <h3>${label()} · ${items.length}</h3>`+
      items.map((i,k)=>`<section class="mwItem"><div class="mwRow"><b>${esc(i.name)}</b><button class="mwDelete" data-mw="del:${k}" aria-label="${t("Убрать","Olib tashlash")}">×</button></div>
          <div class="mwRow"><span>${esc(i.nick)}</span><strong>${cash(i.price)}</strong></div><small>${fields(i)}</small></section>`).join("")+
      (items.length?amt(t("К оплате","Jami"),total)+
-       (state.balance<total?amt(t("Не хватает","Yetishmaydi"),total-state.balance):"")+
+       (!state.direct&&state.balance<total?amt(t("Не хватает","Yetishmaydi"),total-state.balance):"")+
        btn("refresh",t("Обновить цены и получателей","Narx va oluvchilarni yangilash"),true)+
-       (state.balance>=total&&state.cart.fresh?btn("checkout",t("Оплатить ","To‘lash ")+cash(total)):""):
+       ((state.direct||state.balance>=total)&&state.cart.fresh?btn("checkout",t("Оплатить ","To‘lash ")+cash(total)):""):
        `<p>${t("Корзина пока пуста.","Savat hozircha bo‘sh.")}</p>`)+
        btn("close",t("К покупкам","Xaridlarni davom ettirish"),true)+btn("logout",t("Выйти из аккаунта","Hisobdan chiqish"),true);
-    show(t("Кошелёк","Hamyon"),body);
+    show(state.direct?label():t("Кошелёк","Hamyon"),body);
+  }
+  function directPayment(order){
+    if(order.state!=="quoted") {show(t("Заказ","Buyurtma"),`<p>№ ${esc(order.id)} · ${badge(order.state)}</p>`+btn("history",t("Заказы","Buyurtmalar"),true));return;}
+    if(!order.payment_url)throw Error(t("Оплата пока недоступна.","To‘lov mavjud emas."));
+    const url=new URL(order.payment_url);
+    if(url.protocol!=="https:")throw Error("Некорректная платёжная ссылка");
+    show(t("Оплата заказа","Buyurtma to‘lovi"),`<small>№ ${esc(order.id)}</small><div class="s27wallet-hero"><small>${t("К оплате","To‘lov")}</small><strong>${cash(order.amount)}</strong></div><p>${t("Оплатите точную сумму через Xolis. После оплаты введите номер операции.","Xolis orqali aniq summani to‘lang. Operatsiya raqamini kiriting.")}</p><a class="s27wallet-close" style="display:block;text-align:center;text-decoration:none" href="${esc(url.href)}" target="_blank" rel="noopener noreferrer">${t("Оплатить через Xolis","Xolis orqali to‘lash")}</a><form id="mwDirect" data-order="${esc(order.id)}"><label>${t("Номер операции","Operatsiya raqami")}<input required name="reference" minlength="6" maxlength="64" autocomplete="off"></label><button class="s27wallet-close">${t("Я оплатил","To‘ladim")}</button></form>`+btn("history",t("Мои заказы","Buyurtmalar"),true));
   }
   function deposit(){
     pending=nonce();
@@ -104,7 +112,7 @@
       <button class="s27wallet-close">${t("Добавить в корзину","Savatga qo‘shish")}</button></form>`);
   }
   const badges={
-    queued:["В очереди","Navbatda"],sent:["Отправлен","Yuborildi"],pending:["На проверке","Tekshirilmoqda"],
+    quoted:["Ожидает оплаты","To‘lov kutilmoqda"],approved:["Оплата подтверждена","To‘lov tasdiqlandi"],queued:["В очереди","Navbatda"],sent:["Отправлен","Yuborildi"],pending:["На проверке","Tekshirilmoqda"],
     credited:["Зачислено","Hisobga tushdi"],rejected:["Отклонено","Rad etildi"],delivered:["Выполнено","Bajarildi"],
     refunded:["Возврат","Qaytarildi"],review:["Сверка","Tekshiruv"],purchase:["Покупка","Xarid"],refund:["Возврат","Qaytarish"],topup:["Пополнение","To‘ldirish"]
   };
@@ -115,8 +123,9 @@
     const rows=data.orders.map(o=>`<div class="mwItem">${amt(o.name,o.price)}<div class="mwRow"><span>${esc(o.nick)}</span><b>${badge(o.state)}</b></div>
      <small>${fmtDate(o.created)} · ${esc(o.id)} · ${esc(o.sale.slice(0,10))}</small>
      ${o.category==="rb"&&o.state==="delivered"?btn("code:"+o.id,t("Показать код","Kodni ko‘rish"),true):""}</div>`).join("");
-    const body=`<h3>${t("Заказы","Buyurtmalar")}</h3>`+(rows||`<p>${t("Здесь появятся заказы.","Buyurtmalar shu yerda ko‘rinadi.")}</p>`)+
-       (inside?`<h3>${t("Заявки","Arizalar")}</h3>`+data.topups.map(r=>`<div class="mwItem">${amt(badge(r.state),r.amount)}<small>${esc(r.id)} · ${fmtDate(r.created)}</small></div>`).join("")+
+    const direct=(data.direct_orders||[]).map(o=>`<div class="mwItem">${amt(badge(o.state),o.amount)}<small>№ ${esc(o.id)}</small>${o.state==="quoted"?btn("direct:"+o.id,t("Оплатить заказ","To‘lash"),true):""}</div>`).join("");
+    const body=`<h3>${t("Заказы","Buyurtmalar")}</h3>`+direct+(rows||`<p>${t("Здесь появятся заказы.","Buyurtmalar shu yerda ko‘rinadi.")}</p>`)+
+       (inside&&!state.direct?`<h3>${t("Заявки","Arizalar")}</h3>`+data.topups.map(r=>`<div class="mwItem">${amt(badge(r.state),r.amount)}<small>${esc(r.id)} · ${fmtDate(r.created)}</small></div>`).join("")+
        `<h3>${t("Операции","Amaliyotlar")}</h3>`+data.operations.map(r=>`<div class="mwItem">${amt(badge(r.kind),r.amount)}<small>${fmtDate(r.created)} · ${esc(r.ref.slice(0,r.kind==="purchase"?10:28))}</small></div>`).join(""):"")+
        (page?btn("prev","←",true):"")+btn("reload",t("Обновить","Yangilash"),true)+(data.more?btn("next","→",true):"");
     if(inside)show(t("История","Tarix"),body+btn("wallet",t("Кошелёк","Hamyon"),true));
@@ -126,7 +135,7 @@
   async function action(k){
     const [op,v]=k.split(":");
     switch(op){
-      case "login": location.assign((await api("login")).url);break;
+      case "login": if(direct){location.assign("/uzs/");break;} location.assign((await api("login")).url);break;
       case "logout": await api("logout");state=null;$("mwOrders").replaceChildren();header();modal.close();showPage("shop");break;
       case "wallet":await account();wallet();break;
       case "deposit":
@@ -143,8 +152,10 @@
       }
       case "checkout":{
         const order=await api("checkout",{rev:state.cart.rev});
+        if(state.direct){directPayment(order);break;}
         await account();wallet(t("Заказ принят. Статус в истории.","Buyurtma qabul qilindi. Holati tarixda.")+" № "+order.id.slice(0,10));break;
       }
+      case "direct": directPayment(await api("direct-status",{id:v}));break;
       case "code":{
         const out=await api("voucher",{id:v}); if(document.hidden)return;
         setTimeout(()=>{if(modal.querySelector("code"))modal.close()},30000);
@@ -182,6 +193,9 @@
       if(e.target.id==="mwRecipient"){
         Object.assign(state,await api("edit",{action:"add",sku:active.sku,version:active.version,fields:f,rev:state.cart.rev}));
         header();wallet();
+      }else if(e.target.id==="mwDirect"){
+        const ans=await api("direct-submit",{id:e.target.dataset.order,reference:f.reference.trim()});
+        show(t("Заявка отправлена","Ariza yuborildi"),`<p>№ ${esc(ans.id)} · ${badge(ans.state)}</p>`+btn("history",t("Заказы","Buyurtmalar"),true));
       }else if(e.target.id==="mwDeposit"){
         const ans=await api("request",{amount:Number(f.amount),reference:f.reference.trim(),attempt:pending});
         wallet(badge(ans.state)+" · № "+ans.id);

@@ -88,9 +88,11 @@ class BrowserAuth:
             return row["uid"]
 
 
-def render_store(*,demo=False):
+def render_store(*,demo=False,direct=False):
     """Reuse the approved page, art, categories, RU/UZ, games and navigation."""
     page=(ROOT/"index.html").read_text(encoding="utf8")
+    # Do not serve the owner's disabled legacy payment draft as public HTML.
+    page=re.sub(r'<!-- Владелец: исходный дополнительный блок.*?-->', '',page,flags=re.S)
     for file in ("mini", "wallet-preview"):
         page=re.sub(r'<script src="\./retail/web/'+file+r'\.js[^"]*"></script>',"",page)
     page=page.replace('<script src="https://telegram.org/js/telegram-web-app.js"></script>',"")
@@ -98,7 +100,7 @@ def render_store(*,demo=False):
     page=page.replace('<!-- s27:orders -->' ,'<section class="s27" id="mwOrders"></section>')
     marker='<script src="./retail/web/preview.js'
     assert page.count(marker)==1
-    page=page.replace(marker,'<script src="./retail/web/wallet.js?v=28"'+(' data-demo="true"' if demo else '')+
+    page=page.replace(marker,'<script src="./retail/web/wallet.js?v=29"'+(' data-demo="true"' if demo else '')+(' data-direct="true"' if direct else '')+
                       '></script>\n'+marker)
     return page
 
@@ -108,7 +110,7 @@ class WebWallet:
         self.instructions=instructions or {}
         self.wallet,self.origin,self.auth,self._key=wallet,origin,auth,api_key
         self.demo=demo
-        self.page=render_store(demo=demo)
+        self.page=render_store(demo=demo,direct=getattr(wallet,"direct",False))
         self.limit=asyncio.Semaphore(6)
         # Bound queued work before authentication, database access, or body parsing.
         self.admission=asyncio.Semaphore(8)
@@ -240,7 +242,7 @@ class WebWallet:
     def dispatch(self,action,uid,data):
         w=self.wallet
         if action=="account" and set(data)=={"lang"}:
-            return dict(w.account(uid,data["lang"]), instructions=(
+            return dict(w.account(uid,data["lang"]), direct=getattr(w,"direct",False), instructions=(
                 self.instructions.get(data["lang"],"") if w.permitted() else ""))
         if action=="history" and set(data)=={"page"}:
             return w.history(uid,data["page"])
@@ -250,7 +252,17 @@ class WebWallet:
                                              {"rev","action","sku","fields","version"}):
             return w.edit(uid,**data)
         if action=="checkout" and set(data)=={"rev"}:
-            return w.checkout(uid,data["rev"])
+            result=w.checkout(uid,data["rev"])
+            if getattr(w,"direct",False) and result["state"]=="quoted":
+                result["payment_url"]=self.instructions.get("payment_url","")
+            return result
+        if getattr(w,"direct",False) and action=="direct-status" and set(data)=={"id"}:
+            result=w.direct_status(uid,data["id"])
+            if result["state"]=="quoted" and w.permitted():
+                result["payment_url"]=self.instructions.get("payment_url","")
+            return result
+        if getattr(w,"direct",False) and action=="direct-submit" and set(data)=={"id","reference"}:
+            return w.submit_direct(uid,data["id"],data["reference"])
         if action=="voucher" and set(data)=={"id"}:
             return w.reveal(uid,data["id"])
         if action=="logout":

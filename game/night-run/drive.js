@@ -1,7 +1,7 @@
 import {Race,limit,routes} from './sim.js?v=8';
-import {Weather} from './city.js?v=11';
-import {Lite} from './lite.js?v=12';
-import {Metro} from './webgl.js?v=12';
+import {Weather} from './city.js?v=12';
+import {Lite} from './lite.js?v=13';
+import {Metro} from './webgl.js?v=13';
 
 import {cars} from './car-catalog.js?v=1';
 import {slots,normalizeTuning,tuningStats,partCost,getPart,tuningVisuals,purchasePart,installPart} from './tuning.js?v=1';

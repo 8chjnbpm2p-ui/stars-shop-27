@@ -1,7 +1,7 @@
 import {drawCredit} from './credit.js?v=1';
 import * as T from '../../game2/three.module.js';
-import {pad,tex,vehicle,paintMaps,visualKey} from './garage.js?v=9';
-import {neon,haze,glassTower,signTile,bitumen,panorama,cameraSpec} from './city.js?v=11';
+import {pad,tex,vehicle,paintMaps,visualKey} from './race-model.js?v=1';
+import {neon,haze,glassTower,signTile,bitumen,panorama,cameraSpec} from './city.js?v=12';
 import {bend,roadRot,limit} from './sim.js?v=8';
 import {getCar} from './car-catalog.js?v=1';
 import {paletteFor} from './map-palette.js?v=1';

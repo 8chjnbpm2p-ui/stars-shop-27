@@ -113,6 +113,85 @@ export function cameraSpec(race,w,h,show){
   const offset=show?(narrow?.23:1.05):0;
   return {f,back,lift,ox:race.x*(narrow?.935:.82)+offset,hy:h*(narrow?.414:.352),turn:limit(-race.vel*.014,-.21,.21)};
 }
+
+const carRoof={classic:1.35,hatch:1.63,rally:1.62,muscle:1.39,suv:2.02,pickup:1.76,roadster:1.33,touring:1.43,wedge:1.29,retro:1.50,hyper:1.50,prototype:1.50};
+const validNumber=n=>n===1||n===2;
+export function playerMarkers(race,w,h,ui=1){
+  // Both renderers use exactly this camera and the same absolute peer distance.
+  // Never label ordinary traffic or solo races.
+  if(!validNumber(race.playerNumber)||!Number.isFinite(race.d)||!Number.isFinite(race.x)||w<=0||h<=0)return [];
+  const {f,back,lift,ox,hy}=cameraSpec(race,w,h,false),tags=[];
+  const width=34*ui,height=22*ui,pad=4*ui;
+  if(w<width+pad*2||h<height+pad*2)return tags;
+  function project(x,z,y){
+    const k=f/(back+z);
+    return {x:w*.5+(bend(race.d,z)+x-ox)*k,y:hy+(lift-y)*k,k};
+  }
+  function mark(x,z,number,friend,roof){
+    if(z<=Math.max(-5,-back+2.9)||z>=159||!Number.isFinite(x)||!Number.isFinite(z))return;
+    const a=project(x,z,roof);
+    // Off-screen cars have no floating label; clip partially visible labels.
+    const halfCar=1.12*a.k;
+    if(a.x< -halfCar||a.x>w+halfCar||a.y<0||a.y>h)return;
+    const anchorX=limit(a.x,2*ui,w-2*ui);
+    const cx=limit(anchorX,pad+width*.5,w-pad-width*.5);
+    const cy=limit(a.y-height-7*ui,pad,h-pad-height);
+    const ground=project(x,z-1.35,.055),rx=Math.min(w*.17,Math.max(3*ui,ground.k*1.02));
+    tags.push({number,friend,x:cx-width*.5,y:cy,width,height,
+      anchorX,anchorY:a.y,groundX:ground.x,groundY:ground.y,
+      haloRx:rx,haloRy:Math.max(2*ui,rx*.17),ui});
+  }
+  mark(race.x,0,race.playerNumber,false,carRoof[getCar(race.carId).kind]||1.35);
+  const peer=race.peer;
+  if(peer&&Number.isFinite(peer.d)&&Number.isFinite(peer.x)){
+    const n=validNumber(peer.playerNumber)&&peer.playerNumber!==race.playerNumber?peer.playerNumber:3-race.playerNumber;
+    mark(peer.x,peer.d-race.d,n,true,1.49);
+  }
+  const a=tags.find(t=>!t.friend),b=tags.find(t=>t.friend);
+  function overlap(a,b){return a.x<b.x+b.width+3*ui&&a.x+a.width+3*ui>b.x&&a.y<b.y+b.height+3*ui&&a.y+a.height+3*ui>b.y}
+  if(a&&b&&overlap(a,b)){
+    b.y=limit(a.y-height-6*ui,pad,h-pad-height);
+    if(overlap(a,b)){
+      const left=a.x-width-6*ui,right=a.x+a.width+6*ui;
+      b.x=limit(b.anchorX<a.anchorX?left:right,pad,w-pad-width);
+      if(overlap(a,b))b.y=limit(a.y+height+6*ui,pad,h-pad-height);
+    }
+  }
+  return tags;
+}
+function drawPlayerMarkers(c,g,w,h){
+  const ui=limit(w/(c.canvas.clientWidth||w),.62,2.3),tags=playerMarkers(g,w,h,ui);
+  if(!tags.length)return;
+  c.save();
+  // Subtle ground halo only for the friend, aligned to the rear wheel footprint.
+  for(const a of tags)if(a.friend&&a.groundY>=0&&a.groundY<h&&a.groundX>=-a.haloRx&&a.groundX<=w+a.haloRx){
+    c.globalAlpha=.78;c.lineWidth=Math.max(1,1.55*ui);c.strokeStyle='#7bf4ff';
+    c.shadowColor='#36dfff';c.shadowBlur=5*ui;
+    const x=a.groundX,y=a.groundY,rx=a.haloRx,ry=a.haloRy;
+    // Two short arcs mark the back corners, rather than a giant ring.
+    c.beginPath();c.ellipse(x,y,rx,ry,0,.10,.95);c.stroke();
+    c.beginPath();c.ellipse(x,y,rx,ry,0,Math.PI-.95,Math.PI-.10);c.stroke();
+    c.shadowBlur=0;
+  }
+  for(const a of tags){
+    const x=a.x,y=a.y,r=5*ui,bottom=y+a.height,mid=x+a.width*.5;
+    c.globalAlpha=.96;c.lineWidth=Math.max(1,1.3*ui);
+    c.strokeStyle=a.friend?'#77f1ff':'#eef4ff';
+    // Connect a displaced/overlapping label to its actual roof.
+    c.beginPath();c.moveTo(mid,bottom);c.lineTo(a.anchorX,a.anchorY);c.stroke();
+    c.fillStyle='rgba(6,15,28,.92)';
+    c.beginPath();c.moveTo(x+r,y);c.lineTo(x+a.width-r,y);
+    c.quadraticCurveTo(x+a.width,y,x+a.width,y+r);
+    c.lineTo(x+a.width,bottom-r);c.quadraticCurveTo(x+a.width,bottom,x+a.width-r,bottom);
+    c.lineTo(x+r,bottom);c.quadraticCurveTo(x,bottom,x,bottom-r);
+    c.lineTo(x,y+r);c.quadraticCurveTo(x,y,x+r,y);c.closePath();c.fill();c.stroke();
+    c.fillStyle=a.friend?'#aaf9ff':'#fff';c.textAlign='center';c.textBaseline='middle';
+    c.font='800 '+Math.round(13*ui)+'px system-ui, sans-serif';
+    c.fillText('P'+a.number,mid,y+a.height*.5);
+  }
+  c.restore();
+}
+
 // Shared screen-space rainfall, tyre spray, impact flash and pursuit strobes.
 export class Weather{
   constructor(canvas){
@@ -190,6 +269,7 @@ export class Weather{
       c.stroke();c.restore();
     }
     if(g.pulse>0)haze(c,w*.5,h*.77,w*.53,h*.43,'#1adfff',g.pulse*.75);
+    drawPlayerMarkers(c,g,w,h);
   }
 }
 export {bend,roadRot};

@@ -1,5 +1,6 @@
 import * as T from '../../game2/three.module.js';
-import {pad,tex,vehicle,paintMaps,rasterCar,normalizeVisuals,visualKey} from './garage.js?v=9';
+import {pad,tex,paintMaps,rasterCar,normalizeVisuals,visualKey} from './garage.js?v=9';
+import {showroomVehicle} from './showroom-model.js?v=1';
 import {getCar} from './car-catalog.js?v=1';
 
 const clamp=(v,lo,hi)=>Math.min(hi,Math.max(lo,v));
@@ -191,7 +192,7 @@ export class GarageView{
     this.meshes=[];this.rasters.clear();this.highPose=null;this.bounds=null;
   }
   _buildCar(){
-    this.meshes=vehicle(this.carId,{...this.visuals,showroom:true,lite:this.mode==='lite'});
+    this.meshes=showroomVehicle(this.carId,{...this.visuals,showroom:true,lite:this.mode==='lite'});
     this.bounds=modelBounds(this.meshes);
     if(this.mode==='webgl')for(const {geo,key} of this.meshes){
       const m=new T.Mesh(geo,this.materials[key]||this.materials.flat);

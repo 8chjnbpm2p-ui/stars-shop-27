@@ -5,8 +5,8 @@ import {Metro} from './webgl.js?v=13';
 
 import {cars} from './car-catalog.js?v=1';
 import {slots,normalizeTuning,tuningStats,partCost,getPart,tuningVisuals,purchasePart,installPart} from './tuning.js?v=1';
-import {GarageView} from './garage-view.js?v=4';
-import {carPreview} from './garage.js?v=9';
+import {GarageView} from './garage-view.js?v=5';
+import {carPreview} from './showroom-model.js?v=1';
 import {NightRunMusic} from './music.js?v=2';
 import {NightRunOnline,leaderboard,hasTelegramAuth} from './online.js?v=3';
 

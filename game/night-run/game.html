@@ -5,11 +5,13 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#080d1d">
 <title>Night Run · Mirohodec</title>
-<link rel="stylesheet" href="./race.css?v=10">
+<link rel="stylesheet" href="./race.css?v=11">
 </head>
 <body data-mode="home">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
 <defs>
+ <linearGradient id="creditGold" x1="0" x2=".85" y1="0" y2="1"><stop offset="0" stop-color="#fff2a6"/><stop offset=".32" stop-color="#ffcf37"/><stop offset=".72" stop-color="#d48c13"/><stop offset="1" stop-color="#ffdc6e"/></linearGradient><linearGradient id="creditInset" x2=".8" y2="1"><stop stop-color="#24304a"/><stop offset="1" stop-color="#101827"/></linearGradient>
+ <symbol id="credit" viewBox="0 0 64 64"><circle cx="32" cy="32" r="30" fill="#8d5316" stroke="none"/><circle cx="32" cy="31" r="28.5" fill="url(#creditGold)" stroke="#fff1b2" stroke-width="1.4"/><circle cx="32" cy="31" r="23.5" fill="none" stroke="#8d591d" stroke-width="1.8"/><circle cx="32" cy="31" r="20.8" fill="url(#creditInset)" stroke="#f9d45e" stroke-width="1.4"/><path d="M14 44 L22 20 L30 20 L36 33 L41 20 L50 20 L42 44 L34 44 L28 31 L23 44Z" transform="translate(3 2) scale(.91)" fill="url(#creditGold)" stroke="none"/><path d="M13 23A21 21 0 0 1 32 10M51 39A21 21 0 0 1 42 50" fill="none" stroke="#fff7c9" stroke-linecap="round" stroke-width="1.2" opacity=".65"/></symbol>
  <symbol id="arrow" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></symbol>
  <symbol id="go" viewBox="0 0 24 24"><path d="m5 5 6 7-6 7m8-14 6 7-6 7" stroke-width="3"/></symbol>
  <symbol id="settings" viewBox="0 0 24 24"><path d="M4 6h8m4 0h4M4 12h3m4 0h9M4 18h10m4 0h2"/><circle cx="14" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="16" cy="18" r="2"/></symbol>
@@ -57,7 +59,7 @@
    <header class="garage-header">
      <button id="garageBack" class="icon" aria-label="Назад"><svg><use href="#arrow"/></svg></button>
      <div class="garage-heading"><svg><use href="#garageCar"/></svg><strong data-l="garage">Гараж</strong></div>
-     <div class="garage-balance"><svg><use href="#bolt"/></svg><b id="garageBalance">0 CR</b></div>
+     <div class="garage-balance"><svg aria-hidden="true"><use href="#credit"/></svg><b id="garageBalance">0 CR</b></div>
    </header>
    <div class="garage-layout">
      <div class="garage-preview">
@@ -105,5 +107,5 @@
  </div>
 </main>
 <noscript>Включите JavaScript для игры.</noscript>
-<script type="module" src="./drive.js?v=13"></script>
+<script type="module" src="./drive.js?v=14"></script>
 </body></html>

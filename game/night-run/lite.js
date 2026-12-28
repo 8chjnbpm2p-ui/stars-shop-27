@@ -1,3 +1,4 @@
+import {drawCredit} from './credit.js?v=1';
 import {pad,vehicle,rasterCar,visualKey} from './garage.js?v=8';
 import {neon,haze,glassTower,signTile,bitumen,panorama,cameraSpec} from './city.js?v=10';
 import {bend,limit} from './sim.js?v=8';
@@ -153,9 +154,7 @@ export class Lite {
       const u=K(z),cx=X(z,a.x),cy=Y(z,1.03+.09*Math.sin(g.time*4+a.z)),spin=.24+.76*Math.abs(Math.cos(g.time*5.2+a.z*.035));
       haze(c,cx,cy,u*.86,u*.95,'#ffb647',.83);
       c.save();c.translate(cx,cy);c.scale(u*spin,u);
-      const gold=c.createLinearGradient(-.55,-.55,.55,.55);gold.addColorStop(0,'#fff5b9');gold.addColorStop(.4,'#ffc429');gold.addColorStop(1,'#b76717');
-      c.beginPath();c.arc(0,0,.52,0,Math.PI*2);c.fillStyle=gold;c.fill();c.strokeStyle='#fff4a8';c.lineWidth=.055;c.stroke();
-      c.beginPath();c.moveTo(0,-.31);c.lineTo(.18,0);c.lineTo(0,.31);c.lineTo(-.18,0);c.closePath();c.fillStyle='#fff4a5';c.fill();c.restore();
+      drawCredit(c,1.13);c.restore();
     }
     const traffic=g.cars.map(a=>({a,img:a.type===6?this.patrol:this.traffic[a.type],police:a.type===6}));
     for(const a of g.policeCars||[])traffic.push({a,img:this.patrol,police:true});

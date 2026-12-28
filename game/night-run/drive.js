@@ -1,7 +1,7 @@
 import {Race,limit,routes} from './sim.js?v=8';
 import {Weather} from './city.js?v=10';
-import {Lite} from './lite.js?v=10';
-import {Metro} from './webgl.js?v=10';
+import {Lite} from './lite.js?v=11';
+import {Metro} from './webgl.js?v=11';
 
 import {cars} from './car-catalog.js?v=1';
 import {slots,normalizeTuning,tuningStats,partCost,getPart,tuningVisuals,purchasePart,installPart} from './tuning.js?v=1';
@@ -216,7 +216,7 @@ function renderGarage(preserveScroll=true){
   el('garageCarSelect').value=car.id;
   el('garageOrdinal').textContent=(cars.indexOf(car)+1)+' / '+cars.length;
   const action=el('garageEquip');action.disabled=owned&&garage.equipped===car.id||!owned&&garage.credits<car.price;
-  action.textContent=owned?(garage.equipped===car.id?t('Выбрана','Tanlangan'):t('Выбрать','Tanlash')):t('Купить · ','Sotib olish · ')+creditFmt(car.price);
+  action.textContent=owned?(garage.equipped===car.id?t('Выбрана','Tanlangan'):t('Выбрать','Tanlash')):t('Купить · ','Sotib olish · ')+creditFmt(car.price);action.classList.toggle('credit-price',!owned);
   action.onclick=()=>{
     if(!garage.owned.includes(car.id)){
       if(garage.credits<car.price)return;
@@ -244,7 +244,7 @@ function renderGarage(preserveScroll=true){
         const result=installPart(current,slot,level);if(result.ok){garage.parts[car.id]=result.tuning;saveGarage();renderGarage()}
       };
       const next=document.createElement('button');next.className='tune-buy';const cost=unlocked<max?partCost(slot,unlocked+1):null;
-      next.textContent=cost===null?t('Максимум','Maksimum'):t('↑ ', '↑ ')+creditFmt(cost);if(cost!==null){const upgrade=getPart(slot,unlocked+1);next.title=partLabel(upgrade);next.setAttribute('aria-label',partLabel(upgrade)+' · '+creditFmt(cost))}
+      next.textContent=cost===null?t('Максимум','Maksimum'):creditFmt(cost);if(cost!==null)next.classList.add('credit-price');if(cost!==null){const upgrade=getPart(slot,unlocked+1);next.title=partLabel(upgrade);next.setAttribute('aria-label',partLabel(upgrade)+' · '+creditFmt(cost))}
       next.disabled=cost===null||garage.credits<cost;
       next.onclick=()=>{
         if(!garage.owned.includes(car.id))return;const current=garage.parts[car.id],nextLevel=current.unlocked[slot]+1,result=purchasePart(current,slot,nextLevel,garage.credits);
@@ -560,7 +560,7 @@ function finish(){
     ['chrono',t('Время','Vaqt'),duration(race.time)],
     ['go',t('Обгоны','Quvib o‘tishlar'),String(race.passed)],
     ['heart',t('Аварии','To‘qnashuvlar'),String(race.crashes)],
-    ['bolt',t('Заработано','Daromad'),'+'+creditFmt((race.credits||0)+finishBonus)],
+    ['credit',t('Заработано','Daromad'),'+'+creditFmt((race.credits||0)+finishBonus)],
     ['finish',t('Очки','Ballar'),String(race.points)]
   ];
   for(const [icon,label,value] of items){

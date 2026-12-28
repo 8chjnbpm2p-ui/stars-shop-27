@@ -1,3 +1,4 @@
+import {drawCredit} from './credit.js?v=1';
 import * as T from '../../game2/three.module.js';
 import {pad,tex,vehicle,paintMaps,visualKey} from './garage.js?v=8';
 import {neon,haze,glassTower,signTile,bitumen,panorama,cameraSpec} from './city.js?v=10';
@@ -104,11 +105,7 @@ function billboard(){
 function coinTile(){
   const a=pad(128,128),c=a.getContext('2d');
   haze(c,64,64,63,63,'#ffb647',.78);
-  const g=c.createLinearGradient(25,10,101,114);g.addColorStop(0,'#fff5b9');g.addColorStop(.4,'#ffc429');g.addColorStop(1,'#b76717');
-  c.beginPath();c.arc(64,64,39,0,Math.PI*2);c.fillStyle=g;c.fill();
-  c.strokeStyle='#fff4a8';c.lineWidth=4;c.stroke();
-  c.beginPath();c.arc(64,64,31,0,Math.PI*2);c.strokeStyle='#a96b17';c.lineWidth=2;c.stroke();
-  c.beginPath();c.moveTo(64,37);c.lineTo(82,64);c.lineTo(64,91);c.lineTo(46,64);c.closePath();c.fillStyle='#fff4a5';c.fill();
+  c.save();c.translate(64,64);drawCredit(c,83);c.restore();
   return tex(a);
 }
 function banner(){

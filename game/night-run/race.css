@@ -231,3 +231,5 @@ div.nr-health .nr-heart[data-alive=false]:not(.shatter) .heart-full{opacity:0}
 
 #box.nr-result-panel #panelTitle{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0;line-height:1.16}.result-record{display:inline-flex;align-items:center;border:1px solid #ffcd4b66;border-radius:999px;padding:3px 8px;font-size:11px;font-weight:800;letter-spacing:.02em;color:var(--gold);background:#ffc52a13;white-space:nowrap}.result-short{font-size:10px!important;opacity:.76}.result-action{justify-content:center;align-items:center;text-align:center}.result-action svg{flex:none}
 @media(max-width:360px) and (orientation:portrait){.result-action{font-size:11px;gap:3px}.result-action svg{width:14px;height:14px}}
+
+.rank-note{font-size:11px!important;opacity:.66;line-height:1.25}.rank-source{display:inline-block;margin-left:6px;padding:2px 5px;border:1px solid #879cb44d;border-radius:6px;color:#9eacc4;font-size:9px;font-weight:600;white-space:nowrap;vertical-align:middle}.rank-row>span{min-width:0;overflow-wrap:anywhere}

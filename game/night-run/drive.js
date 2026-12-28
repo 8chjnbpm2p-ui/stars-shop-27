@@ -8,7 +8,8 @@ import {slots,normalizeTuning,tuningStats,partCost,getPart,tuningVisuals,purchas
 import {GarageView} from './garage-view.js?v=5';
 import {carPreview} from './showroom-model.js?v=1';
 import {NightRunMusic} from './music.js?v=2';
-import {NightRunOnline,leaderboard,hasTelegramAuth} from './online.js?v=3';
+import {NightRunOnline,leaderboard,hasTelegramAuth,telegramAccountId,syncOfflineRecords} from './online.js?v=4';
+import {RecordSync} from './record-sync.js?v=1';
 
 const el=id=>document.getElementById(id);
 const nrQuery=new URLSearchParams(location.search);
@@ -25,6 +26,8 @@ if(lang)for(const [id,v] of Object.entries({garageBack:'Orqaga',garagePrev:'Oldi
 const storage='mirohodec:night-run:v1:';
 function read(key,def=0){try{const v=JSON.parse(localStorage.getItem(storage+key));return typeof v===typeof def?v:def}catch{return def}}
 function save(key,v){try{localStorage.setItem(storage+key,JSON.stringify(v))}catch{}}
+let recordStorage=null;try{recordStorage=window.localStorage}catch{}
+const records=new RecordSync({storage:recordStorage,prefix:storage,routes,account:telegramAccountId(),getAccount:telegramAccountId,submit:syncOfflineRecords,online:()=>navigator.onLine!==false});
 const embedded=window.parent!==window;
 const walletKey='garageEarned';
 const creditLabel='CR';
@@ -95,7 +98,7 @@ function soundChange(){
   ping(520,700,.13)
 }
 function menu(){
-  const r=routes[route],record=read('record'+route);
+  const r=routes[route],record=records.best(route);
   el('index').textContent=t('Трасса ','Yo‘l ')+'0'+(route+1);
   el('name').textContent=r.name[lang];
   el('length').textContent=route===2?'∞':(r.length/1000).toFixed(1).replace('.',',')+t(' км',' km');
@@ -510,6 +513,7 @@ function onlineEvent(e){
   }
   if(e.type==='peer'){const role=e.player?.role;peerState={...e.player,playerNumber:role==='host'?1:role==='guest'?2:(online?.role==='host'?2:1)};peerSeenAt=performance.now();return}
   if(e.type==='ranked'||e.type==='ranking-error'){
+    if(e.type==='ranked'&&race?.done&&race.id===e.track)records.markLive(e.track,race.d,race.time);
     const status=el('rankStatus');if(status)status.textContent=e.type==='ranked'?t('В рейтинге','Reytingda'):t('Локально','Mahalliy');
     return;
   }
@@ -525,11 +529,14 @@ async function showRanking(){
   leaveOnline();
   const p=panel('ranking',t('Рейтинг трассы','Yo‘l reytingi'));
   p.text(routes[route].name[lang]);const current=route;
-  const best=read('record'+route);p.metric(t('Твой рекорд','Rekordingiz'),best?(route===2?best+metre:duration(best)):'—');
+  const ownName=p.text(t('Имена из Telegram · офлайн-рекорды отмечены','Telegram nomlari · oflayn rekordlar belgilangan'));ownName.className='rank-note';
+  const best=records.best(route);p.metric(t('Твой рекорд','Rekordingiz'),best?(route===2?best+metre:duration(best)):'—');
   const state=p.text(t('Загрузка рейтинга…','Reyting yuklanmoqda…'));
   p.button(t('Другая трасса','Boshqa yo‘l'),()=>{track(1);showRanking()});
   p.button(backLabel,start,true);
   try{
+    await records.flush();
+    if(view!=='ranking'||route!==current||!state.isConnected)return;
     const result=await leaderboard(current);
     if(view!=='ranking'||route!==current||!state.isConnected)return;
     const entries=result.entries||[];state.textContent=entries.length?t('Лучшие гонщики','Eng yaxshi poygachilar'):t('Результатов пока нет.','Hozircha natija yo‘q.');
@@ -537,7 +544,9 @@ async function showRanking(){
     for(const entry of entries.slice(0,20)){
       const row=document.createElement('div');row.className='rank-row'+(entry.you?' mine':'');
       const name=document.createElement('span'),score=document.createElement('strong');
-      name.textContent=entry.rank+' · '+entry.name+(entry.you?' · '+t('Ты','Siz'):'');
+      const label=entry.username?'@'+String(entry.username).replace(/^@/,''):String(entry.name||'Racer');
+      name.textContent=entry.rank+' · '+label+(entry.you?' · '+t('Ты','Siz'):'');
+      if(entry.source==='offline'){const badge=document.createElement('small');badge.className='rank-source';badge.textContent=t('Офлайн','Oflayn');badge.title=t('Рекорд записан без подключения к серверу','Rekord serverga ulanmasdan yozilgan');name.append(badge)}
       score.textContent=current===2?Math.floor(entry.distance)+metre:duration(entry.time);
       row.append(name,score);table.append(row)
     }
@@ -563,9 +572,9 @@ function finish(){
   if(online&&!netLost)try{online.finish(race)}catch{}
   creditRun();if(win&&!bonusPaid){finishBonus=Math.max(50,Math.round(routes[route].length/40));garage.credits=validInt(garage.credits+finishBonus,0,1e9);bonusPaid=true;saveGarage()}
   const friend=onlineKind==='friend';
-  const best=read('record'+route),score=endless?Math.floor(race.d):race.time;
+  const best=records.best(route),score=endless?Math.floor(race.d):race.time;
   const record=endless?score>best:win&&(!best||score<best);
-  if(record)save('record'+route,score);
+  if(record)records.capture(route,race.d,race.time,onlineRanked?6000:500);
   const p=panel('end',win?t('Ты ушёл от погони','Ta’qibdan qutuldingiz'):race.lossReason==='damage'?t('Машина разбита','Mashina shikastlandi'):t('Патруль догнал','Patrul yetib oldi'));
   p.page.classList.add('nr-result-panel');
   if(record){const h=el('panelTitle'),badge=document.createElement('span');badge.className='result-record';badge.textContent=t('Рекорд','Rekord');h.append(badge)}
@@ -647,8 +656,10 @@ function back(){
   else toHome()
 }
 window.nightRunBack=back;
-window.addEventListener('pagehide',()=>{disposeGarage();leaveOnline();music?.dispose();music=null;sound?.close().catch(()=>{});sound=motor=volume=gain=null});
-document.addEventListener('visibilitychange',()=>{if(document.hidden){if(onlineKind==='friend'){loseKeys();music?.pause()}else pause();last=0}else{if(view==='run'&&!muted)music?.start();schedule()}});
+window.addEventListener('pagehide',()=>{records.close();disposeGarage();leaveOnline();music?.dispose();music=null;sound?.close().catch(()=>{});sound=motor=volume=gain=null});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){if(onlineKind==='friend'){loseKeys();music?.pause()}else pause();last=0}else{records.schedule(100,true);if(view==='run'&&!muted)music?.start();schedule()}});
+window.addEventListener('online',()=>{records.schedule(100,true)});
+window.addEventListener('pageshow',e=>{if(e.persisted)records.resume()});
 window.addEventListener('blur',()=>{if(onlineKind==='friend')loseKeys();else pause()});
 window.addEventListener('resize',()=>{garageRenderer?.resize();if(painter){size();if(race&&view!=='home')paint(0)}});
 function pedal(id,key,pressed){
@@ -706,7 +717,7 @@ el('labClose').onclick=settings;
 menu();soundIcon();el('start').disabled=false;
 // Wake the existing free server independently of the start button. No Telegram data is sent here.
 if(hasTelegramAuth())fetch('https://starsshopbot27.onrender.com/health',{mode:'no-cors',credentials:'omit',cache:'no-store'}).catch(()=>{});
-warmRaceRenderer();
+warmRaceRenderer();records.schedule(700);
 const incomingRoom=(nrQuery.get('nr_room')||'').toUpperCase();
 if(validRoom(incomingRoom)){
   if(hasTelegramAuth())connectOnline('join',incomingRoom);

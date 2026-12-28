@@ -1,9 +1,9 @@
 """Night Run: authenticated, separate two-player rooms and casual per-route records.
 
-Nothing here accesses shop orders, balances, or personal Telegram details in public
-packets. Rooms are temporary, and records are one best value per anonymous racer.
-The relay validates plausible monotonic client progress; it is not an authoritative
-anti-cheat simulation and the leaderboard is not suitable for prizes.
+Nothing here accesses shop orders or balances. Records use pseudonymous racer IDs;
+only the Telegram display name and optional public username from signed initData
+appear in the leaderboard. Live relay and unverified offline bests are kept
+separate. Neither is an authoritative anti-cheat simulation or suitable for prizes.
 """
 import asyncio
 import hashlib
@@ -15,6 +15,7 @@ import re
 import secrets
 import sqlite3
 import time
+import unicodedata
 from pathlib import Path
 from collections import defaultdict, deque
 
@@ -31,6 +32,8 @@ MAX_MESSAGE = 16384
 MAX_SECONDS = 1800
 MAX_DISTANCE = MAX_SECONDS * MAX_SPEED
 TOP_SIZE = 20
+MAX_SYNC_RECORDS = len(TRACKS)
+MAX_SYNC_BYTES = 8192
 PURSUIT_HYSTERESIS = 2.5
 PURSUIT_MAX_PROJECT_SECONDS = .25
 
@@ -54,8 +57,40 @@ SCHEMA_LONG = SCHEMA.replace("night_run_records_v1", "night_run_records_long_v1"
 )
 
 
+SCHEMA_OFFLINE = """
+CREATE TABLE IF NOT EXISTS night_run_records_offline_v1 (
+    track INTEGER NOT NULL CHECK (track >= 0 AND track <= 7),
+    racer_id TEXT NOT NULL,
+    distance REAL NOT NULL,
+    elapsed REAL,
+    updated_at REAL NOT NULL,
+    PRIMARY KEY (track, racer_id)
+)
+"""
+SCHEMA_PROFILES = """
+CREATE TABLE IF NOT EXISTS night_run_public_profiles_v1 (
+    racer_id TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    username TEXT NOT NULL,
+    updated_at REAL NOT NULL
+)
+"""
+
+
+def public_identity(user):
+    """Only signed Telegram profile fields, bounded and safe for plain text."""
+    raw = user.get("first_name", "")
+    name = "" if not isinstance(raw, str) else "".join(
+        c for c in raw[:128] if not unicodedata.category(c).startswith("C")
+    )
+    name = " ".join(name.split())[:64]
+    handle = user.get("username", "")
+    username = handle if isinstance(handle, str) and re.fullmatch(r"[A-Za-z0-9_]{1,32}", handle) else ""
+    return name, username
+
+
 class RecordStore:
-    """Only accesses the two dedicated ranking tables; never a payment table."""
+    """Only accesses dedicated Night Run ranking/profile tables; never a payment table."""
     def __init__(self, dsn="", sqlite_path="night_run_records.db"):
         self.dsn = dsn
         self.sqlite_path = str(sqlite_path)
@@ -76,7 +111,7 @@ class RecordStore:
             raise ValueError("Invalid Night Run track")
         return ("night_run_records_v1", SCHEMA) if track < 3 else ("night_run_records_long_v1", SCHEMA_LONG)
 
-    def put(self, track, racer_id, distance, elapsed):
+    def put(self, track, racer_id, distance, elapsed, identity=None):
         table, schema = self._table(track)
         q = f"""
             INSERT INTO {table}
@@ -92,6 +127,8 @@ class RecordStore:
             with conn:
                 conn.execute(schema)
                 conn.execute(self._sql(q), (track, racer_id, distance, elapsed, time.time()))
+                if identity is not None:
+                    self._name(conn, racer_id, identity)
         finally:
             conn.close()
 
@@ -109,6 +146,89 @@ class RecordStore:
         finally:
             conn.close()
 
+    def _name(self, conn, racer_id, identity):
+        conn.execute(SCHEMA_PROFILES)
+        conn.execute(self._sql("""
+            INSERT INTO night_run_public_profiles_v1 (racer_id,name,username,updated_at)
+            VALUES (?,?,?,?)
+            ON CONFLICT (racer_id) DO UPDATE SET
+                name=excluded.name,username=excluded.username,updated_at=excluded.updated_at
+        """), (racer_id, identity[0], identity[1], time.time()))
+
+    def put_offline_batch(self, racer_id, identity, records):
+        # Client-supplied records can update only that user's offline best.
+        # A slower retry, duplicate or legacy record can never replace a
+        # stronger result. Equal endless distance prefers known/shorter time.
+        conn = self._connect()
+        q = """
+            INSERT INTO night_run_records_offline_v1
+            (track,racer_id,distance,elapsed,updated_at) VALUES (?,?,?,?,?)
+            ON CONFLICT (track,racer_id) DO UPDATE SET
+                distance=excluded.distance,elapsed=excluded.elapsed,
+                updated_at=excluded.updated_at
+            WHERE (excluded.track<>2 AND excluded.elapsed < night_run_records_offline_v1.elapsed)
+               OR (excluded.track=2 AND (
+                   excluded.distance > night_run_records_offline_v1.distance OR
+                   (excluded.distance = night_run_records_offline_v1.distance AND
+                    excluded.elapsed IS NOT NULL AND
+                    (night_run_records_offline_v1.elapsed IS NULL OR
+                     excluded.elapsed < night_run_records_offline_v1.elapsed))))
+        """
+        try:
+            with conn:
+                conn.execute(SCHEMA_OFFLINE)
+                self._name(conn, racer_id, identity)
+                now = time.time()
+                for track, distance, elapsed in records:
+                    conn.execute(self._sql(q), (track, racer_id, distance, elapsed, now))
+        finally:
+            conn.close()
+
+    def leaderboard(self, track, own, identity):
+        table, schema = self._table(track)
+        order = ("distance DESC, priority ASC, CASE WHEN elapsed IS NULL THEN 1 ELSE 0 END, elapsed ASC"
+                 if track == 2 else "elapsed ASC, priority ASC")
+        conn = self._connect()
+        base = f"""
+            SELECT racer_id,distance,elapsed,0 AS priority FROM {table} WHERE track=?
+            UNION ALL
+            SELECT racer_id,distance,elapsed,1 AS priority FROM night_run_records_offline_v1 WHERE track=?
+        """
+        columns = "r.racer_id,r.distance,r.elapsed,r.priority,COALESCE(p.name,''),COALESCE(p.username,'')"
+        try:
+            with conn:
+                conn.execute(schema)
+                conn.execute(SCHEMA_OFFLINE)
+                conn.execute(SCHEMA_PROFILES)
+                # Refresh names for existing participants without creating a
+                # new profile for visitors who have never submitted a record.
+                if conn.execute(self._sql(f"""
+                    SELECT racer_id FROM {table} WHERE track=? AND racer_id=?
+                    UNION ALL SELECT racer_id FROM night_run_records_offline_v1 WHERE track=? AND racer_id=?
+                """), (track, own, track, own)).fetchone():
+                    self._name(conn, own, identity)
+                best = conn.execute(self._sql(f"""
+                    WITH candidates AS ({base}),
+                    chosen AS (
+                        SELECT *,ROW_NUMBER() OVER (PARTITION BY racer_id ORDER BY {order}) AS rn
+                        FROM candidates
+                    )
+                    SELECT {columns} FROM chosen r
+                    LEFT JOIN night_run_public_profiles_v1 p ON p.racer_id=r.racer_id
+                    WHERE r.rn=1 ORDER BY {order},r.racer_id ASC LIMIT ?
+                """), (track, track, TOP_SIZE)).fetchall()
+                live = conn.execute(self._sql(f"""
+                    WITH live AS (
+                        SELECT racer_id,distance,elapsed,0 AS priority FROM {table} WHERE track=?
+                    )
+                    SELECT {columns} FROM live r
+                    LEFT JOIN night_run_public_profiles_v1 p ON p.racer_id=r.racer_id
+                    ORDER BY {order},r.racer_id ASC LIMIT ?
+                """), (track, TOP_SIZE)).fetchall()
+                return best, live
+        finally:
+            conn.close()
+
 
 def track_id(value):
     return value if type(value) is int and 0 <= value < len(TRACKS) else None
@@ -116,6 +236,31 @@ def track_id(value):
 
 def number(v, lower, upper):
     return type(v) in (float, int) and lower <= v <= upper and math.isfinite(v)
+
+
+def validate_offline_record(record):
+    """Plausibility checks only: an offline client's run is never verified."""
+    if not isinstance(record, dict):
+        return None, "invalid_record"
+    track = track_id(record.get("track"))
+    if track is None:
+        return None, "unknown_track"
+    d, t = record.get("distance"), record.get("time")
+    cap = min(95, REACH[track] * 1.18 + 24 * math.sqrt(1.25)) + 1
+    if track == 2:
+        if not number(d, .1, min(MAX_DISTANCE, cap * MAX_SECONDS)):
+            return None, "invalid_distance"
+        if t is None:
+            # Older clients stored meters without elapsed time; no duration is
+            # invented. The separate offline label remains mandatory.
+            return (track, float(d), None), None
+    elif not number(d, TRACKS[track] - .2, TRACKS[track] + .2):
+        return None, "incomplete_track"
+    if not number(t, .1, MAX_SECONDS):
+        return None, "invalid_time"
+    if d > cap * t + .2:
+        return None, "impossible_speed"
+    return (track, float(d) if track == 2 else float(TRACKS[track]), float(t)), None
 
 
 def validate_progress(packet, player, elapsed, track, finish=False):
@@ -208,6 +353,7 @@ def install_night_run(app, verify, allowed_origin, public_key, store):
     rooms, active, sockets = {}, set(), set()
     rank_calls = defaultdict(deque)
     connect_calls = defaultdict(deque)
+    sync_calls = defaultdict(deque)
     rank_lock = asyncio.Semaphore(1)
     key = public_key.encode()
 
@@ -251,20 +397,79 @@ def install_night_run(app, verify, allowed_origin, public_key, store):
         if len(q) >= 15:
             return web.json_response({"error": "Too many requests"}, status=429)
         q.append(now)
+        own = racer_id(user['id'])
         try:
             async with rank_lock:
-                records = await asyncio.to_thread(store.top, track)
+                records, live_records = await asyncio.to_thread(store.leaderboard, track, own, public_identity(user))
         except Exception as exc:
             LOGGER.warning("Night Run leaderboard unavailable (%s)", type(exc).__name__)
             return web.json_response({"error": "Leaderboard unavailable"}, status=503)
-        own = racer_id(user["id"])
-        entries = [
-            {"rank": index + 1, "name": racer_name(rid), "distance": math.floor(d),
-             "time": round(t, 2), "you": rid == own}
-            for index, (rid, d, t) in enumerate(records)
-        ]
+        def entries(rows):
+            return [
+                {"rank": index + 1, "name": ("@" + username) if username else (name or racer_name(rid)),
+                 "username": username, "distance": math.floor(d), "time": round(t, 2) if t is not None else None,
+                 "you": rid == own, "source": "live" if priority == 0 else "offline"}
+                for index, (rid, d, t, priority, name, username) in enumerate(rows)
+            ]
         return web.json_response({"track": track, "metric": "distance" if track == 2 else "time",
-                                  "entries": entries}, headers={"Cache-Control": "no-store"})
+                                  "entries": entries(records), "live_entries": entries(live_records)},
+                                 headers={"Cache-Control": "no-store"})
+
+    async def sync_records(request):
+        if request.headers.get("Origin") != allowed_origin:
+            return web.json_response({"error": "Origin not allowed"}, status=403)
+        user = packet_user(request)
+        if not user:
+            return web.json_response({"error": "Open the game through Telegram"}, status=401)
+        now = time.monotonic()
+        for uid in list(sync_calls):
+            q = sync_calls[uid]
+            while q and now - q[0] >= 60:
+                q.popleft()
+            if not q:
+                del sync_calls[uid]
+        if len(sync_calls) >= 512 and user["id"] not in sync_calls:
+            return web.json_response({"error": "Sync busy"}, status=503)
+        q = sync_calls[user["id"]]
+        if len(q) >= 6:
+            return web.json_response({"error": "Too many requests"}, status=429)
+        q.append(now)
+        try:
+            if request.content_length is not None and request.content_length > MAX_SYNC_BYTES:
+                return web.json_response({"error": "Batch too large"}, status=413)
+            body = bytearray()
+            async for chunk in request.content.iter_chunked(1024):
+                body.extend(chunk)
+                if len(body) > MAX_SYNC_BYTES:
+                    return web.json_response({"error": "Batch too large"}, status=413)
+            packet = json.loads(body)
+        except (ValueError, UnicodeError):
+            return web.json_response({"error": "Invalid JSON"}, status=400)
+        records = packet.get("records") if isinstance(packet, dict) else None
+        if not isinstance(records, list) or not 1 <= len(records) <= MAX_SYNC_RECORDS:
+            return web.json_response({"error": "Invalid record batch"}, status=400)
+        accepted, rejected, seen = [], [], set()
+        for record in records:
+            row, reason = validate_offline_record(record)
+            track = track_id(record.get("track")) if isinstance(record, dict) else None
+            if track is not None and track in seen:
+                return web.json_response({"error": "Duplicate track in batch"}, status=400)
+            if track is not None:
+                seen.add(track)
+            if row is None:
+                rejected.append({"track": track, "reason": reason})
+            else:
+                accepted.append(row)
+        if accepted:
+            try:
+                async with rank_lock:
+                    await asyncio.to_thread(store.put_offline_batch, racer_id(user["id"]),
+                                             public_identity(user), accepted)
+            except Exception as exc:
+                LOGGER.warning("Night Run offline sync unavailable (%s)", type(exc).__name__)
+                return web.json_response({"error": "Sync unavailable"}, status=503)
+        return web.json_response({"accepted": [r[0] for r in accepted], "rejected": rejected, "source": "offline"},
+                                 headers={"Cache-Control": "no-store"})
 
     async def send(ws, data):
         if ws.closed:
@@ -289,10 +494,12 @@ def install_night_run(app, verify, allowed_origin, public_key, store):
             await send(p["ws"], {"type": "room", "code": room["code"], "track": room["track"],
                                  "role": p["role"], "id": p["id"], "phase": room["phase"], "players": players})
 
-    def new_player(ws, uid, role):
+    def new_player(ws, user, role):
+        uid = user['id']
         rid = racer_id(uid)
+        # The lobby stays pseudonymous; public display names are for rankings.
         name = racer_name(rid)
-        return {"id": rid, "uid": uid, "name": name, "role": role, "ws": ws,
+        return {"id": rid, "uid": uid, "name": name, "identity": public_identity(user), "role": role, "ws": ws,
                 "finished": False, "last_progress": 0.0, "invalid": 0,
                 "state": {"id": rid, "name": name, "role": role,
                           "d": 0., "x": 1.8 if role == "guest" else -1.8, "speed": 24., "time": 0., "done": ""}}
@@ -321,7 +528,7 @@ def install_night_run(app, verify, allowed_origin, public_key, store):
             return
         try:
             async with rank_lock:
-                await asyncio.to_thread(store.put, room["track"], player["id"], state["d"], state["time"])
+                await asyncio.to_thread(store.put, room["track"], player["id"], state["d"], state["time"], player["identity"])
             await send(player["ws"], {"type": "ranked", "track": room["track"]})
         except Exception as exc:
             LOGGER.warning("Night Run record could not be saved (%s)", type(exc).__name__)
@@ -382,7 +589,7 @@ def install_night_run(app, verify, allowed_origin, public_key, store):
                 code = "NR" + secrets.token_hex(4).upper()
                 while code in rooms:
                     code = "NR" + secrets.token_hex(4).upper()
-                player = new_player(ws, uid, "host")
+                player = new_player(ws, user, "host")
                 room = {"code": code, "track": track, "phase": "wait", "mode": mode,
                         "players": {player["id"]: player}, "created": time.monotonic(), "start_mono": None,
                         "target_id": None, "pursuit_revision": 0}
@@ -397,7 +604,7 @@ def install_night_run(app, verify, allowed_origin, public_key, store):
                     await error(ws, "full", "Комната уже заполнена.")
                     return ws
                 room = candidate
-                player = new_player(ws, uid, "guest")
+                player = new_player(ws, user, "guest")
                 room["players"][player["id"]] = player
             else:
                 await error(ws, "mode", "Неизвестный режим.")
@@ -504,4 +711,5 @@ def install_night_run(app, verify, allowed_origin, public_key, store):
 
     app.router.add_get("/api/game/night-run/relay", relay)
     app.router.add_get("/api/game/night-run/leaderboard/{track}", rank)
+    app.router.add_post("/api/game/night-run/records/sync", sync_records)
     app.on_shutdown.append(cleanup)

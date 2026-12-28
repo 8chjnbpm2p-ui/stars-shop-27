@@ -3,7 +3,7 @@ import asyncio
 import sqlite3
 import unittest
 from aiohttp import web
-from night_run_online import RecordStore, install_night_run, validate_progress, TRACKS, track_id, SCHEMA, pursuit_update
+from night_run_online import RecordStore, install_night_run, validate_progress, TRACKS, track_id, SCHEMA, pursuit_update, validate_offline_record, public_identity
 from aiohttp.test_utils import TestServer,TestClient
 class NightRunTest(unittest.IsolatedAsyncioTestCase):
     async def asyncSetUp(self):
@@ -14,7 +14,7 @@ class NightRunTest(unittest.IsolatedAsyncioTestCase):
         self.store._connect=lambda:sqlite3.connect("file:nrtest?mode=memory&cache=shared",uri=True)
         def verify(token):
             if token in ('one','two','three'):
-                return {"id":{"one":1,"two":2,"three":3}[token]}
+                return {"id":{"one":1,"two":2,"three":3}[token], "first_name":{"one":"Bogdan","two":"Друг\u202e","three":"Other"}[token], "username":"bogdan_test" if token=="one" else ""}
         self.app=web.Application()
         install_night_run(self.app,verify,self.origin,"synthetic-key",self.store)
         self.client=TestClient(TestServer(self.app));await self.client.start_server()
@@ -211,5 +211,69 @@ class NightRunTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(pursuit_update(room),{"type":"pursuit","targetId":"H","revision":2})
         host["finished"]=True
         self.assertEqual(pursuit_update(room),{"type":"pursuit","targetId":"G","revision":3})
+    async def test_offline_sync_signed_identity_and_best_separate_from_live(self):
+        from hashlib import sha256
+        import hmac
+        own=hmac.new(b"synthetic-key", b"night-run:1",sha256).hexdigest()[:16].upper()
+        self.store.put(0,own,2400,55)
+        self.store.put(0,"LEGACY",2400,60)
+        endpoint="/api/game/night-run/records/sync"
+        headers={**self.header,"X-Telegram-Init-Data":"one"}
+        records=[{"track":0,"distance":2400,"time":45,"username":"forged"},
+                 {"track":2,"distance":1500,"time":None},
+                 {"track":1,"distance":101,"time":90}]
+        r=await self.client.post(endpoint,json={"records":records},headers=headers)
+        self.assertEqual(r.status,200)
+        self.assertEqual(await r.json(),{"accepted":[0,2],"rejected":[{"track":1,"reason":"incomplete_track"}],"source":"offline"})
+        # A slower replay is accepted but cannot worsen a best.
+        for row in ({"track":0,"distance":2400,"time":50},
+                    {"track":2,"distance":1500,"time":45},
+                    {"track":2,"distance":1500,"time":None}):
+            r=await self.client.post(endpoint,json={"records":[row]},headers=headers)
+            self.assertEqual((await r.json())["accepted"],[row["track"]])
+        r=await self.client.get("/api/game/night-run/leaderboard/0",headers=headers)
+        data=await r.json()
+        self.assertEqual(data["entries"][0],{"rank":1,"name":"@bogdan_test","username":"bogdan_test",
+            "distance":2400,"time":45.0,"you":True,"source":"offline"})
+        self.assertEqual(data["live_entries"][0]["time"],55)
+        self.assertEqual(data["live_entries"][0]["source"],"live")
+        self.assertEqual(data["entries"][1]["name"],"Racer-LEGACY")
+        # Live tie wins, while both underlying records are preserved.
+        self.store.put(0,own,2400,45)
+        r=await self.client.get("/api/game/night-run/leaderboard/0",headers=headers)
+        self.assertEqual((await r.json())["entries"][0]["source"],"live")
+        r=await self.client.get("/api/game/night-run/leaderboard/2",headers=headers)
+        self.assertEqual((await r.json())["entries"][0]["time"],45)
+        other={**self.header,"X-Telegram-Init-Data":"two"}
+        r=await self.client.post(endpoint,json={"records":[{"track":2,"distance":1800,"time":None}]},headers=other)
+        self.assertEqual(r.status,200)
+        r=await self.client.get("/api/game/night-run/leaderboard/2",headers=headers)
+        e=(await r.json())["entries"][0]
+        self.assertEqual((e["name"],e["time"],e["source"],e["you"]),("Друг",None,"offline",False))
+
+    async def test_offline_sync_auth_and_permanent_rejections(self):
+        endpoint="/api/game/night-run/records/sync"
+        data={"records":[{"track":0,"distance":2400,"time":1},
+                         {"track":2,"distance":1,"time":None},
+                         {"track":3,"distance":6000,"time":None},
+                         {"track":7,"distance":100,"time":100}]}
+        r=await self.client.post(endpoint,json=data,headers=self.header)
+        self.assertEqual(r.status,401)
+        r=await self.client.post(endpoint,json=data,headers={"Origin":"https://evil.example","X-Telegram-Init-Data":"one"})
+        self.assertEqual(r.status,403)
+        headers={**self.header,"X-Telegram-Init-Data":"one"}
+        r=await self.client.post(endpoint,json=data,headers=headers)
+        self.assertEqual(r.status,200)
+        self.assertEqual(await r.json(),{"accepted":[2],"rejected":[
+            {"track":0,"reason":"impossible_speed"},{"track":3,"reason":"invalid_time"},{"track":7,"reason":"incomplete_track"}],"source":"offline"})
+        r=await self.client.post(endpoint,json={"records":[{"track":2,"distance":100,"time":None},{"track":2,"distance":200,"time":None}]},headers=headers)
+        self.assertEqual(r.status,400)
+        r=await self.client.post(endpoint,data=b"[" + b" "*9000,headers=headers)
+        self.assertEqual(r.status,413)
+        for malformed in ({"track":True,"distance":100,"time":1},{"track":2,"distance":float("nan"),"time":1},
+                          {"track":2,"distance":100,"time":float("inf")},{"track":2,"distance":-1,"time":None},
+                          {"track":0,"distance":2400,"time":True},{}):
+            self.assertIsNone(validate_offline_record(malformed)[0])
+        self.assertEqual(public_identity({"first_name":"A\u202e\nB","username":"bad space"}),("AB",""))
 if __name__ == "__main__":
     unittest.main(verbosity=2)

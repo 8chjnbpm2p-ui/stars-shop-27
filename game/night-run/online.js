@@ -13,6 +13,23 @@ function initData(){
   return typeof raw==='string'&&raw.length>0&&raw.length<=15000?raw:'';
 }
 export const hasTelegramAuth=()=>!!initData();
+// Account ID is only a local-storage namespace. The server verifies initData independently.
+export function telegramAccountId(){
+  try{const user=JSON.parse(new URLSearchParams(initData()).get('user')||'null');
+    return Number.isSafeInteger(user?.id)&&user.id>0?String(user.id):'';
+  }catch{return ''}
+}
+export async function syncOfflineRecords(records){
+  const raw=initData();if(!raw)throw Error('Открой игру через Telegram.');
+  if(!Array.isArray(records)||records.length<1||records.length>8)throw Error('Неизвестные рекорды.');
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),6500);
+  try{
+    const r=await fetch(endpoint('records/sync'),{method:'POST',headers:{'Content-Type':'application/json','X-Telegram-Init-Data':raw},credentials:'omit',cache:'no-store',signal:controller.signal,redirect:'error',body:JSON.stringify({records})});
+    if(!r.ok)throw Error(errorText);
+    const data=await r.json();if(!Array.isArray(data?.accepted)||!Array.isArray(data?.rejected))throw Error(errorText);
+    return data;
+  }finally{clearTimeout(timer)}
+}
 // Stable route IDs 0–7 mirror Night Run simulation and relay validation.
 const trackValid=v=>Number.isInteger(v)&&v>=0&&v<8;
 const errorText='Сервер гонок недоступен. Попробуй снова.';

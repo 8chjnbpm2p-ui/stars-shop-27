@@ -32,6 +32,7 @@ MAX_SECONDS = 1800
 MAX_DISTANCE = MAX_SECONDS * MAX_SPEED
 TOP_SIZE = 20
 PURSUIT_HYSTERESIS = 2.5
+PURSUIT_MAX_PROJECT_SECONDS = .25
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS night_run_records_v1 (
@@ -163,15 +164,24 @@ def pursuit_update(room):
     active = [p for p in room["players"].values() if not p["finished"]]
     current_id = room.get("target_id")
     current = next((p for p in active if p["id"] == current_id), None)
+    # Packets from the two racers are staggered. Compare both at a common
+    # accepted simulation time, extrapolating only the older snapshot and
+    # only by 250ms. A delayed or stalled player cannot be projected ahead
+    # indefinitely; speed itself was already validated by validate_progress.
+    common_time = max((p["state"]["time"] for p in active), default=0.0)
+    def position(p):
+        state = p["state"]
+        dt = min(PURSUIT_MAX_PROJECT_SECONDS, max(0.0, common_time - state["time"]))
+        return min(TRACKS[room["track"]] or MAX_DISTANCE, state["d"] + dt * state["speed"])
     if not active:
         desired = None
     elif len(active) == 1:
         desired = active[0]["id"]
     elif current is None:
-        desired = min(active, key=lambda p: (p["state"]["d"], p["role"] != "guest"))["id"]
+        desired = min(active, key=lambda p: (position(p), p["role"] != "guest"))["id"]
     else:
         other = next(p for p in active if p is not current)
-        desired = other["id"] if current["state"]["d"] - other["state"]["d"] > PURSUIT_HYSTERESIS else current_id
+        desired = other["id"] if position(current) - position(other) > PURSUIT_HYSTERESIS else current_id
     if desired == current_id:
         return None
     room["target_id"] = desired

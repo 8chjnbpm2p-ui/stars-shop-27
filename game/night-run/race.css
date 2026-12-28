@@ -204,11 +204,11 @@ div.nr-health .nr-heart[data-alive=false]:not(.shatter) .heart-full{opacity:0}
 .result-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;overflow:auto;min-height:0;touch-action:pan-y}
 .result-metric{display:flex;flex-direction:column;gap:4px;border:1px solid #bfd2f323;border-radius:10px;background:#09142b;padding:8px 10px;min-width:0}
 .result-metric>span{display:flex;align-items:center;gap:5px;font-size:12px;line-height:1.2;color:#bfd0e9}.result-metric svg{width:15px;height:15px;color:var(--blue)}.result-metric strong{font:italic 700 24px/1 Pace,sans-serif;color:white;white-space:nowrap}
-.result-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;flex:none}
+.result-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;flex:none}
 .result-action{display:flex;min-width:0;min-height:40px;padding:7px;border:1px solid #b8cdec42;border-radius:10px;gap:6px;color:#eff6ff;font-weight:800;background:#1a2a46;font-size:13px}
 .result-action.primary-home{background:var(--gold);color:#141c28;border-color:#ffc94b}
 .result-action svg{width:19px;height:19px}
-@media(max-height:510px) and (orientation:landscape){#box.nr-result-panel{padding:10px 12px;gap:6px}.result-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}.result-metric{padding:5px 7px;gap:3px}.result-metric strong{font-size:21px}.result-metric>span{font-size:10px}.result-actions{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}.result-action{font-size:11px;padding:5px;min-height:36px}.result-action svg{width:16px;height:16px}.result-caption{font-size:11px!important}}
+@media(max-height:510px) and (orientation:landscape){#box.nr-result-panel{padding:10px 12px;gap:6px}.result-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}.result-metric{padding:5px 7px;gap:3px}.result-metric strong{font-size:21px}.result-metric>span{font-size:10px}.result-actions{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}.result-action{font-size:11px;padding:5px;min-height:36px}.result-action svg{width:16px;height:16px}.result-caption{font-size:11px!important}}
 
 /* User preference: live car preview on the left, tuning parts on the right. */
 .garage-layout{grid-template-columns:minmax(0,1fr) minmax(230px,37%);grid-template-areas:"preview sidebar"}
@@ -228,3 +228,6 @@ div.nr-health .nr-heart[data-alive=false]:not(.shatter) .heart-full{opacity:0}
 /* Night Run sovereign credits: one emblem on track, in shop and everywhere CR are shown. */
 #garageFunds,#earned,.credit-price{display:inline-flex;align-items:center;justify-content:center;gap:4px}#garageFunds::before,#earned::before,.credit-price::before{content:"";display:inline-block;flex:none;width:1.15em;height:1.15em;background:url('./credit.svg?v=1') center/contain no-repeat;vertical-align:middle}.garage-balance svg{width:22px;height:22px}.result-metric svg:has(use[href="#credit"]){width:18px;height:18px}.tune-buy.credit-price{gap:4px}.tune-stock .tune-buy.credit-price{padding-inline:6px}.garage-equip.credit-price{gap:4px}.garage-open small#garageFunds{font-size:11px}
 @media(max-height:510px) and (orientation:landscape){.garage-balance svg{width:20px;height:20px}.credit-price::before{width:1.12em;height:1.12em}.garage-open small#garageFunds{font-size:10px}.result-metric svg:has(use[href="#credit"]){width:15px;height:15px}}
+
+#box.nr-result-panel #panelTitle{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0;line-height:1.16}.result-record{display:inline-flex;align-items:center;border:1px solid #ffcd4b66;border-radius:999px;padding:3px 8px;font-size:11px;font-weight:800;letter-spacing:.02em;color:var(--gold);background:#ffc52a13;white-space:nowrap}.result-short{font-size:10px!important;opacity:.76}.result-action{justify-content:center;align-items:center;text-align:center}.result-action svg{flex:none}
+@media(max-width:360px) and (orientation:portrait){.result-action{font-size:11px;gap:3px}.result-action svg{width:14px;height:14px}}

@@ -1,7 +1,7 @@
-import {Race,limit,routes} from './sim.js?v=8';
-import {Weather} from './city.js?v=12';
-import {Lite} from './lite.js?v=13';
-import {Metro} from './webgl.js?v=13';
+import {Race,limit,routes} from './sim.js?v=9';
+import {Weather} from './city.js?v=13';
+import {Lite} from './lite.js?v=14';
+import {Metro} from './webgl.js?v=14';
 
 import {cars} from './car-catalog.js?v=1';
 import {slots,normalizeTuning,tuningStats,partCost,getPart,tuningVisuals,purchasePart,installPart} from './tuning.js?v=1';
@@ -309,6 +309,14 @@ function init(){
   }
   frames=elapsed=0;
 }
+// Prepare shaders/textures during menu idle time rather than after a race tap.
+let warmRenderQueued=false;
+function warmRaceRenderer(){
+  if(warmRenderQueued||painter||document.hidden)return;
+  warmRenderQueued=true;
+  const run=()=>{warmRenderQueued=false;if(!painter&&!document.hidden&&['home','select-mode','connect'].includes(view)){try{init()}catch{}}};
+  if(typeof requestIdleCallback==='function')requestIdleCallback(run,{timeout:800});else setTimeout(run,350);
+}
 function paint(dt){
   const k=view==='lab'?stage:6;
   try{painter.draw(race,k,view==='lab',input.brake)}
@@ -346,9 +354,10 @@ function display(){
   if(peer){const delta=Math.round(peer.d-g.d);peerLine.textContent='P'+peer.playerNumber+' · '+(peer.done?t('Финиш','Marra'):(delta>0?'+':'')+delta+metre)}
 
 }
-let online=null,onlineKind='',onlineStartAt=0,connectionEpoch=0,friendRoom=null,peerState=null,peerSeenAt=0,pursuitTarget=null;
+let online=null,onlineKind='',onlineStartAt=0,soloConnectTimer=0,countEndsAt=0,connectionEpoch=0,friendRoom=null,peerState=null,peerSeenAt=0,pursuitTarget=null;
 let onlineRanked=false,netLost=false;
 function leaveOnline(){
+  clearTimeout(soloConnectTimer);soloConnectTimer=0;
   connectionEpoch++;const previous=online;online=null;onlineKind='';friendRoom=null;peerState=null;peerSeenAt=0;pursuitTarget=null;onlineRanked=false;onlineStartAt=0;netLost=false;
   try{previous?.close()}catch{}
 }
@@ -371,7 +380,8 @@ function updatePeer(dt=0){
   race.peer={...peerState,d:old&&Math.abs(old.d-targetD)<55?old.d+(targetD-old.d)*blend:targetD,
     x:old?old.x+(peerState.x-old.x)*blend:peerState.x};
 }
-function launchRace(delayMs=2100){
+function launchRace(delayMs=1050){
+  clearTimeout(soloConnectTimer);soloConnectTimer=0;
   soundStart();init();
   const number=onlineKind==='friend'?(online?.role==='guest'?2:1):0;
   const pursued=number? (pursuitTarget!==null?pursuitTarget===online?.id:number===2):true;
@@ -380,8 +390,8 @@ function launchRace(delayMs=2100){
     if(!peerState){const other=(friendRoom?.players||[]).find(p=>p.id!==online?.id);peerState={id:other?.id||'',role:number===1?'guest':'host',playerNumber:3-number,d:0,x:number===1?1.8:-1.8,speed:0,time:0,done:''}}
     updatePeer();
   }
-  onlineStartAt=online?performance.now()+Math.max(0,delayMs):0;
-  count=Math.max(0,delayMs/1000);msgUntil=0;el('count').textContent=String(Math.max(1,Math.ceil(count/(online?1:.7))));el('event').className='';
+  countEndsAt=performance.now()+Math.max(0,delayMs);onlineStartAt=online?countEndsAt:0;
+  count=Math.max(0,delayMs/1000);msgUntil=0;el('count').textContent=String(Math.max(1,Math.ceil(count/(online?1:.35))));el('event').className='';
   mode('count');display();paint(0);ping(380,330,.14);
 }
 function start(){ 
@@ -392,6 +402,7 @@ function start(){
   p.button(t('С другом онлайн','Do‘st bilan onlayn'),friendMenu);
   p.button(t('Рейтинг трассы','Yo‘l reytingi'),showRanking);
   p.button(backLabel,toHome);
+  warmRaceRenderer();
 }
 function startSolo(){
   soundStart();leaveOnline();
@@ -423,6 +434,10 @@ function connectionPanel(kind){
 async function connectOnline(kind,code){
   leaveOnline();onlineKind=kind==='solo'?'solo':'friend';connectionPanel(kind);
   const rev=connectionEpoch;
+  // A cold Render service must never hold up a single-player start.
+  // Keep ranking when the authenticated relay answers promptly; otherwise
+  // start a local run and reject stale connection callbacks by epoch.
+  if(kind==='solo')soloConnectTimer=setTimeout(()=>{if(rev===connectionEpoch&&view==='connect'){leaveOnline();launchRace()}},900);
   let client;
   try{
     client=new NightRunOnline({onEvent:event=>{if(online===client&&rev===connectionEpoch)onlineEvent(event)}});
@@ -495,7 +510,7 @@ function onlineEvent(e){
   }
   if(e.type==='peer'){const role=e.player?.role;peerState={...e.player,playerNumber:role==='host'?1:role==='guest'?2:(online?.role==='host'?2:1)};peerSeenAt=performance.now();return}
   if(e.type==='ranked'||e.type==='ranking-error'){
-    const status=el('rankStatus');if(status)status.textContent=e.type==='ranked'?t('Результат сохранён в рейтинге','Natija reytingda saqlandi'):t('Личный результат на устройстве','Shaxsiy natija qurilmada');
+    const status=el('rankStatus');if(status)status.textContent=e.type==='ranked'?t('В рейтинге','Reytingda'):t('Локально','Mahalliy');
     return;
   }
   if(e.type==='result'){
@@ -503,7 +518,7 @@ function onlineEvent(e){
   }
   if(e.type==='closed'||e.type==='error'){
     if(['connect','lobby'].includes(view)){onlineFailed();return}
-    if(['count','run','pause','end'].includes(view)){netLost=true;onlineRanked=false;const r=el('onlineResult');if(r)r.textContent=t('Связь потеряна','Aloqa uzildi');const status=el('rankStatus');if(status)status.textContent=t('Личный результат на устройстве','Shaxsiy natija qurilmada');if(race){race.peer=null;race.duel=false;race.playerNumber=0;race.pursued=true}}
+    if(['count','run','pause','end'].includes(view)){netLost=true;onlineRanked=false;const r=el('onlineResult');if(r)r.textContent=t('Связь потеряна','Aloqa uzildi');const status=el('rankStatus');if(status)status.textContent=t('Локально','Mahalliy');if(race){race.peer=null;race.duel=false;race.playerNumber=0;race.pursued=true}}
   }
 }
 async function showRanking(){
@@ -532,7 +547,7 @@ async function showRanking(){
 function pause(){
   if(!['count','run'].includes(view))return;
   if(onlineKind==='friend'&&!netLost){notice(t('Онлайн-гонка без паузы','Onlayn poygada pauza yo‘q'),true);return}
-  if(onlineKind==='solo')leaveOnline();
+  if(onlineKind==='solo'){if(view==='count')count=Math.min(count,1.05);leaveOnline()}
   pausedFrom=view;
   const p=panel('pause',t('Пауза','Pauza'));
   p.text(routes[route].name[lang]+'  ·  '+Math.round(race.d)+metre);
@@ -540,6 +555,7 @@ function pause(){
   p.button(t('Заново','Qaytadan'),start);p.button(mainLabel,toHome)
 }
 function resume(){
+  if(pausedFrom==='count')countEndsAt=performance.now()+Math.max(0,count)*1000;
   soundStart();mode(pausedFrom)
 }
 function finish(){
@@ -552,8 +568,7 @@ function finish(){
   if(record)save('record'+route,score);
   const p=panel('end',win?t('Ты ушёл от погони','Ta’qibdan qutuldingiz'):race.lossReason==='damage'?t('Машина разбита','Mashina shikastlandi'):t('Патруль догнал','Patrul yetib oldi'));
   p.page.classList.add('nr-result-panel');
-  if(race.lossReason==='damage')p.text(t('Три столкновения. Ты проиграл.','Uchta to‘qnashuv. Mag‘lub bo‘ldingiz.')).className='result-caption';
-  if(record)p.text(t('Новый рекорд!','Yangi rekord!')).className='result-caption record-notice';
+  if(record){const h=el('panelTitle'),badge=document.createElement('span');badge.className='result-record';badge.textContent=t('Рекорд','Rekord');h.append(badge)}
   const grid=document.createElement('div');grid.className='result-grid';p.page.append(grid);
   const items=[
     ['finish',t('Дистанция','Masofa'),Math.floor(race.d)+metre],
@@ -566,15 +581,13 @@ function finish(){
   for(const [icon,label,value] of items){
     const metric=document.createElement('div');metric.className='result-metric';const heading=document.createElement('span');heading.append(svgIcon(icon),document.createTextNode(label));const val=document.createElement('strong');val.textContent=value;metric.append(heading,val);grid.append(metric)
   }
-  if(win||endless){const status=p.text(onlineRanked?t('Сохраняем результат в рейтинге…','Natija reytingga saqlanmoqda…'):t('Личный результат на устройстве','Shaxsiy natija qurilmada'));status.id='rankStatus';status.className='result-caption'}
-  if(friend){const result=p.text(netLost?t('Связь потеряна','Aloqa uzildi'):t('Ожидаем результат друга…','Do‘st natijasi kutilmoqda…'));result.id='onlineResult';result.className='result-caption'}
+  if((win||endless)&&onlineRanked){const status=p.text(t('В рейтинг…','Reytingga…'));status.id='rankStatus';status.className='result-caption result-short'}
+  if(friend){const result=p.text(netLost?t('Связь потеряна','Aloqa uzildi'):t('Ждём друга…','Do‘st kutilmoqda…'));result.id='onlineResult';result.className='result-caption result-short'}
   const resultActions=document.createElement('div');resultActions.className='result-actions';p.page.append(resultActions);
   const resultButton=(icon,label,fn,primary=false)=>{const b=document.createElement('button');b.className=primary?'result-action primary-home':'result-action';b.append(svgIcon(icon),document.createTextNode(label));b.onclick=fn;resultActions.append(b)};
-  resultButton('go',again,start,true);
+  resultButton('go',again,friend?start:startSolo,true);
   resultButton('garageCar',t('Гараж','Garaj'),garageMenu);
-  resultButton('chrono',t('Рейтинг','Reyting'),showRanking);
   resultButton('arrow',mainLabel,toHome);
-  if(win&&route===0)resultButton('finish',t('Следующая','Keyingi'),()=>{track(1);start()});
   ping(win?450:150,win?1020:42,.56)
 }
 function notice(text,warn=false){
@@ -584,9 +597,8 @@ function tick(now){
   task=0;
   const dt=last?Math.max(.001,(now-last)/1000):0;last=now;
   if(view==='count'){
-    const unit=onlineStartAt?1:.7,n=Math.ceil(count/unit);
-    if(onlineStartAt)count=Math.max(0,(onlineStartAt-performance.now())/1000);
-    else count-=Math.min(dt,.16);
+    const unit=onlineStartAt?1:.35,n=Math.ceil(count/unit);
+    count=Math.max(0,(countEndsAt-performance.now())/1000);
     if(count<=0){mode('run');ping(660,840,.21);notice(t('Уйди от погони','Ta’qibdan qoching'))}
     else if(n!==Math.ceil(count/unit)){el('count').textContent=Math.ceil(count/unit);ping(380,330,.14)}
   }else if(view==='run'){
@@ -692,6 +704,9 @@ el('start').onclick=start;el('pause').onclick=pause;el('ranking').onclick=showRa
 el('before').onclick=()=>labStep(-1);el('after').onclick=()=>labStep(1);
 el('labClose').onclick=settings;
 menu();soundIcon();el('start').disabled=false;
+// Wake the existing free server independently of the start button. No Telegram data is sent here.
+if(hasTelegramAuth())fetch('https://starsshopbot27.onrender.com/health',{mode:'no-cors',credentials:'omit',cache:'no-store'}).catch(()=>{});
+warmRaceRenderer();
 const incomingRoom=(nrQuery.get('nr_room')||'').toUpperCase();
 if(validRoom(incomingRoom)){
   if(hasTelegramAuth())connectOnline('join',incomingRoom);

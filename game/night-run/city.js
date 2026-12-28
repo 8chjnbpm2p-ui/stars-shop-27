@@ -1,5 +1,5 @@
 import {pad,vehicle,rasterCar} from './race-model.js?v=1';
-import {limit,randomSource,bend,roadRot} from './sim.js?v=8';
+import {limit,randomSource,bend,roadRot} from './sim.js?v=9';
 import {paletteFor} from './map-palette.js?v=1';
 import {getCar} from './car-catalog.js?v=1';
 

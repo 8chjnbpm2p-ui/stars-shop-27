@@ -56,7 +56,7 @@
     return `<section class="mwSiteMethods" aria-label="${t("Способы оплаты на сайте","Saytdagi to‘lov usullari")}">
       <h3>${t("Способы оплаты на сайте","Saytdagi to‘lov usullari")}</h3>
       <div class="s27wallet-methods">
-        <div class="s27wallet-method" aria-disabled="true"><i style="--method-color:#169d58">X</i><span><b>Xolis <small class="mwMethodCurrency">UZS</small></b><small>${t("Оплата по ссылке","Havola orqali to‘lov")}</small></span><em class="mwMethodPending">${t("Готовится","Tayyorlanmoqda")}</em></div>
+        <div class="s27wallet-method" aria-disabled="true"><i style="--method-color:#169d58;overflow:hidden"><img src="https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/1b/6c/de/1b6cdec7-7cf1-bfec-820a-c0c711755b95/AppIcon-0-0-1x_U007emarketing-0-8-0-85-220.png/512x512bb.png" alt="" referrerpolicy="no-referrer" width="44" height="44" style="display:block;width:100%;height:100%;object-fit:cover;border-radius:inherit"></i><span><b>Xolis <small class="mwMethodCurrency">UZS</small></b><small>${t("Оплата по ссылке","Havola orqali to‘lov")}</small></span><em class="mwMethodPending">${t("Готовится","Tayyorlanmoqda")}</em></div>
         <div class="s27wallet-method" aria-disabled="true"><i style="--method-color:#b78a36"><svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 10h18M7 15h4"/></svg></i><span><b>${t("Перевод на карту","Kartaga o‘tkazma")} <small class="mwMethodCurrency">UZS</small></b><small>Uzcard · Humo</small></span><em class="mwMethodPending">${t("Готовится","Tayyorlanmoqda")}</em></div>
       </div>
     </section>`;

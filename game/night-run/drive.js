@@ -1,10 +1,10 @@
-import {Race,limit,routes} from './sim.js?v=4';
-import {Weather} from './city.js?v=4';
-import {Lite} from './lite.js?v=4';
-import {Metro} from './webgl.js?v=4';
+import {Race,limit,routes} from './sim.js?v=5';
+import {Weather} from './city.js?v=5';
+import {Lite} from './lite.js?v=5';
+import {Metro} from './webgl.js?v=5';
 
 import {cars,upgrades,upgradeCost,statsFor} from './car-catalog.js?v=1';
-import {carPreview} from './garage.js?v=2';
+import {carPreview} from './garage.js?v=3';
 import {NightRunMusic} from './music.js?v=1';
 import {NightRunOnline,leaderboard,hasTelegramAuth} from './online.js?v=2';
 

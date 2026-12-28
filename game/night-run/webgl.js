@@ -1,7 +1,7 @@
 import * as T from '../../game2/three.module.js';
-import {pad,tex,vehicle,paintMaps} from './garage.js?v=2';
-import {neon,haze,glassTower,signTile,bitumen,panorama,cameraSpec} from './city.js?v=4';
-import {bend,roadRot,limit} from './sim.js?v=4';
+import {pad,tex,vehicle,paintMaps} from './garage.js?v=3';
+import {neon,haze,glassTower,signTile,bitumen,panorama,cameraSpec} from './city.js?v=5';
+import {bend,roadRot,limit} from './sim.js?v=5';
 import {getCar} from './car-catalog.js?v=1';
 import {paletteFor} from './map-palette.js?v=1';
 
@@ -313,9 +313,6 @@ export class Metro {
         for(const mesh of this.vehicles[4])put(mesh,peer.x,0,z,1,1,1,roadRot(d,z));
         put(this.shade,peer.x,.021,z,3.52,1,6.5);
       }
-    }
-    if(g.gap<10){
-      for(const mesh of this.vehicles[5])put(mesh,g.getPoliceX(),0,-Math.max(4.5,g.gap),1,1,1);
     }
     this.hero.position.x=g.x;this.hero.rotation.y=turn;this.hero.rotation.z=-g.vel*.002+(g.impactSide||1)*Math.sin(g.impact*13)*g.impact*.05;
     for(const m of this.hero.children)m.material=stage>=2?this.pbr[m.userData.key]:this.pbr.flat;

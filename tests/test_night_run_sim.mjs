@@ -60,3 +60,23 @@ for(let k=0;k<15;k++){vanilla.step(.1,{boost:true});tuned.step(.1,{boost:true})}
 assert(tuned.speed>vanilla.speed);assert(tuned.nitro>vanilla.nitro);
 assert(tuned.speed<=maxSpeed);
 console.log('PASS upgrades, coin deduplication, police collision and cooldown, deterministic routes');
+
+// A patrol must brake behind slow traffic, including stopped wrecks.
+const blocked=new Race(0);
+blocked.cars=[{z:120,x:lanes[1],v:10,cruise:10,passed:false,hit:false,type:0}];
+blocked.policeCars=[{...blocked.policeCars[0],x:lanes[1],lane:1,z:90,v:52,decision:100,role:"pursuit"}];
+blocked.next=Infinity;
+for(let i=0;i<200;i++){
+  blocked.chase(.01,.85);blocked.cars[0].z+=.1;
+  assert(blocked.cars[0].z-blocked.policeCars[0].z>=5.7,'patrol cannot cross traffic');
+}
+for(let track=0;track<8;track++){
+  const race=new Race(track);
+  for(let n=0;n<3400&&!race.done;n++){
+    if(n%26===0)race.steer((n/26)%2?1:-1);
+    race.step(.1,{boost:race.nitro>45});
+    for(const p of race.policeCars)for(const car of race.cars)
+      assert(Math.abs(p.x-car.x)>=1.9||Math.abs(p.z-car.z)>=5,'patrol body overlap');
+  }
+}
+console.log('PASS patrol braking and physical clearance across all tracks');

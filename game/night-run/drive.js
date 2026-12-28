@@ -51,7 +51,7 @@ function creditRun(){
 const selectedCar=()=>cars.find(c=>c.id===garage.equipped)||cars[0];
 function carFinish(car,tuning){
   const parts=tuning.installed,base=tuningVisuals(tuning);
-  return car.kind==='collection'?{...base,cooling:parts.engine,gear:parts.transmission,stance:parts.suspension,rubber:parts.tires}:base;
+  return {...base,cooling:parts.engine,gear:parts.transmission,stance:parts.suspension,rubber:parts.tires};
 }
 function raceOptions(){const car=selectedCar(),tuning=garage.parts[car.id]||normalizeTuning();return {carId:car.id,stats:tuningStats(car.id,tuning),tuningVisuals:carFinish(car,tuning)}}
 function carName(car){return car?.name?.[lang]||car?.id||'Night Run'}

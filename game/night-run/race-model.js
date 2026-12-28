@@ -1,4 +1,4 @@
-import {finishLevels} from './coachwork.js?v=1';
+import {finishLevels,finishKey} from './coachwork.js?v=1';
 import {collectionCar} from "./collection.js?v=1";
 import * as T from '../../game2/three.module.js';
 import {randomSource,limit} from './sim.js?v=8';
@@ -69,7 +69,7 @@ export function vehicle(type,carOrVisuals,visuals){
   if(typeof carOrVisuals==='string')type=carOrVisuals;
   const raw=typeof carOrVisuals==='string'?visuals:carOrVisuals??visuals,opts=normalizeVisuals(raw);
   const car=typeof type==='string'?getCar(type):null;
-  if(car?.kind==='collection')return collectionCar(car,{...opts,...finishLevels(raw)},raw?.lite?0:1);
+  if(car)return collectionCar(car,{...opts,...finishLevels(raw)},raw?.lite?0:raw?.showroom?2:1);
   const hero=!!car||type===5,police=type===6,kind=car?.kind||'classic',shape=silhouettes[kind];
   const {bodykit,spoiler,wheels}=hero?opts:{bodykit:0,spoiler:0,wheels:0};
   const buckets={};
@@ -331,15 +331,17 @@ export function vehicle(type,carOrVisuals,visuals){
 
 // Project the same meshes to a small depth buffer on clients without WebGL.
 // Cached poses keep the per-frame work independent of triangle count.
-export function rasterCar(meshes,angle,high=true,front=false,zoom=1){
-  const w=high?480:220,h=Math.round(w*.69),out=pad(w,h),ctx=out.getContext('2d');
+export function rasterCar(meshes,angle,high=true,front=false,zoom=1,pitch){
+  const studioRaster=typeof high==='number',w=studioRaster?Math.round(limit(high,160,680)):high?480:220,h=Math.round(w*.69),out=pad(w,h),ctx=out.getContext('2d');
   const depth=new Float32Array(w*h).fill(1e5),image=ctx.createImageData(w,h),pix=image.data;
-  const cs=Math.cos(angle),sn=Math.sin(angle),eye=2.32,dist=6.55;
+  const cs=Math.cos(angle),sn=Math.sin(angle),dist=6.55;
+  const tilted=Number.isFinite(pitch),p=tilted?limit(pitch,.14,.67):0;
+  const eye=tilted?.75+dist*Math.tan(p):2.32,cp=tilted?Math.cos(p):.972,sp=tilted?Math.sin(p):.233;
   function project(x,y,z){
     const dx=x*cs+z*sn,dz=z*cs-x*sn;
     const zc=dist-dz,ya=eye-y;
-    const k=zc*.972+ya*.233;
-    return [w*.5+w*1.93*zoom*dx/k,h*(zoom===1?.338:.44)+w*1.93*zoom*(ya*.972-zc*.233)/k,k];
+    const k=zc*cp+ya*sp;
+    return [w*.5+w*1.93*zoom*dx/k,h*(zoom===1?.338:.44)+w*1.93*zoom*(ya*cp-zc*sp)/k,k];
   }
   for(const {key,geo} of meshes){
     const data=geo.attributes.position.array,rgb=geo.attributes.color.array;
@@ -350,9 +352,23 @@ export function rasterCar(meshes,angle,high=true,front=false,zoom=1){
       if(Math.abs(den)<.0001)continue;
       const l=Math.max(0,Math.floor(Math.min(a[0],b[0],c[0]))),r=Math.min(w,Math.ceil(Math.max(a[0],b[0],c[0])));
       const u=Math.max(0,Math.floor(Math.min(a[1],b[1],c[1]))),d=Math.min(h,Math.ceil(Math.max(a[1],b[1],c[1])));
-      const ny=Math.abs(geo.attributes.normal.array[i+1]),nx=Math.abs(geo.attributes.normal.array[i]);
+      const normal=geo.attributes.normal.array,ny=Math.abs(normal[i+1]),nx=Math.abs(normal[i]);
       const light=key==='light'?1.18:.68+ny*.37-nx*.15;
-      const channels=[0,1,2].map(k=>255*Math.pow(rgb[i+k],.455)*light);
+      const channels=[0,1,2].map(k=>255*Math.pow(rgb[i+k],.455));
+      // Only the showroom raster interpolates smooth normals / highlights.
+      // Keep old inexpensive shading for on-road software renderer.
+      let shadeA,shadeB,shadeC,specA,specB,specC;
+      if(studioRaster){
+        const gloss=key==='alloy'?103:key==='glass'||key==='lens'?76:key==='coat'?64:key==='rubber'?8:key==='carbon'?26:19;
+        const material=(j)=>{
+          const x=normal[j]*cs+normal[j+2]*sn,y=normal[j+1],z=normal[j+2]*cs-normal[j]*sn;
+          const keyLight=Math.max(0,x*.36+y*.82+z*.44),fillLight=Math.max(0,-x*.72+y*.45+z*.35);
+          const shade=key==='light'?1.18:.53+keyLight*.55+fillLight*.21+Math.max(0,y)*.12;
+          const spec=key==='light'?0:gloss*(Math.max(0,x*.28+y*.57+z*.77)**18+Math.max(0,-x*.68+y*.27+z*.68)**23*.44);
+          return [shade,spec]
+        };
+        [shadeA,specA]=material(i);[shadeB,specB]=material(i+3);[shadeC,specC]=material(i+6);
+      }
       for(let y=u;y<d;y++)for(let x=l;x<r;x++){
         const af=((b[1]-c[1])*(x+.5-c[0])+(c[0]-b[0])*(y+.5-c[1]))/den;
         const bf=((c[1]-a[1])*(x+.5-c[0])+(a[0]-c[0])*(y+.5-c[1]))/den;
@@ -363,9 +379,16 @@ export function rasterCar(meshes,angle,high=true,front=false,zoom=1){
         const edge=(x/w-.5),streak=Math.pow(Math.max(0,Math.sin(32*edge+13*y/h+ny*3)),10);
         const glaze=key==='glass',shade=key==='carbon'?13*((x+y>>1)&1):0;
         const spec=key==='light'?0:(glaze?57:8+ny*38+nx*24)*streak;
-        pix[idx*4]=channels[0]+spec*(edge>0?1.4:.3)+shade;
-        pix[idx*4+1]=channels[1]+spec*(edge>0?.4:1.5)+shade;
-        pix[idx*4+2]=channels[2]+spec*1.7+shade+6+ny*9;
+        if(studioRaster){
+          const lit=af*shadeA+bf*shadeB+cf*shadeC,highlight=af*specA+bf*specB+cf*specC+(key==='coat'||glaze?spec*.27:0);
+          pix[idx*4]=channels[0]*lit+highlight*.97+shade;
+          pix[idx*4+1]=channels[1]*lit+highlight*1.02+shade;
+          pix[idx*4+2]=channels[2]*lit+highlight*1.10+shade+3;
+        }else{
+          pix[idx*4]=channels[0]*light+spec*(edge>0?1.4:.3)+shade;
+          pix[idx*4+1]=channels[1]*light+spec*(edge>0?.4:1.5)+shade;
+          pix[idx*4+2]=channels[2]*light+spec*1.7+shade+6+ny*9;
+        }
         pix[idx*4+3]=255;
       }
     }
@@ -376,7 +399,7 @@ export function rasterCar(meshes,angle,high=true,front=false,zoom=1){
 // Small, lazy-rendered canvas for garage cards, independent of WebGL availability.
 const previews=new Map();
 export function carPreview(id,angle=.31,visuals={}){
-  const carId=getCar(id).id,key=carId+':'+visualKey(visuals);
+  const carId=getCar(id).id,key=carId+':'+visualKey(visuals)+finishKey(visuals);
   if(angle===.31&&previews.has(key))return previews.get(key);
   const meshes=vehicle(carId,visuals);
   try{

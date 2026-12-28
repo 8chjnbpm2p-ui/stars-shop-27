@@ -60,8 +60,8 @@ export function optics({id,plan,lod,paint,accent,top,facePoint,fill,join,quad,ra
       }
     }
   }
-  const low=is('bolide','revuelto','aventador','chiron','p1','jesko','huracan','720s');
-  const bridge=is('r35','mustang','yaris','challenger','r8','civic','rs6','c8','sf90','viper','golf','amg');
+  const low=is('aurora','comet','bolide','revuelto','aventador','chiron','p1','jesko','huracan','720s');
+  const bridge=is('vortex','onyx','r35','mustang','yaris','challenger','r8','civic','rs6','c8','sf90','viper','golf','amg');
   if(low||bridge){
     const pts=path(-.993,.842,-.78,.944,-.36,.922,0,.91,.36,.922,.78,.944,.993,.842,.91,.551,.52,.527,0,.535,-.52,.527,-.91,.551);
     polygon(rear,1,pts,low?0x090b11:0x171823,'trim',.016);
@@ -88,9 +88,9 @@ export function optics({id,plan,lod,paint,accent,top,facePoint,fill,join,quad,ra
     redline(1,path(-.92,.869,-.56,.809,0,.81,.56,.809,.92,.869),.033);
     if(med)for(let i=-3;i<=3;i++)line(rear,1,path(i*.048,.662,i*.048+.018,.662),.012,dark,'trim',.04);
   }
-  if(id==='bolide')for(const y of [.562,.776])for(const s of [-1,1])tube(s,.097,y,.079,.09,12);
+  if(E==='stack')for(const y of (id==='aurora'?[.665,.846]:[.562,.776]))for(const s of [-1,1])tube(s,.097,y,.079,.09,12);
   if(!low&&!is('p1','sf90','laferrari','gt3','c8','r8','viper')){
-    const y=is('civic','r34','r35','mustang','challenger','yaris','amg','rs6')?.352:.457;
+    const y=is('vortex','onyx','sable','civic','r34','r35','mustang','challenger','yaris','amg','rs6')?.352:.457;
     polygon(rear,1,rect(0,y,.192,.091),0x141a26,'trim',.036);
     if(med){
       polygon(rear,1,rect(0,y,.17,.07),0x617182,'alloy',.041);
@@ -103,7 +103,7 @@ export function optics({id,plan,lod,paint,accent,top,facePoint,fill,join,quad,ra
     if(E==='dual')tube(s,.714,.154,.071,.081);
     if(E==='quad')for(const x of [.59,.752])tube(s,x,.172,.072,.087);
     if(E==='center4')for(const x of [.082,.246])tube(s,x,.155,.073,.087);
-    if(E==='high')tube(s,is('sf90','720s')?.255:.441,.599,.089,.108);
+    if(E==='high')tube(s,id==='comet'?.16:is('sf90','720s')?.255:.441,id==='comet'?.735:.599,.089,.108);
     if(E==='square'||E==='pairOval')tube(s,.709,.171,.137,.091,16,E==='square'?.37:.813);
     if(E==='center'||E==='triple')tube(s,E==='center'?.099:.14,.162,.069,.083);
     if(E==='hex2')tube(s,.127,.71,.123,.139,6);
@@ -116,6 +116,49 @@ export function optics({id,plan,lod,paint,accent,top,facePoint,fill,join,quad,ra
     };
     // Individual light signatures, including the inner rings and return edges.
     switch(id){
+      case 'vortex':
+        for(const y of [.665,.811]){
+          polygon(rear,s,oval(.635,y,.329,.055,16,.31),lens,'trim',.041);
+          redline(s,path(.341,y,.648,y,.908,y+.004),.036);
+        }break;
+      case 'ember':
+        ring(.812,.697,.094,.175,.578,.029);
+        polygon(rear,s,oval(.812,.657,.061,.041,12,.63),0xffddae,'lens',.054);break;
+      case 'frost':
+        polygon(rear,s,path(.468,.92,.938,.945,.975,.617,.526,.615,.478,.717),lens,'trim',.025);
+        light(.493,.879,.717,.895,.949,.903,.934,.64,.638,.647,.525,.704);
+        line(rear,s,path(.545,.772,.866,.779),.035,metal,'lens',.053);break;
+      case 'onyx':
+        for(const x of [.456,.635,.81]){
+          const bar=path(x+.06,.88,x-.001,.762,x+.026,.611);
+          line(rear,s,bar,.095,lens,'trim',.033);redline(s,bar,.056);
+        }break;
+      case 'titan':
+        ring(.694,.733,.252,.092,.515);
+        line(rear,s,path(.536,.735,.799,.735),.025,metal,'lens',.052);break;
+      case 'nomad':
+        ring(.881,.685,.077,.213,.364,.046);
+        line(rear,s,path(.827,.674,.936,.674),.043,metal,'lens',.054);
+        line(rear,s,path(.776,.442,.776,.951),.012,dark);
+        line(rear,s,path(0,.236,.691,.236,.969,.31),.042,metal,'alloy');break;
+      case 'mirage':
+        polygon(rear,s,path(.363,.631,.438,.863,.896,.891,.981,.656),lens,'trim',.029);
+        for(const x of [.61,.813])ring(x,.762,.081,.093,.99,.033);
+        polygon(rear,s,oval(.477,.713,.044,.051,12),0xffaa39,'lens',.061);break;
+      case 'pulse':
+        polygon(rear,s,path(.363,.875,.908,.898,.946,.641,.499,.636,.466,.774,.352,.795),lens,'trim',.027);
+        light(.382,.838,.801,.85,.926,.812,.903,.671,.511,.674,.491,.735,.417,.747);break;
+      case 'specter':
+        for(const x of [.546,.756])ring(x,.699,.071,.097,1,.024);
+        break;
+      case 'sable':
+        ring(.618,.731,.232,.088,.284,.027);
+        line(rear,s,oval(.619,.739,.266,.131,16,.311),.018,metal,'alloy',.07,true);
+        line(rear,s,path(0,.427,.426,.425,.898,.459,.975,.519),.042,metal,'alloy',.073);break;
+      case 'aurora':
+        for(const [x,y] of [[.654,.754],[.803,.821],[.803,.656]])ring(x,y,.051,.062,1,.019);break;
+      case 'comet':
+        ring(.708,.747,.123,.154,1,.045);break;
       case 'matiz':ring(.793,.69,.131,.117,.81,.043);break;
       case 'cobalt':ring(.807,.746,.109,.195,.59,.044);light(.714,.718,.911,.737);break;
       case 'golf':light(.459,.83,.823,.839,.942,.785,.861,.673,.546,.693,.459,.83);light(.601,.778,.836,.778);break;
@@ -164,7 +207,7 @@ export function optics({id,plan,lod,paint,accent,top,facePoint,fill,join,quad,ra
         redline(s,path(.422,.576,.887,.152),.052);
         redline(s,path(.198,.217,.473,.576,.206,.905),.026);break;
     }
-    if(!low&&!is('laferrari','r8','sf90','viper','c8','r34','mx5','gt3')){
+    if(!low&&!is('sable','nomad','laferrari','r8','sf90','viper','c8','r34','mx5','gt3')){
       const corner=path(.23,.404,.563,.445,.823,.453,.973,.536);
       line(rear,s,corner,.013,0x46434a,'trim',.015);
       if(med)line(rear,s,path(.213,.421,.65,.468,.915,.499),.014,paint,'coat',.018);
@@ -175,7 +218,37 @@ export function optics({id,plan,lod,paint,accent,top,facePoint,fill,join,quad,ra
 
   // Grille openings and front projectors use different panels for deep
   // vertical noses, flush headlights, running strips and pop-up housings.
-  if(is('chiron','bolide')){
+  if(id==='ember'){
+    const rim=oval(0,.647,.493,.253,28,.735);
+    polygon(front,1,rim,voidColor);
+    line(front,1,rim,.029,metal,'alloy',.038,true);
+    for(let i=0;i<4;i++)line(front,1,path(-.386,.526+.082*i,0,.51+.082*i,.386,.526+.082*i),.014,metal,'alloy');
+    grille(front,0,.212,.488,.085,-.114);
+  }else if(id==='frost'){
+    grille(front,0,.756,.357,.135,-.14,metal);
+    grille(front,0,.315,.549,.194,.23);
+  }else if(id==='onyx'){
+    grille(front,0,.674,.59,.263,-.22,0x282b30);
+    grille(front,0,.215,.619,.162,.096);
+  }else if(id==='titan'){
+    for(let k=-3;k<=3;k++){
+      const slot=oval(k*.147,.731,.056,.151,14,.426);
+      polygon(front,1,slot,dark);line(front,1,slot,.017,metal,'alloy',.043,true);
+    }
+    grille(front,0,.303,.561,.124,.135);
+  }else if(id==='nomad'){
+    grille(front,0,.674,.603,.278,.066,0x454553);
+    line(front,1,path(-.537,.731,0,.726,.537,.731),.043,0x697483,'alloy',.066);
+    grille(front,0,.221,.54,.093,.04,metal);
+    polygon(rear,1,rect(0,.873,.116,.036),dark);
+  }else if(id==='pulse')grille(front,0,.567,.371,.362,-.08,metal);
+  else if(id==='sable'){
+    grille(front,0,.737,.972,.19,-.02,metal);
+    line(front,1,path(-.99,.391,-.61,.383,0,.376,.61,.383,.99,.391),.044,metal,'alloy',.058);
+    grille(front,0,.215,.449,.063,-.087);
+  }else if(id==='comet')grille(front,0,.37,.639,.308,.199,dark);
+  else if(id==='mirage'||id==='specter'||id==='vortex')grille(front,0,.324,.511,.176,-.166,dark);
+  else if(is('chiron','bolide')){
     const w=id==='bolide'?.198:.228;
     const arch=path(-w*.69,.136,-w,.49,-w*.929,.746,-w*.7,.89,-w*.348,.966,0,.99,w*.348,.966,w*.7,.89,w*.929,.746,w,.49,w*.69,.136);
     polygon(front,1,arch,voidColor);
@@ -198,7 +271,24 @@ export function optics({id,plan,lod,paint,accent,top,facePoint,fill,join,quad,ra
     grille(front,0,wide?.49:.736,id==='challenger'?.978:wide?.576:.521,wide?.341:.151,is('r34','golf')?-.14:.149,wide||id==='cobalt'?metal:dark);
     if(!wide)grille(front,0,.266,.539,.132,.133);
     if(id==='golf'||id==='civic')line(front,1,path(-.794,.729,-.351,.694,0,.68,.351,.694,.794,.729),.024,accent,'coat');
-  }else if(is('r35','yaris'))grille(front,0,.427,.556,.322,.266,0x282b34);
+  }else if(is('r35','yaris')){
+    grille(front,0,.444,.578,.355,.245,0x282b34);
+    if(id==='r35')for(const s of [-1,1]){
+      line(front,s,path(0,.599,.263,.618,.362,.794),.037,metal,'alloy',.045);
+      line(front,s,path(.764,.519,.939,.554),.023,white,'light',.034);
+    }
+  }
+  else if(id==='matiz'){
+    const p=path(-.991,.919,-.68,.881,0,.843,.68,.881,.991,.919,.967,.09,.83,.057,-.83,.057,-.967,.09);
+    polygon(front,1,p,0x323943,'trim',.02);
+    grille(front,0,.297,.43,.123,.093);
+    for(const s of [-1,1]){
+      polygon(front,s,oval(.728,.719,.145,.059,16,.51),0xff9e2e,'light',.055);
+      polygon(front,s,oval(.703,.299,.113,.056,14,.67),dark,'trim',.054);
+    }
+  }
+  else if(id==='viper')grille(front,0,.424,.539,.317,.233,dark);
+  else if(is('sf90','c8','laferrari'))grille(front,0,.347,.454,.237,.332,dark);
   else if(id==='gt3')grille(front,0,.285,.566,.247,-.018);
   else if(id==='mx5'){
     const mouth=oval(0,.302,.466,.151,28,.8).map(([x,t])=>[x,t+.24*x*x]);
@@ -210,28 +300,9 @@ export function optics({id,plan,lod,paint,accent,top,facePoint,fill,join,quad,ra
   }
   else grille(front,0,.313,is('gt3','sf90')?.467:.384,.172,.263);
   for(const s of [-1,1]){
-    if(is('cobalt','civic','golf','r8','rs6','mustang','m4','m5','r35','yaris')){
-      const tall=is('cobalt','matiz','yaris');
-      const outer=tall?.958:.943,inner=is('civic','golf','m5','m4','r8','rs6')?.394:.534;
-      const row=path(inner,.979,outer,.982,outer-.025,tall?.651:.692,inner+.111,tall?.671:.749);
-      polygon(front,s,row,dark,'trim',.041);
-      for(let j=0;j<(id==='matiz'?1:2);j++){
-        const x=inner+(outer-inner)*(.36+j*.355);
-        line(front,s,oval(x,.813,.059,.077,12),.015,white,'light',.061,true);
-      }
-      line(front,s,path(inner+.039,.886,outer-.085,.912,outer-.018,.861),.019,white,'light',.069);
-    }
-    if(is('cobalt','civic','golf','r8','rs6','mustang','m4','m5','r35','yaris')){
-      // Fold the lamp housing around the leading edge so it meets the grille.
-      const inner=is('m5','m4','r8','rs6','civic')?.39:.54;
-      const row=[inner,inner+.116,.776,.911];
-      const a=row.map(x=>front(x*s,.938,.037));
-      const b=row.map(x=>hood(x*s,0,.037));
-      const c=row.map(x=>hood(x*s,.128,.032));
-      join(a,b,dark,'trim');join(b,c,dark,'trim');
-    }
-    if(id!=='mx5'){
-      const vent=id==='gt3'?path(.496,.046,.512,.462,.939,.528,.975,.064):low?path(.296,.091,.459,.631,.971,.801,.826,.104):path(.566,.131,.621,.432,.918,.463,.946,.125);
+    if(!is('mx5','ember','sable','mirage','vortex','specter','matiz')){
+      const sports=is('sf90','laferrari','c8','viper');
+      const vent=sports?path(.523,.088,.613,.566,.975,.699,.928,.135):id==='gt3'?path(.496,.046,.512,.462,.939,.528,.975,.064):low?path(.296,.091,.459,.631,.971,.801,.826,.104):path(.566,.131,.621,.432,.918,.463,.946,.125);
       polygon(front,s,vent,dark,'trim',.023);
       if(hi)for(let i=0;i<3;i++){
         const h=.206+i*.072;
@@ -251,8 +322,74 @@ export function optics({id,plan,lod,paint,accent,top,facePoint,fill,join,quad,ra
       }
     };
     switch(id){
-      case 'matiz':case 'gt3':case 'a110':
-        dot(id==='a110'?.758:.749,id==='gt3'?.346:.27,id==='gt3'?.139:id==='matiz'?.136:.125,id==='gt3'?.215:.156);
+      case 'vortex':
+        lamp(path(.374,.038,.818,.064,.914,.329,.535,.315));
+        line(hood,s,path(.458,.103,.727,.129,.85,.178),.023,white,'light',.054);
+        for(const x of [.602,.766])polygon(hood,s,oval(x,.202,.06,.066,12),0x93b4ca,'alloy',.052);
+        polygon(front,s,oval(.766,.703,.166,.054,12,.47),0xffbd62,'light',.046);break;
+      case 'ember':{
+        const rim=oval(.708,.796,.155,.175,18,.93);
+        polygon(front,s,rim,dark);
+        line(front,s,rim,.019,metal,'alloy',.039,true);
+        line(front,s,oval(.706,.789,.116,.138,18),.024,white,'light',.046,true);
+        polygon(front,s,oval(.712,.802,.058,.068,14),white,'lens',.063);
+        polygon(front,s,oval(.733,.291,.067,.081,14),0xfaf6de,'lens',.045);break;
+      }
+      case 'frost':case 'pulse':
+        polygon(front,s,path(.387,.876,.743,.945,.943,.934,.888,.674,.458,.633,.401,.697),dark,'trim',.043);
+        for(const x of [.54,.716]){
+          polygon(front,s,oval(x,.788,.079,.099,16),0x787f8c,'alloy',.063);
+          polygon(front,s,oval(x,.788,.05,.063,14),white,'light',.082);
+        }
+        line(front,s,path(.432,.833,.748,.882,.902,.883),.017,white,'light',.068);
+        if(id==='frost')line(front,s,oval(.742,.312,.096,.113,16),.021,metal,'alloy',.041,true);
+        else line(front,s,path(.889,.901,.862,.733),.023,0xffb326,'light',.067);break;
+      case 'onyx':
+        polygon(front,s,path(.559,.789,.65,.943,.953,.926,.928,.685,.648,.702),dark,'trim',.04);
+        for(let j=0;j<3;j++)line(front,s,path(.627+j*.054,.748,.68+j*.054,.887),.019,white,'light',.073);
+        line(front,s,path(.748,.779,.826,.757,.919,.88),.03,white,'light',.073);
+        break;
+      case 'titan':
+        polygon(front,s,rect(.747,.789,.197,.108),dark,'trim',.031);
+        line(front,s,path(.56,.756,.63,.72,.89,.724,.93,.839,.599,.849),.024,white,'light',.059);
+        polygon(front,s,oval(.733,.798,.06,.046,12),metal,'lens',.056);break;
+      case 'nomad':
+        polygon(front,s,oval(.771,.744,.162,.199,16,.336),dark,'trim',.043);
+        line(front,s,path(.623,.902,.873,.902,.905,.85,.905,.61,.744,.608),.032,white,'light',.07);
+        for(const y of [.71,.801])polygon(front,s,rect(.745,y,.09,.029),0xcccfd4,'lens',.078);
+        break;
+      case 'mirage':
+        lamp(path(.429,.052,.729,.09,.937,.172,.923,.435,.736,.337));
+        drl(.468,.091,.751,.131,.879,.183);
+        for(const x of [.676,.818])polygon(hood,s,oval(x,.186+(x-.685)*.448,.049,.062,14),white,'light',.06);break;
+      case 'specter':
+        line(hood,s,path(.422,.201,.826,.205,.823,.443,.453,.423),.008,0x313025,'trim',.014,true);
+        polygon(front,s,rect(.691,.62,.174,.068),dark);
+        polygon(front,s,rect(.653,.617,.115,.039),white,'light',.052);
+        polygon(front,s,rect(.808,.617,.042,.039),0xffaf27,'light',.053);
+        line(front,s,path(0,.494,.719,.491,.988,.52),.016,metal,'alloy');break;
+      case 'sable':
+        for(const [x,r] of [[.795,.125],[.548,.074]]){
+          line(front,s,oval(x,.736,r,r*1.37,20),.023,metal,'alloy',.054,true);
+          polygon(front,s,oval(x,.736,r*.76,r*1.08,16),0xfff4de,'light',.061);
+        }break;
+      case 'aurora':
+        lamp(oval(.746,.372,.111,.286,22).map(([x,y])=>[x+.154*(y-.374),y]));
+        for(const t of [.211,.384,.528]){
+          const x=.74+.154*(t-.374);
+          line(hood,s,oval(x,t,.049,.054,12),.016,white,'light',.058,true);
+        }break;
+      case 'comet':
+        lamp(path(.544,.106,.798,.129,.926,.291,.913,.547,.784,.518,.638,.395));
+        drl(.561,.13,.803,.192,.902,.323,.892,.475);
+        for(let j=0;j<3;j++)drl(.706+j*.04,.222+.081*j,.812+j*.02,.261+.081*j);
+        break;
+      case 'matiz':
+        dot(.729,.163,.156,.142);
+        polygon(hood,s,oval(.73,.164,.105,.102,16),0xd4e0df,'lens',.082);
+        break;
+      case 'gt3':case 'a110':
+        dot(id==='a110'?.758:.749,id==='gt3'?.346:.27,id==='gt3'?.139:.125,id==='gt3'?.215:.156);
         if(id==='a110')dot(.405,.181,.096,.119);
         if(id==='gt3'){
           for(const x of [.701,.791])for(const t of [.271,.409])
@@ -314,15 +451,61 @@ export function optics({id,plan,lod,paint,accent,top,facePoint,fill,join,quad,ra
         if(id==='sf90')drl(.68,.301,.84,.338);
         if(id==='jesko')drl(.711,.258,.827,.304);
         if(id==='amg')drl(.536,.198,.764,.283,.822,.394);break;
-      case 'm4':case 'm5':case 'rs6':case 'r8':
-        lamp(path(.343,.065,.761,.051,.948,.195,.881,.366,.691,.264,.451,.18));
-        if(is('m4','m5')){
-          for(const x of [.47,.683])drl(x,.133,x+.048,.107,x+.171,.136,x+.188,.212);
-          drl(.43,.158,.719,.242,.861,.315);
+      // One lens per side. Join strips across the rolled leading edge,
+      // keeping the signature and the projectors on the forward face.
+      case 'cobalt':case 'civic':case 'golf':case 'yaris':case 'mustang':
+      case 'm4':case 'm5':case 'rs6':case 'r8':{
+        const bmw=is('m4','m5'),audi=is('r8','rs6'),cobalt=id==='cobalt',slim=id==='civic';
+        const inner=bmw?.374:audi?.482:slim?.34:cobalt?.478:.505;
+        const depth=cobalt?.373:id==='yaris'?.307:slim?.188:bmw?.191:.222;
+        const base=cobalt?.616:slim?.795:bmw?.693:.728;
+        const edge=[0,.09,.23,.39,.6,.79,.91,1],rim=0x131d2c;
+        const lower=edge.map(t=>inner+.028+(.909-inner-.028)*t);
+        const xs=edge.map(t=>inner+(.952-inner)*t);
+        const contour=(x,i)=>base+.142*edge[i]**3+(i===0?.06:0);
+        const bottom=lower.map((x,i)=>front(s*x,contour(x,i),.032));
+        const mid=xs.map((x,i)=>front(s*x,(contour(x,i)+1)*.5,.032));
+        const upper=xs.map(x=>front(s*x,.978,.031));
+        const deck=xs.map(x=>hood(s*x,0,.031));
+        const back=xs.map((x,i)=>hood(s*x,depth*(.036+.956*edge[i]**1.5)*(i===7?.783:1),.03));
+        for(const [a,b] of [[bottom,mid],[mid,upper],[upper,deck],[deck,back]])join(a,b,rim,'trim');
+        const beam=(...p)=>line(front,s,path(...p),.018,white,'light',.067);
+        const projector=(x,y,r)=>{
+          if(med)polygon(front,s,oval(x,y,r,r*1.196,12),0x6f859d,'alloy',.052);
+          polygon(front,s,oval(x,y,r*.67,r*.804,10),0xd3e8ff,'light',.069);
+        };
+        if(bmw){
+          for(const x of [.481,.694]){
+            projector(x+.034,.843,.052);
+            if(id==='m4')beam(x-.044,.827,x-.007,.753,x+.078,.751,x+.111,.806);
+            else beam(x-.05,.829,x-.008,.762,x+.099,.776,x+.134,.866);
+          }
+          beam(.411,.898,.697,.92,.881,.964);
+        }else if(audi){
+          projector(.727,.858,.049);
+          if(id==='rs6'){
+            beam(.536,.845,.629,.945,.887,.96);
+            for(let i=0;i<4;i++)beam(.576+i*.065,.777,.598+i*.065,.831);
+          }else beam(.535,.809,.727,.788,.902,.931,.815,.906);
+        }else if(id==='mustang'){
+          projector(.793,.875,.056);
+          for(let i=0;i<3;i++)beam(.552+i*.054,.791,.588+i*.054,.924);
+        }else if(slim){
+          beam(.378,.904,.613,.89,.904,.97);
+          for(let i=0;i<5;i++)projector(.485+i*.077,.846+i*.006,.022);
+        }else if(id==='golf'){
+          projector(.704,.864,.063);
+          beam(.57,.887,.603,.774,.774,.793,.833,.918);
+          line(front,s,path(.517,.9,.795,.947,.91,.952),.016,accent,'coat',.059);
         }else{
-          drl(.439,.116,.691,.091,.886,.177,.925,.256);
-          for(let j=0;j<4;j++)drl(.618+j*.061,.164,.651+j*.061,.228);
-        }break;
+          projector(.674,.828,cobalt?.113:.069);
+          beam(.554,.898,.723,.911,.903,.961);
+          if(cobalt)polygon(front,s,oval(.838,.826,.039,.055,10),0xffaf39,'light',.057);
+          else beam(.574,.818,.651,.767,.807,.805);
+        }
+        if(hi)rail(back,.009,0x48535b,'alloy',4);
+        break;
+      }
       case 'supra':for(const [x,z,r] of [[.514,.18,.081],[.698,.241,.089],[.852,.295,.057]])dot(x,z,r,r*1.38);break;
       case 'r34':
         polygon(front,s,path(.444,.913,.886,.943,.964,.914,.942,.681,.481,.676),dark,'trim',.039);
@@ -332,17 +515,7 @@ export function optics({id,plan,lod,paint,accent,top,facePoint,fill,join,quad,ra
         }
         line(front,s,path(.492,.884,.831,.89,.925,.871),.016,white,'light',.075);
         polygon(front,s,oval(.741,.545,.068,.054,14,.65),0xff9726,'light',.045);break;
-      case 'mustang':
-        lamp(path(.49,.08,.759,.062,.957,.241,.818,.345,.582,.208));
-        for(let j=0;j<3;j++)drl(.531+j*.066,.11,.607+j*.067,.202);
-        drl(.76,.146,.894,.231);break;
-      default:{
-        const a=id==='cobalt'?.538:id==='civic'?.311:.414;
-        lamp(path(a,.062,.861,.028,.943,.238,.86,id==='cobalt'?.567:.396,.55,.236));
-        drl(a+.024,.092,.747,.123,.891,.218,.866,.292);
-        drl(.556,.147,.743,.21);
-        if(id==='civic')for(let j=0;j<4;j++)drl(.557+j*.074,.143,.602+j*.072,.218);
-      }
+
     }
   }
 }

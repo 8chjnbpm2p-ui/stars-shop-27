@@ -23,12 +23,11 @@ export function paintMaps(){
   }
   p.fillStyle='#fff';p.fillRect(0,0,256,256);
   m.fillStyle='#939393';m.fillRect(0,0,256,256);
-  for(let i=0;i<165;i++){
-    let x=r()*256,y=r()*256,w=3+r()*21;
-    for(const pen of [p,m]){
-      pen.beginPath();pen.moveTo(x,y);pen.lineTo(x+w,y-w*.18);
-      pen.strokeStyle=pen===m?'#fefefe':'#bababb';pen.lineWidth=.6;pen.stroke();
-    }
+  // Fine metallic flakes. Long scratches make the new paint look damaged.
+  for(let i=0;i<3500;i++){
+    const x=r()*256,y=r()*256;
+    m.fillStyle=r()>.5?'#a4a4a4':'#868686';m.fillRect(x,y,1,1);
+    p.fillStyle='#f6f6f6';p.fillRect(x,y,.94,.94);
   }
   return {carbon:tex(carbon),paint:tex(paint),rough:tex(rough,false)};
 }

@@ -12,9 +12,9 @@ const path=(...p)=>Array.from({length:p.length/2},(_,i)=>p.slice(i*2,i*2+2));
 export function optics({id,plan,lod,paint,accent,top,facePoint,fill,join,quad,rail,block}){
   const {L,D,E}=plan,hi=lod===2,med=lod>0;
   const is=(...names)=>names.includes(id);
-  const rear=(x,y,e)=>facePoint(1,x,y,e*.59);
-  const front=(x,y,e)=>facePoint(-1,x,y,e*.62);
-  const hood=(x,y,e)=>top(x,y-L,e*.46);
+  const rear=(x,y,e)=>facePoint(1,x,y,e*.38);
+  const front=(x,y,e)=>facePoint(-1,x,y,e*.39);
+  const hood=(x,y,e)=>top(x,y-L,e*.32);
   // A single planar fan cuts across the bumper crown. Resample large
   // badges, vents and light surrounds in their local surface coordinates.
   const polygon=(fn,s,p,c,k='trim',offset=.017)=>{
@@ -61,7 +61,7 @@ export function optics({id,plan,lod,paint,accent,top,facePoint,fill,join,quad,ra
     }
   }
   const low=is('bolide','revuelto','aventador','chiron','p1','jesko','huracan','720s');
-  const bridge=is('r34','r35','mustang','yaris','challenger','r8','civic','rs6','c8','sf90','viper','golf','amg');
+  const bridge=is('r35','mustang','yaris','challenger','r8','civic','rs6','c8','sf90','viper','golf','amg');
   if(low||bridge){
     const pts=path(-.993,.842,-.78,.944,-.36,.922,0,.91,.36,.922,.78,.944,.993,.842,.91,.551,.52,.527,0,.535,-.52,.527,-.91,.551);
     polygon(rear,1,pts,low?0x090b11:0x171823,'trim',.016);
@@ -86,7 +86,7 @@ export function optics({id,plan,lod,paint,accent,top,facePoint,fill,join,quad,ra
   if(id==='chiron')redline(1,path(-.982,.756,-.69,.741,0,.74,.69,.741,.982,.756),.039);
   if(id==='gt3'){
     redline(1,path(-.92,.869,-.56,.809,0,.81,.56,.809,.92,.869),.033);
-    if(med)for(let i=-4;i<=4;i++)block(i*.064,D*.628,L+.036,.036,.024,.014,metal,'alloy');
+    if(med)for(let i=-3;i<=3;i++)line(rear,1,path(i*.048,.662,i*.048+.018,.662),.012,dark,'trim',.04);
   }
   if(id==='bolide')for(const y of [.562,.776])for(const s of [-1,1])tube(s,.097,y,.079,.09,12);
   if(!low&&!is('p1','sf90','laferrari','gt3','c8','r8','viper')){
@@ -94,7 +94,7 @@ export function optics({id,plan,lod,paint,accent,top,facePoint,fill,join,quad,ra
     polygon(rear,1,rect(0,y,.192,.091),0x141a26,'trim',.036);
     if(med){
       polygon(rear,1,rect(0,y,.17,.07),0x617182,'alloy',.041);
-      for(let j=-2;j<=2;j++)block(j*.041,(D-.143)*y+.143,L+.05,.022,.032,.009,dark);
+      for(let j=-2;j<=2;j++)line(rear,1,path(j*.05,y-.03,j*.05+.01,y+.029),.012,dark,'trim',.064);
     }
   }
   for(const s of [-1,1]){
@@ -119,13 +119,21 @@ export function optics({id,plan,lod,paint,accent,top,facePoint,fill,join,quad,ra
       case 'matiz':ring(.793,.69,.131,.117,.81,.043);break;
       case 'cobalt':ring(.807,.746,.109,.195,.59,.044);light(.714,.718,.911,.737);break;
       case 'golf':light(.459,.83,.823,.839,.942,.785,.861,.673,.546,.693,.459,.83);light(.601,.778,.836,.778);break;
-      case 'mx5':ring(.678,.737,.231,.135,.79);ring(.776,.742,.064,.076);break;
+      case 'mx5':{
+        const shell=oval(.699,.712,.239,.134,22,.81);
+        polygon(rear,s,shell,dark,'trim',.029);
+        polygon(rear,s,oval(.699,.712,.224,.116,20,.81),0x781424,'trim',.045);
+        polygon(rear,s,oval(.78,.712,.075,.086,14),0xfa9531,'light',.056);
+        polygon(rear,s,oval(.615,.712,.091,.098,16),0xe31324,'light',.06);
+        line(rear,s,oval(.617,.711,.066,.071,14),.009,0xff6d59,'light',.069,true);
+        break;
+      }
       case 'yaris':light(.142,.753,.55,.771,.938,.853,.816,.663,.596,.621,.491,.692);break;
       case 'civic':light(.453,.719,.713,.903,.928,.848,.848,.612,.609,.555);break;
       case 'a110':light(.297,.764,.568,.721,.861,.861,.935,.854,.768,.654,.542,.656);break;
       case 'mustang':for(const x of [.501,.661,.821])redline(s,[[x+.034,.891],[x-.034,.759],[x-.003,.593]],.064);break;
       case 'challenger':ring(.516,.736,.397,.114,.4,.034);break;
-      case 'r34':ring(.743,.724,.138,.157,1,.044);ring(.438,.713,.093,.107);break;
+      case 'r34':ring(.734,.756,.127,.14,1,.024);ring(.453,.741,.089,.098,1,.02);break;
       case 'r35':ring(.736,.729,.144,.163,1,.048);ring(.408,.68,.115,.124,1,.039);break;
       case 'supra':
         ring(.635,.712,.319,.151,.567,.021);
@@ -141,7 +149,7 @@ export function optics({id,plan,lod,paint,accent,top,facePoint,fill,join,quad,ra
       case 'r8':light(.355,.796,.916,.848,.846,.702,.494,.658,.355,.796);light(.438,.754,.813,.769);break;
       case 'c8':light(.349,.809,.776,.871,.938,.815,.839,.682,.712,.69,.643,.79);light(.394,.783,.474,.678,.604,.703);break;
       case 'viper':light(.339,.724,.567,.862,.942,.823,.827,.639,.575,.627,.339,.724);break;
-      case 'gt3':light(.496,.735,.806,.738,.949,.84);break;
+      case 'gt3':polygon(rear,s,path(.397,.827,.926,.913,.913,.729,.441,.731),lens,'trim',.029);light(.496,.751,.806,.768,.915,.84);break;
       case 'huracan':for(const x of [.657,.833]){light(x,.846,x-.132,.752,x,.663);light(x-.132,.752,x-.314,.752)}break;
       case 'aventador':for(const x of [.319,.543,.767]){light(x,.862,x+.137,.749,x,.645);light(x+.137,.749,x+.205,.749)}break;
       case '720s':light(.369,.748,.639,.783,.849,.847,.959,.8,.854,.687);break;
@@ -156,12 +164,12 @@ export function optics({id,plan,lod,paint,accent,top,facePoint,fill,join,quad,ra
         redline(s,path(.422,.576,.887,.152),.052);
         redline(s,path(.198,.217,.473,.576,.206,.905),.026);break;
     }
-    if(!low&&!is('laferrari','r8','sf90','viper','c8')){
+    if(!low&&!is('laferrari','r8','sf90','viper','c8','r34','mx5','gt3')){
       const corner=path(.23,.404,.563,.445,.823,.453,.973,.536);
       line(rear,s,corner,.013,0x46434a,'trim',.015);
       if(med)line(rear,s,path(.213,.421,.65,.468,.915,.499),.014,paint,'coat',.018);
     }
-    if(med&&!low)line(rear,s,path(.687,.324,.883,.361),.022,lens,'trim',.044);
+    if(med&&!low&&!is('mx5','gt3'))line(rear,s,path(.687,.324,.883,.361),.022,lens,'trim',.044);
   }
 
 
@@ -191,7 +199,15 @@ export function optics({id,plan,lod,paint,accent,top,facePoint,fill,join,quad,ra
     if(!wide)grille(front,0,.266,.539,.132,.133);
     if(id==='golf'||id==='civic')line(front,1,path(-.794,.729,-.351,.694,0,.68,.351,.694,.794,.729),.024,accent,'coat');
   }else if(is('r35','yaris'))grille(front,0,.427,.556,.322,.266,0x282b34);
-  else if(id==='mx5')polygon(front,1,oval(0,.403,.339,.173,20),dark);
+  else if(id==='gt3')grille(front,0,.285,.566,.247,-.018);
+  else if(id==='mx5'){
+    const mouth=oval(0,.326,.41,.156,28,.8).map(([x,t])=>[x,t+.24*x*x]);
+    polygon(front,1,mouth,voidColor,'trim',.018);
+    line(front,1,mouth,.014,0x282327,'trim',.032,true);
+    if(hi)for(const h of [.28,.35,.42])line(front,1,[[-.344,h+.008],[0,h],[.344,h+.008]],.006,0x353843,'trim',.031);
+    polygon(rear,1,oval(0,.867,.142,.022,14,.52),red,'light',.049);
+    line(rear,1,path(-.976,.484,-.48,.479,0,.48,.48,.479,.976,.484),.007,0x433421,'trim',.018);
+  }
   else grille(front,0,.313,is('gt3','sf90')?.467:.384,.172,.263);
   for(const s of [-1,1]){
     if(is('cobalt','civic','golf','r8','rs6','mustang','m4','m5','r35','yaris')){
@@ -215,7 +231,7 @@ export function optics({id,plan,lod,paint,accent,top,facePoint,fill,join,quad,ra
       join(a,b,dark,'trim');join(b,c,dark,'trim');
     }
     if(id!=='mx5'){
-      const vent=low?path(.296,.091,.459,.631,.971,.801,.826,.104):path(.566,.131,.621,.432,.918,.463,.946,.125);
+      const vent=id==='gt3'?path(.496,.046,.512,.462,.939,.528,.975,.064):low?path(.296,.091,.459,.631,.971,.801,.826,.104):path(.566,.131,.621,.432,.918,.463,.946,.125);
       polygon(front,s,vent,dark,'trim',.023);
       if(hi)for(let i=0;i<3;i++){
         const h=.206+i*.072;
@@ -241,11 +257,17 @@ export function optics({id,plan,lod,paint,accent,top,facePoint,fill,join,quad,ra
         }
         break;
       case 'mx5':{
-        const x=s*.585,y=.782,z=-L+.41;
-        block(x,y-.084,z,.297,.213,.298,paint,'coat',-.527);
-        block(x,y,z-.136,.288,.185,.033,dark,'trim');
-        block(x,y,z-.159,.218,.129,.012,white,'light');
-        line(front,s,path(.613,.806,.921,.799),.032,0xff993e,'light');break;
+        // Retracted headlamps. The shut line tracks the curved bonnet, and
+        // the separate marker/indicator sits flush in the nose.
+        const cover=path(.502,.176,.79,.184,.808,.225,.775,.487,.747,.508,.482,.492,.468,.457,.48,.203);
+        line(hood,s,cover,.006,0x4d402d,'trim',.012,true);
+        line(hood,s,path(.481,.486,.505,.712,.553,1.044,.626,1.356),.005,0x665032,'trim',.011);
+        const marker=oval(.714,.802,.184,.102,20,.79);
+        polygon(front,s,marker,dark,'trim',.018);
+        polygon(front,s,oval(.714,.803,.167,.078,18,.79),0xb6bbc2,'alloy',.031);
+        polygon(front,s,oval(.681,.808,.103,.046,16,.7),0xfff6d6,'light',.049);
+        polygon(front,s,oval(.826,.808,.042,.055,12),0xff9d21,'light',.052);
+        break;
       }
       case 'challenger':
         for(const x of [.612,.837]){
@@ -300,9 +322,13 @@ export function optics({id,plan,lod,paint,accent,top,facePoint,fill,join,quad,ra
         }break;
       case 'supra':for(const [x,z,r] of [[.514,.18,.081],[.698,.241,.089],[.852,.295,.057]])dot(x,z,r,r*1.38);break;
       case 'r34':
-        polygon(front,s,rect(.706,.757,.248,.139),dark,'trim',.047);
-        for(const x of [.596,.764])line(front,s,oval(x,.76,.062,.078,12),.024,white,'light',.063,true);
-        line(front,s,path(.897,.666,.897,.826),.031,0xff9b32,'light');break;
+        polygon(front,s,path(.444,.913,.886,.943,.964,.914,.942,.681,.481,.676),dark,'trim',.039);
+        for(const x of [.581,.755]){
+          polygon(front,s,oval(x,.792,.074,.089,14),0x677080,'alloy',.053);
+          polygon(front,s,oval(x,.785,.047,.054,14),white,'light',.072);
+        }
+        line(front,s,path(.492,.884,.831,.89,.925,.871),.016,white,'light',.075);
+        polygon(front,s,oval(.741,.545,.068,.054,14,.65),0xff9726,'light',.045);break;
       case 'mustang':
         lamp(path(.49,.08,.759,.062,.957,.241,.818,.345,.582,.208));
         for(let j=0;j<3;j++)drl(.531+j*.066,.11,.607+j*.067,.202);

@@ -148,7 +148,7 @@ export class GarageView{
     const option={vertexColors:true,side:T.DoubleSide};
     this.materials={
       coat:this._keep(new T.MeshPhysicalMaterial({...option,map:pm.paint,roughnessMap:pm.rough,roughness:.30,metalness:.38,clearcoat:.92,clearcoatRoughness:.12,envMapIntensity:1.04})),
-      glass:this._keep(new T.MeshPhysicalMaterial({...option,roughness:.085,metalness:.17,clearcoat:.8,clearcoatRoughness:.1,transparent:true,opacity:.68,depthWrite:false,forceSinglePass:true,envMapIntensity:.94})),
+      glass:this._keep(new T.MeshPhysicalMaterial({...option,roughness:.085,metalness:.17,clearcoat:.8,clearcoatRoughness:.1,transparent:true,opacity:.38,depthWrite:false,forceSinglePass:true,envMapIntensity:.94})),
       carbon:this._keep(new T.MeshStandardMaterial({side:T.DoubleSide,map:pm.carbon,roughness:.36,metalness:.30,envMapIntensity:.85})),
       flat:this._keep(new T.MeshStandardMaterial({...option,roughness:.53,metalness:.14,envMapIntensity:.75})),
       rubber:this._keep(new T.MeshStandardMaterial({...option,roughness:.92,metalness:.01,envMapIntensity:.28})),
@@ -158,11 +158,11 @@ export class GarageView{
       lens:this._keep(new T.MeshPhysicalMaterial({...option,roughness:.06,metalness:.14,clearcoat:.95,transparent:true,opacity:.26,depthWrite:false,forceSinglePass:true,envMapIntensity:1.12})),
       light:this._keep(new T.MeshBasicMaterial(option))
     };
-    scene.add(new T.HemisphereLight(0xe4f6ff,0x263c63,1.28));
+    scene.add(new T.HemisphereLight(0xe4f6ff,0x424754,1.04));
     const light=(c,intensity,x,y,z)=>{
       const l=new T.DirectionalLight(c,intensity);l.position.set(x,y,z);scene.add(l);
     };
-    light(0xffead5,2.4,4,7,5);light(0x75edff,1.8,-4,3,-4);light(0xb998ff,1.2,3,2,-5);light(0xe1efff,.95,0,8,-2);
+    light(0xfff4e3,2.14,4,7,5);light(0xabdcff,1.55,-4,3,-4);light(0xfff2ed,.92,3,2,-5);light(0xe1efff,.68,0,8,-2);
     this.mode='webgl';
   }
   _toLite(){

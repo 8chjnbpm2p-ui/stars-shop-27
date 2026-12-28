@@ -1,6 +1,7 @@
 import {pad,vehicle,rasterCar} from './race-model.js?v=2';
-import {limit,randomSource,bend,roadRot} from './sim.js?v=9';
+import {limit,randomSource,bend,roadRot,rise,landmarkAt} from './sim.js?v=9';
 import {paletteFor} from './map-palette.js?v=1';
+import {plans} from './coachwork.js?v=1';
 import {getCar} from './car-catalog.js?v=2';
 
 export const neon=['#24dcff','#fb3679','#ffad43','#63a5ff','#b37bff','#2bf5cc'];
@@ -109,10 +110,14 @@ export function panorama(palette=paletteFor('neon')){
 }
 export function cameraSpec(race,w,h,show){
   const ratio=w/h,narrow=ratio<.84;
-  const f=(narrow?Math.min(w*1.25,h*.76):h*.939)*(race.boost?.94:1);
-  const lift=narrow?2.86:2.58,back=narrow?7.1:7.52;
+  const plan=plans[race.carId]||{L:2.2,H:1.33};
+  const speed=limit(((race.cameraSpeed??race.speed)-24)/52,0,1);
+  const f=(narrow?Math.min(w*1.27,h*.78):h*(1.108-speed*.081))*(1-.038*(race.cameraBoost||0));
+  const lift=narrow?2.64:1.94+Math.max(0,plan.H-1.4)*.65+.12*speed;
+  const back=plan.L+(narrow?5.31:4.58+speed*.20);
   const offset=show?(narrow?.23:1.05):0;
-  return {f,back,lift,ox:race.x*(narrow?.935:.82)+offset,hy:h*(narrow?.414:.352),turn:limit(-race.vel*.014,-.21,.21)};
+  const ox=(race.cameraX??race.x)*(narrow?.974:.89)+offset;
+  return {f,back,lift,ox,hy:h*(narrow?.411:.357),turn:limit(-race.vel*.014-(race.slip||0)*.108,-.30,.30)};
 }
 
 const carRoof={classic:1.35,hatch:1.63,rally:1.62,muscle:1.39,suv:2.02,pickup:1.76,roadster:1.33,touring:1.43,wedge:1.29,retro:1.50,hyper:1.50,prototype:1.50};
@@ -126,7 +131,7 @@ export function playerMarkers(race,w,h,ui=1){
   if(w<width+pad*2||h<height+pad*2)return tags;
   function project(x,z,y){
     const k=f/(back+z);
-    return {x:w*.5+(bend(race.d,z)+x-ox)*k,y:hy+(lift-y)*k,k};
+    return {x:w*.5+(bend(race.d,z,race.route)+x-ox)*k,y:hy+(lift-y-rise(race.d,z,race.route))*k,k};
   }
   function mark(x,z,number,friend,roof){
     if(z<=Math.max(-5,-back+2.9)||z>=159||!Number.isFinite(x)||!Number.isFinite(z))return;
@@ -142,11 +147,11 @@ export function playerMarkers(race,w,h,ui=1){
       anchorX,anchorY:a.y,groundX:ground.x,groundY:ground.y,
       haloRx:rx,haloRy:Math.max(2*ui,rx*.17),ui});
   }
-  mark(race.x,0,race.playerNumber,false,carRoof[getCar(race.carId).kind]||1.35);
+  mark(race.x,0,race.playerNumber,false,plans[race.carId]?.H||carRoof[getCar(race.carId).kind]||1.35);
   const peer=race.peer;
   if(peer&&Number.isFinite(peer.d)&&Number.isFinite(peer.x)){
     const n=validNumber(peer.playerNumber)&&peer.playerNumber!==race.playerNumber?peer.playerNumber:3-race.playerNumber;
-    mark(peer.x,peer.d-race.d,n,true,1.49);
+    mark(peer.x,peer.d-race.d,n,true,plans[peer.carId]?.H||1.49);
   }
   const a=tags.find(t=>!t.friend),b=tags.find(t=>t.friend);
   function overlap(a,b){return a.x<b.x+b.width+3*ui&&a.x+a.width+3*ui>b.x&&a.y<b.y+b.height+3*ui&&a.y+a.height+3*ui>b.y}
@@ -206,11 +211,11 @@ export class Weather{
     const c=this.c,w=c.canvas.width,h=c.canvas.height;
     c.clearRect(0,0,w,h);this.t+=dt;const t=this.t;
     if(stage>=6){
-      c.fillStyle='#06154819';c.fillRect(0,0,w,h);
-      const g=c.createRadialGradient(w*.5,h*.52,h*.16,w*.5,h*.52,Math.hypot(w,h)*.61);
-      g.addColorStop(0,'#02124300');g.addColorStop(1,'#010923bb');c.fillStyle=g;c.fillRect(0,0,w,h)
+      c.fillStyle=g.condition==='day'?'#fff9ec02':'#06154807';c.fillRect(0,0,w,h);
+      const edge=c.createRadialGradient(w*.5,h*.52,h*.16,w*.5,h*.52,Math.hypot(w,h)*.61);
+      edge.addColorStop(0,'#02124300');edge.addColorStop(1,'#0109237a');c.fillStyle=edge;c.fillRect(0,0,w,h)
     }
-    const count=reduced?54:small?116:300;
+    const count=g.condition!=='rain'||landmarkAt(g.route,g.d)==='tunnel'?0:reduced?38:small?87:193;
     c.lineWidth=Math.max(.7,w/1500);
     for(let layer=0;layer<2;layer++){
       c.strokeStyle=layer?'rgba(190,216,255,.22)':'rgba(141,194,243,.16)';
@@ -222,9 +227,18 @@ export class Weather{
       }
       c.stroke();
     }
+    const spray=g.condition==='rain'?limit((g.speed-21)/59,0,.49):0;
+    const slip=Math.abs(g.slip||0);
+    if(!reduced&&(spray>0||slip>.21)){
+      const strength=Math.max(spray,slip*.58);
+      for(const side of [-1,1])for(let j=0;j<(small?3:7);j++){
+        const q=(t*1.8+j*.171)%1;
+        haze(c,w*.5+side*h*(.187+q*.134),h*(.78+q*.245),h*(.037+.11*q),h*(.018+.086*q),'#d2deed',strength*.26*(1-q));
+      }
+    }
     if(g.boost&&!reduced){
       c.strokeStyle='#a3eeff6b';c.beginPath();
-      for(let i=0;i<48;i++){
+      for(let i=0;i<27;i++){
         const a=this.rain[i],d=(a[0]+t*1.65)%1,dx=(i%2?1:-1)*w,dy=(a[1]-.47)*h*1.7;
         c.moveTo(w/2+dx*(.29+.29*d),h*.46+dy*d);c.lineTo(w/2+dx*(.31+.29*d),h*.46+dy*(d+.07))
       }

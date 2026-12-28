@@ -103,13 +103,14 @@ export function collectionCar(car,kit,lod){
   const sideRamp=z=>curve(F+arch*.48,F+.88,z)*(1-curve(R-.88,R-arch*.48,z));
   // End sections roll into the wings. Keep the flanks straight through the
   // wheel openings, even where the bonnet is lower than a tyre.
-  const frontEnd=z=>pow(1-clamp((z+L)/(F-arch-.02+L)),2.52);
-  const rearEnd=z=>pow(clamp((z-R-arch-.02)/(L-R-arch-.02)),2.43);
-  const width=z=>W*(1-(1-taper)*.78*frontEnd(z)-(long?.078:soft?.14:square?.079:.106)*rearEnd(z)-I*sideRamp(z))
+  const frontEnd=z=>1-curve(-L,F-arch-.015,z);
+  const rearEnd=z=>curve(R+arch+.015,L,z);
+  const width=z=>W*(1-(1-taper)*.74*frontEnd(z)-(long?.072:soft?.123:square?.071:.097)*rearEnd(z)-I*sideRamp(z))
       +.012*(hump(z,F,.41)+hump(z,R,.42));
-  const noseRadius=soft?.186:square?.119:.151;
-  const tailRadius=soft?.164:square?.098:.122;
-  const radial=x=>x*x*(.23+.77*x*x*x*x);
+  const noseRadius=min((L+F-arch)*.45,soft?.199:square?.138:.171);
+  const tailRadius=min((L-R-arch)*.45,soft?.184:square?.13:.146);
+  // Elliptical returns become tangent to the side skin at |x| = 1.
+  const radial=x=>1-sqrt(max(0,1-x*x*x*x));
   const endZ=(z,x)=>z+frontEnd(z)*noseRadius*radial(x)-rearEnd(z)*tailRadius*radial(x);
   const centre=z=>{
     const t=clamp((z+L)/(A+L)),d=clamp((L-z)/(L-C));
@@ -120,36 +121,37 @@ export function collectionCar(car,kit,lod){
   };
   const fender=z=>{
     const archPeak=2*r+(truck?.19:soft?.147:.134);
-    const shoulder=centre(z)-.022+ (mid||id==='gt3'?.128:soft?.056:.028)*hump(z,F,.63)
+    const shoulder=centre(z)-.022+ (id==='gt3'?.205:mid?.128:soft?.056:.028)*hump(z,F,.63)
       +(.026+I)*hump(z,R,.61);
     const y=archPeak*max(hump(z,F,.79),hump(z,R,.77));
     return .5*(shoulder+y+sqrt((shoulder-y)**2+.00065));
   };
   const radius=soft?.098:square?.059:.077;
   function topY(z,x){
+    z=endZ(z,x);
     const u=abs(x),v=clamp((u-(soft?.754:.811))/(soft?.246:.189));
     const crown=mix(centre(z),fender(z),curve(.25,.83,u));
     // Quarter-ellipse rolls into a near vertical outer wall.
-    const roll=radius*(1-sqrt(max(0,1-v*v)));
+    const roll=radius*(1-.69*(frontEnd(z)+rearEnd(z)))*(1-sqrt(max(0,1-v*v)));
     const ridge=(mid||is('r34','m4','m5','r35','mustang','onyx','viper'))?.015:0;
     return crown-roll+ridge*hump(u,.582,.049)*curve(-L,-L+.28,z)*(1-curve(A-.38,A,z));
   }
-  const top=(x,z,up=0)=>[x*width(z),topY(z,x)+up,endZ(z,x)];
+  const top=(x,z,up=0)=>[x*width(endZ(z,x)),topY(z,x)+up,endZ(z,x)];
   function sill(z){
     const dz=min(abs(z-F),abs(z-R));
     return dz>arch+1e-6?floor:r+sqrt(max(0,arch*arch-dz*dz));
   }
-  const sideX=(z,y)=>{
+  const sideX=(z,y,x=1)=>{
     const t=clamp((topY(z,1)-y)/max(.04,topY(z,1)-floor));
     const waist=sideRamp(z), hip=mid?.071:square?.026:soft?.03:.039;
     const bead=square?.008:mid?.014:.003;
-    return width(z)*(1+.008*sin(PI*t)-hip*curve(.08,.87,t)*waist-.052*curve(.74,1,t)
+    return width(endZ(z,x))*(1+.008*sin(PI*t)-hip*curve(.08,.87,t)*waist-.052*curve(.74,1,t)
       +bead*hump(t,.22,.059)*waist+.013*hump(t,.89,.063)*waist);
   };
   // The leading section curls under the deck and then returns below the
   // bumper. All lamps and grilles use the same local parametrisation.
   const bumper=t=>{
-    const u=clamp((t-.58)/.42);
+    const u=clamp((t-.492)/.508);
     return -(soft?.104:square?.055:.072)*sqrt(max(0,1-u*u))+
       (soft?.089:.061)*pow(1-clamp(t/.42),1.68) + (square?.007:.003)*hump(t,.52,.035);
   };
@@ -159,7 +161,7 @@ export function collectionCar(car,kit,lod){
   };
   const facePoint=(s,x,t,extra=0)=>{
     const z=s*L,y=mix(floor,topY(z,x),t);
-    const edge=sideX(z,mix(floor,topY(z,1),t));
+    const edge=sideX(z,mix(floor,topY(z,1),t),x);
     return [x*edge,y,endZ(z,x)+s*(extra-bumper(t))];
   };
   // Differential normals are independent of irregular sample spacing at
@@ -172,6 +174,22 @@ export function collectionCar(car,kit,lod){
   const skin=(x,z,s)=>normal(top(x,z),top(max(-1,x-.0003),z),top(min(1,x+.0003),z),top(x,z-.001),top(x,z+.001),s);
   function flank(s,z,y){
     return normal(sidePoint(s,z,y),sidePoint(s,z,y-.001),sidePoint(s,z,y+.001),sidePoint(s,z-.001,y),sidePoint(s,z+.001,y),-1);
+  }
+  // At each bumper the wall, crown and end strips use distinct windings.
+  // Weld their boundary normals in outward space before converting back.
+  const ends=new Map();
+  function weld(p,sign){
+    const key=p.map(v=>Math.round(v*1e5)).join(',');
+    if(!ends.has(key))ends.set(key,[]);
+    ends.get(key).push({p,sign});return p;
+  }
+  function fair(){
+    for(const group of ends.values())if(group.length>1){
+      const sum=[0,0,0];
+      for(const {p,sign} of group)for(let j=0;j<3;j++)sum[j]+=p.normal[j]*sign;
+      const length=Math.hypot(...sum);
+      if(length>.001)for(const {p,sign} of group)p.normal=sum.map(v=>sign*v/length);
+    }
   }
   // Split the actual mesh at tangent points, sill and glazing boundaries.
   const stations=[-L,L,A,U,V,C,-L+.022,L-.021,F-arch-.016,R+arch+.016];
@@ -190,6 +208,7 @@ export function collectionCar(car,kit,lod){
       const roof=ts.map(x=>skin(x*s,z,s));
       const wall=ys.map(f=>flank(s,z,mix(low,upper,f)));
       wall[wall.length-1]=roof.at(-1);
+      if(abs(z)===L)for(const p of [...roof,...wall.slice(0,-1)])weld(p,-s);
       const edge=[wall[0],[s*(width(z)-.36),low-.01,z]];
       if(prev){
         const nz=(prev.z+z)*.5;
@@ -212,13 +231,16 @@ export function collectionCar(car,kit,lod){
       for(const t of ys){
         const row=ts.map(v=>{
           const x=s*v,point=facePoint(sign,x,t);
-          return normal(point,facePoint(sign,x-.001,t),facePoint(sign,x+.001,t),facePoint(sign,x,t-.001),facePoint(sign,x,t+.001),s);
+          normal(point,facePoint(sign,x-.0001,t),facePoint(sign,x+.0001,t),facePoint(sign,x,t-.0001),facePoint(sign,x,t+.0001),s);
+          if(t===1||v===1)weld(point,sign*s);
+          return point;
         });
         if(last)join(last,row,(id==='bolide'||id==='chiron')&&sign===1?0x101626:paint,'coat',true);
         last=row;
       }
     }
   }
+  fair();
   block(0,floor,.0,W*1.27,.03,L*1.73,black);
 
   // Profile each roof from the cowl, the header, the cant rail and the
@@ -230,11 +252,11 @@ export function collectionCar(car,kit,lod){
   function roofAt(z){
     if(z<U){
       const f=clamp((z-A)/(U-A));
-      return f+f*(1-f)*(open?.051:.21);
+      return f+f*(1-f)*(open?.051:.29+.32*f*f);
     }
     if(z>V){
       const t=clamp((z-V)/(C-V));
-      return 1-t*(1-(long||id==='nomad'?.26:is('gt3','a110','p1','r8','supra','aurora')?.52:.24)*(1-t));
+      return 1-t*(1-(long||id==='nomad'?.29:is('gt3','a110','p1','r8','supra','aurora')?.68:.41)*(1-t));
     }
     return 1;
   }
@@ -243,7 +265,7 @@ export function collectionCar(car,kit,lod){
     const f=roofAt(z),u=abs(x),v=clamp((z-U)/(V-U));
     const b=top(x*.852,z,.003);
     const camber=(soft?.055:.041)*(u*u*.53+.47*pow(u,8));
-    const bow=(open?.016:.045)*(1-sin(PI*v))+(long?.006:.013)*v;
+    const bow=(open?.016:.038)*(1-sin(PI*v))+(long?.006:.013)*v;
     const sweep=.068*(1-2*v)*u*u*f;
     const y=mix(b[1],H-bow-camber,f);
     return [mix(b[0],x*K*W,f),y,b[2]+sweep];
@@ -362,6 +384,23 @@ export function collectionCar(car,kit,lod){
     }
   }
 
+  if(med){
+    for(const s of [-1,1]){
+      const hood=ring(16,-L+.089,A-.019).map(z=>{
+        const t=(z+L)/(L+A);
+        return top(s*(.700+.082*t+.038*sin(PI*t)),z,.002);
+      });
+      if(id!=='mx5'){
+        rail(hood,.005,0x20212a,'trim',3);
+        const seam=ring(8,0,.704).map(x=>top(x*s,-L+.089,.002));
+        rail(seam,.005,0x222129,'trim',3);
+      }
+      if(!mid&&!long){
+        const seam=ring(10,C+.024,L-.074).map(z=>top((.636+.071*curve(C,L,z))*s,z,.002));
+        rail(seam,.005,0x262331,'trim',3);
+      }
+    }
+  }
   // Rockers, panel breaks, mirror housings and the side air ducts.
   for(const s of [-1,1]){
     const side=(z,y,out=.009)=>sidePoint(s,z,y,out);
@@ -541,11 +580,28 @@ export function collectionCar(car,kit,lod){
   }
   if(is('viper','mustang','challenger','gt3','jesko','bolide','aventador','p1','laferrari')){
     for(const s of [-1,1]){
-      const u=is('bolide','gt3')?.535:.307,d=is('viper','mustang')?.17:.192;
-      fill([[u-d,-L+.326],[u+d,-L+.525],[u+d*.81,A-.208],[u-d*.7,A-.317]].map(([x,z])=>top(s*x,z,.019)),0x12151a,'carbon');
+      const gt=id==='gt3';
+      const u=gt?.362:id==='bolide'?.535:.307,d=is('viper','mustang')?.17:.172;
+      let prev;
+      for(const f of ring(med?9:5,0,1)){
+        const z=mix(-L+(gt?.44:.356),A-(gt?.22:.208),f);
+        const a=gt?u-d+f*.072:u-d+f*.029,b=gt?u+d+f*.08:u+d-f*.026;
+        const row=ring(med?5:2,a,b).map(x=>top(x*s,z+(x-u)*.18,.009));
+        if(prev)join(prev,row,0x12151a,'carbon',true);
+        prev=row;
+      }
       if(med)for(let i=1;i<=3;i++){
-        const z=mix(-L+.54,A-.24,i/4);
-        rail([top(s*(u-d*.67),z,.026),top(s*(u+d*.87),z,.031)],.028,id==='gt3'?coal:steel);
+        const f=i/4,z=mix(-L+(gt?.465:.399),A-.24,f);
+        const a=gt?u-d+f*.072:u-d+f*.029,b=gt?u+d+f*.08:u+d-f*.026;
+        const rib=ring(5,a+.012,b-.01).map(x=>top(x*s,z+(x-u)*.18,.016));
+        rail(rib,.018,gt?coal:steel,'trim',4);
+      }
+      if(gt){
+        for(let i=0;i<4;i++){
+          const z=F-.183+i*.074;
+          const vent=ring(5,.717,.916).map(x=>top(x*s,z+.046*(x-.7),.012));
+          join(vent,vent.map(([x,y,z])=>[x,y+.013,z+.045]),black,'carbon');
+        }
       }
     }
   }

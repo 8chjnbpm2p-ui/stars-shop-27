@@ -201,10 +201,10 @@ export function optics({id,plan,lod,paint,accent,top,facePoint,fill,join,quad,ra
   }else if(is('r35','yaris'))grille(front,0,.427,.556,.322,.266,0x282b34);
   else if(id==='gt3')grille(front,0,.285,.566,.247,-.018);
   else if(id==='mx5'){
-    const mouth=oval(0,.326,.41,.156,28,.8).map(([x,t])=>[x,t+.24*x*x]);
+    const mouth=oval(0,.302,.466,.151,28,.8).map(([x,t])=>[x,t+.24*x*x]);
     polygon(front,1,mouth,voidColor,'trim',.018);
     line(front,1,mouth,.014,0x282327,'trim',.032,true);
-    if(hi)for(const h of [.28,.35,.42])line(front,1,[[-.344,h+.008],[0,h],[.344,h+.008]],.006,0x353843,'trim',.031);
+    if(hi)for(const h of [.236,.306,.376])line(front,1,[[-.344,h+.008],[0,h],[.344,h+.008]],.006,0x353843,'trim',.031);
     polygon(rear,1,oval(0,.867,.142,.022,14,.52),red,'light',.049);
     line(rear,1,path(-.976,.484,-.48,.479,0,.48,.48,.479,.976,.484),.007,0x433421,'trim',.018);
   }
@@ -245,14 +245,17 @@ export function optics({id,plan,lod,paint,accent,top,facePoint,fill,join,quad,ra
       lamp(p);
       line(hood,s,p,.021,0x849bb3,'alloy',.038,true);
       line(hood,s,oval(x,y,w*.72,h*.77,14,round),.023,white,'light',.053,true);
-      if(hi)polygon(hood,s,oval(x,y,w*.41,h*.42,14),0x9bbce0,'lens',.061);
+      if(hi){
+        polygon(hood,s,oval(x,y,w*.48,h*.46,14),0x5a748e,'alloy',.054);
+        polygon(hood,s,oval(x,y,w*.29,h*.28,14),0xb6d0f1,'lens',.074);
+      }
     };
     switch(id){
       case 'matiz':case 'gt3':case 'a110':
-        dot(id==='a110'?.758:.749,id==='gt3'?.391:.27,id==='matiz'?.136:.125,id==='gt3'?.211:.156);
+        dot(id==='a110'?.758:.749,id==='gt3'?.346:.27,id==='gt3'?.139:id==='matiz'?.136:.125,id==='gt3'?.215:.156);
         if(id==='a110')dot(.405,.181,.096,.119);
         if(id==='gt3'){
-          for(const x of [.701,.791])for(const t of [.317,.455])
+          for(const x of [.701,.791])for(const t of [.271,.409])
             polygon(hood,s,oval(x,t,.019,.026,7),white,'light',.063);
         }
         break;

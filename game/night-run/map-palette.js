@@ -16,3 +16,28 @@ export function paletteFor(route){
   if(typeof route==='string')return byKey[route]||byKey.neon;
   return byKey[route?.palette]||byKey[route?.seed===382?'overpass':route?.seed===4421?'endless':'neon'];
 }
+
+// Physical lighting presets are applied independently of the route's signs.
+const skies={
+  day:{sky:['#347cbd','#81bfee','#e6f1fb'],bands:['#b9cbd5','#9fb5c6','#7393ae'],wall:['#7697ad','#405571','#d5dad8'],
+    fog:'#b3cfe1',rail:'#9ba7b0',road:'#353941',light:'#edf5f4',glow:'#fffcf1',rim:['#bddcff','#fff6da'],sun:'#fff5da',power:2.3,ambient:1.42},
+  sunset:{sky:['#4e66a1','#ed9c82','#ffda99'],bands:['#edaf8b','#b28379','#6e6273'],wall:['#9f8082','#473f51','#d3a88a'],
+    fog:'#e0a884',rail:'#8c7b77',road:'#453d42',light:'#ffe9ba',glow:'#ffca71',rim:['#bcd7ff','#ff9754'],sun:'#ffc384',power:2.35,ambient:1.2},
+  night:{sky:['#06112a','#213966','#975e82'],bands:['#474669','#293556','#182746'],wall:['#233851','#0a1422','#28364b'],
+    fog:'#414d6d',rail:'#404d64',road:'#161e34',light:'#ffddab',glow:'#ff74b2',rim:['#52d4ff','#ff4872'],sun:'#c8dafb',power:.81,ambient:.91},
+  rain:{sky:['#0b172d','#294461','#906389'],bands:['#495673','#31415b','#202c48'],wall:['#213347','#101727','#293451'],
+    fog:'#4d5b73',rail:'#34435a',road:'#161e31',light:'#f7eddf',glow:'#e067af',rim:['#38c6ff','#f8418a'],sun:'#c0d6f5',power:.76,ambient:1.13}
+};
+const scenes=new Map();
+export function lighting(route,condition){
+  const base=paletteFor(route),key=base.key+'/'+condition;
+  if(scenes.has(key))return scenes.get(key);
+  const wet=condition==='rain',day=condition==='day',dusk=condition==='sunset',night=!day&&!dusk;
+  const p={...base,...skies[condition],condition,wet,day,dusk,night,key,location:route.location};
+  if(route.location==='tokyo')p.labels=['東京','環状','港','京橋','新宿','首都'];
+  if(route.location==='nyc')p.labels=['MIDTOWN','WEST','PARK','GRAND','SOHO','CENTRAL'];
+  if(route.location==='la')p.labels=['SUNSET','VENICE','MELROSE','STUDIO','WEST','PACIFIC'];
+  if(route.location==='coast')p.labels=['MARINA','BEACH','PORT','BAY','PALM','REEF'];
+  if(route.location==='alps'&&day)p.fog='#bdd4db';
+  scenes.set(key,p);return p;
+}

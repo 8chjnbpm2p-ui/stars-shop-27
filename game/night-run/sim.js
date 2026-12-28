@@ -54,13 +54,72 @@ function advanceNPC(a,t,pool,nextX=a.x){
   a.z=nextZ;
 }
 
-export const curve=s=>16*Math.sin(s*.008)+6*Math.sin(s*.014+1.8)+28*Math.sin(s*.0034);
-const derivative=s=>.128*Math.cos(s*.008)+.084*Math.cos(s*.014+1.8)+.0952*Math.cos(s*.0034);
-export function bend(s,z){
-  // Player-centric coordinates, subtract the tangent at the current car location.
-  return (curve(s+z)-curve(s)-z*derivative(s))*.92;
+// These are the original eight record keys. Each stage owns its route
+// profile, landmarks and local time. None of these change the RNG sequence.
+const stages=[
+  ['tokyo','Токио','Tokio','rain',2,[[17,.011,.45],[8,.019,1.55],[23,.004,.6]],[1.1,.016]],
+  ['coast','Лазурный берег','Moviy sohil','day',3,[[35,.009,1.3],[13,.017,.1],[57,.003,0]],[2.75,.017]],
+  ['la','Лос-Анджелес','Los-Anjeles','sunset',3,[[21,.009,2],[12,.014,.12],[44,.005,2]],[1.2,.02]],
+  ['nyc','Нью-Йорк','Nyu-York','night',3,[[17,.013,2.6],[6,.023,.36],[33,.004,1]],[1.36,.014]],
+  ['alps','Альпы','Alp tog‘lari','day',4,[[22,.022,1.2],[18,.014,1.4],[34,.007,2]],[3.35,.024]],
+  ['port','Лос-Анджелес · порт','Los-Anjeles · port','sunset',4,[[35,.01,.91],[9,.018,1.6],[41,.004,1]],[1.76,.018]],
+  ['dubai','Дубай','Dubay','sunset',2,[[33,.006,1.21],[14,.011,.7],[91,.002,2]],[1.3,.011]],
+  ['polar','Заполярье','Qutb yo‘li','night',5,[[21,.015,.5],[7,.023,2.31],[33,.007,.4]],[2.2,.02]]
+];
+stages.forEach(([location,ru,uz,condition,difficulty,bends,hills],i)=>{
+  Object.assign(routes[i],{location,city:[ru,uz],condition,difficulty,bends,hills});
+});
+export const conditions=['day','sunset','night','rain'];
+export function conditionsFor(route,chosen){
+  return conditions.includes(chosen)?chosen:route?.condition||'rain';
 }
-export function roadRot(s,z){return (derivative(s)-derivative(s+z))*.92}
+export function curve(s,route=routes[0]){
+  let value=0;
+  for(const [a,b,c] of route.bends)value+=a*Math.sin(b*s+c);
+  return value;
+}
+export function derivative(s,route=routes[0]){
+  let value=0;
+  for(const [a,b,c] of route.bends)value+=a*b*Math.cos(b*s+c);
+  return value;
+}
+export function bend(s,z,route=routes[0]){
+  return (curve(s+z,route)-curve(s,route)-z*derivative(s,route))*.92;
+}
+export function roadRot(s,z,route=routes[0]){
+  return Math.atan((derivative(s,route)-derivative(s+z,route))*.92);
+}
+export function rise(s,z,route=routes[0]){
+  const [a,b]=route.hills;
+  return a*(Math.sin((s+z)*b)-Math.sin(s*b)-z*b*Math.cos(s*b));
+}
+// Shared CPU sampler for the moving road, roadside meshes, and map preview.
+export function pathAt(route,s){
+  const origin=curve(s,route),gradient=derivative(s,route),[a,b]=route.hills;
+  const h=Math.sin(s*b),slope=b*Math.cos(s*b);
+  return {
+    x:z=>(curve(s+z,route)-origin-z*gradient)*.92,
+    y:z=>a*(Math.sin((s+z)*b)-h-z*slope),
+    yaw:z=>Math.atan((gradient-derivative(s+z,route))*.92),
+    pitch:z=>Math.atan(a*(b*Math.cos((s+z)*b)-slope))
+  };
+}
+export function structures(route){
+  const loc=route.location;
+  if(loc==='nyc')return ['tunnel',416,145,63];
+  if(loc==='polar')return ['tunnel',428,216,24];
+  if(loc==='alps')return ['tunnel',640,95,295];
+  if(loc==='coast')return ['bridge',520,246,-26];
+  if(loc==='la')return ['bridge',550,188,73];
+  if(loc==='port')return ['bridge',410,236,-40];
+  if(loc==='tokyo')return ['viaduct',352,82,108];
+  return ['flyover',488,93,91];
+}
+export function landmarkAt(route,s){
+  const [kind,period,length,offset]=structures(route);
+  const d=((s-offset)%period+period)%period;
+  return d<length?kind:'';
+}
 // Upgrade multipliers are bounded at the simulation boundary; malformed save data
 // can never cause infinite speed or alter the deterministic road layout.
 export const maxSpeed=95;
@@ -75,6 +134,7 @@ export function normalizeStats(input={}){
 export class Race{
   constructor(id=0,options={}){
     this.id=Number.isInteger(id)&&routes[id]?id:0;this.route=routes[this.id];this.random=randomSource(this.route.seed);
+    this.condition=conditionsFor(this.route,options?.condition);
     this.carId=typeof options?.carId==='string'&&/^[a-z0-9_-]{1,32}$/.test(options.carId)?options.carId:'vortex';
     this.stats=normalizeStats(options?.stats);this.tuningVisuals=options?.tuningVisuals&&typeof options.tuningVisuals==='object'?{...options.tuningVisuals}:{};
     this.playerNumber=options.playerNumber===1||options.playerNumber===2?options.playerNumber:0;

@@ -2,9 +2,9 @@ import {finishKey,rearLayout} from './coachwork.js?v=1';
 import {drawCredit} from './credit.js?v=1';
 import {pad,vehicle,rasterCar,visualKey} from './race-model.js?v=2';
 import {neon,haze,glassTower,signTile,bitumen,panorama,cameraSpec} from './city.js?v=14';
-import {bend,limit} from './sim.js?v=9';
+import {bend,limit,rise} from './sim.js?v=9';
 import {getCar} from './car-catalog.js?v=2';
-import {paletteFor} from './map-palette.js?v=1';
+import {paletteFor,lighting} from './map-palette.js?v=1';
 
 // Perspective fallback for iOS WebViews with WebGL disabled or a lost context.
 // The car frames are projected from our actual meshes, not separate artwork.
@@ -35,18 +35,18 @@ export class Lite {
       jet:(!a.one||s===1)?projectMount(s*a.jetX,a.jetY,a.z+.03,angle):null
     }))):null;
   }
-  selectPalette(route){
-    const p=paletteFor(route);if(p.key===this.palette?.key)return;
+  selectPalette(route,condition){
+    const p=condition?lighting(route,condition):paletteFor(route);if(p.key===this.palette?.key)return;
     this.sky=panorama(p);this.buildings=p.neon.map((_,i)=>glassTower(i,p));
     this.ads=p.neon.map((_,i)=>signTile(i,p));this.palette=p;
   }
   resize(w,h){this.c.canvas.width=w;this.c.canvas.height=h}
   draw(g,stage,show,brake){
-    this.selectHero(g.carId,g.tuningVisuals);this.selectPalette(g.route);
+    this.selectHero(g.carId,g.tuningVisuals);this.selectPalette(g.route,g.condition);
     const palette=this.palette;
     const c=this.c,w=c.canvas.width,h=c.canvas.height;
     const {f,back,lift,ox,hy,turn}=cameraSpec(g,w,h,show),d=g.d;
-    const K=z=>f/(back+z),X=(z,x=0)=>w/2+(bend(d,z)+x-ox)*K(z),Y=(z,a=0)=>hy+(lift-a)*K(z);
+    const K=z=>f/(back+z),X=(z,x=0)=>w/2+(bend(d,z,g.route)+x-ox)*K(z),Y=(z,a=0)=>hy+(lift-a-rise(d,z,g.route))*K(z);
     const poly=(x,y,r,b,q,t,a,l,col)=>{
       c.fillStyle=col;c.beginPath();c.moveTo(x,y);c.lineTo(r,b);c.lineTo(q,t);c.lineTo(a,l);c.closePath();c.fill()
     };

@@ -1,5 +1,6 @@
 import * as T from '../../game2/three.module.js';
 import {randomSource,limit} from './sim.js';
+import {getCar} from './car-catalog.js';
 
 export function pad(w,h){
   const c=document.createElement('canvas');c.width=w;c.height=h;return c;
@@ -29,18 +30,37 @@ export function paintMaps(){
   }
   return {carbon:tex(carbon),paint:tex(paint),rough:tex(rough,false)};
 }
+
+// The twelve garage cars share a stable collision footprint but have original
+// body proportions, cabin silhouettes, separate colors and trim geometry.
+const silhouettes={
+  hatch:{w:.96,l:.88,roof:1.63,cabin:[[-1.15,.84,.74],[-.66,.72,1.56],[-.25,.71,1.63],[1.14,.72,1.61],[1.68,.86,.92]],wing:'lip',trim:0x151d27},
+  rally:{w:1.03,l:.94,roof:1.47,cabin:[[-1.22,.84,.74],[-.53,.71,1.40],[-.12,.70,1.47],[.72,.70,1.46],[1.50,.87,.91]],wing:'rally',trim:0xfff5e1},
+  muscle:{w:1.07,l:1.05,roof:1.38,cabin:[[-.66,.89,.76],[-.12,.74,1.35],[.37,.74,1.38],[.81,.74,1.36],[1.44,.90,.91]],wing:'lip',trim:0xe98737},
+  suv:{w:1.05,l:1.02,roof:1.88,cabin:[[-1.33,.90,.74],[-.88,.82,1.79],[-.54,.80,1.88],[1.33,.80,1.87],[1.78,.91,.92]],wing:null,trim:0x151e2f},
+  pickup:{w:1.06,l:1.06,roof:1.69,cabin:[[-1.40,.89,.74],[-.97,.78,1.62],[-.54,.76,1.69],[.20,.76,1.67],[.67,.88,.84]],wing:null,trim:0x333b45},
+  roadster:{w:1.03,l:.96,roof:1.17,cabin:[[-1.30,.84,.74],[-.52,.68,1.11],[-.09,.62,1.17],[.24,.65,1.13],[.90,.84,.86]],wing:null,trim:0xe8ecf1},
+  touring:{w:1.01,l:1.04,roof:1.43,cabin:[[-1.25,.86,.74],[-.62,.73,1.38],[.26,.71,1.43],[.78,.71,1.38],[1.58,.89,.91]],wing:'lip',trim:0x25354b},
+  wedge:{w:1.04,l:1.02,roof:1.29,cabin:[[-1.54,.88,.72],[-.72,.64,1.12],[-.08,.64,1.29],[.60,.64,1.22],[1.54,.88,.91]],wing:'split',trim:0x202530},
+  retro:{w:1,l:.99,roof:1.49,cabin:[[-1.04,.87,.74],[-.44,.75,1.43],[.06,.74,1.49],[.71,.73,1.45],[1.32,.89,.91]],wing:null,trim:0xffe6c6},
+  hyper:{w:1.06,l:1.05,roof:1.29,cabin:[[-1.37,.81,.74],[-.40,.55,1.22],[.06,.53,1.29],[.64,.55,1.24],[1.38,.83,.88]],cabinBase:.77,wing:'hyper',trim:0x192132},
+  prototype:{w:1.07,l:1.06,roof:1.23,cabin:[[-1.41,.63,.74],[-.67,.43,1.15],[-.08,.38,1.23],[.48,.42,1.17],[1.12,.66,.88]],cabinBase:.66,wing:'prototype',trim:0xffc332}
+};
+
 export const colors=[0xee3149,0xe8efff,0x307de2,0x40c8af,0xa577ef,0xffbe08,0xf7faff];
 // Bespoke six-sided body loft, flared fenders, louvres, rear aerofoil and LED segments.
 // For inexpensive traffic all triangles are packed into one vertex-coloured geometry.
 export function vehicle(type){
-  const hero=type===5,police=type===6;
+  const car=typeof type==='string'?getCar(type):null;
+  const hero=!!car||type===5,police=type===6,kind=car?.kind||'classic',shape=silhouettes[kind];
   const buckets={};
-  const color=colors[type],black=0x121723,dark=0x242935,metal=0xb5c2ce;
-  const group=type===5?'coat':'flat',tail=hero?0xff1744:0xff1337;
+  const color=car?car.color:(colors[type]??colors[5]),black=0x121723,dark=0x242935,metal=0xb5c2ce;
+  const group=hero?'coat':'flat',tail=hero?0xff1744:0xff1337;
   function tri(a,b,c,col,k='flat'){
     let batch=buckets[k]??={pos:[],rgb:[],uv:[]};
     const rgb=new T.Color(col);
-    for(const v of [a,b,c]){
+    for(const p of [a,b,c]){
+      const v=shape?[p[0]*shape.w,p[1],p[2]*shape.l]:p;
       batch.pos.push(...v);batch.rgb.push(rgb.r,rgb.g,rgb.b);
       batch.uv.push((v[0]+v[1]*.24)*1.7,(v[2]+v[1]*.83)*1.5);
     }
@@ -77,11 +97,13 @@ export function vehicle(type){
     for(let i=1;i<ring.length-1;i++)tri(ring[0],ring[i],ring[i+1],color,group);
     prev=ring;
   }
-  const roof=hero?1.33:1.49;
+  const roof=shape?.roof??(hero?1.33:1.49);
   const glass=0x162643;
   let top;
-  for(const [z,w,h] of [[-1.12,.84,.73],[-.32,.69,roof-.035],[.18,.67,roof],[.59,.68,roof-.015],[1.52,.87,.91]]){
-    const p=[[-.89,.76,z],[-w,h-.062,z],[-w*.86,h,z],[w*.86,h,z],[w,h-.062,z],[.89,.76,z]];
+  const cabin=shape?.cabin??[[-1.12,.84,.73],[-.32,.69,roof-.035],[.18,.67,roof],[.59,.68,roof-.015],[1.52,.87,.91]];
+  const cabinBase=shape?.cabinBase??.89;
+  for(const [z,w,h] of cabin){
+    const p=[[-cabinBase,.76,z],[-w,h-.062,z],[-w*.86,h,z],[w*.86,h,z],[w,h-.062,z],[cabinBase,.76,z]];
     if(top)for(let i=0;i<5;i++){
       let trim=i===1||i===3||i===2&&z>=0&&z<1;
       quad(top[i],p[i],p[i+1],top[i+1],trim?color:glass,trim?group:'glass');
@@ -107,9 +129,48 @@ export function vehicle(type){
       b(1.055,.941,-.51,.126,.055,.15,color);
       for(let j=0;j<4;j++)b(.52+j*.086,.25,2.219,.03,.19,.076,dark);
       for(let j=0;j<3;j++)b(1.04,.72-j*.048,1.515,.02,.029,.37,black);
-      b(.645,1.045,1.925,.062,.317,.162,black);
-      b(1.03,1.224,2.004,.065,.195,.382,black,'carbon');
-      b(.109,1.343,.095,.093,.009,.72,black,'carbon');
+      if(!shape){
+        b(.645,1.045,1.925,.062,.317,.162,black);
+        b(1.03,1.224,2.004,.065,.195,.382,black,'carbon');
+        b(.109,1.343,.095,.093,.009,.72,black,'carbon');
+      }else{
+        const trim=shape.trim;
+        b(.91,.34,-.1,.08,.105,2.3,trim);
+        if(['rally','muscle','retro','prototype'].includes(kind))b(.15,roof+.008,-.11,.16,.012,.59,trim,group);
+        if(kind==='hatch')b(.82,1.37,1.30,.08,.25,.06,trim);
+        if(kind==='suv'||kind==='pickup'){
+          // Boxy body, tough rocker panels and larger visible rear lamps.
+          b(.94,.38,1.72,.13,.33,.62,trim);
+          b(.82,.59,2.17,.094,.29,.053,tail,'light');
+          b(.78,roof+.04,kind==='pickup'?-.52:.16,.058,.068,kind==='pickup'?1.04:1.72,black);
+        }
+        if(kind==='pickup'){
+          b(.82,1.01,1.31,.154,.19,1.30,trim);
+          b(.72,1.03,.86,.04,.22,.07,metal);
+        }
+        if(kind==='roadster'){
+          b(.56,1.14,.47,.13,.34,.19,black);
+          b(.57,1.28,.48,.20,.09,.16,metal);
+          b(.7,.95,.94,.35,.19,.53,color,group);
+        }
+        if(kind==='wedge'||kind==='hyper'||kind==='prototype'){
+          b(.80,.89,1.29,.34,.075,.58,black,'carbon');
+          b(.94,.97,1.23,.068,.23,.70,color,group);
+          b(.50,.73,2.18,.31,.033,.052,0xffd5e0,'light');
+        }
+        if(kind==='retro'){
+          tube(.57*s,.697,2.165,.123,.02,tail);
+          tube(.57*s,.697,2.189,.081,.016,0xffc343);
+          b(.77,.36,2.198,.25,.08,.045,metal);
+        }
+        if(['rally','hyper','prototype'].includes(kind)){
+          b(.65,1.14,1.92,.075,.48,.18,black);
+          b(1.02,1.35,2.01,.07,.29,.41,black,'carbon');
+        }else if(kind==='wedge'){
+          b(.75,1.05,1.91,.54,.08,.37,trim,'carbon');
+          b(.91,1.124,2.02,.08,.23,.39,black);
+        }
+      }
       b(.109,.9005,1.967,.093,.018,.17,black);
       b(.109,.47,2.144,.093,.12,.031,black);
       for(let i=0;i<5;i++)b(.108,.865+i*.016,2.061-i*.039,.093,.035,.075,black);
@@ -126,9 +187,34 @@ export function vehicle(type){
     }
   }
   if(hero){
-    box(0,1.216,2.018,2.105,.071,.28,0xf5f5ff,'carbon');
-    box(0,1.247,2.146,2.05,.027,.044,0x435069);
-    for(let i=0;i<4;i++)box(0,roof-.075-i*.059,.76+i*.136,1.17+i*.053,.03,.073,black);
+    if(!shape){
+      box(0,1.216,2.018,2.105,.071,.28,0xf5f5ff,'carbon');
+      box(0,1.247,2.146,2.05,.027,.044,0x435069);
+      for(let i=0;i<4;i++)box(0,roof-.075-i*.059,.76+i*.136,1.17+i*.053,.03,.073,black);
+    }else{
+      const k=kind;
+      if(shape.wing==='lip')box(0,.95,2.02,1.81,.074,.27,shape.trim,group);
+      if(shape.wing==='rally'||shape.wing==='hyper'||shape.wing==='prototype'){
+        box(0,1.33,2.02,2.12,.078,.32,k==='rally'?shape.trim:0x191f2a,k==='rally'?group:'carbon');
+        box(0,1.379,2.15,2.06,.032,.06,shape.trim);
+      }
+      if(k==='rally')box(0,roof+.08,-.13,.54,.14,.56,shape.trim,group);
+      if(k==='suv'){
+        for(let i=0;i<4;i++)box(0,roof+.075,-.48+i*.48,1.58,.069,.083,black);
+        box(0,roof+.10,-.61,1.49,.082,.14,0xffedd7,'light');
+      }
+      if(k==='pickup')box(0,.905,1.36,1.44,.11,1.26,black,'carbon');
+      if(['touring','wedge','hyper','prototype'].includes(k))
+        box(0,.71,2.188,1.48,.045,.02,0xff6377,'light');
+      if(k==='prototype'){
+        box(0,1.18,.86,.068,.41,1.13,shape.trim,group);
+        box(0,.52,-1.92,.38,.09,.42,shape.trim,group);
+      }
+      if(k==='muscle'||k==='retro'){
+        for(const x of [-.16,.16])box(x,.756,-1.67,.19,.026,.81,shape.trim,group);
+        box(0,.56,2.187,1.53,.08,.03,metal);
+      }
+    }
     for(let j=-3;j<=3;j++)box(j*.054,.668,2.184,.025,.102,.03,dark);
     box(0,.675,2.205,.097,.042,.04,metal);
   }
@@ -149,7 +235,7 @@ export function vehicle(type){
 
 // Project the same meshes to a small depth buffer on clients without WebGL.
 // Cached poses keep the per-frame work independent of triangle count.
-export function rasterCar(meshes,angle,high=true,front=false){
+export function rasterCar(meshes,angle,high=true,front=false,zoom=1){
   const w=high?480:220,h=Math.round(w*.69),out=pad(w,h),ctx=out.getContext('2d');
   const depth=new Float32Array(w*h).fill(1e5),image=ctx.createImageData(w,h),pix=image.data;
   const cs=Math.cos(angle),sn=Math.sin(angle),eye=2.32,dist=6.55;
@@ -157,7 +243,7 @@ export function rasterCar(meshes,angle,high=true,front=false){
     const dx=x*cs+z*sn,dz=z*cs-x*sn;
     const zc=dist-dz,ya=eye-y;
     const k=zc*.972+ya*.233;
-    return [w*.5+w*1.93*dx/k,h*.338+w*1.93*(ya*.972-zc*.233)/k,k];
+    return [w*.5+w*1.93*zoom*dx/k,h*(zoom===1?.338:.44)+w*1.93*zoom*(ya*.972-zc*.233)/k,k];
   }
   for(const {key,geo} of meshes){
     const data=geo.attributes.position.array,rgb=geo.attributes.color.array;
@@ -189,4 +275,17 @@ export function rasterCar(meshes,angle,high=true,front=false){
     }
   }
   ctx.putImageData(image,0,0);return out;
+}
+
+// Small, lazy-rendered canvas for garage cards, independent of WebGL availability.
+const previews=new Map();
+export function carPreview(id,angle=.31){
+  const key=getCar(id).id;
+  if(angle===.31&&previews.has(key))return previews.get(key);
+  const meshes=vehicle(key);
+  try{
+    const c=rasterCar(meshes,angle,false,false,.69);
+    if(angle===.31)previews.set(key,c);
+    return c;
+  }finally{for(const {geo} of meshes)geo.dispose()}
 }

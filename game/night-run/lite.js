@@ -1,22 +1,36 @@
 import {pad,vehicle,rasterCar} from './garage.js';
 import {neon,haze,glassTower,signTile,bitumen,panorama,cameraSpec} from './city.js';
 import {bend,limit} from './sim.js';
+import {getCar} from './car-catalog.js';
+import {paletteFor} from './map-palette.js';
 
 // Perspective fallback for iOS WebViews with WebGL disabled or a lost context.
 // The car frames are projected from our actual meshes, not separate artwork.
 export class Lite {
   constructor(canvas){
     this.c=canvas.getContext('2d',{alpha:false});
-    this.sky=panorama();this.buildings=neon.map((_,i)=>glassTower(i));
-    this.ads=neon.map((_,i)=>signTile(i));this.ground=bitumen().map;
+    this.palette=null;this.selectPalette('neon');this.ground=bitumen().map;
     this.mirror=pad(512,256);
-    const player=vehicle(5);
-    this.poses=[-.2,-.11,0,.11,.2].map(a=>rasterCar(player,a));
-    this.traffic=Array.from({length:5},(_,i)=>rasterCar(vehicle(i),0,false));
+    this.carId=null;this.selectHero('vortex');
+    const render=id=>{const mesh=vehicle(id);try{return rasterCar(mesh,0,false)}finally{for(const {geo} of mesh)geo.dispose()}};
+    this.traffic=Array.from({length:5},(_,i)=>render(i));this.patrol=render(6);
     this.lite=true;
+  }
+  selectHero(id){
+    const key=getCar(id).id;if(key===this.carId)return;
+    const player=vehicle(key);
+    try{this.poses=[-.2,-.11,0,.11,.2].map(a=>rasterCar(player,a))}finally{for(const {geo} of player)geo.dispose()}
+    this.carId=key;
+  }
+  selectPalette(route){
+    const p=paletteFor(route);if(p.key===this.palette?.key)return;
+    this.sky=panorama(p);this.buildings=p.neon.map((_,i)=>glassTower(i,p));
+    this.ads=p.neon.map((_,i)=>signTile(i,p));this.palette=p;
   }
   resize(w,h){this.c.canvas.width=w;this.c.canvas.height=h}
   draw(g,stage,show,brake){
+    this.selectHero(g.carId);this.selectPalette(g.route);
+    const palette=this.palette;
     const c=this.c,w=c.canvas.width,h=c.canvas.height;
     const {f,back,lift,ox,hy,turn}=cameraSpec(g,w,h,show),d=g.d;
     const K=z=>f/(back+z),X=(z,x=0)=>w/2+(bend(d,z)+x-ox)*K(z),Y=(z,a=0)=>hy+(lift-a)*K(z);
@@ -26,16 +40,18 @@ export class Lite {
     const strip=(z,e,x,dx,col,y=0)=>poly(X(z,x),Y(z,y),X(z,x+dx),Y(z,y),X(e,x+dx),Y(e,y),X(e,x),Y(e,y),col);
     const sw=Math.max(w,hy*3.56);
     c.drawImage(this.sky,(w-sw)/2,0,sw,hy+1);
-    c.fillStyle='#12192e';c.fillRect(0,hy,w,h);
+    c.fillStyle=palette.road;c.fillRect(0,hy,w,h);
     for(let j=10;j>=0;j--){
       const n=Math.floor(d/17)+j,z=n*17-d,k=K(z);
       if(z< -back+1)continue;
       for(const s of [-1,1]){
-        const code=n*7+s*29+g.route.seed,i=(code%6+6)%6,H=25+(code*7%19);
-        const x=10.65*s,xa=X(z,x),xb=X(z+16,x),co=neon[i];
+        const code=n*7+s*29+g.route.seed,i=(code%6+6)%6,H=(25+(code*7%19))*palette.height;
+        const x=10.65*s,xa=X(z,x),xb=X(z+16,x),co=palette.neon[i];
         if((s<0&&xb<0&&xa<0)||(s>0&&xb>w&&xa>w))continue;
-        const face=this.buildings[i];
+        const face=this.buildings[i],land=palette.landscape;
+        const built=land==='desert'?Math.abs(code)%3===0:(land==='mountain'||land==='polar'||land==='bridge')?Math.abs(code)%2===0:true;
         c.globalAlpha=limit(1.16-z/192,.12,1);
+        if(built){
         c.drawImage(face,xa-(s<0?13*k:0),Y(z,H),13*k,H*k);
         const count=limit(Math.ceil(Math.abs(xa-xb)/10),2,54);
         for(let p=0;p<count;p++){
@@ -44,14 +60,19 @@ export class Lite {
             Math.min(x1,x2),Y(a,H),Math.abs(x1-x2)+1,H*K(a)+1)
         }
         if(code%3){
-          const ax=X(z,9.48*s),ay=Y(z,8.55);
-          c.drawImage(this.ads[i],ax-.94*k,ay,1.88*k,6.45*k);
+          const ax=X(z,9.48*s),ay=Y(z,Math.min(8.55,H*.88));
+          c.drawImage(this.ads[i],ax-.94*k,ay,1.88*k,Math.min(6.45,H*.8)*k);
           if(stage>=4)haze(c,ax,ay+3*k,2.2*k,5*k,co,.27);
+        }
+        if(land==='factory'&&Math.abs(code)%2===0){
+          c.fillStyle=palette.rail;c.fillRect(xa+(s<0?-8:7)*k,Y(z,H+8),2*k,8*k);
+          c.fillStyle=palette.neon[1];c.fillRect(xa+(s<0?-8:7)*k,Y(z,H+8),2*k,.16*k);
+        }
         }
         const px=X(z,8.15*s),lx=X(z,6.4*s),ly=Y(z,6.5);
         c.fillStyle='#131f35';c.fillRect(px,ly,Math.max(1,k*.13),6.5*k);
         c.fillRect(Math.min(px,lx),ly,Math.abs(px-lx),k*.15);
-        c.fillStyle='#fff4d7';c.fillRect(lx-.58*k,ly,k*1.16,Math.max(1,k*.105));
+        c.fillStyle=palette.light;c.fillRect(lx-.58*k,ly,k*1.16,Math.max(1,k*.105));
         if(stage>=4)haze(c,lx,ly,2.15*k,1.35*k,'#ffb862',.88);
         if(stage>=5){
           const light=c.createLinearGradient(0,ly,0,Y(z));
@@ -61,7 +82,7 @@ export class Lite {
         c.globalAlpha=1;
       }
     }
-    haze(c,X(120),hy,w*.3,h*.16,'#6959ba',.46);
+    haze(c,X(120),hy,w*.3,h*.16,palette.glow,.46);
     if(stage>=3){
       const m=this.mirror;m.getContext('2d').drawImage(c.canvas,0,0,w,hy,0,0,512,256);
       c.globalAlpha=.5;
@@ -85,10 +106,10 @@ export class Lite {
       for(const s of [-1,1]){
         strip(a,e,7.16*s,.11*s,'#ffc050');
         const x=s*7.85;
-        poly(X(a,x),Y(a),X(a,x),Y(a,.76),X(e,x),Y(e,.76),X(e,x),Y(e),'#222d49');
+        poly(X(a,x),Y(a),X(a,x),Y(a,.76),X(e,x),Y(e,.76),X(e,x),Y(e),palette.rail);
         strip(a,e,x,.31*s,n%4===0?'#f2be41':'#c0ccea',.76);
-        strip(a,e,x-.02*s,.04*s,s===1?'#ff3170':'#42dbff',.54);
-        if(n%3===0&&stage>=3)haze(c,X(a,6.15*s),Y(a),K(a)*1.25,K(a)*2.42,neon[(n+(s<0?1:0))%6],.32);
+        strip(a,e,x-.02*s,.04*s,palette.neon[s===1?1:0],.54);
+        if(n%3===0&&stage>=3)haze(c,X(a,6.15*s),Y(a),K(a)*1.25,K(a)*2.42,palette.neon[(n+(s<0?1:0))%6],.32);
       }
     }
     const fin=g.remaining;
@@ -99,7 +120,7 @@ export class Lite {
       c.fillText('FINISH',X(fin),Y(fin,5.16));
     }
     const car=(x,z,img,hero=false,damaged=false,spin=0)=>{
-      if(z<=-back+2.9||z>175)return;
+      if(!img||z<=-back+2.9||z>175)return;
       const scale=K(z),cx=X(z,x),base=Y(z-1.73),u=scale*(hero?3.54:3.07),v=u*.69;
       if(cx< -u||cx>w+u)return;
       if(stage>=3){
@@ -126,8 +147,29 @@ export class Lite {
       c.strokeStyle='#4cf3ff';c.lineWidth=.085;c.beginPath();c.moveTo(0,-1.05);c.lineTo(.8,0);c.lineTo(0,1.05);c.lineTo(-.8,0);c.closePath();c.stroke();
       c.fillStyle='white';c.beginPath();c.moveTo(.14,-.64);c.lineTo(-.41,.1);c.lineTo(-.07,.1);c.lineTo(-.16,.64);c.lineTo(.39,-.12);c.lineTo(.05,-.12);c.closePath();c.fill();c.restore()
     }
-    for(let i=g.cars.length-1;i>=0;i--){const a=g.cars[i];car(a.x,a.z-d,this.traffic[a.type],false,a.wreck||a.hit,a.spin||0)}
-    if(g.peer&&Number.isFinite(g.peer.d)&&Number.isFinite(g.peer.x))car(g.peer.x,g.peer.d-d,this.traffic[4]);
+    // Golden credits are distinct from the cyan nitro pickups.
+    for(const a of [...(g.coins||[])].sort((a,b)=>b.z-a.z)){
+      const z=a.z-d;if(a.taken||z< -2||z>155)continue;
+      const u=K(z),cx=X(z,a.x),cy=Y(z,1.03+.09*Math.sin(g.time*4+a.z)),spin=.24+.76*Math.abs(Math.cos(g.time*5.2+a.z*.035));
+      haze(c,cx,cy,u*.86,u*.95,'#ffb647',.83);
+      c.save();c.translate(cx,cy);c.scale(u*spin,u);
+      const gold=c.createLinearGradient(-.55,-.55,.55,.55);gold.addColorStop(0,'#fff5b9');gold.addColorStop(.4,'#ffc429');gold.addColorStop(1,'#b76717');
+      c.beginPath();c.arc(0,0,.52,0,Math.PI*2);c.fillStyle=gold;c.fill();c.strokeStyle='#fff4a8';c.lineWidth=.055;c.stroke();
+      c.beginPath();c.moveTo(0,-.31);c.lineTo(.18,0);c.lineTo(0,.31);c.lineTo(-.18,0);c.closePath();c.fillStyle='#fff4a5';c.fill();c.restore();
+    }
+    const traffic=g.cars.map(a=>({a,img:a.type===6?this.patrol:this.traffic[a.type],police:a.type===6}));
+    for(const a of g.policeCars||[])traffic.push({a,img:this.patrol,police:true});
+    if(g.peer&&Number.isFinite(g.peer.d)&&Number.isFinite(g.peer.x))traffic.push({a:{x:g.peer.x,z:g.peer.d},img:this.traffic[4],police:false});
+    traffic.sort((a,b)=>b.a.z-a.a.z);
+    for(const {a,img,police} of traffic){
+      const z=a.z-d;
+      car(a.x,z,img,false,a.wreck||a.hit,a.spin||0);
+      if(police&&z> -back+2.9&&z<160&&stage>=3){
+        const u=K(z),cx=X(z,a.x),cy=Y(z,1.6),flash=Math.sin(g.time*12+a.z*.1)>.0;
+        haze(c,cx-u*.29,cy,u*.7,u*.35,'#ff224c',flash?.35:.98);
+        haze(c,cx+u*.29,cy,u*.7,u*.35,'#168bff',flash?.98:.35);
+      }
+    }
     car(g.x,0,this.poses[limit(Math.round(turn*10)+(show?3:2),0,4)],true);
   }
 }

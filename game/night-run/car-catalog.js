@@ -39,3 +39,44 @@ export function statsFor(carId,levels={}){
   return Object.fromEntries(Object.keys(upgrades).map(k=>[k,
     Math.min(caps[k],Math.max(.9,car.stats[k]+level(k,levels?.[k])*upgrades[k].gain))]));
 }
+
+// Stable ids only. CR prices, mass and performance are game parameters.
+// Append to the original list so every old index and saved id stays valid.
+export const classes=[
+  ['Обычные','Oddiy'],['Спортивные','Sport'],['Суперкары','Superkarlar'],['Гиперкары','Giperkarlar']
+];
+cars.forEach((c,i)=>{c.tier=[0,0,1,1,0,0,1,1,2,2,3,3][i]});
+function add(id,name,tier,price,kg,color,speed,accel,grip,nitro,armor){
+  const values=[speed,accel,grip,nitro,armor].map(n=>n/100);
+  cars.push({...car(id,name,name,price,color,'collection',values),tier,kg});
+}
+add('matiz','Daewoo Matiz',0,280,810,'#55dab8',96,104,106,101,94);
+add('cobalt','Chevrolet Cobalt',0,390,1170,'#e5efff',99,101,103,101,102);
+add('golf','VW Golf GTI Mk7',0,610,1360,'#fa263b',101,106,108,102,99);
+add('mx5','Mazda MX-5 NA',1,740,970,'#ffb90c',100,108,112,102,96);
+add('yaris','Toyota GR Yaris',1,820,1280,'#edf2fb',101,109,111,101,98);
+add('civic','Honda Civic Type R',1,990,1380,'#16a9f0',103,107,110,103,101);
+add('a110','Alpine A110',1,1140,1100,'#1775f4',104,109,112,103,96);
+add('mustang','Ford Mustang GT',1,1280,1680,'#f87519',107,105,101,106,106);
+add('challenger','Dodge Challenger SRT',1,1420,2010,'#a05ae4',108,104,98,108,110);
+add('r34','Nissan Skyline R34',1,1580,1560,'#205cf1',104,109,111,105,104);
+add('supra','Toyota Supra A80',1,1770,1510,'#fa5322',107,108,108,110,102);
+add('m4','BMW M4 G82',1,1910,1730,'#bdda27',106,110,112,105,104);
+add('m5','BMW M5 F90',1,2090,1895,'#2846ad',108,109,107,107,109);
+add('rs6','Audi RS6 Avant',1,2320,2075,'#8998ac',107,109,108,106,113);
+add('r35','Nissan GT-R R35',2,2450,1750,'#cbced6',108,112,111,108,106);
+add('amg','Mercedes-AMG GT R',2,2570,1630,'#68c139',109,109,112,109,106);
+add('r8','Audi R8 V10',2,2730,1595,'#22c1db',109,111,113,108,104);
+add('c8','Corvette Z06 C8',2,2880,1560,'#ff6127',110,111,111,110,103);
+add('viper','Dodge Viper ACR',2,2970,1530,'#e8edf9',111,109,113,109,103);
+add('gt3','Porsche 911 GT3 RS',2,3260,1450,'#fbd126',108,111,116,110,103);
+add('huracan','Lamborghini Huracán',2,3480,1420,'#a4ed17',110,112,113,112,102);
+add('aventador','Lamborghini Aventador',2,3690,1570,'#f65512',112,111,112,112,105);
+add('720s','McLaren 720S',2,3810,1420,'#f88912',111,113,114,111,101);
+add('sf90','Ferrari SF90',3,4290,1570,'#f2192a',112,114,113,113,104);
+add('revuelto','Lamborghini Revuelto',3,4520,1772,'#fc6717',112,113,114,111,107);
+add('laferrari','Ferrari LaFerrari',3,4670,1365,'#e51526',112,114,115,113,102);
+add('p1','McLaren P1',3,4830,1490,'#ffac16',113,113,114,114,103);
+add('chiron','Bugatti Chiron',3,5070,1995,'#208fe8',114,113,111,114,109);
+add('jesko','Koenigsegg Jesko',3,5290,1420,'#e0e8ef',114,114,114,115,103);
+add('bolide','Bugatti Bolide',3,5480,1450,'#188bf8',113,114,116,114,104);

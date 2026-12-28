@@ -53,7 +53,8 @@ pickup.step(.05);
 assert.equal(pickup.credits,coin.value);assert.equal(pickup.events.filter(e=>e==='coin').length,1);
 pickup.step(.03);assert.equal(pickup.credits,coin.value);
 const patrol=new Race(0),police=patrol.policeCars[0];
-police.z=patrol.d;police.x=patrol.x;police.lane=patrol.lane;police.decision=10;
+// Contact is bumper-to-bumper. An overlapping patrol is retired by the live game.
+police.z=patrol.policeCeiling;police.x=patrol.x;police.lane=patrol.lane;police.decision=10;
 patrol.chase(.01,.85);assert.equal(patrol.crashes,1);
 assert(patrol.events.includes('police')&&patrol.events.includes('crash'));assert(police.cooldown>0);
 patrol.chase(.01,.85);assert.equal(patrol.crashes,1);
@@ -65,7 +66,7 @@ assert(tuned.speed<=maxSpeed);
 console.log('PASS upgrades, coin deduplication, police collision and cooldown, deterministic routes');
 
 // A patrol must brake behind slow traffic, including stopped wrecks.
-const blocked=new Race(0);
+const blocked=new Race(0);blocked.d=250;
 blocked.cars=[{z:120,x:lanes[1],v:10,cruise:10,passed:false,hit:false,type:0}];
 blocked.policeCars=[{...blocked.policeCars[0],x:lanes[1],lane:1,z:90,v:52,decision:100,role:"pursuit"}];
 blocked.next=Infinity;
@@ -101,11 +102,11 @@ console.log('PASS three lives, no duplicate impact, third crash ends race');
 // pursuit damage. An overtake changes which local car is under pursuit.
 const host=new Race(0,{playerNumber:1,pursued:false}),guest=new Race(0,{playerNumber:2,pursued:true});
 assert.equal(host.x,-1.8);assert.equal(guest.x,1.8);
-host.cars=[];host.next=Infinity;host.peer={d:host.d-30,x:1.8,speed:30,done:''};
+host.d=72;host.cars=[];host.next=Infinity;host.peer={d:host.d-30,x:1.8,speed:30,done:''};
 host.gap=0;host.policeCars=[{...host.policeCars[0],x:host.x,lane:host.lane,z:host.d,v:10,cooldown:0,decision:10}];
 host.step(.01);assert.equal(host.crashes,0);assert.equal(host.done,'');assert.equal(host.gap,110);
-host.setPursuit(true);assert(host.pursued&&host.gap>=35&&host.gap<=95);
-const chasing=host.policeCars[0];chasing.z=host.d;chasing.x=host.x;chasing.cooldown=0;
+host.peer.d=host.d+30;host.setPursuit(true);assert(host.pursued&&host.gap>=35&&host.gap<=95);
+const chasing=host.policeCars[0];chasing.z=host.policeCeiling;chasing.lane=host.lane;chasing.x=host.x;chasing.cooldown=0;
 host.chase(.01,.85);assert.equal(host.crashes,1);
 guest.setPursuit(false);assert(!guest.pursued&&guest.gap===110);
 console.log('PASS duel distinct start lanes and pursuit switches');

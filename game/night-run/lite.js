@@ -1,12 +1,20 @@
+import {finishKey,rearLayout} from './coachwork.js?v=1';
 import {drawCredit} from './credit.js?v=1';
-import {pad,vehicle,rasterCar,visualKey} from './race-model.js?v=1';
-import {neon,haze,glassTower,signTile,bitumen,panorama,cameraSpec} from './city.js?v=13';
+import {pad,vehicle,rasterCar,visualKey} from './race-model.js?v=2';
+import {neon,haze,glassTower,signTile,bitumen,panorama,cameraSpec} from './city.js?v=14';
 import {bend,limit} from './sim.js?v=9';
-import {getCar} from './car-catalog.js?v=1';
+import {getCar} from './car-catalog.js?v=2';
 import {paletteFor} from './map-palette.js?v=1';
 
 // Perspective fallback for iOS WebViews with WebGL disabled or a lost context.
 // The car frames are projected from our actual meshes, not separate artwork.
+const angles=[-.2,-.11,0,.11,.2];
+// Use the same perspective as rasterCar for the lamp and jet centres.
+function projectMount(x,y,z,angle){
+  const cs=Math.cos(angle),sn=Math.sin(angle),d=6.55-(z*cs-x*sn),h=2.32-y;
+  const f=1.93/(d*.972+h*.233);
+  return {x:(x*cs+z*sn)*f,y:.809-.338-(h*.972-d*.233)*f/.69};
+}
 export class Lite {
   constructor(canvas){
     this.c=canvas.getContext('2d',{alpha:false});
@@ -18,10 +26,14 @@ export class Lite {
     this.lite=true;
   }
   selectHero(id,visuals){
-    const key=getCar(id).id,signature=key+':'+visualKey(visuals);if(signature===this.heroSignature)return;
-    const player=vehicle(key,visuals);
-    try{this.poses=[-.2,-.11,0,.11,.2].map(a=>rasterCar(player,a))}finally{for(const {geo} of player)geo.dispose()}
-    this.carId=key;this.heroSignature=signature;
+    const key=getCar(id).id,signature=key+':'+visualKey(visuals)+finishKey(visuals);if(signature===this.heroSignature)return;
+    const player=vehicle(key,{...visuals,lite:true});
+    try{this.poses=angles.map(a=>rasterCar(player,a))}finally{for(const {geo} of player)geo.dispose()}
+    this.carId=key;this.heroSignature=signature;const a=rearLayout(key);
+    this.mounts=a?angles.map(angle=>[-1,1].map(s=>({
+      lamp:projectMount(s*a.x,a.h,a.z,angle),
+      jet:(!a.one||s===1)?projectMount(s*a.jetX,a.jetY,a.z+.03,angle):null
+    }))):null;
   }
   selectPalette(route){
     const p=paletteFor(route);if(p.key===this.palette?.key)return;
@@ -120,6 +132,7 @@ export class Lite {
       c.textAlign='center';c.fillStyle='#13182b';c.font='italic 900 '+K(fin)*1.45+'px sans-serif';
       c.fillText('FINISH',X(fin),Y(fin,5.16));
     }
+    const pose=limit(Math.round(turn*10)+(show?3:2),0,4);
     const car=(x,z,img,hero=false,damaged=false,spin=0)=>{
       if(!img||z<=-back+2.9||z>175)return;
       const scale=K(z),cx=X(z,x),base=Y(z-1.73),u=scale*(hero?3.54:3.07),v=u*.69;
@@ -132,11 +145,13 @@ export class Lite {
       c.save();c.translate(cx,base);c.rotate(spin*.18+(hero?(g.impactSide||1)*Math.sin(g.impact*13)*g.impact*.045:0));c.drawImage(img,-u/2,-v*.809,u,v);c.restore();
       if(damaged&&Math.sin(g.time*7)>-.15)for(const s of [-1,1])haze(c,cx+u*.36*s,base-v*.29,u*.22,u*.15,'#ffb526',.99);
       for(const s of [-1,1]){
-        const lx=cx+u*.238*s;
-        if(stage>=4)haze(c,lx,base-v*.312,u*.23,u*.08,'#ff0f37',hero&&brake?.95:.52);
+        const a=hero?this.mounts?.[pose][s===1?1:0]:null;
+        const lx=cx+u*(a?a.lamp.x:.238*s);
+        if(stage>=4)haze(c,lx,base-v*(a?a.lamp.y:.312),u*(a?.16:.23),u*.08,'#ff0f37',hero&&brake?.95:.52);
         if(stage>=3)haze(c,lx,base+.1*v,u*.138,u*.47,'#ff042c',hero&&brake?.87:.37);
-        if(hero&&g.boost){
-          const nozzle=cx+u*.098*s;haze(c,nozzle,base,u*.12,u*.29,'#16baff',1);haze(c,nozzle,base-.08*v,u*.036,u*.13,'#cfffff',1)
+        if(hero&&g.boost&&(!a||a.jet)){
+          const nozzle=cx+u*(a?a.jet.x:.098*s),jetBase=base-(a?(a.jet.y-.08)*v:0);
+          haze(c,nozzle,jetBase,u*.12,u*.29,'#16baff',1);haze(c,nozzle,jetBase-.08*v,u*.036,u*.13,'#cfffff',1)
         }
       }
     };
@@ -169,6 +184,6 @@ export class Lite {
         haze(c,cx+u*.29,cy,u*.7,u*.35,'#168bff',flash?.98:.35);
       }
     }
-    car(g.x,0,this.poses[limit(Math.round(turn*10)+(show?3:2),0,4)],true);
+    car(g.x,0,this.poses[pose],true);
   }
 }

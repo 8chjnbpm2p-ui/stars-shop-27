@@ -1,7 +1,8 @@
+import {finishKey,finishLevels} from './coachwork.js?v=1';
 import * as T from '../../game2/three.module.js';
-import {pad,tex,paintMaps,rasterCar,normalizeVisuals,visualKey} from './garage.js?v=9';
-import {showroomVehicle} from './showroom-model.js?v=1';
-import {getCar} from './car-catalog.js?v=1';
+import {pad,tex,paintMaps,rasterCar,normalizeVisuals,visualKey} from './garage.js?v=10';
+import {showroomVehicle} from './showroom-model.js?v=2';
+import {getCar} from './car-catalog.js?v=2';
 
 const clamp=(v,lo,hi)=>Math.min(hi,Math.max(lo,v));
 const tau=Math.PI*2;
@@ -12,7 +13,7 @@ const color=0x0b1528;
 // The safety margin includes large aftermarket spoilers and raised roofs.
 export function fitShowroomCamera(bounds,aspect,yaw,pitch,margin=.88){
   const b=bounds||{min:[-1.2,0,-2.5],max:[1.2,1.9,2.5]},targetY=(b.min[1]+b.max[1])*.5+.025;
-  const fov=40,tan=Math.tan(fov*Math.PI/360),a=Math.max(.35,aspect);
+  const fov=33,tan=Math.tan(fov*Math.PI/360),a=Math.max(.35,aspect);
   const c=Math.cos(yaw),s=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch);
   let required=0;
   for(const x of [b.min[0],b.max[0]])for(const y of [b.min[1],b.max[1]])for(const z of [b.min[2],b.max[2]]){
@@ -110,7 +111,7 @@ export class GarageView{
     r.toneMapping=T.ACESFilmicToneMapping;r.toneMappingExposure=1.05;
     if(r.debug)r.debug.onShaderError=()=>{this.bad=true};
     const scene=this.scene=new T.Scene();scene.background=new T.Color(color);
-    this.camera=new T.PerspectiveCamera(42,1,.1,55);
+    this.camera=new T.PerspectiveCamera(42,1,.1,75);
     this.car=new T.Group();scene.add(this.car);
     // Dark gradient studio backdrop, no network image or licensed asset.
     const bg=pad(512,320),bc=bg.getContext('2d');
@@ -128,13 +129,15 @@ export class GarageView{
     const mesh=(geometry,material,x,y,z,rx=0)=>{
       const m=new T.Mesh(this._keep(geometry),this._keep(material));m.position.set(x,y,z);m.rotation.x=rx;scene.add(m);return m;
     };
-    mesh(new T.PlaneGeometry(34,34),new T.MeshStandardMaterial({color:0x101a2d,roughness:.72,metalness:.18}),0,-.17,0,-Math.PI/2);
+    // A soft horizon avoids the hard grid seam behind low sports cars.
+    scene.fog=new T.Fog(0x162b42,10,18);
+    mesh(new T.PlaneGeometry(78,78),new T.MeshStandardMaterial({color:0x0c1020,roughness:.78,metalness:.09}),0,-.20,0,-Math.PI/2);
     // Low circular podium and fine luminous inlay around its rim.
     mesh(new T.CylinderGeometry(3.12,3.2,.15,64,1),new T.MeshStandardMaterial({color:0x26374a,roughness:.36,metalness:.64}),0,-.091,0);
     mesh(new T.RingGeometry(3.02,3.045,80),new T.MeshBasicMaterial({color:0x4ed8e0,side:T.DoubleSide}),0,-.012,0,-Math.PI/2);
     mesh(new T.RingGeometry(2.94,2.95,80),new T.MeshBasicMaterial({color:0x56728c,side:T.DoubleSide}),0,-.012,0,-Math.PI/2);
     const grid=new T.GridHelper(28,28,0x263b58,0x1e2d43);
-    grid.position.y=-.164;grid.material.transparent=true;grid.material.opacity=.29;
+    grid.position.y=-.174;grid.material.transparent=true;grid.material.opacity=.14;
     this._keep(grid.geometry);this._keep(grid.material);scene.add(grid);
     const shadow=pad(128,128),sc=shadow.getContext('2d'),sg=sc.createRadialGradient(64,64,4,64,64,63);
     sg.addColorStop(0,'#010815d9');sg.addColorStop(.52,'#03091296');sg.addColorStop(1,'#02061100');
@@ -145,7 +148,7 @@ export class GarageView{
     const option={vertexColors:true,side:T.DoubleSide};
     this.materials={
       coat:this._keep(new T.MeshPhysicalMaterial({...option,map:pm.paint,roughnessMap:pm.rough,roughness:.30,metalness:.38,clearcoat:.92,clearcoatRoughness:.12,envMapIntensity:1.04})),
-      glass:this._keep(new T.MeshPhysicalMaterial({...option,roughness:.085,metalness:.17,clearcoat:.8,clearcoatRoughness:.1,transparent:true,opacity:.49,depthWrite:false,forceSinglePass:true,envMapIntensity:1.18})),
+      glass:this._keep(new T.MeshPhysicalMaterial({...option,roughness:.085,metalness:.17,clearcoat:.8,clearcoatRoughness:.1,transparent:true,opacity:.68,depthWrite:false,forceSinglePass:true,envMapIntensity:.94})),
       carbon:this._keep(new T.MeshStandardMaterial({side:T.DoubleSide,map:pm.carbon,roughness:.36,metalness:.30,envMapIntensity:.85})),
       flat:this._keep(new T.MeshStandardMaterial({...option,roughness:.53,metalness:.14,envMapIntensity:.75})),
       rubber:this._keep(new T.MeshStandardMaterial({...option,roughness:.92,metalness:.01,envMapIntensity:.28})),
@@ -203,7 +206,7 @@ export class GarageView{
   }
   setCar(id,visuals={}){
     if(this.disposed)return;
-    const key=getCar(id).id,v=normalizeVisuals(visuals),signature=key+':'+visualKey(v);
+    const key=getCar(id).id,v={...normalizeVisuals(visuals),...finishLevels(visuals)},signature=key+':'+visualKey(v)+finishKey(v);
     if(signature===this.signature&&this.meshes.length)return;
     this.carId=key;this.visuals=v;this.signature=signature;
     this._clearCar();this._buildCar();this._invalidate();
@@ -288,6 +291,7 @@ export class GarageView{
   _drawWebGL(){
     const aspect=this.width/this.height,cam=this.camera,fit=fitShowroomCamera(this.bounds,aspect,this.yaw,this.pitch);
     cam.aspect=aspect;cam.fov=fit.fov;cam.position.set(0,fit.targetY+fit.distance*Math.sin(this.pitch),fit.distance*Math.cos(this.pitch));cam.lookAt(0,fit.targetY,0);cam.updateProjectionMatrix();
+    this.scene.fog.near=fit.distance+3.34;this.scene.fog.far=fit.distance+8.3;
     this.car.rotation.y=this.yaw;this.contact.rotation.z=this.yaw;
     this.renderer.render(this.scene,cam);if(this.bad)throw Error('garage shader');
   }

@@ -1,6 +1,8 @@
+import {finishLevels} from './coachwork.js?v=1';
+import {collectionCar} from "./collection.js?v=1";
 import * as T from '../../game2/three.module.js';
 import {randomSource,limit} from './sim.js?v=8';
-import {getCar} from './car-catalog.js?v=1';
+import {getCar} from './car-catalog.js?v=2';
 
 export function pad(w,h){
   const c=document.createElement('canvas');c.width=w;c.height=h;return c;
@@ -66,8 +68,9 @@ export const visualKey=value=>{const v=normalizeVisuals(value);return ''+v.bodyk
 export function vehicle(type,carOrVisuals,visuals){
   // Both vehicle(carId,visuals) and vehicle(type,carId,visuals) are supported.
   if(typeof carOrVisuals==='string')type=carOrVisuals;
-  const opts=normalizeVisuals(typeof carOrVisuals==='string'?visuals:carOrVisuals??visuals);
+  const raw=typeof carOrVisuals==='string'?visuals:carOrVisuals??visuals,opts=normalizeVisuals(raw);
   const car=typeof type==='string'?getCar(type):null;
+  if(car?.kind==='collection')return collectionCar(car,{...opts,...finishLevels(raw)},raw?.lite?0:1);
   const hero=!!car||type===5,police=type===6,kind=car?.kind||'classic',shape=silhouettes[kind];
   const {bodykit,spoiler,wheels}=hero?opts:{bodykit:0,spoiler:0,wheels:0};
   const buckets={};

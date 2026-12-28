@@ -1,9 +1,10 @@
+import {finishKey,rearLayout} from './coachwork.js?v=1';
 import {drawCredit} from './credit.js?v=1';
 import * as T from '../../game2/three.module.js';
-import {pad,tex,vehicle,paintMaps,visualKey} from './race-model.js?v=1';
-import {neon,haze,glassTower,signTile,bitumen,panorama,cameraSpec} from './city.js?v=13';
+import {pad,tex,vehicle,paintMaps,visualKey} from './race-model.js?v=2';
+import {neon,haze,glassTower,signTile,bitumen,panorama,cameraSpec} from './city.js?v=14';
 import {bend,roadRot,limit} from './sim.js?v=9';
-import {getCar} from './car-catalog.js?v=1';
+import {getCar} from './car-catalog.js?v=2';
 import {paletteFor} from './map-palette.js?v=1';
 
 const groundVertex=`
@@ -191,12 +192,12 @@ export class Metro {
     this.dummy=new T.Object3D();
   }
   selectHero(id,visuals){
-    const key=getCar(id).id,signature=key+':'+visualKey(visuals);if(signature===this.heroSignature)return;
+    const key=getCar(id).id,signature=key+':'+visualKey(visuals)+finishKey(visuals);if(signature===this.heroSignature)return;
     for(const part of [...this.hero.children]){this.hero.remove(part);part.geometry.dispose()}
     for(const {geo,key:material} of vehicle(key,visuals)){
       const part=new T.Mesh(geo,this.pbr[material]);part.userData.key=material;this.hero.add(part);
     }
-    this.carId=key;this.heroSignature=signature;
+    this.carId=key;this.heroSignature=signature;this.mounts=rearLayout(key);
   }
   selectPalette(route){
     const p=paletteFor(route);if(p.key===this.palette.key)return;
@@ -315,9 +316,10 @@ export class Metro {
     for(const m of this.hero.children)m.material=stage>=2?this.pbr[m.userData.key]:this.pbr.flat;
     put(this.shade,g.x,.012,0,4,1,6.9);
     for(const s of [-1,1]){
-      const x=g.x+s*.59+turn*2.18;
-      if(stage>=4)put(this.red,x,.69,-2.36,brake?1.87:1.22,brake?.7:.39);
-      if(g.boost)put(this.jet,x-s*.34,.29,-2.44,.72,.82);
+      const a=this.mounts;
+      const x=g.x+s*(a?.x??.59)+turn*(a?.z??2.18);
+      if(stage>=4)put(this.red,x,a?.h??.69,-(a?.z??2.36),a?(brake?1.29:.79):brake?1.87:1.22,a?(brake?.48:.245):brake?.7:.39);
+      if(g.boost&&(!a?.one||s===1))put(this.jet,a?x+s*(a.jetX-a.x):x-s*.34,a?.jetY??.29,a?-a.z-.08:-2.44,.72,.82);
       this.rim[s<0?0:1].position.set(g.x+s*2.8,1.8,Math.sin(g.d*.12)*3);
     }
     for(const m of this.meshes)m.instanceMatrix.needsUpdate=true;

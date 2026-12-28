@@ -1,7 +1,9 @@
+import {finishLevels} from './coachwork.js?v=1';
+import {collectionCar} from "./collection.js?v=1";
 import * as T from '../../game2/three.module.js';
 import {limit} from './sim.js?v=8';
-import {getCar} from './car-catalog.js?v=1';
-import {normalizeVisuals,visualKey,rasterCar} from './garage.js?v=9';
+import {getCar} from './car-catalog.js?v=2';
+import {normalizeVisuals,visualKey,rasterCar} from './garage.js?v=10';
 // Dedicated display models. The race vehicle geometry and collision footprint
 // are deliberately independent from this showroom art direction.
 // Dimensions are in the model's local units; z is front-to-rear. Each
@@ -41,6 +43,7 @@ export function showroomVehicle(type,carOrVisuals,visuals){
   const raw=typeof carOrVisuals==='string'?visuals:carOrVisuals??visuals;
   const opts=normalizeVisuals(raw);
   const car=typeof type==='string'?getCar(type):null;
+  if(car?.kind==='collection')return collectionCar(car,{...opts,...finishLevels(raw)},raw?.lite?0:2);
   const hero=!!car||type===5,police=type===6,kind=car?.kind||'classic',shape=styles[kind]||styles.classic;
   const {bodykit,spoiler,wheels}=hero?opts:{bodykit:0,spoiler:0,wheels:0};
   const showroom=true; // extra materials/geometry stay out of racing traffic
@@ -703,7 +706,7 @@ export function showroomVehicle(type,carOrVisuals,visuals){
 // Identical showroom meshes are used for catalog thumbnails.
 const previews=new Map();
 export function carPreview(id,angle=.31,visuals={}){
-  const carId=getCar(id).id,key=carId+':'+visualKey(visuals);
+  const carId=getCar(id).id,key=carId+':'+visualKey(visuals)+Object.values(finishLevels(visuals)).join('');
   if(angle===.31&&previews.has(key))return previews.get(key);
   const meshes=showroomVehicle(carId,{...visuals,lite:true});
   try{const c=rasterCar(meshes,angle,260,false,.48,.26);

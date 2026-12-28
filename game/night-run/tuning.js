@@ -3,7 +3,7 @@
  * The former levels map one-to-one onto this inventory; owned parts remain free
  * to reinstall. Weight modifiers are relative fractions; final weight is kg.
  */
-import {getCar,DEFAULT_CAR_ID,upgradeCost} from './car-catalog.js?v=1';
+import {cars,getCar,DEFAULT_CAR_ID,upgradeCost} from './car-catalog.js?v=2';
 
 const keys=['speed','accel','grip','nitro','armor','weight'];
 const caps={speed:1.18,accel:1.25,grip:1.25,nitro:1.25,armor:1.25};
@@ -11,6 +11,7 @@ export const slotKeys=Object.freeze(['engine','transmission','suspension','tires
 const legacyKeys=Object.freeze({engine:'speed',transmission:'accel',suspension:'grip',tires:'nitro',bodyKit:'armor'});
 export const weights=Object.freeze({
   vortex:1320,ember:1180,frost:1260,onyx:1640,titan:1910,nomad:1760,
+  ...Object.fromEntries(cars.filter(c=>c.kg).map(c=>[c.id,c.kg])),
   mirage:1110,pulse:1450,specter:1250,sable:1490,aurora:1340,comet:1220
 });
 

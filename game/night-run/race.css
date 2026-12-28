@@ -233,3 +233,28 @@ div.nr-health .nr-heart[data-alive=false]:not(.shatter) .heart-full{opacity:0}
 @media(max-width:360px) and (orientation:portrait){.result-action{font-size:11px;gap:3px}.result-action svg{width:14px;height:14px}}
 
 .rank-note{font-size:11px!important;opacity:.66;line-height:1.25}.rank-source{display:inline-block;margin-left:6px;padding:2px 5px;border:1px solid #879cb44d;border-radius:6px;color:#9eacc4;font-size:9px;font-weight:600;white-space:nowrap;vertical-align:middle}.rank-row>span{min-width:0;overflow-wrap:anywhere}
+/* The long native picker must also work in embedded Chromium without
+   a platform system-ui font. Price lives on the action, not in this field. */
+#garageCarSelect,.tune-actions select{font-family:Arial,sans-serif}
+
+#garageClass{position:absolute;z-index:1;top:7px;left:8px;border:1px solid #8faacb52;background:#091528c9;border-radius:12px;max-width:44%;font:600 11px Arial,sans-serif;color:#eaf5ff;padding:5px 6px;cursor:pointer;touch-action:manipulation;user-select:auto}
+#garageClass option{background:#0e1c30}
+#garageOrdinal{font:600 10px Arial,sans-serif;color:#d4e4f9;padding:6px 8px;top:8px}
+#garageCarSelect{font-weight:bold;font-size:clamp(11px,2.9vw,14px);text-align:center;width:100%}
+#garageEquip{font-size:clamp(11px,2.8vw,13px);padding-inline:8px}
+#garageMass{font:600 12px Arial,sans-serif;color:#acd5eb}
+.garage-specs{display:grid;grid-template-columns:repeat(5,1fr);gap:2px;font:normal 10px Arial,sans-serif;color:#a8bdd8;text-align:center;padding:6px 0;line-height:1.35}
+.garage-specs b{display:block;color:#effaff;font-size:14px;font-variant-numeric:tabular-nums}
+@media(max-width:390px),(orientation:landscape) and (max-height:480px){
+  #garageClass,#garageOrdinal{font-size:10px;top:4px;padding:4px}
+  .garage-specs{font-size:9px}.garage-specs b{font-size:12px}
+}
+@container (max-width:450px){
+  .garage-selector{grid-template-columns:auto minmax(0,1fr) auto;gap:4px}
+  #garageEquip{grid-column:1/-1;width:100%;height:32px;min-height:32px}
+}
+.garage-preview{container-type:inline-size}
+@media (orientation:landscape) and (max-height:405px){
+  .garage-selector{grid-template-columns:auto minmax(85px,1fr) auto auto}#garageEquip{grid-column:auto;width:auto}
+  #garageCarSelect,#garageEquip{font-size:11px}
+}

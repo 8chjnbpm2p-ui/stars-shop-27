@@ -1,6 +1,8 @@
+import {collectionCar} from './collection.js?v=1';
+import {finishLevels,finishKey} from './coachwork.js?v=1';
 import * as T from '../../game2/three.module.js';
 import {randomSource,limit} from './sim.js?v=8';
-import {getCar} from './car-catalog.js?v=1';
+import {getCar} from './car-catalog.js?v=2';
 
 export function pad(w,h){
   const c=document.createElement('canvas');c.width=w;c.height=h;return c;
@@ -69,6 +71,7 @@ export function vehicle(type,carOrVisuals,visuals){
   const raw=typeof carOrVisuals==='string'?visuals:carOrVisuals??visuals;
   const opts=normalizeVisuals(raw);
   const car=typeof type==='string'?getCar(type):null;
+  if(car?.kind==='collection')return collectionCar(car,{...opts,...finishLevels(raw)},raw?.lite?0:raw?.showroom?2:1);
   const hero=!!car||type===5,police=type===6,kind=car?.kind||'classic',shape=silhouettes[kind];
   const {bodykit,spoiler,wheels}=hero?opts:{bodykit:0,spoiler:0,wheels:0};
   const showroom=hero&&raw?.showroom===true; // extra materials/geometry stay out of racing traffic
@@ -774,7 +777,7 @@ export function rasterCar(meshes,angle,high=true,front=false,zoom=1,pitch){
 // Small, lazy-rendered canvas for garage cards, independent of WebGL availability.
 const previews=new Map();
 export function carPreview(id,angle=.31,visuals={}){
-  const carId=getCar(id).id,key=carId+':'+visualKey(visuals);
+  const carId=getCar(id).id,key=carId+':'+visualKey(visuals)+finishKey(visuals);
   if(angle===.31&&previews.has(key))return previews.get(key);
   const meshes=vehicle(carId,visuals);
   try{

@@ -1,5 +1,5 @@
 import * as T from '../../game2/three.module.js';
-import {randomSource,limit} from './sim.js?v=5';
+import {randomSource,limit} from './sim.js?v=6';
 import {getCar} from './car-catalog.js?v=1';
 
 export function pad(w,h){

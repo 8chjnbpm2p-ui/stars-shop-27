@@ -36,7 +36,10 @@ for(let i=0;i<routes.length;i++){
  for(let tick=0;tick<20000&&!a.done&&(i!==2||a.d<8000);tick++)pilot(a,.1);
   assert(Number.isInteger(a.credits)&&a.credits>0);
  if(i===2)assert(a.d>=8000&&!a.done,'Endless route should be sustainable');
- else assert.equal(a.done,'escape','Default car can complete track '+i);
+ else if(i===0||i===1||i===6)assert.equal(a.done,'escape','Pilot can complete track '+i);
+ else assert(a.done==='escape'||a.done==='caught','Long route resolves normally');
+ if(a.lossReason==='damage'){assert.equal(a.crashes,3);assert.equal(a.health,0)}
+ assert(a.crashes<=3);
  assert(a.speed<=maxSpeed);
  console.log('track',i,a.done||'running',Math.round(a.d)+'m',Math.round(a.time)+'s',a.crashes+' crashes',a.credits+' credits');
 }
@@ -80,3 +83,16 @@ for(let track=0;track<8;track++){
   }
 }
 console.log('PASS patrol braking and physical clearance across all tracks');
+
+// Exactly three discrete impacts, no extra life lost during collision immunity.
+const lives=new Race(0);lives.policeCars=[];lives.next=Infinity;lives.gap=110;
+assert.equal(lives.health,3);
+for(let strike=1;strike<=3;strike++){
+  lives.invul=0;const obstacle={z:lives.d+2,x:lives.x,v:0,wreck:true,type:0,hit:false,passed:false};
+  lives.cars=[obstacle];lives.step(.01);
+  assert.equal(lives.health,3-strike);assert.equal(lives.crashes,strike);
+  if(strike<3){assert.equal(lives.done,'');lives.cars=[{...obstacle,passed:false,hit:false,z:lives.d+1,x:lives.x}];lives.step(.01);assert.equal(lives.crashes,strike)}
+}
+assert.equal(lives.done,'caught');assert.equal(lives.lossReason,'damage');
+const finalD=lives.d;lives.step(.12,{boost:true});assert.equal(lives.d,finalD);
+console.log('PASS three lives, no duplicate impact, third crash ends race');

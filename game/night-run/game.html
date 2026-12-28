@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#080d1d">
 <title>Night Run · Mirohodec</title>
-<link rel="stylesheet" href="./race.css?v=5">
+<link rel="stylesheet" href="./race.css?v=6">
 </head>
 <body data-mode="home">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -17,6 +17,7 @@
  <symbol id="quiet" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 10l5 5m0-5-5 5"/></symbol>
  <symbol id="bolt" viewBox="0 0 24 24"><path d="M14 1 4 14h7l-1 9 10-14h-7Z" stroke="none" fill="currentColor"/></symbol>
  <symbol id="brakes" viewBox="0 0 24 24"><path d="M4 5q-6 7 0 14m16-14q6 7 0 14M12 8v5m0 3v.2"/><circle cx="12" cy="12" r="7"/></symbol>
+ <symbol id="heart" viewBox="0 0 24 24"><path d="M12 20.5 3.8 12.6C-1 7.8 5.2 1.7 9.9 6.1L12 8.2l2.1-2.1C18.8 1.7 25 7.8 20.2 12.6Z"/></symbol>
  <symbol id="cop" viewBox="0 0 24 24"><path d="M3 20h18M6 17h12l-1-6a5 5 0 0 0-10 0ZM12 1v2m7 3 2-2M5 6 3 4M10 13v-2"/></symbol>
  <symbol id="garageCar" viewBox="0 0 24 24"><path d="M3 16v-4l2-5h14l2 5v4M3 12h18M5 16v2M19 16v2M6 14h2m8 0h2"/><path d="M8 7l1-2h6l1 2"/></symbol>
  <symbol id="finish" viewBox="0 0 24 24"><path d="M5 21V3m1 1c6-4 7 4 14 0v10c-7 4-8-4-14 0"/></symbol>
@@ -45,7 +46,7 @@
  </div>
  <div id="hud" class="layer" hidden>
    <div class="hudTop">
-    <div class="distance"><div class="dLine"><svg><use href="#finish"/></svg><b id="dist">0</b><span id="time"></span></div><div class="bar"><i id="path"></i></div></div>
+    <div class="distance"><div class="dLine"><svg><use href="#finish"/></svg><b id="dist">0</b><span id="time"></span></div><div class="bar"><i id="path"></i></div><div id="health" class="nr-health" role="status" aria-label="Здоровье машины: 3/3"><span class="nr-heart" data-alive="true"><svg class="heart-empty"><use href="#heart"/></svg><svg class="heart-full"><use href="#heart"/></svg><i aria-hidden="true"></i></span><span class="nr-heart" data-alive="true"><svg class="heart-empty"><use href="#heart"/></svg><svg class="heart-full"><use href="#heart"/></svg><i aria-hidden="true"></i></span><span class="nr-heart" data-alive="true"><svg class="heart-empty"><use href="#heart"/></svg><svg class="heart-full"><use href="#heart"/></svg><i aria-hidden="true"></i></span></div></div>
     <div class="patrol"><svg><use href="#cop"/></svg><b id="gap"></b></div>
     <button id="pause" class="icon" aria-label="Пауза"><svg><use href="#ii"/></svg></button>
    </div>
@@ -68,5 +69,5 @@
  </div>
 </main>
 <noscript>Включите JavaScript для игры.</noscript>
-<script type="module" src="./drive.js?v=7"></script>
+<script type="module" src="./drive.js?v=8"></script>
 </body></html>

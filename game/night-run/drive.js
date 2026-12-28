@@ -1,10 +1,10 @@
-import {Race,limit,routes} from './sim.js?v=5';
-import {Weather} from './city.js?v=5';
-import {Lite} from './lite.js?v=5';
-import {Metro} from './webgl.js?v=5';
+import {Race,limit,routes} from './sim.js?v=6';
+import {Weather} from './city.js?v=6';
+import {Lite} from './lite.js?v=6';
+import {Metro} from './webgl.js?v=6';
 
 import {cars,upgrades,upgradeCost,statsFor} from './car-catalog.js?v=1';
-import {carPreview} from './garage.js?v=3';
+import {carPreview} from './garage.js?v=4';
 import {NightRunMusic} from './music.js?v=1';
 import {NightRunOnline,leaderboard,hasTelegramAuth} from './online.js?v=2';
 
@@ -61,7 +61,7 @@ let route=limit(Math.round(read('track')),0,routes.length-1),muted=read('mute',f
 let quality=nrQuery.get('engine')==='lite'?2:limit(Math.round(read('quality')),0,2);
 let reduced=read('calm',matchMedia('(prefers-reduced-motion:reduce)').matches);
 let view='home',pausedFrom='',race,painter,weather,stage=6,world=el('world');
-let scale=1,frames=0,elapsed=0,last=0,task=0,msgUntil=0,count=0;
+let scale=1,frames=0,elapsed=0,last=0,task=0,msgUntil=0,count=0,endTimer=0;
 const input={brake:false,boost:false},held=new Map();
 let sound,gain,motor,volume,music;
 function soundStart(){
@@ -114,11 +114,12 @@ function schedule(){
 }
 function mode(name){
   garageObserver?.disconnect();garageObserver=null;
+  if(name!=='wreck'&&endTimer){clearTimeout(endTimer);endTimer=0}
   view=name;document.body.dataset.mode=name;
   const home=['home','options','help','select-mode','lobby','connect','ranking','garage','car-detail','maps'].includes(name);
   el('home').hidden=el('art').hidden=!home;
   el('home').inert=name!=='home';
-  el('hud').hidden=!['run','count','pause','end'].includes(name);
+  el('hud').hidden=!['run','count','pause','end','wreck'].includes(name);
   el('hud').inert=!['run','count'].includes(name);
   el('count').hidden=name!=='count';
   el('lab').hidden=name!=='lab';
@@ -278,7 +279,7 @@ function labStep(n){
   el('renderer').textContent=painter.lite?t('Экономный режим','Tejamkor rejim'):'WebGL · Three.js'
 }
 function display(){
-  let g=race;
+  let g=race;updateHealth(g.health);
   el('dist').textContent=(route===2?Math.floor(g.d):Math.ceil(g.remaining))+metre;
   el('time').textContent=duration(g.time);
   el('path').style.transform='scaleX('+(route===2?g.d%1000/1000:g.level)+')';
@@ -300,8 +301,19 @@ function leaveOnline(){
   connectionEpoch++;const previous=online;online=null;onlineKind='';friendRoom=null;peerState=null;onlineRanked=false;onlineStartAt=0;netLost=false;
   try{previous?.close()}catch{}
 }
+function updateHealth(value,reset=false){
+  const hp=limit(Number(value)||0,0,3),bar=el('health');if(!bar)return;
+  bar.setAttribute('aria-label',t('Здоровье машины: ','Mashina holati: ')+hp+'/3');
+  const hearts=bar.querySelectorAll('.nr-heart');
+  hearts.forEach((heart,i)=>{
+    const alive=i<hp;
+    if(reset){heart.classList.remove('shatter');heart.dataset.alive=String(alive)}
+    else if(heart.dataset.alive==='true'&&!alive){heart.dataset.alive='false';heart.classList.add('shatter');heart.addEventListener('animationend',()=>heart.classList.remove('shatter'),{once:true})}
+    else heart.dataset.alive=String(alive);
+  });
+}
 function launchRace(delayMs=2100){
-  soundStart();init();race=new Race(route,raceOptions());bankedRaceCredits=0;finishBonus=0;bonusPaid=false;
+  soundStart();init();race=new Race(route,raceOptions());bankedRaceCredits=0;finishBonus=0;bonusPaid=false;updateHealth(3,true);
   if(peerState)race.peer=peerState;
   onlineStartAt=online?performance.now()+Math.max(0,delayMs):0;
   count=Math.max(0,delayMs/1000);msgUntil=0;el('count').textContent=String(Math.max(1,Math.ceil(count/(online?1:.7))));el('event').className='';
@@ -466,7 +478,8 @@ function finish(){
   const best=read('record'+route),score=endless?Math.floor(race.d):race.time;
   const record=endless?score>best:win&&(!best||score<best);
   if(record)save('record'+route,score);
-  const p=panel('end',win?t('Ты ушёл от погони','Ta’qibdan qutuldingiz'):t('Патруль догнал','Patrul yetib oldi'));
+  const p=panel('end',win?t('Ты ушёл от погони','Ta’qibdan qutuldingiz'):race.lossReason==='damage'?t('Машина разбита','Mashina shikastlandi'):t('Патруль догнал','Patrul yetib oldi'));
+  if(race.lossReason==='damage')p.text(t('Три столкновения. Ты проиграл.','Uchta to‘qnashuv. Mag‘lub bo‘ldingiz.'));
   if(record)p.text(t('Новый рекорд!','Yangi rekord!'));
   p.metric(t('Дистанция','Masofa'),Math.floor(race.d)+metre);
   p.metric(t('Время','Vaqt'),duration(race.time));
@@ -526,7 +539,10 @@ function tick(now){
     }
   }
   paint(dt);
-  if(race.done){finish();return}
+  if(race.done){
+    if(race.lossReason==='damage'){notice(t('Машина разбита','Mashina shikastlandi'),true);mode('wreck');endTimer=setTimeout(()=>{if(view==='wreck')finish()},700)}
+    else finish();return
+  }
   schedule()
 }
 function back(){

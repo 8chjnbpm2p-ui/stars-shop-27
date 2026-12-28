@@ -88,6 +88,7 @@ export class Race{
     }));
   }
   get level(){return this.id===2?Math.min(1.5,this.d/4200):this.d/this.route.length}
+  get health(){return Math.max(0,3-this.crashes)}
   get remaining(){return Math.max(0,this.route.length-this.d)}
   get points(){return Math.floor(this.d)+this.score}
   fill(){
@@ -192,7 +193,8 @@ export class Race{
     this.cells=this.cells.filter(c=>c.z>=this.d-15);
     this.coins=this.coins.filter(c=>c.z>=this.d-15);
     this.fill();
-    if(this.gap<=0){this.gap=0;this.done='caught'}
+    if(this.health===0){this.lossReason='damage';this.done='caught'}
+    else if(this.gap<=0){this.gap=0;this.lossReason='patrol';this.done='caught'}
     else if(this.d>=this.route.length){this.d=this.route.length;this.done='escape'}
     if(this.done)this.events.push(this.done);
   }

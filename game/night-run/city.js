@@ -1,5 +1,5 @@
-import {pad,vehicle,rasterCar} from './garage.js?v=3';
-import {limit,randomSource,bend,roadRot} from './sim.js?v=5';
+import {pad,vehicle,rasterCar} from './garage.js?v=4';
+import {limit,randomSource,bend,roadRot} from './sim.js?v=6';
 import {paletteFor} from './map-palette.js?v=1';
 
 export const neon=['#24dcff','#fb3679','#ffad43','#63a5ff','#b37bff','#2bf5cc'];

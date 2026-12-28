@@ -1,4 +1,6 @@
-import {RecordSync} from '../game/night-run/record-sync.js';
+import {readFileSync} from 'node:fs';
+const SOURCE=readFileSync(new URL('../game/night-run/record-sync.js',import.meta.url),'utf8');
+const {RecordSync}=await import('data:text/javascript;base64,'+Buffer.from(SOURCE).toString('base64'));
 // The harness substitutes timers on globalThis for deterministic retry assertions.
 
 const data=new Map,store={getItem:k=>data.has(k)?data.get(k):null,setItem:(k,v)=>data.set(k,v)};

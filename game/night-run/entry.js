@@ -79,7 +79,7 @@
   });
   function openRace(invitedRoom='',trusted=false){
     if(frame)return;
-    const url=new URL('game.html?v=12',base);
+    const url=new URL('game.html?v=13',base);
     url.searchParams.set('lang',uz()?'uz':'ru');
     if(/^NR[0-9A-F]{8}$/.test(invitedRoom))url.searchParams.set('nr_room',invitedRoom);
     frame=document.createElement('iframe');

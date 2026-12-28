@@ -1,4 +1,4 @@
-import {pad,vehicle,rasterCar} from './garage.js?v=7';
+import {pad,vehicle,rasterCar} from './garage.js?v=8';
 import {limit,randomSource,bend,roadRot} from './sim.js?v=8';
 import {paletteFor} from './map-palette.js?v=1';
 import {getCar} from './car-catalog.js?v=1';

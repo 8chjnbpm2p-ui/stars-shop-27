@@ -1,11 +1,62 @@
 import * as T from '../../game2/three.module.js';
-import {pad,tex,vehicle,paintMaps,rasterCar,normalizeVisuals,visualKey} from './garage.js?v=7';
+import {pad,tex,vehicle,paintMaps,rasterCar,normalizeVisuals,visualKey} from './garage.js?v=8';
 import {getCar} from './car-catalog.js?v=1';
 
 const clamp=(v,lo,hi)=>Math.min(hi,Math.max(lo,v));
 const tau=Math.PI*2;
 const wrap=a=>((a+Math.PI)%tau+tau)%tau-Math.PI;
 const color=0x0b1528;
+
+// Fit actual model bounds in the camera frustum at every inspected yaw/pitch.
+// The safety margin includes large aftermarket spoilers and raised roofs.
+export function fitShowroomCamera(bounds,aspect,yaw,pitch,margin=.88){
+  const b=bounds||{min:[-1.2,0,-2.5],max:[1.2,1.9,2.5]},targetY=(b.min[1]+b.max[1])*.5+.025;
+  const fov=40,tan=Math.tan(fov*Math.PI/360),a=Math.max(.35,aspect);
+  const c=Math.cos(yaw),s=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch);
+  let required=0;
+  for(const x of [b.min[0],b.max[0]])for(const y of [b.min[1],b.max[1]])for(const z of [b.min[2],b.max[2]]){
+    const X=x*c+z*s,Z=z*c-x*s,Y=y-targetY;
+    const screenY=Y*cp-Z*sp,depth=Z*cp+Y*sp;
+    required=Math.max(required,depth+Math.abs(X)/(tan*a*margin),depth+Math.abs(screenY)/(tan*margin));
+  }
+  return {targetY,distance:Math.max(3.9,required+.10),fov};
+}
+function modelBounds(meshes){
+  const min=[Infinity,Infinity,Infinity],max=[-Infinity,-Infinity,-Infinity];
+  for(const {geo} of meshes){const a=geo.attributes.position.array;
+    for(let i=0;i<a.length;i++){const j=i%3;min[j]=Math.min(min[j],a[i]);max[j]=Math.max(max[j],a[i])}}
+  return min.every(Number.isFinite)&&max.every(Number.isFinite)?{min,max}:null;
+}
+function rasterBounds(canvas){
+  const w=canvas.width,h=canvas.height;
+  try{
+    const p=canvas.getContext('2d').getImageData(0,0,w,h).data;
+    let x0=w,x1=-1,y0=h,y1=-1;
+    for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(p[(y*w+x)*4+3]){
+      x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)
+    }
+    if(x1<0)return {x:0,y:0,w,h,clipped:false};
+    const clipped=x0<=1||y0<=1||x1>=w-2||y1>=h-2,pad=3;
+    x0=Math.max(0,x0-pad);y0=Math.max(0,y0-pad);x1=Math.min(w-1,x1+pad);y1=Math.min(h-1,y1+pad);
+    return {x:x0,y:y0,w:x1-x0+1,h:y1-y0+1,clipped};
+  }catch{return {x:0,y:0,w,h,clipped:false}}
+}
+function studioEnvironment(){
+  const env=pad(512,256),c=env.getContext('2d'),g=c.createLinearGradient(0,0,0,256);
+  g.addColorStop(0,'#1b2b40');g.addColorStop(.42,'#263b53');g.addColorStop(.63,'#182737');g.addColorStop(1,'#0c1726');
+  c.fillStyle=g;c.fillRect(0,0,512,256);
+  // Long luminaires produce the characteristic broad specular highlights on
+  // polished automotive clearcoat. Soft borders reduce aliasing after PMREM.
+  function panel(x,y,w,h,col){
+    c.shadowColor=col;c.shadowBlur=16;c.fillStyle=col;c.fillRect(x,y,w,h);c.shadowBlur=0;
+    c.fillStyle='#f0f7ff';c.globalAlpha=.72;c.fillRect(x+4,y+2,Math.max(1,w-8),Math.max(1,h-4));c.globalAlpha=1;
+  }
+  panel(15,35,131,19,'#fff0d3');panel(171,51,110,13,'#c8edff');
+  panel(310,26,161,22,'#eff7ff');panel(386,96,23,70,'#81ceef');
+  panel(88,97,20,71,'#a5eaff');panel(255,118,36,47,'#d7c8ff');
+  return env;
+}
+
 
 // Isolated, reusable showroom. Rotation uses only the actual in-game meshes.
 // Rendering is on-demand (drag, tuning, resize, short inertia), not a permanent
@@ -16,7 +67,7 @@ export class GarageView{
     this.canvas=canvas;this.active=false;this.disposed=false;this.switching=false;
     this.yaw=-.48;this.pitch=.30;this.velocity=0;this.pointer=null;this.raf=0;this.last=0;this.dirty=true;
     this.carId='vortex';this.visuals=normalizeVisuals();this.signature='';
-    this.meshes=[];this.rasters=new Map();this.resources=new Set();
+    this.meshes=[];this.rasters=new Map();this.highPose=null;this.bounds=null;this.resources=new Set();
     this.onDown=e=>this._down(e);this.onMove=e=>this._move(e);this.onUp=e=>this._up(e);
     this.onCancel=e=>this._up(e,true);this.onKey=e=>this._key(e);
     this.onLoss=e=>{e.preventDefault();if(!this.disposed&&!this.switching)this._toLite()};
@@ -68,6 +119,11 @@ export class GarageView{
     const glow=bc.createRadialGradient(330,120,0,330,120,190);
     glow.addColorStop(0,'#28697899');glow.addColorStop(1,'#28697800');bc.fillStyle=glow;bc.fillRect(0,0,512,320);
     const bgTex=this._keep(tex(bg));bgTex.wrapS=bgTex.wrapT=T.ClampToEdgeWrapping;scene.background=bgTex;
+    const env=this._keep(tex(studioEnvironment()));env.mapping=T.EquirectangularReflectionMapping;env.wrapS=env.wrapT=T.ClampToEdgeWrapping;
+    let pmrem;
+    try{pmrem=new T.PMREMGenerator(r);const target=this._keep(pmrem.fromEquirectangular(env));scene.environment=target.texture}
+    catch{scene.environment=env}
+    finally{try{pmrem?.dispose()}catch{}}
     const mesh=(geometry,material,x,y,z,rx=0)=>{
       const m=new T.Mesh(this._keep(geometry),this._keep(material));m.position.set(x,y,z);m.rotation.x=rx;scene.add(m);return m;
     };
@@ -87,17 +143,22 @@ export class GarageView{
     const pm=paintMaps();Object.values(pm).forEach(v=>this._keep(v));
     const option={vertexColors:true,side:T.DoubleSide};
     this.materials={
-      coat:this._keep(new T.MeshPhysicalMaterial({...option,map:pm.paint,roughnessMap:pm.rough,roughness:.30,metalness:.35,clearcoat:.72,clearcoatRoughness:.18})),
-      glass:this._keep(new T.MeshPhysicalMaterial({...option,roughness:.12,metalness:.36,clearcoat:.45,clearcoatRoughness:.16})),
-      carbon:this._keep(new T.MeshStandardMaterial({side:T.DoubleSide,map:pm.carbon,roughness:.42,metalness:.25})),
-      flat:this._keep(new T.MeshStandardMaterial({...option,roughness:.49,metalness:.19})),
+      coat:this._keep(new T.MeshPhysicalMaterial({...option,map:pm.paint,roughnessMap:pm.rough,roughness:.30,metalness:.38,clearcoat:.92,clearcoatRoughness:.12,envMapIntensity:1.04})),
+      glass:this._keep(new T.MeshPhysicalMaterial({...option,roughness:.085,metalness:.17,clearcoat:.8,clearcoatRoughness:.1,transparent:true,opacity:.49,depthWrite:false,forceSinglePass:true,envMapIntensity:1.18})),
+      carbon:this._keep(new T.MeshStandardMaterial({side:T.DoubleSide,map:pm.carbon,roughness:.36,metalness:.30,envMapIntensity:.85})),
+      flat:this._keep(new T.MeshStandardMaterial({...option,roughness:.53,metalness:.14,envMapIntensity:.75})),
+      rubber:this._keep(new T.MeshStandardMaterial({...option,roughness:.92,metalness:.01,envMapIntensity:.28})),
+      alloy:this._keep(new T.MeshPhysicalMaterial({...option,roughness:.24,metalness:.82,clearcoat:.48,clearcoatRoughness:.19,envMapIntensity:1.25})),
+      trim:this._keep(new T.MeshStandardMaterial({...option,roughness:.43,metalness:.25,envMapIntensity:.72})),
+      interior:this._keep(new T.MeshStandardMaterial({...option,roughness:.66,metalness:.02,envMapIntensity:.55})),
+      lens:this._keep(new T.MeshPhysicalMaterial({...option,roughness:.06,metalness:.14,clearcoat:.95,transparent:true,opacity:.48,depthWrite:false,forceSinglePass:true,envMapIntensity:1.15})),
       light:this._keep(new T.MeshBasicMaterial(option))
     };
-    scene.add(new T.HemisphereLight(0xe4f6ff,0x263c63,1.65));
+    scene.add(new T.HemisphereLight(0xe4f6ff,0x263c63,1.28));
     const light=(c,intensity,x,y,z)=>{
       const l=new T.DirectionalLight(c,intensity);l.position.set(x,y,z);scene.add(l);
     };
-    light(0xffead5,2.85,4,7,5);light(0x75edff,2.1,-4,3,-4);light(0xb998ff,1.35,3,2,-5);
+    light(0xffead5,2.4,4,7,5);light(0x75edff,1.8,-4,3,-4);light(0xb998ff,1.2,3,2,-5);light(0xe1efff,.95,0,8,-2);
     this.mode='webgl';
   }
   _toLite(){
@@ -127,12 +188,16 @@ export class GarageView{
   _clearCar(){
     if(this.car)for(const m of [...this.car.children])this.car.remove(m);
     for(const {geo} of this.meshes||[])try{geo.dispose()}catch{}
-    this.meshes=[];this.rasters.clear();
+    this.meshes=[];this.rasters.clear();this.highPose=null;this.bounds=null;
   }
   _buildCar(){
-    this.meshes=vehicle(this.carId,this.visuals);
+    this.meshes=vehicle(this.carId,{...this.visuals,showroom:true,lite:this.mode==='lite'});
+    this.bounds=modelBounds(this.meshes);
     if(this.mode==='webgl')for(const {geo,key} of this.meshes){
-      const m=new T.Mesh(geo,this.materials[key]);this.car.add(m)
+      const m=new T.Mesh(geo,this.materials[key]||this.materials.flat);
+      if(key==='glass')m.renderOrder=2;
+      if(key==='lens')m.renderOrder=3;
+      this.car.add(m)
     }
   }
   setCar(id,visuals={}){
@@ -220,8 +285,8 @@ export class GarageView{
     }else this.last=0;
   }
   _drawWebGL(){
-    const aspect=this.width/this.height,cam=this.camera,distance=Math.max(5.95,6.55/aspect);
-    cam.aspect=aspect;cam.fov=41;cam.position.set(0,.83+distance*Math.sin(this.pitch),distance*Math.cos(this.pitch));cam.lookAt(0,.83,0);cam.updateProjectionMatrix();
+    const aspect=this.width/this.height,cam=this.camera,fit=fitShowroomCamera(this.bounds,aspect,this.yaw,this.pitch);
+    cam.aspect=aspect;cam.fov=fit.fov;cam.position.set(0,fit.targetY+fit.distance*Math.sin(this.pitch),fit.distance*Math.cos(this.pitch));cam.lookAt(0,fit.targetY,0);cam.updateProjectionMatrix();
     this.car.rotation.y=this.yaw;this.contact.rotation.z=this.yaw;
     this.renderer.render(this.scene,cam);if(this.bad)throw Error('garage shader');
   }
@@ -238,18 +303,22 @@ export class GarageView{
     c.beginPath();c.ellipse(cx,cy,rx,ry,0,0,tau);c.fillStyle='#2c4056';c.fill();c.strokeStyle='#54d8e6';c.stroke();
     c.beginPath();c.ellipse(cx,cy,rx*.93,ry*.87,0,0,tau);c.strokeStyle='#5e93a16e';c.stroke();
     c.beginPath();c.ellipse(cx,cy+ry*.06,rx*.70,ry*.55,0,0,tau);c.fillStyle='#07101c99';c.fill();
-    // Bounded pose cache. A 15-degree step keeps software fallback manageable
-    // on older phones while still showing every side as the user drags.
-    const ticks=24,index=((Math.round(this.yaw/tau*ticks)%ticks)+ticks)%ticks;
-    const tiltIndex=Math.round((this.pitch-.14)/.075),posePitch=clamp(.14+tiltIndex*.075,.14,.67),poseKey=index+':'+tiltIndex;
-    let image=this.rasters.get(poseKey);
-    if(!image){
-      image=rasterCar(this.meshes,index/ticks*tau,false,false,.62,posePitch);
-      this.rasters.set(poseKey,image);
-      if(this.rasters.size>10)this.rasters.delete(this.rasters.keys().next().value);
+    // Responsive low-resolution drag frames, then a crisp, oversampled
+    // settled pose. Cache just one high frame and at most eight drag poses.
+    const settled=this.pointer===null,ticks=settled?72:24,index=((Math.round(this.yaw/tau*ticks)%ticks)+ticks)%ticks;
+    const step=settled?.035:.075,tiltIndex=Math.round((this.pitch-.14)/step),posePitch=clamp(.14+tiltIndex*step,.14,.67);
+    const resolution=Math.round(settled?clamp(Math.min(w*.94,h*1.62)*1.26,480,640):clamp(Math.min(w*.9,h*1.22)*.69,240,320));
+    const poseKey=[index,tiltIndex,resolution].join(':');
+    let record=settled?(this.highPose?.key===poseKey?this.highPose:null):this.rasters.get(poseKey);
+    if(!record){
+      let image=rasterCar(this.meshes,index/ticks*tau,resolution,false,.56,posePitch),bounds=rasterBounds(image);
+      if(bounds.clipped){image=rasterCar(this.meshes,index/ticks*tau,resolution,false,.47,posePitch);bounds=rasterBounds(image)}
+      record={key:poseKey,image,bounds};
+      if(settled)this.highPose=record;
+      else{this.rasters.set(poseKey,record);if(this.rasters.size>8)this.rasters.delete(this.rasters.keys().next().value)}
     }
-    const iw=Math.min(w*.99,h*1.39),ih=iw*image.height/image.width;
-    c.imageSmoothingEnabled=true;
-    c.drawImage(image,cx-iw/2,cy-ih*.91,iw,ih);
+    const {image,bounds}=record,scale=Math.min(w*.89/bounds.w,h*.68/bounds.h),iw=bounds.w*scale,ih=bounds.h*scale;
+    c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';
+    c.drawImage(image,bounds.x,bounds.y,bounds.w,bounds.h,cx-iw/2,cy-ih*.93,iw,ih);
   }
 }

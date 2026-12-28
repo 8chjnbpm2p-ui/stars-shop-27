@@ -85,7 +85,37 @@
        btn("close",t("К покупкам","Xaridlarni davom ettirish"),true)+btn("logout",t("Выйти из аккаунта","Hisobdan chiqish"),true);
     show(state.direct?label():t("Кошелёк","Hamyon"),body);
   }
+  let directChoice=null,cardClock=null;
+  function cardDetails(order){
+    const c=order.card_payment;
+    if(!c||c.enabled!==true||c.method!=="business_card_transfer"||typeof c.id!=="string"||!c.id||typeof c.recipient!=="string"||!c.recipient.trim()||typeof c.number!=="string"||!/^\d{16}$/.test(c.number.replace(/\s/g,""))||!Number.isFinite(Date.parse(c.expires_at))||Date.parse(c.expires_at)<=Date.now())return null;
+    return c;
+  }
+  function cardPayment(order){
+    const c=cardDetails(order);
+    if(!c){directPayment(order);return;}
+    const number=c.number.replace(/\s/g,""),formatted=number.replace(/(.{4})(?=.)/g,"$1 ");
+    show(t("Ждём оплату","To‘lov kutilmoqda"),`
+      <section class="mwPayAmount"><div class="mwPayCaption">${t("Сумма оплаты","To‘lov miqdori")}</div><div class="mwPayTotal"><strong>${Number(order.amount).toLocaleString("ru-RU")}</strong><span>UZS</span></div><small>№ ${esc(order.id)}</small></section>
+      <section class="mwTransfer"><h3>${t("Переведите на карту","Kartaga o‘tkazing")}</h3><p>${t("Переведите точную сумму. Мы проверим фактическое поступление перед выполнением заказа.","Aniq summani o‘tkazing. Buyurtma bajarilishidan oldin to‘lov tekshiriladi.")}</p>
+      <div class="mwTransferField"><small>${t("Карта","Karta")} · ${esc(c.network||"UZS")}</small><div class="mwTransferRow"><b class="mwTransferNumber">${esc(formatted)}</b><button type="button" class="mwCopy" data-mw-copy="${esc(number)}">${t("Копировать","Nusxalash")}</button></div></div>
+      <div class="mwTransferField"><small>${t("Получатель","Qabul qiluvchi")}</small><b>${esc(c.recipient)}</b></div>
+      <div class="mwTransferField"><small>${t("Сумма перевода","O‘tkazma miqdori")}</small><div class="mwTransferRow"><b class="mwTransferAmount">${cash(order.amount)}</b><button type="button" class="mwCopy" data-mw-copy="${esc(order.amount)}">${t("Копировать","Nusxalash")}</button></div></div>
+      <div class="mwTransferRow"><small>${t("Осталось времени","Qolgan vaqt")}</small><b id="mwCardClock" class="mwTransferClock"></b></div>
+      <p role="status" id="mwCopyStatus">${t("Ожидаем перевод","O‘tkazma kutilmoqda")}</p></section>
+      <form id="mwDirect" data-order="${esc(order.id)}" data-method="business_card_transfer" data-payment-id="${esc(c.id)}"><label>${t("Номер операции","Operatsiya raqami")}<input required name="reference" minlength="6" maxlength="64" autocomplete="off"></label><button class="s27wallet-close">${t("Я оплатил","To‘ladim")}</button></form>`+btn("payment-methods",t("Назад","Orqaga"),true));
+    clearInterval(cardClock);
+    const tick=()=>{
+      const clock=$("mwCardClock");
+      if(!clock||!modal.open){clearInterval(cardClock);return;}
+      const left=Math.max(0,Math.ceil((Date.parse(c.expires_at)-Date.now())/1000));
+      clock.textContent=String(Math.floor(left/60)).padStart(2,"0")+":"+String(left%60).padStart(2,"0");
+      if(left===0){clearInterval(cardClock);modal.querySelector("#mwDirect button").disabled=true;$("mwCopyStatus").textContent=t("Срок оплаты истёк. Создайте новый заказ.","To‘lov muddati tugadi. Yangi buyurtma yarating.");}
+    };
+    tick();cardClock=setInterval(tick,1000);
+  }
   function directPayment(order){
+    clearInterval(cardClock);directChoice=order;
     if(order.state!=="quoted") {show(t("Заказ","Buyurtma"),`<p>№ ${esc(order.id)} · ${badge(order.state)}</p>`+btn("history",t("Заказы","Buyurtmalar"),true));return;}
     if(!order.payment_url)throw Error(t("Оплата пока недоступна.","To‘lov mavjud emas."));
     const url=new URL(order.payment_url);
@@ -94,7 +124,7 @@
       <section class="mwPayAmount"><div class="mwPayCaption">${t("Сумма оплаты","To‘lov miqdori")}</div><div class="mwPayTotal"><strong>${Number(order.amount).toLocaleString("ru-RU")}</strong><span>UZS</span></div><small>№ ${esc(order.id)}</small></section>
       <fieldset class="mwPayMethods"><legend class="mwPayCaption">${t("Способ оплаты","To‘lov usuli")}</legend>
         <label class="mwPayMethod"><input type="radio" name="mwPayMethod" value="xolis" checked><span class="mwPayIcon mwPayXolis" aria-hidden="true">X</span><span class="mwPayText"><b>Xolis <em>UZS</em></b><small>${t("Оплата по ссылке","Havola orqali to‘lov")}</small></span><span class="mwPayDot" aria-hidden="true"></span></label>
-        <label class="mwPayMethod"><input type="radio" name="mwPayMethod" value="card" disabled><span class="mwPayIcon mwPayCard" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 10h18M7 15h4"/></svg></span><span class="mwPayText"><b>${t("Перевод на карту","Kartaga o‘tkazma")} <em>UZS</em></b><small>${t("Не подключён","Ulanmagan")}</small></span><span class="mwPayDot" aria-hidden="true"></span></label>
+        <label class="mwPayMethod"><input type="radio" name="mwPayMethod" value="card" ${cardDetails(order)?"":"disabled"}><span class="mwPayIcon mwPayCard" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 10h18M7 15h4"/></svg></span><span class="mwPayText"><b>${t("Перевод на карту","Kartaga o‘tkazma")} <em>UZS</em></b><small>${cardDetails(order)?t("Перевод по реквизитам","Rekvizitlar orqali o‘tkazma"):t("Не подключён","Ulanmagan")}</small></span><span class="mwPayDot" aria-hidden="true"></span></label>
       </fieldset>
       <a class="s27wallet-close mwPayLink" href="${esc(url.href)}" target="_blank" rel="noopener noreferrer">${t("Оплатить","To‘lash")} · ${cash(order.amount)}</a>
       <form id="mwDirect" data-order="${esc(order.id)}"><label>${t("Номер операции","Operatsiya raqami")}<input required name="reference" minlength="6" maxlength="64" autocomplete="off"></label><button class="s27wallet-close mwLite">${t("Я оплатил","To‘ladim")}</button></form>`+btn("history",t("Мои заказы","Buyurtmalar"),true));
@@ -163,6 +193,7 @@
         await account();wallet(t("Заказ принят. Статус в истории.","Buyurtma qabul qilindi. Holati tarixda.")+" № "+order.id.slice(0,10));break;
       }
       case "direct": directPayment(await api("direct-status",{id:v}));break;
+      case "payment-methods": if(directChoice)directPayment(directChoice);break;
       case "code":{
         const out=await api("voucher",{id:v}); if(document.hidden)return;
         setTimeout(()=>{if(modal.querySelector("code"))modal.close()},30000);
@@ -182,14 +213,23 @@
       }else await action(target===open?"wallet":target.dataset.mw);
     });
   });
+  modal.addEventListener("change",e=>{
+    if(e.target.name==="mwPayMethod"&&e.target.value==="card"&&directChoice&&cardDetails(directChoice))cardPayment(directChoice);
+  });
   modal.addEventListener("click",e=>{
+    const copy=e.target.closest("[data-mw-copy]");
+    if(copy){
+      const status=$("mwCopyStatus");if(!navigator.clipboard?.writeText){status.textContent=t("Не удалось скопировать","Nusxalab bo‘lmadi");return;}
+      navigator.clipboard.writeText(copy.dataset.mwCopy).then(()=>{if(status.isConnected)status.textContent=t("Скопировано","Nusxalandi")}).catch(()=>{if(status.isConnected)status.textContent=t("Не удалось скопировать","Nusxalab bo‘lmadi")});
+      return;
+    }
     const preset=e.target.closest("[data-mw-amount]");
     if(!preset)return;
     const input=modal.querySelector('#mwDeposit input[name="amount"]');
     if(!input)return;input.value=preset.dataset.mwAmount;
     modal.querySelectorAll("[data-mw-amount]").forEach(x=>x.setAttribute("aria-pressed",String(x===preset)));
   });
-  modal.addEventListener("close",()=>{clearInterval(tracking);if(!modal.open)modal.replaceChildren()});
+  modal.addEventListener("close",()=>{clearInterval(tracking);clearInterval(cardClock);if(!modal.open)modal.replaceChildren()});
   modal.addEventListener("input",e=>{
     if(e.target.name==="amount")modal.querySelectorAll("[data-mw-amount]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.mwAmount===e.target.value)));
   });
@@ -201,7 +241,7 @@
         Object.assign(state,await api("edit",{action:"add",sku:active.sku,version:active.version,fields:f,rev:state.cart.rev}));
         header();wallet();
       }else if(e.target.id==="mwDirect"){
-        const ans=await api("direct-submit",{id:e.target.dataset.order,reference:f.reference.trim()});
+        const ans=await api("direct-submit",{id:e.target.dataset.order,reference:f.reference.trim(),...(e.target.dataset.method?{method:e.target.dataset.method,payment_id:e.target.dataset.paymentId}:{})});
         show(t("Заявка отправлена","Ariza yuborildi"),`<p>№ ${esc(ans.id)} · ${badge(ans.state)}</p>`+btn("history",t("Заказы","Buyurtmalar"),true));
       }else if(e.target.id==="mwDeposit"){
         const ans=await api("request",{amount:Number(f.amount),reference:f.reference.trim(),attempt:pending});

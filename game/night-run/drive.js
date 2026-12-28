@@ -243,17 +243,20 @@ function tick(now){
     race.events.length=0;display();
   }else if(view==='lab')race.time+=Math.min(dt,.1);
   else return;
-  paint(dt);
-  if(race.done){finish();return}
-  if(view==='run'&&dt>0&&quality!==1){
+  // Changing the backing store clears a canvas. Always resize before drawing
+  // the same frame, including the frame that switches to the lighter renderer.
+  if((view==='run'||view==='count')&&dt>0&&quality!==1){
     elapsed+=dt;frames++;
-    if(frames>=30||elapsed>1.9){
+    if(frames>=30||elapsed>1.9||(frames>=5&&elapsed>.8)){
       const fps=frames/elapsed;
-      if(fps<25&&scale>.67){scale*=.79;size()}
+      if(fps<9&&!painter.lite)fallback();
+      else if(fps<25&&scale>.67){scale*=.79;size()}
       else if(fps<19&&!painter.lite)fallback();
       elapsed=frames=0;
     }
   }
+  paint(dt);
+  if(race.done){finish();return}
   schedule()
 }
 function back(){

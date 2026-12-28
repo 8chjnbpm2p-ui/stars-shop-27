@@ -21,12 +21,15 @@ from collections import defaultdict, deque
 from aiohttp import web, WSMsgType
 
 LOGGER = logging.getLogger(__name__)
-TRACKS = (2400, 4200, None)
+TRACKS = (2400, 4200, None, 6000, 8500, 10000, 12000, 15000)
+# Mirrors the stable route IDs and upgrade caps in game/night-run/sim.js.
+REACH = (47, 53, 51, 50, 46, 52, 59, 49)
+MAX_SPEED = 96
 CODE = re.compile(r"NR[0-9A-F]{8}")
 MAX_SOCKETS = 64
 MAX_MESSAGE = 16384
 MAX_SECONDS = 1800
-MAX_DISTANCE = MAX_SECONDS * 78
+MAX_DISTANCE = MAX_SECONDS * MAX_SPEED
 TOP_SIZE = 20
 
 SCHEMA = """
@@ -41,8 +44,16 @@ CREATE TABLE IF NOT EXISTS night_run_records_v1 (
 """
 
 
+# Keep the deployed v1 schema and its records untouched; a second dedicated
+# table extends the set of tracks without altering existing SQLite/Postgres
+# constraints or requiring an outage/migration. All older rankings remain live.
+SCHEMA_LONG = SCHEMA.replace("night_run_records_v1", "night_run_records_long_v1").replace(
+    "track >= 0 AND track <= 2", "track >= 3 AND track <= 7"
+)
+
+
 class RecordStore:
-    """Only accesses a dedicated table; never falls back from a configured DB."""
+    """Only accesses the two dedicated ranking tables; never a payment table."""
     def __init__(self, dsn="", sqlite_path="night_run_records.db"):
         self.dsn = dsn
         self.sqlite_path = str(sqlite_path)
@@ -57,32 +68,40 @@ class RecordStore:
     def _sql(self, query):
         return query.replace("?", "%s") if self.dsn else query
 
+    @staticmethod
+    def _table(track):
+        if track_id(track) is None:
+            raise ValueError("Invalid Night Run track")
+        return ("night_run_records_v1", SCHEMA) if track < 3 else ("night_run_records_long_v1", SCHEMA_LONG)
+
     def put(self, track, racer_id, distance, elapsed):
-        q = """
-            INSERT INTO night_run_records_v1
+        table, schema = self._table(track)
+        q = f"""
+            INSERT INTO {table}
             (track,racer_id,distance,elapsed,updated_at) VALUES (?,?,?,?,?)
             ON CONFLICT (track,racer_id) DO UPDATE SET
                 distance=excluded.distance,elapsed=excluded.elapsed,
                 updated_at=excluded.updated_at
-            WHERE (excluded.track=2 AND excluded.distance > night_run_records_v1.distance)
-               OR (excluded.track<>2 AND excluded.elapsed < night_run_records_v1.elapsed)
+            WHERE (excluded.track=2 AND excluded.distance > {table}.distance)
+               OR (excluded.track<>2 AND excluded.elapsed < {table}.elapsed)
         """
         conn = self._connect()
         try:
             with conn:
-                conn.execute(SCHEMA)
+                conn.execute(schema)
                 conn.execute(self._sql(q), (track, racer_id, distance, elapsed, time.time()))
         finally:
             conn.close()
 
     def top(self, track):
+        table, schema = self._table(track)
         order = "distance DESC, elapsed ASC" if track == 2 else "elapsed ASC"
         conn = self._connect()
         try:
             with conn:
-                conn.execute(SCHEMA)
+                conn.execute(schema)
                 return conn.execute(
-                    self._sql("SELECT racer_id,distance,elapsed FROM night_run_records_v1 WHERE track=? ORDER BY " + order + ",racer_id ASC LIMIT ?"),
+                    self._sql(f"SELECT racer_id,distance,elapsed FROM {table} WHERE track=? ORDER BY " + order + ",racer_id ASC LIMIT ?"),
                     (track, TOP_SIZE),
                 ).fetchall()
         finally:
@@ -90,7 +109,7 @@ class RecordStore:
 
 
 def track_id(value):
-    return value if type(value) is int and value in (0, 1, 2) else None
+    return value if type(value) is int and 0 <= value < len(TRACKS) else None
 
 
 def number(v, lower, upper):
@@ -104,10 +123,14 @@ def validate_progress(packet, player, elapsed, track, finish=False):
     d, x = packet.get("d"), packet.get("x")
     speed, t = packet.get("speed"), packet.get("time")
     end = packet.get("done", "")
+    if track_id(track) is None:
+        return None
     limit_d = TRACKS[track] or MAX_DISTANCE
+    # Maximum upgraded cruise + boost speed, not an arbitrary score allowance.
+    speed_cap = min(95, REACH[track] * 1.18 + 24 * math.sqrt(1.25)) + 1
     if not (number(d, 0, limit_d + .2) and number(x, -5.7, 5.7)
-            and number(speed, 0, 78) and number(t, 0, MAX_SECONDS)
-            and elapsed >= -.25 and t <= elapsed + 1 and d <= 78 * t + 10):
+            and number(speed, 0, speed_cap) and number(t, 0, MAX_SECONDS)
+            and elapsed >= -.25 and t <= elapsed + 1 and d <= speed_cap * t + 10):
         return None
     if finish:
         if end not in ("escape", "caught") or t < .1:
@@ -120,7 +143,7 @@ def validate_progress(packet, player, elapsed, track, finish=False):
         return None
     old = player["state"]
     dt = t - old["time"]
-    if player["finished"] or dt < -.001 or d < old["d"] - .2 or d - old["d"] > 78 * max(dt, 0) + 4:
+    if player["finished"] or dt < -.001 or d < old["d"] - .2 or d - old["d"] > speed_cap * max(dt, 0) + 4:
         return None
     return {"id": player["id"], "name": player["name"], "role": player["role"],
             "d": min(float(d), limit_d), "x": float(x), "speed": float(speed),

@@ -31,3 +31,7 @@
 
 /* Wallet presentation; never use masked numbers as payment instructions. */
 .mwBody>.s27wallet-close{margin-top:10px}#mwError{color:#c03b32;font-size:13px;margin-top:10px}
+
+/* Planned payment methods: visually matched to checkout, no submission or card details. */
+.mwSiteMethods{display:grid;gap:9px;margin-block:4px}.mwSiteMethods h3{margin:0;font-size:15px}.mwSiteMethods .s27wallet-method{padding:12px 10px;min-height:64px;border-radius:16px}.mwSiteMethods .s27wallet-method i{width:38px;height:38px}.mwSiteMethods .s27wallet-method b{font-size:14px;line-height:1.3}.mwSiteMethods .mwMethodCurrency{display:inline-block;font-size:9px;padding:2px 5px;margin-left:2px;border-radius:6px;background:var(--amber-soft,#fff0cb);color:var(--amber-ink,#3c2a0a);vertical-align:middle;white-space:nowrap}.mwSiteMethods .mwMethodPending{font-size:10px;color:var(--amber-muted,#777);font-weight:600}.mwSiteMethods .s27wallet-method[aria-disabled=true]{cursor:default}
+@media(max-width:360px){.mwSiteMethods .s27wallet-method{gap:7px;padding:9px 7px}.mwSiteMethods .s27wallet-method i{width:32px;height:32px}.mwSiteMethods .s27wallet-method b{font-size:13px}.mwSiteMethods .mwMethodPending{font-size:9px}}

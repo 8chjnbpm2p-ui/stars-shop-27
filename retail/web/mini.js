@@ -52,6 +52,15 @@
   }
   const moneyUZS=v=>num(v)+" сум";
   const balanceSite="https://starsshopbot27.onrender.com/uzs/";
+  function paymentMethods(){
+    return `<section class="mwSiteMethods" aria-label="${t("Способы оплаты на сайте","Saytdagi to‘lov usullari")}">
+      <h3>${t("Способы оплаты на сайте","Saytdagi to‘lov usullari")}</h3>
+      <div class="s27wallet-methods">
+        <div class="s27wallet-method" aria-disabled="true"><i style="--method-color:#169d58">X</i><span><b>Xolis <small class="mwMethodCurrency">UZS</small></b><small>${t("Оплата по ссылке","Havola orqali to‘lov")}</small></span><em class="mwMethodPending">${t("Готовится","Tayyorlanmoqda")}</em></div>
+        <div class="s27wallet-method" aria-disabled="true"><i style="--method-color:#b78a36"><svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 10h18M7 15h4"/></svg></i><span><b>${t("Перевод на карту","Kartaga o‘tkazma")} <small class="mwMethodCurrency">UZS</small></b><small>Uzcard · Humo</small></span><em class="mwMethodPending">${t("Готовится","Tayyorlanmoqda")}</em></div>
+      </div>
+    </section>`;
+  }
   async function wallet(page=0){
     const title=t("Кошелёк","Hamyon");
     show(title,`<p role="status">${t("Проверяем баланс…","Balans tekshirilmoqda…")}</p>`);
@@ -64,7 +73,7 @@
       items.map(r=>`<article class="mwItem">${row(badge(r.kind||r.state),num(r.amount)+" UZS")}<small>${date(r.created)} · ${esc(r.kind==="purchase"?r.ref.slice(0,10):(r.ref||r.id))}</small></article>`).join("")+
       (!data?`<p>${t("Не удалось загрузить баланс.","Balans yuklanmadi.")}</p>`:"")+
       (page||data?.more?'<div class="mwPair">'+(page?btn("wallet:"+(page-1),"←",true):"")+(data?.more?btn("wallet:"+(page+1),"→",true):"")+"</div>":"");
-    show(title,html+`<a class="s27wallet-close" style="display:block;text-align:center;text-decoration:none;box-sizing:border-box" href="${balanceSite}" target="_blank" rel="noopener noreferrer" data-mini="balance-site">${t("Баланс на сайте","Saytdagi balans")}</a>`);
+    show(title,html+paymentMethods()+`<a class="s27wallet-close" style="display:block;text-align:center;text-decoration:none;box-sizing:border-box" href="${balanceSite}" target="_blank" rel="noopener noreferrer" data-mini="balance-site">${t("Баланс на сайте","Saytdagi balans")}</a>`);
   }
   function recipient(p){
     selected=p;attempt=nonce();

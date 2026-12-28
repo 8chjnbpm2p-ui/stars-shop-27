@@ -1,4 +1,4 @@
-import {pad,vehicle,rasterCar} from './garage.js?v=5';
+import {pad,vehicle,rasterCar,visualKey} from './garage.js?v=6';
 import {neon,haze,glassTower,signTile,bitumen,panorama,cameraSpec} from './city.js?v=7';
 import {bend,limit} from './sim.js?v=7';
 import {getCar} from './car-catalog.js?v=1';
@@ -16,11 +16,11 @@ export class Lite {
     this.traffic=Array.from({length:5},(_,i)=>render(i));this.patrol=render(6);
     this.lite=true;
   }
-  selectHero(id){
-    const key=getCar(id).id;if(key===this.carId)return;
-    const player=vehicle(key);
+  selectHero(id,visuals){
+    const key=getCar(id).id,signature=key+':'+visualKey(visuals);if(signature===this.heroSignature)return;
+    const player=vehicle(key,visuals);
     try{this.poses=[-.2,-.11,0,.11,.2].map(a=>rasterCar(player,a))}finally{for(const {geo} of player)geo.dispose()}
-    this.carId=key;
+    this.carId=key;this.heroSignature=signature;
   }
   selectPalette(route){
     const p=paletteFor(route);if(p.key===this.palette?.key)return;
@@ -29,7 +29,7 @@ export class Lite {
   }
   resize(w,h){this.c.canvas.width=w;this.c.canvas.height=h}
   draw(g,stage,show,brake){
-    this.selectHero(g.carId);this.selectPalette(g.route);
+    this.selectHero(g.carId,g.tuningVisuals);this.selectPalette(g.route);
     const palette=this.palette;
     const c=this.c,w=c.canvas.width,h=c.canvas.height;
     const {f,back,lift,ox,hy,turn}=cameraSpec(g,w,h,show),d=g.d;

@@ -1,5 +1,5 @@
 import * as T from '../../game2/three.module.js';
-import {pad,tex,vehicle,paintMaps} from './garage.js?v=5';
+import {pad,tex,vehicle,paintMaps,visualKey} from './garage.js?v=6';
 import {neon,haze,glassTower,signTile,bitumen,panorama,cameraSpec} from './city.js?v=7';
 import {bend,roadRot,limit} from './sim.js?v=7';
 import {getCar} from './car-catalog.js?v=1';
@@ -193,13 +193,13 @@ export class Metro {
     this.rim=[0x37bcff,0xff3666].map(color=>{const bulb=new T.PointLight(color,48,10);scene.add(bulb);return bulb});
     this.dummy=new T.Object3D();
   }
-  selectHero(id){
-    const key=getCar(id).id;if(key===this.carId)return;
+  selectHero(id,visuals){
+    const key=getCar(id).id,signature=key+':'+visualKey(visuals);if(signature===this.heroSignature)return;
     for(const part of [...this.hero.children]){this.hero.remove(part);part.geometry.dispose()}
-    for(const {geo,key:material} of vehicle(key)){
+    for(const {geo,key:material} of vehicle(key,visuals)){
       const part=new T.Mesh(geo,this.pbr[material]);part.userData.key=material;this.hero.add(part);
     }
-    this.carId=key;
+    this.carId=key;this.heroSignature=signature;
   }
   selectPalette(route){
     const p=paletteFor(route);if(p.key===this.palette.key)return;
@@ -223,7 +223,7 @@ export class Metro {
     this.bright.setSize(Math.ceil(w/4),Math.ceil(h/4));
   }
   draw(g,stage,show,brake){
-    this.selectHero(g.carId);this.selectPalette(g.route);
+    this.selectHero(g.carId,g.tuningVisuals);this.selectPalette(g.route);
     const {x:w,y:h}=this.res,d=g.d,{f,back,lift,ox,hy,turn}=cameraSpec(g,w,h,show);
     const cam=this.cam,ref=this.ref;
     cam.aspect=w/h;cam.fov=360/Math.PI*Math.atan(h*.5/f);

@@ -69,3 +69,8 @@
   #hud .energy svg{width:11px}
 }
 @media(prefers-reduced-motion:reduce){#hud #wheel:not(.held) svg{transition:none}}
+
+/* Handbrake/slide is independent of the service brake and can be held while steering. */
+#hud .pedals #drift{width:calc(var(--pedal)*.8);height:calc(var(--pedal)*.78);margin-bottom:4px;align-self:flex-end;border-radius:13px;border-color:#ecc8ffb0;background:#3b2852a3;color:#f0d9ff;font:italic 850 clamp(9px,1.35vw,14px)/1 system-ui;text-transform:uppercase}
+#hud .pedals #drift.held{background:#951bb7d9;border-color:#f7ccff;box-shadow:0 0 18px #d858ff94}
+@media(orientation:portrait){#hud .pedals{gap:calc(var(--pedal)*.15)}#hud .pedals #drift{width:calc(var(--pedal)*.82);font-size:10px}}

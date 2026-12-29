@@ -23,10 +23,10 @@ const t=(ru,uz)=>lang?uz:ru;
 const metre=t(' м',' m');
 const strings={
   tag:t('Ночная погоня','Tungi ta’qib'),start:t('На старт','Boshlash'),kmh:t('км/ч','km/h'),
-  ranking:t('Рейтинг','Reyting'),garage:t('Гараж','Garaj'),config:t('Настройки','Sozlamalar'),parts:t('Тюнинг','Sozlash'),slots:t('5 слотов','5 bo‘lim'),rotate:t('Проведи пальцем, чтобы повернуть','Aylantirish uchun suring'),turn:t('Руль','Rul'),gas:t('Газ','Gaz'),brake:t('Тормоз','Tormoz'),boost:t('Нитро','Nitro')
+  ranking:t('Рейтинг','Reyting'),garage:t('Гараж','Garaj'),config:t('Настройки','Sozlamalar'),parts:t('Тюнинг','Sozlash'),slots:t('5 слотов','5 bo‘lim'),rotate:t('Проведи пальцем, чтобы повернуть','Aylantirish uchun suring'),turn:t('Руль','Rul'),gas:t('Газ','Gaz'),brake:t('Тормоз','Tormoz'),boost:t('Нитро','Nitro'),drift:t('Дрифт','Drift')
 };
 for(const n of document.querySelectorAll('[data-l]'))n.textContent=strings[n.dataset.l];
-if(lang)for(const [id,v] of Object.entries({garageBack:'Orqaga',garagePrev:'Oldingi mashina',garageNext:'Keyingi mashina',raceSound:'Ovoz',garageOpen:'Garaj',mapSelect:'Yo‘lni tanlash',exit:'O‘yinlar',sound:'Ovoz',config:'Sozlamalar',help:'Qo‘llanma',prev:'Oldingi yo‘l',next:'Keyingi yo‘l',pause:'Pauza',left:'Chapga',right:'O‘ngga',wheel:'Rul',gas:'Gaz',brake:'Tormoz',boost:'Nitro',labClose:'Orqaga',before:'Oldingi effekt',after:'Keyingi effekt'}))el(id).ariaLabel=v;
+if(lang)for(const [id,v] of Object.entries({garageBack:'Orqaga',garagePrev:'Oldingi mashina',garageNext:'Keyingi mashina',raceSound:'Ovoz',garageOpen:'Garaj',mapSelect:'Yo‘lni tanlash',exit:'O‘yinlar',sound:'Ovoz',config:'Sozlamalar',help:'Qo‘llanma',prev:'Oldingi yo‘l',next:'Keyingi yo‘l',pause:'Pauza',left:'Chapga',right:'O‘ngga',wheel:'Rul',gas:'Gaz',brake:'Tormoz',boost:'Nitro',drift:'Drift',labClose:'Orqaga',before:'Oldingi effekt',after:'Keyingi effekt'}))el(id).ariaLabel=v;
 const storage='mirohodec:night-run:v1:';
 function read(key,def=0){try{const v=JSON.parse(localStorage.getItem(storage+key));return typeof v===typeof def?v:def}catch{return def}}
 function save(key,v){try{localStorage.setItem(storage+key,JSON.stringify(v))}catch{}}
@@ -88,7 +88,7 @@ document.querySelector('.steer').classList.toggle('arrows',arrows);
 let reduced=read('calm',matchMedia('(prefers-reduced-motion:reduce)').matches);
 let view='home',pausedFrom='',race,painter,weather,stage=6,world=el('world');
 let scale=1,frames=0,elapsed=0,last=0,task=0,msgUntil=0,count=0,endTimer=0;
-const input={brake:false,boost:false,gas:false,left:false,right:false,axis:0,drag:0},held=new Map();
+const input={brake:false,boost:false,drift:false,gas:false,left:false,right:false,axis:0,drag:0},held=new Map();
 const driving=()=>view==='run'||view==='count';
 const releaseWheel=bindWheel(el('wheel'),input,()=>!arrows&&driving());
 let swipe=null;
@@ -136,7 +136,7 @@ function track(s){route=(route+s+routes.length)%routes.length;save('track',route
 function loseKeys(){
   held.clear();releaseWheel();swipe=null;
   input.axis=0;input.drag=0;
-  for(const k of ['brake','boost','gas','left','right']){input[k]=false;el(k).classList.remove('held')}
+  for(const k of ['brake','boost','drift','gas','left','right']){input[k]=false;el(k).classList.remove('held')}
 }
 function schedule(){
   if(!task&&['count','run','lab'].includes(view)&&!document.hidden)task=requestAnimationFrame(tick)
@@ -409,7 +409,7 @@ function help(){
   const p=panel('help',t('Как играть','Qanday o‘ynash kerak'));
   p.text(t('Доберись до финиша, пока патруль не догнал тебя. Рядом с мигалкой виден отрыв в метрах. Удары и торможение сокращают отрыв.','Patrul yetib olmasidan marraga yeting. Sirena yonida oraliq masofa metrda ko‘rsatiladi. To‘qnashuv va tormoz masofani qisqartiradi.'));
   p.text(t('Держи газ справа. Вращай руль или тяни за его центр. В режиме стрелок удерживай кнопку для поворота. Автогаз и стрелки включаются в настройках. Обгоняй вплотную и собирай голубые молнии, чтобы пополнить нитро.','O‘ngdagi gazni bosing. Rulni burang yoki markazidan torting. Strelkani ushlab tursangiz, mashina asta buriladi. Sozlamalarda avtomatik gaz va strelkalar bor. Yaqindan o‘tib keting va nitro uchun moviy chaqmoqlarni yig‘ing.'));
-  p.text(t('Удерживай молнию для ускорения. На ПК используй ← → или A и D, ↑ или W для газа, ↓ для тормоза, пробел для нитро и Esc для паузы.','Tezlanish uchun chaqmoqni bosib turing. Kompyuterda ← → yoki A va D, gaz ↑ yoki W, tormoz ↓, nitro probel, pauza Esc.'));
+  p.text(t('Удерживай молнию для ускорения. Нажми «Дрифт» одновременно с поворотом на скорости: машина уйдёт в занос. Слева встречный поток — смотри на фары. На ПК: ← → или A/D, ↑ или W — газ, ↓ — тормоз, C — дрифт, пробел — нитро, Esc — пауза.','Tezlanish uchun chaqmoqni bosib turing. Burilishda Drift tugmasini ushlang. Chapda qarama-qarshi oqim. Kompyuterda ← → yoki A/D, gaz ↑ yoki W, tormoz ↓, drift C, nitro probel, pauza Esc.'));
   p.button(backLabel,toHome,true)
 }
 function resetView(){
@@ -525,7 +525,7 @@ function launchRace(delayMs=1050){
   const pursued=number? (pursuitTarget!==null?pursuitTarget===online?.id:number===2):true;
   race=new Race(route,{...raceOptions(),condition:number?(friendRoom?.condition||'auto'):climate,playerNumber:number,pursued});bankedRaceCredits=0;finishBonus=0;bonusPaid=false;updateHealth(3,true);
   if(number){
-    if(!peerState){const other=(friendRoom?.players||[]).find(p=>p.id!==online?.id);peerState={vehicle:other?.vehicle,id:other?.id||'',role:number===1?'guest':'host',playerNumber:3-number,d:0,x:number===1?1.8:-1.8,speed:0,time:0,done:''}}
+    if(!peerState){const other=(friendRoom?.players||[]).find(p=>p.id!==online?.id);peerState={vehicle:other?.vehicle,id:other?.id||'',role:number===1?'guest':'host',playerNumber:3-number,d:0,x:number===1?5.4:1.8,speed:0,time:0,done:''}}
     updatePeer();
   }
   countEndsAt=performance.now()+Math.max(0,delayMs);onlineStartAt=online?countEndsAt:0;
@@ -659,7 +659,7 @@ function onlineEvent(e){
     if(race?.duel)race.setPursuit(pursuitTarget===online?.id);
     return;
   }
-  if(e.type==='peer'){const role=e.player?.role;peerState={...e.player,vehicle:peerState?.vehicle||(friendRoom?.players||[]).find(p=>p.id===e.player?.id)?.vehicle,playerNumber:role==='host'?1:role==='guest'?2:(online?.role==='host'?2:1)};peerSeenAt=performance.now();return}
+  if(e.type==='peer'){const role=e.player?.role;peerState={...e.player,vehicle:peerState?.vehicle||(friendRoom?.players||[]).find(p=>p.id===e.player?.id)?.vehicle,playerNumber:role==='host'?1:role==='guest'?2:(online?.role==='host'?2:1)};if(peerState.time===0&&peerState.d===0){peerState.x=peerState.playerNumber===2?5.4:1.8;peerState.speed=0;}peerSeenAt=performance.now();return}
   if(e.type==='ranked'||e.type==='ranking-error'){
     if(e.type==='ranked'&&race?.done&&race.id===e.track)records.markLive(e.track,race.d,race.time);
     const status=el('rankStatus');if(status)status.textContent=e.type==='ranked'?t('В рейтинге','Reytingda'):t('Локально','Mahalliy');
@@ -772,6 +772,7 @@ function tick(now){
       if(e==='cell'){notice(t('Нитро +31','Nitro +31'));ping(660,1200,.26)}
       if(e==='coin'){notice(t('Кредиты +','Kreditlar +')+creditFmt(gained));ping(740,1440,.18,.23)}
       if(e==='boost')ping(87,336,.41,.27,'triangle');
+      if(e==='drift')notice(t('Дрифт','Drift'));
     }
     race.events.length=0;display();
   }else if(view==='lab')race.time+=Math.min(dt,.1);
@@ -814,11 +815,11 @@ window.addEventListener('blur',()=>{if(onlineKind==='friend')loseKeys();else pau
 window.addEventListener('resize',()=>{garageRenderer?.resize();if(painter){size();if(race&&view!=='home')paint(0)}});
 function pedal(id,key,pressed){
   if(pressed)held.set(key,id);else held.delete(key);
-  for(const v of ['brake','boost','gas','left','right']){
+  for(const v of ['brake','boost','drift','gas','left','right']){
     input[v]=Array.from(held.values()).includes(v);el(v).classList.toggle('held',input[v])
   }
 }
-for(const id of ['gas','brake','boost','left','right']){
+for(const id of ['gas','brake','boost','drift','left','right']){
   const b=el(id);
   b.onpointerdown=e=>{
     if(view!=='run'&&view!=='count')return;
@@ -851,8 +852,9 @@ window.addEventListener('keydown',e=>{
   if(view!=='run'&&view!=='count')return;
   const braking=k==='ArrowDown'||k==='KeyS';
   const gas=k==='ArrowUp'||k==='KeyW';
-  if(braking||gas||['Space','ShiftRight','ShiftLeft'].includes(k)){
-    e.preventDefault();pedal(braking?'brake':gas?'gas':'boost',k,true)
+  const drifting=k==='KeyC'||k==='ControlLeft'||k==='ControlRight';
+  if(braking||gas||drifting||['Space','ShiftRight','ShiftLeft'].includes(k)){
+    e.preventDefault();pedal(braking?'brake':gas?'gas':drifting?'drift':'boost',k,true)
   }
 });
 window.addEventListener('keyup',e=>pedal('',e.code,false));

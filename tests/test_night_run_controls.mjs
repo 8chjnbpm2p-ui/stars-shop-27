@@ -3,6 +3,9 @@ import {Race, routes, curve, rise, pathAt, landmarkAt, structures} from '../game
 const vehicle=opts=>{
   const r=new Race(0,{condition:'day',...opts});
   r.cars=[];r.policeCars=[];r.next=Infinity;r.coins=[];r.cells=[];
+  // The steering tests deliberately begin at a moving speed. The actual
+  // game starts stationary; a separate regression verifies that behavior.
+  r.lane=1;r.x=r.cameraX=-1.8;r.speed=r.cameraSpeed=24;r.gear=3;r.rpm=5060;
   return r;
 };
 const run=(r,keys,n,dt=1/90)=>{for(let i=0;i<n;i++)r.step(dt,keys);return r};

@@ -26,15 +26,22 @@ const npcSide=2.05,npcGap=5.8;
 // A pursuit bumper never crosses the rear of the trailing player. The contact
 // band is slightly wider than this center-to-center stop distance.
 const patrolGap=4.5,patrolContact=4.75;
+// Signed longitudinal velocity: left lanes carry oncoming cars, right lanes
+// carry forward traffic. NPC clearance is measured in each car's direction.
+const flowOf=a=>a.flow===-1?-1:1;
 function forwardCar(a,pool,x=a.x){
-  let nearest=null;for(const b of pool)if(a!==b&&Math.abs(b.x-x)<npcSide&&b.z>=a.z-.01&&(!nearest||b.z<nearest.z))nearest=b;
-  return nearest;
+  const flow=flowOf(a);let nearest=null,nearestDistance=Infinity;
+  for(const b of pool){
+    const distance=(b.z-a.z)*flow;
+    if(a!==b&&Math.abs(b.x-x)<npcSide&&distance>=-.01&&distance<nearestDistance){nearest=b;nearestDistance=distance}
+  }return nearest;
 }
 function followingSpeed(a,pool,target,x=a.x){
   const b=forwardCar(a,pool,x);if(!b)return target;
-  const distance=b.z-a.z-npcGap,rel=Math.max(0,a.v-b.v);
-  const brakeDistance=rel*rel/56+Math.max(2,a.v*.14);
-  return distance<brakeDistance?Math.min(target,Math.max(0,b.v+distance*.58)):target;
+  const flow=flowOf(a),own=a.v*flow,lead=b.v*flow;
+  const distance=(b.z-a.z)*flow-npcGap,rel=Math.max(0,own-lead);
+  const brakeDistance=rel*rel/56+Math.max(2,own*.14);
+  return distance<brakeDistance?Math.min(target,Math.max(0,lead+distance*.58)):target;
 }
 function safeLane(a,lane,pool){
   const x=lanes[lane],min=Math.min(a.x,x)-npcSide,max=Math.max(a.x,x)+npcSide;
@@ -49,8 +56,10 @@ function advanceNPC(a,t,pool,nextX=a.x){
   a.x=nextX;
   let nextZ=oldZ+a.v*t;
   const b=forwardCar(a,pool,nextX);
-  if(b&&nextZ>b.z-npcGap){
-    nextZ=b.z-npcGap;a.v=Math.min(a.v,Math.max(0,b.v));
+  const flow=flowOf(a);
+  if(b&&(nextZ-b.z)*flow> -npcGap){
+    nextZ=oldZ+flow*Math.max(0,Math.min((nextZ-oldZ)*flow,(b.z-oldZ)*flow-npcGap));
+    a.v=flow*Math.min(a.v*flow,Math.max(0,b.v*flow));
   }
   a.z=nextZ;
 }
@@ -68,7 +77,10 @@ const stages=[
   ['polar','Заполярье','Qutb yo‘li','night',5,[[21,.015,.5],[7,.023,2.31],[33,.007,.4]],[2.2,.02]]
 ];
 stages.forEach(([location,ru,uz,condition,difficulty,bends,hills],i)=>{
-  Object.assign(routes[i],{location,city:[ru,uz],condition,difficulty,bends,hills});
+  // Broader changes in heading are visible even with the chase camera following
+  // the road tangent. Keep the sharpest mountain route comfortable.
+  const winding=[1.55,1.40,1.65,1.5,1.18,1.5,1.8,1.35][i];
+  Object.assign(routes[i],{location,city:[ru,uz],condition,difficulty,bends:bends.map(([a,b,c])=>[a*winding,b,c]),hills});
 });
 export const conditions=['day','sunset','night','rain'];
 export function conditionsFor(route,chosen){
@@ -140,29 +152,29 @@ export class Race{
     this.stats=normalizeStats(options?.stats);this.performance=options.carId&&Object.hasOwn(performanceProfiles,this.carId)?drivingPerformance(this.carId,this.stats,this.route):null;this.tuningVisuals=options?.tuningVisuals&&typeof options.tuningVisuals==='object'?{...options.tuningVisuals}:{};
     this.playerNumber=options.playerNumber===1||options.playerNumber===2?options.playerNumber:0;
     this.duel=!!this.playerNumber;this.pursued=!this.duel||options.pursued!==false;
-    this.lane=this.playerNumber===2?2:1;this.x=lanes[this.lane];this.vel=0;this.speed=24;this.d=0;this.time=0;
-    // Rolling start. Steering and gear changes evolve at the fixed physics
-    // substep rate and are independent of renderer and screen refresh rate.
-    this.axis=0;this.buttonAxis=0;this.slip=0;this.gear=3;this.rpm=5060;this.shiftTime=0;
+    this.lane=this.playerNumber===2?3:2;this.x=lanes[this.lane];this.vel=0;this.speed=0;this.d=0;this.time=0;
+    // Standing start on the forward side. Automatic and manual throttle
+    // share exactly the same acceleration curve, starting in first gear.
+    this.axis=0;this.buttonAxis=0;this.slip=0;this.drifting=false;this.driftYaw=0;this.gear=1;this.rpm=890;this.shiftTime=0;
     this.mass=Number.isFinite(options.stats?.weight)?limit(options.stats.weight,700,2450):1450;
     this.brakes=Number.isFinite(options.brakes)?limit(options.brakes,1,1.22):1;
     this.tier=Number.isInteger(options.tier)?limit(options.tier,0,3):0;
     this.cameraX=this.x;this.cameraSpeed=this.speed;this.cameraBoost=0;
     this.gap=this.route.gap;this.nitro=62;this.boost=false;this.impact=0;
     this.invul=0;this.pulse=0;this.damage=0;this.impactSide=1;this.score=0;this.clean=0;this.crashes=0;this.passed=0;
-    this.chain=0;this.chainTime=0;this.rivalV=23;this.done='';this.events=[];
+    this.chain=0;this.chainTime=0;this.done='';this.events=[];
     this.cars=[];this.cells=[];this.coins=[];this.credits=0;this.rows=0;this.next=102;this.fill();
     // All units start behind the racers, including the first patrol.
     this.policeCars=Array.from({length:this.route.police},(_,i)=>({
-      type:6,role:'pursuit',x:lanes[(i*2+2)%4],z:-this.route.gap-27*i,
-      lane:(i*2+2)%4,v:24,vel:0,hit:false,cooldown:0,decision:.8+i*.55,active:true,
+      type:6,role:'pursuit',x:lanes[2+i%2],z:-this.route.gap-27*i,
+      lane:2+i%2,v:0,flow:1,vel:0,hit:false,cooldown:0,decision:.8+i*.55,active:true,
       index:i,direction:i%2?-1:1
     }));
   }
   get level(){return this.id===2?Math.min(1.5,this.d/4200):this.d/this.route.length}
   setPursuit(pursued){
     const next=!this.duel||Boolean(pursued);
-    if(this.pursued!==next){this.pursued=next;this.gap=next?Math.max(35,Math.min(95,this.gap)):110}
+    if(this.pursued!==next)this.pursued=next;
   }
   get health(){return Math.max(0,3-this.crashes)}
   get remaining(){return Math.max(0,this.route.length-this.d)}
@@ -173,7 +185,7 @@ export class Race{
     while(this.next<this.d+390 && this.next<this.route.length-18){
       const r=this.random,l=[0,1,2,3];let n=this.rows++;
       for(let i=3;i>0;i--){let j=Math.floor(r()*(i+1));[l[i],l[j]]=[l[j],l[i]]}
-      if(n===0) l.splice(0,4,1,3,2,0);
+      if(n===0) l.splice(0,4,3,0,2,1);
       const accident=n>=4&&n%this.route.wreckEvery===4;
       const v=16+(this.id===1||this.route.reach>=52?1:0);
       // Credits spawn in a lane reserved from that traffic wave, using no extra
@@ -182,15 +194,20 @@ export class Race{
       if(coinZ<this.route.length-8)this.coins.push({z:coinZ,x:lanes[l[n%3===2?3:2]],taken:false,value:n%7===6?25:10});
       if(accident){
         // A stopped wreck and a second vehicle on a different lane: two clear lanes remain.
-        this.cars.push({z:this.next,x:lanes[l[0]],v:0,type:Math.floor(r()*5),passed:false,hit:false,wreck:true,spin:l[0]<2?.48:-.48});
-        this.cars.push({z:this.next+9,x:lanes[l[1]],v:0,type:Math.floor(r()*5),passed:false,hit:false,wreck:true,spin:l[1]<2?-.22:.22});
+        this.cars.push({z:this.next,x:lanes[l[0]],v:0,flow:l[0]<2?-1:1,type:Math.floor(r()*5),passed:false,hit:false,wreck:true,spin:l[0]<2?.48:-.48});
+        this.cars.push({z:this.next+9,x:lanes[l[1]],v:0,flow:l[1]<2?-1:1,type:Math.floor(r()*5),passed:false,hit:false,wreck:true,spin:l[1]<2?-.22:.22});
         this.cells.push({z:this.next-23,x:lanes[l[2]],taken:false});
         this.next+=this.route.spacing+30;
         continue;
       }
-      const count=n===0?1:(r()<this.route.traffic+this.level*.15?2:1);
-      for(let i=0;i<count;i++){
-        this.cars.push({z:this.next+i*7,x:lanes[l[i]],v,type:Math.floor(r()*5),passed:false,hit:false});
+      // Always include forward traffic; denser rows carry one oncoming
+      // vehicle as well. Leave at least one lane free in either direction.
+      const count=n===0?1:(r()<this.route.traffic+this.level*.15||n===1?2:1);
+      const forward=l.find(i=>i>=2),oncoming=l.find(i=>i<2);
+      const trafficLanes=n===0?[forward]:count===2?[forward,oncoming]:[n%3===0?oncoming:forward];
+      for(let i=0;i<trafficLanes.length;i++){
+        const lane=trafficLanes[i],flow=lane<2?-1:1;
+        this.cars.push({z:this.next+i*7,x:lanes[lane],v:flow*(flow<0?v+4:v),flow,type:Math.floor(r()*5),passed:false,hit:false});
       }
       if(n%(this.route.cellEvery||2)===0)this.cells.push({z:n===0?61:this.next-21,x:lanes[l[2]],taken:false});
       this.next+=this.route.spacing+Math.round(r()*18)-13*this.level;
@@ -244,14 +261,21 @@ export class Race{
     const input=analog?limit(hand||this.buttonAxis||keys.drag||0,-1,1):limit((lanes[this.lane]-this.x)*.43,-1,1);
     this.axis+=(input-this.axis)*(1-Math.exp(-t*(input?15:23)*inertia));
     const stress=limit((this.speed-15)/32,0,1)*this.axis;
-    const slide=stress*limit(((keys.brake?.87:.12)+(nitro?.14:0)+Math.abs(input-this.axis)*.51)/traction,0,1);
-    this.slip+=(slide-this.slip)*(1-Math.exp(-t*(keys.brake?12:6)*traction));
+    const wasDrifting=this.drifting;
+    this.drifting=!!keys.drift&&!keys.brake&&this.speed>12&&Math.abs(this.axis)>.17;
+    if(this.drifting&&!wasDrifting)this.events.push('drift');
+    if(this.drifting)this.speed=Math.max(0,this.speed-(2.4+Math.abs(this.axis)*3.6)*t);
+    const slide=this.drifting?Math.sign(this.axis)*limit(.36+Math.abs(this.axis)*.8,0,.94):
+      stress*limit(((keys.brake?.87:.12)+(nitro?.14:0)+Math.abs(input-this.axis)*.51)/traction,0,1);
+    this.slip+=(slide-this.slip)*(1-Math.exp(-t*(this.drifting?7:keys.brake?12:6)*traction));
+    const yaw=this.drifting?-this.slip*.52:-this.slip*.18;
+    this.driftYaw+=(yaw-this.driftYaw)*(1-Math.exp(-t*(this.drifting?8:5.5)));
     if(analog){
       // Steering is continuous in road coordinates. No snap to lane centres.
       // Grip controls both peak lateral force and recovery from oversteer.
       const limitV=Math.min(this.speed*.56,(10.7+.56*this.tier)*Math.sqrt(traction));
-      const want=this.axis*limitV*(1-.29*Math.abs(this.slip));
-      const rate=(input?12:18)*inertia*traction*(1-.43*Math.abs(this.slip));
+      const want=this.axis*limitV*(1-.29*Math.abs(this.slip))+(this.drifting?this.slip*3.3:0);
+      const rate=(input?12:18)*inertia*traction*(1-.43*Math.abs(this.slip))*(this.drifting?.43:1);
       this.vel+=(want-this.vel)*(1-Math.exp(-t*rate));
     }else{
       const dx=lanes[this.lane]-this.x;
@@ -280,23 +304,21 @@ export class Race{
     this.time+=t;
     for(const n of ['impact','invul','pulse','chainTime'])this[n]=fall(this[n],t);
     if(!this.chainTime)this.chain=0;
-    const nitro=!!keys.boost && !keys.brake && this.nitro>0 && (this.boost||this.nitro>4);
+    const nitro=!!keys.boost && !keys.brake && !keys.drift && this.nitro>0 && (this.boost||this.nitro>4);
     if(nitro&&!this.boost)this.events.push('boost');
     this.boost=nitro;
     this.nitro=limit(this.nitro+t*(nitro?-30/this.stats.nitro:1.25*this.stats.nitro),0,100);
     this.drive(t,keys,nitro);
     const pressure=this.id===2?this.route.pressure+this.level*2.8:this.route.pressure+this.level*.9;
-    const pursuitBase=this.performance&&!this.duel?Math.min(this.route.reach,this.performance.cruise-2.2):this.route.reach;
-    this.rivalV+=limit((pursuitBase+pressure-this.rivalV)*2,-22,10.2)*t;
-    this.gap=this.pursued?limit(this.gap+t*(this.speed-this.rivalV),0,110):110;
     this._retireAhead();
     const npcPool=[...this.cars,...this.policeCars.filter(p=>p.active!==false)];
     // Front cars move first, so rear cars and patrols react to actual positions.
-    for(const c of [...this.cars].sort((a,b)=>b.z-a.z)){
+    for(const c of [...this.cars].sort((a,b)=>flowOf(b)-flowOf(a)||flowOf(a)*(b.z-a.z))){
       if(!c.wreck){
         if(!Number.isFinite(c.cruise))c.cruise=c.v;
-        const target=followingSpeed(c,npcPool,c.hit?10:c.cruise);
-        c.v+=limit((target-c.v)*3,-38,8)*t;
+        const flow=flowOf(c);
+        const target=followingSpeed(c,npcPool,c.hit?5:Math.abs(c.cruise));
+        c.v=flow*Math.max(0,c.v*flow+limit((target-c.v*flow)*3,-38,8)*t);
         let nextX=c.x;
         if(c.hit){nextX=limit(c.x+(c.push||Math.sign(c.x||1))*t*3.1,-7.2,7.2);c.spin=limit((c.spin||0)+(c.push||1)*t*.55,-.65,.65)}
         advanceNPC(c,t,npcPool,nextX)
@@ -306,30 +328,40 @@ export class Race{
       if(c.passed)continue;
       if(!this.invul&&Math.abs(z)<4.08 && lateral<1.86){
         this.invul=1.65;this.impact=.9;this.crashes++;this.damage=Math.min(100,this.damage+(c.wreck?25:14)/this.stats.armor);this.impactSide=Math.sign(this.x-c.x)||Math.sign(this.vel)||1;this.chain=this.chainTime=0;
-        this.speed=Math.max(Math.min(this.speed,12),this.speed*(1-(c.wreck?.62:.43)/this.stats.armor));this.nitro=Math.max(0,this.nitro-(c.wreck?20:12)/this.stats.armor);
-        if(this.pursued)this.gap-=((this.id===1?21:17)+(c.wreck?7:0))/this.stats.armor;c.passed=c.hit=true;if(!c.wreck){c.v=10;c.push=-this.impactSide;c.spin=c.push*.18}
+        this.speed=Math.max(Math.min(this.speed,12),this.speed*(1-(c.wreck||flowOf(c)<0?.62:.43)/this.stats.armor));this.nitro=Math.max(0,this.nitro-(c.wreck?20:12)/this.stats.armor);
+        c.passed=c.hit=true;if(!c.wreck){c.v=flowOf(c)*5;c.push=-this.impactSide;c.spin=c.push*.18}
         // Nudge into a free neighbouring lane on impact.
         const from=lanes.reduce((best,x,i)=>Math.abs(x-c.x)<Math.abs(lanes[best]-c.x)?i:best,0);
         const free=[from-1,from+1].filter(i=>i>=0&&i<4&&!this.cars.some(a=>a!==c&&!a.passed&&a.x===lanes[i]&&Math.abs(a.z-this.d)<17));
         if(free.length)this.lane=free.sort((a,b)=>Math.abs(a-this.lane)-Math.abs(b-this.lane))[0];
         this.events.push('crash');
       }else if(z< -4.1){
-        c.passed=true;if(c.wreck){this.score+=90;continue}this.passed++;this.score+=60;
+        c.passed=true;if(c.wreck){this.score+=90;continue}
+        // Meeting an oncoming vehicle is not an overtake. Avoid awarding
+        // repeatable near-miss rewards just by waiting in the wrong lane.
+        if(flowOf(c)<0)continue;
+        this.passed++;this.score+=60;
         if(!this.invul && lateral<4.3){
           this.clean++;this.chain=Math.min(5,this.chain+1);this.chainTime=5.5;
           this.score+=120*this.chain;this.nitro=Math.min(100,this.nitro+7);
-          this.gap=Math.min(110,this.gap+3.1);this.events.push('near');
+          this.events.push('near');
         }
       }
     }
     for(const a of this.cells)if(!a.taken&&Math.abs(a.z-this.d)<2.35&&Math.abs(a.x-this.x)<1.56){
-      a.taken=true;this.pulse=.4;this.score+=225;this.gap=Math.min(110,this.gap+5);
+      a.taken=true;this.pulse=.4;this.score+=225;
       this.nitro=Math.min(100,this.nitro+31);this.events.push('cell');
     }
     for(const coin of this.coins)if(!coin.taken&&Math.abs(coin.z-this.d)<2.5&&Math.abs(coin.x-this.x)<1.5){
       coin.taken=true;this.credits+=coin.value;this.events.push('coin');
     }
     this.chase(t,pressure,npcPool);
+    // HUD reports the actual nearest patrol's world-space separation. Units
+    // persist at long range; the gap can grow to hundreds of metres and
+    // closes naturally if a racer slows down.
+    const leadingPolice=this.policeCars.filter(p=>p.active!==false&&p.z<=this.policeCeiling).reduce((best,p)=>Math.max(best,p.z),-Infinity);
+    const trailingD=this.policeCeiling+patrolGap;
+    if(Number.isFinite(leadingPolice))this.gap=Math.max(0,trailingD-leadingPolice);
     // Wrecks stay still; traffic can overtake their original spawn order.
     // Keep traffic around both racers without accumulating every car along
     // the gap between them in a long-distance online race.
@@ -339,7 +371,6 @@ export class Race{
     this.coins=this.coins.filter(c=>c.z>=this.d-15);
     this.fill();
     if(this.health===0){this.lossReason='damage';this.done='caught'}
-    else if(this.pursued&&this.gap<=0){this.gap=0;this.lossReason='patrol';this.done='caught'}
     else if(this.d>=this.route.length){this.d=this.route.length;this.done='escape'}
     if(this.done)this.events.push(this.done);
   }
@@ -361,8 +392,8 @@ export class Race{
     const vacant=(p,x,z)=>!pool.some(c=>c!==p&&c.active!==false&&Math.abs(c.x-x)<npcSide&&Math.abs(c.z-z)<npcGap+2);
     const rejoin=p=>{
       let z=targetD-132-p.index*31;
-      for(let k=0;k<12;k++,z-=14)for(let i=0;i<4;i++){
-        const lane=(p.lane+i)%4,x=lanes[lane];
+      for(let k=0;k<12;k++,z-=14)for(let i=0;i<2;i++){
+        const lane=2+((p.lane-2+i+4)%2),x=lanes[lane];
         if(!vacant(p,x,z))continue;
         p.x=x;p.z=z;p.lane=lane;p.v=Math.min(targetSpeed,this.route.reach*.92);p.vel=0;
         p.hit=false;p.cooldown=0;p.active=true;p.decision=.55+p.index*.27;
@@ -370,7 +401,7 @@ export class Race{
       }return false;
     };
     for(const p of this.policeCars){
-      if(p.z>ceiling+.00001||p.z<targetD-280)p.active=false;
+      if(p.z>ceiling+.00001)p.active=false;
       if(p.active===false)rejoin(p);
     }
     pool=pool.filter(c=>c.active!==false);
@@ -381,10 +412,10 @@ export class Race{
       if(p.decision<=0){
         p.decision=.9+.27*p.index;
         const side=(Math.floor(this.time/4)+p.index)%2===0?1:-1;
-        const preferred=Math.abs(offset)<28?targetLane:limit(targetLane+side,0,3);
+        const preferred=limit(Math.abs(offset)<28?targetLane:targetLane+side,2,3);
         const current=lanes.reduce((best,x,i)=>Math.abs(x-p.x)<Math.abs(lanes[best]-p.x)?i:best,0);
         const lead=forwardCar(p,pool),blocked=lead&&lead.z-p.z<npcGap+Math.max(12,(p.v-lead.v)*1.6);
-        const choices=[current-1,current,current+1].filter(l=>l>=0&&l<lanes.length&&(l===current||safeLane(p,l,pool)));
+        const choices=[current-1,current,current+1].filter(l=>l>=2&&l<lanes.length&&(l===current||safeLane(p,l,pool)));
         choices.sort((a,b)=>{
           const score=l=>{const car=forwardCar(p,pool,lanes[l]),space=car?Math.min(90,Math.max(0,car.z-p.z)):90;return (blocked?space*.07:space*.015)-Math.abs(l-preferred)*1.7-(l!==current?.25:0)};
           return score(b)-score(a);
@@ -410,7 +441,9 @@ export class Race{
       target=Math.min(target,Math.max(0,targetSpeed+ahead*.44));
       if(p.cooldown)target=Math.min(target,this.route.reach*.72);
       target=followingSpeed(p,traffic,target,nextX);
-      p.v+=limit((target-p.v)*2,-42,9.2)*t;
+      // A weak car gets a fair standing start before the pursuit accelerates.
+      const patrolAccel=Math.min(9.2,this.time<4&&this.performance?Math.max(1.7,this.performance.accel*1.3):9.2);
+      p.v+=limit((target-p.v)*2,-42,patrolAccel)*t;
       const lead=forwardCar(p,traffic,nextX),freeZ=lead?lead.z-npcGap:Infinity;
       // Never move a pursuing body backwards or through another car. If the
       // cap moves backwards due to a remote correction, the unit is retired
@@ -424,9 +457,9 @@ export class Race{
         this.impactSide=Math.sign(this.x-p.x)||p.direction;
         this.chain=this.chainTime=0;
         this.speed=Math.max(Math.min(this.speed,15),this.speed*(1-.18/this.stats.armor));
-        this.nitro=Math.max(0,this.nitro-6/this.stats.armor);this.gap-=5/this.stats.armor;
+        this.nitro=Math.max(0,this.nitro-6/this.stats.armor);
         p.cooldown=4.2;
-        const escape=[p.lane+p.direction,p.lane-p.direction].find(l=>l>=0&&l<4&&safeLane(p,l,traffic));
+        const escape=[p.lane+p.direction,p.lane-p.direction].find(l=>l>=2&&l<4&&safeLane(p,l,traffic));
         if(escape!==undefined)p.lane=escape;
         p.v=Math.min(p.v,this.route.reach*.58);this.events.push('police','crash');
       }

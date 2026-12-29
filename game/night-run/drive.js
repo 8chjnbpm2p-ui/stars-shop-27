@@ -8,7 +8,8 @@ import {Lite} from './lite.js?v=21';
 import {Metro} from './webgl.js?v=21';
 
 import {cars,classes} from './car-catalog.js?v=2';
-import {slots,normalizeTuning,tuningStats,partCost,getPart,tuningVisuals,purchasePart,installPart} from './tuning.js?v=21';
+import {slots,normalizeTuning,tuningStats,partCost,getPart,tuningVisuals,purchasePart} from './tuning.js?v=21';
+import {progressiveTuning,ownedPaints,paintCost,applyPaint,paintColors,paintLevels} from './garage-style.js?v=26';
 import {GarageView} from './garage-view.js?v=21';
 import {carPreview} from './showroom-model.js?v=21';
 import {NightRunMusic} from './music.js?v=2';
@@ -41,9 +42,12 @@ const defaultCar='vortex';
 const normalizeGarage=raw=>{
   const g=raw&&typeof raw==='object'?raw:{};const valid=new Set(cars.map(c=>c.id));
   const owned=[...new Set([defaultCar,...(Array.isArray(g.owned)?g.owned.filter(v=>typeof v==='string'&&valid.has(v)):[])])];
-  const parts={};
-  for(const id of owned)parts[id]=normalizeTuning(g.parts?.[id],g.levels?.[id]);
-  return {version:2,credits:validInt(g.credits,0,1e9),owned,equipped:owned.includes(g.equipped)?g.equipped:defaultCar,parts,ownerBonus2026:g.ownerBonus2026===true};
+  const parts={},paints={};
+  for(const id of owned){
+    parts[id]=progressiveTuning(g.parts?.[id],g.levels?.[id]);
+    paints[id]=ownedPaints(g.paints?.[id],parts[id]);
+  }
+  return {version:2,credits:validInt(g.credits,0,1e9),owned,equipped:owned.includes(g.equipped)?g.equipped:defaultCar,parts,paints,ownerBonus2026:g.ownerBonus2026===true};
 };
 let garage=normalizeGarage(read(walletKey,{})),bankedRaceCredits=0,finishBonus=0,bonusPaid=false,garageObserver=null,garageRenderer=null,garageResizeObserver=null,garageCurrent=garage.equipped;
 function saveGarage(){garage=normalizeGarage(garage);save(walletKey,garage);for(const id of ['garageFunds','garageBalance'])if(el(id))el(id).textContent=creditFmt(garage.credits)}
@@ -59,10 +63,11 @@ function carFinish(car,tuning){
 }
 function raceOptions(){const car=selectedCar(),tuning=garage.parts[car.id]||normalizeTuning();return {carId:car.id,condition:climate,tier:car.tier,brakes:1+.04*(tuning.installed.brakes||0),stats:tuningStats(car.id,tuning),tuningVisuals:carFinish(car,tuning)}}
 function carName(car){return car?.name?.[lang]||car?.id||'Night Run'}
-function previewImage(car){
+function previewImage(car,paintOverride=null){
   const img=document.createElement('img');img.className='vehicle-preview';img.alt=carName(car);
   try{
     const visual=carFinish(car,garage.parts[car.id]||normalizeTuning());
+    if(paintOverride!==null)visual.paint=paintOverride;
     const c=carPreview(car.id,.31,visual);
     img.src=typeof c==='string'?c:c.toDataURL('image/png');
   }catch{img.hidden=true}
@@ -197,14 +202,22 @@ function svgIcon(name){
   const use=document.createElementNS('http://www.w3.org/2000/svg','use');use.setAttribute('href','#'+name);n.append(use);n.setAttribute('aria-hidden','true');return n
 }
 const newParts={wheels:'partWheels',brakes:'brakes',spoiler:'partSpoiler',paint:'partPaint',interior:'partSeat',tint:'partTint'};
-function garageTuning(show){
+let garagePanel='',paintPreview=null;
+function garageCustomize(panel){
+  garagePanel=panel;paintPreview=null;
+  const show=Boolean(panel),painting=panel==='paint';
   el('garageScreen').classList.toggle('tuning',show);
   el('tuningPanel').hidden=!show;
-  el('tuneToggle').setAttribute('aria-expanded',String(show));
+  el('tuneToggle').setAttribute('aria-expanded',String(panel==='tuning'));
+  el('paintToggle').setAttribute('aria-expanded',String(painting));
+  el('garagePanelTitle').textContent=painting?t('Покраска','Bo‘yash'):strings.parts;
+  el('garageParts').classList.toggle('paint-mode',painting);
+  if(view==='garage')renderGarage(false);
   requestAnimationFrame(()=>garageRenderer?.resize());
 }
+function garageTuning(show){garageCustomize(show?'tuning':'')}
 function garageBack(){
-  if(!el('tuningPanel').hidden)garageTuning(false);else toHome()
+  if(garagePanel)garageCustomize('');else toHome()
 }
 function setThumbnail(img){
   if(img?.dataset.preview){img.src=img.dataset.preview;delete img.dataset.preview}
@@ -223,7 +236,7 @@ function populateStrip(stock){
     const info=document.createElement('span'),name=document.createElement('strong');
     const grade=document.createElement('small');grade.textContent=['C','B','A','S'][car.tier];grade.dataset.tier=car.tier;grade.title=classes[car.tier][lang];
     name.textContent=carName(car);b.append(image,grade,name,info);cells.append(b);
-    b.onclick=()=>{if(garageCurrent!==car.id){garageCurrent=car.id;renderGarage(false)}};
+    b.onclick=()=>{if(garageCurrent!==car.id){garageCurrent=car.id;paintPreview=null;renderGarage(false)}};
     if(garageObserver)garageObserver.observe(image);else{image.loading='lazy';setThumbnail(image)}
   }
   rail.replaceChildren(cells);rail.scrollLeft=0;
@@ -258,6 +271,7 @@ function garageMenu(){
   el('zoomIn').ariaLabel=t('Приблизить','Yaqinlashtirish');
   el('zoomOut').ariaLabel=t('Отдалить','Uzoqlashtirish');
   el('closeParts').ariaLabel=t('Закрыть','Yopish');
+  el('paintToggle').querySelector('span').textContent=t('Покраска','Bo‘yash');
   el('garageStrip').ariaLabel=t('Автомобили','Avtomobillar');
   fillGarage();
   requestAnimationFrame(()=>{
@@ -275,11 +289,11 @@ function garageMenu(){
 }
 function showGarageFallback(){
   const car=cars.find(c=>c.id===garageCurrent)||cars[0],box=el('garageFallback');
-  box.hidden=false;box.replaceChildren(previewImage(car))
+  box.hidden=false;box.replaceChildren(previewImage(car,garagePanel==='paint'?paintPreview:null))
 }
 function moveGarage(step){
   const stock=garageOrder,i=stock.findIndex(c=>c.id===garageCurrent);
-  const next=limit(Math.max(0,i)+step,0,stock.length-1);garageCurrent=stock[next].id;renderGarage(false)
+  const next=limit(Math.max(0,i)+step,0,stock.length-1);garageCurrent=stock[next].id;paintPreview=null;renderGarage(false)
 }
 const partIcons={...newParts,engine:'partEngine',transmission:'partTransmission',suspension:'partSuspension',tires:'partTires',bodyKit:'partBodyKit'};
 const statNames={speed:['Скорость','Tezlik'],accel:['Разгон','Tezlanish'],grip:['Сцепление','Ilashish'],nitro:['Нитро','Nitro'],armor:['Прочность','Mustahkamlik'],weight:['Вес','Vazn']};
@@ -300,13 +314,12 @@ function renderGarage(preserveScroll=true){
   const stock=garageOrder,stats=tuningStats(car.id,tuning);
   el('garagePrev').disabled=stock.indexOf(car)<=0;el('garageNext').disabled=stock.indexOf(car)>=stock.length-1;
   el('garageOrdinal').textContent=classes[car.tier][lang]+' · '+(stock.indexOf(car)+1)+' / '+stock.length;
-  el('garageMass').textContent=stats.weight+t(' кг',' kg');
   const action=el('garageEquip');action.disabled=owned&&garage.equipped===car.id||!owned&&garage.credits<car.price;
   action.textContent=owned?(garage.equipped===car.id?t('Выбрана','Tanlangan'):t('Выбрать','Tanlash')):t('Купить · ','Sotib olish · ')+creditFmt(car.price);action.classList.toggle('credit-price',!owned);
   action.onclick=()=>{
     if(!garage.owned.includes(car.id)){
       if(garage.credits<car.price)return;
-      garage.credits-=car.price;garage.owned.push(car.id);garage.parts[car.id]=normalizeTuning();
+      garage.credits-=car.price;garage.owned.push(car.id);garage.parts[car.id]=progressiveTuning();garage.paints[car.id]=[0];
     }
     garage.equipped=car.id;saveGarage();renderGarage()
   };
@@ -323,7 +336,9 @@ function renderGarage(preserveScroll=true){
     const missing=Math.max(0,car.price-garage.credits);
     note.textContent=missing?t('Не хватает ','Yana kerak ')+creditFmt(missing):t('Купи машину для тюнинга','Tuning uchun mashinani sotib oling');list.append(note)
   }
-  for(const [slot,meta] of Object.entries(slots)){
+  if(garagePanel==='paint')renderPaintPanel(list,car,owned,tuning);
+  else for(const [slot,meta] of Object.entries(slots)){
+    if(slot==='paint')continue;
     const installed=tuning.installed[slot]||0,unlocked=tuning.unlocked[slot]||0,max=meta.max||5;
     const item=document.createElement('article');item.className='tune-part'+(owned&&unlocked===0?' tune-stock':'');
     const heading=document.createElement('div');heading.className='tune-heading';const icon=document.createElement('i');icon.append(svgIcon(partIcons[slot]||'settings'));
@@ -334,33 +349,58 @@ function renderGarage(preserveScroll=true){
     item.append(progress);
     const detail=document.createElement('small');detail.className='part-caption';
     const nextPart=getPart(slot,Math.min(max,unlocked+1));
-    detail.textContent=installed||unlocked===max?partLabel(getPart(slot,installed)):partLabel(nextPart);
-    if(slot==='brakes')detail.textContent+=' · +'+(installed||1)*4+'%';
+    detail.textContent=installed?partLabel(getPart(slot,installed)):partLabel(getPart(slot,0));
+    if(slot==='brakes'&&installed)detail.textContent+=' · +'+installed*4+'%';
     item.dataset.slot=slot;item.append(detail);
     if(owned){
       const actions=document.createElement('div');actions.className='tune-actions';
-      const choose=document.createElement('select');choose.setAttribute('aria-label',(meta.name?.[lang]||slot)+' · '+t('Установленная деталь','O‘rnatilgan qism'));
-      for(let lvl=0;lvl<=unlocked;lvl++){const opt=document.createElement('option');opt.value=String(lvl);opt.textContent=lvl===0?t('Стандарт · 0','Standart · 0'):(t('Уровень ','Daraja ')+lvl+' · '+partLabel(getPart(slot,lvl)));choose.append(opt)}
-      choose.value=String(installed);choose.onchange=()=>{
-        if(!garage.owned.includes(car.id))return;const current=garage.parts[car.id],level=Number(choose.value);
-        const result=installPart(current,slot,level);if(result.ok){garage.parts[car.id]=result.tuning;saveGarage();renderGarage()}
-      };
       const next=document.createElement('button');next.className='tune-buy';const cost=unlocked<max?partCost(slot,unlocked+1):null;
-      next.textContent=cost===null?t('Максимум','Maksimum'):creditFmt(cost);if(cost!==null)next.classList.add('credit-price');if(cost!==null){const upgrade=getPart(slot,unlocked+1);next.title=partLabel(upgrade);next.setAttribute('aria-label',partLabel(upgrade)+' · '+creditFmt(cost))}
+      next.textContent=cost===null?t('Максимум','Maksimum'):t('Улучшить · ','Yaxshilash · ')+creditFmt(cost);
+      if(cost!==null){next.classList.add('credit-price');const upgrade=getPart(slot,unlocked+1);next.title=partLabel(upgrade);next.setAttribute('aria-label',partLabel(upgrade)+' · '+creditFmt(cost))}
       next.disabled=cost===null||garage.credits<cost;
       next.onclick=()=>{
         if(!garage.owned.includes(car.id))return;const current=garage.parts[car.id],nextLevel=(current.unlocked[slot]||0)+1,result=purchasePart(current,slot,nextLevel,garage.credits);
         if(result.ok){garage.credits=result.credits;garage.parts[car.id]=result.tuning;saveGarage();renderGarage()}
       };
-      if(unlocked>0)actions.append(choose);else actions.classList.add('single');actions.append(next);item.append(actions);
+      actions.classList.add('single');actions.append(next);item.append(actions);
     }
     list.append(item)
   }
   list.scrollTop=scroll;
-  if(garageRenderer){try{garageRenderer.setCar(car.id,carFinish(car,tuning));el('garageFallback').hidden=true}catch{showGarageFallback()}}
+  const visual=carFinish(car,tuning);
+  if(garagePanel==='paint'&&paintPreview!==null)visual.paint=paintPreview;
+  if(garageRenderer){try{garageRenderer.setCar(car.id,visual);el('garageFallback').hidden=true}catch{showGarageFallback()}}
   else if(!el('garageFallback').hidden)showGarageFallback();
 }
-function carDetail(id){if(view!=='garage')garageMenu();garageCurrent=id;fillGarage()}
+function renderPaintPanel(list,car,owned,tuning){
+  const installed=tuning.installed.paint||0,collection=ownedPaints(garage.paints[car.id],tuning);
+  if(paintPreview===null)paintPreview=installed;
+  const choices=document.createElement('div');choices.className='paint-choices';
+  for(const level of paintLevels){
+    const label=level===0?t('Заводской цвет','Zavod rangi'):partLabel(getPart('paint',level));
+    const cost=paintCost(collection,level);
+    const b=document.createElement('button');b.type='button';b.className='paint-option';b.dataset.paint=String(level);b.setAttribute('aria-pressed',String(level===paintPreview));
+    const swatch=document.createElement('span');swatch.className='paint-swatch';
+    swatch.style.setProperty('--paint-color','#'+(paintColors[level]??car.color).toString(16).padStart(6,'0'));swatch.setAttribute('aria-hidden','true');
+    const name=document.createElement('strong');name.textContent=label;
+    const info=document.createElement('small');info.textContent=level===installed?t('Установлен','O‘rnatilgan'):cost===0?t('Доступен','Mavjud'):creditFmt(cost);
+    b.append(swatch,name,info);
+    b.onclick=()=>{paintPreview=level;renderGarage()};
+    choices.append(b)
+  }
+  list.append(choices);
+  const cost=paintCost(collection,paintPreview),action=document.createElement('button');
+  action.id='paintApply';action.className='tune-buy paint-apply';action.textContent=!owned?t('Сначала купи машину','Avval mashinani sotib oling'):paintPreview===installed?t('Цвет установлен','Rang o‘rnatilgan'):cost===0?t('Применить цвет','Rangni qo‘llash'):t('Купить цвет · ','Rang sotib olish · ')+creditFmt(cost);
+  action.disabled=!owned||paintPreview===installed||cost===null||garage.credits<cost;
+  if(cost>0)action.classList.add('credit-price');
+  action.onclick=()=>{
+    if(!garage.owned.includes(car.id))return;
+    const result=applyPaint(garage.parts[car.id],garage.paints[car.id],paintPreview,garage.credits);
+    if(result.ok){garage.parts[car.id]=result.tuning;garage.paints[car.id]=result.owned;garage.credits=result.credits;saveGarage();renderGarage()}
+  };
+  list.append(action)
+}
+function carDetail(id){if(view!=='garage')garageMenu();garageCurrent=id;paintPreview=null;fillGarage()}
 function ownerBonus(){
   const p=panel('options',t('Код бонуса','Bonus kodi'));
   const field=document.createElement('input');field.type='text';field.placeholder='NR-…';field.maxLength=32;field.autocomplete='off';field.autocapitalize='characters';field.spellcheck=false;field.setAttribute('aria-label',t('Личный код','Shaxsiy kod'));p.page.append(field);
@@ -863,7 +903,8 @@ el('prev').onclick=()=>track(-1);el('next').onclick=()=>track(1);
 el('exit').hidden=!embedded;el('exit').onclick=back;
 el('garageOpen').onclick=garageMenu;el('garageBack').onclick=garageBack;el('garagePrev').onclick=()=>moveGarage(-1);el('garageNext').onclick=()=>moveGarage(1);el('mapSelect').onclick=maps;el('help').onclick=help;el('config').onclick=settings;el('sound').onclick=soundChange;el('raceSound').onclick=soundChange;
 el('tuneToggle').onclick=()=>garageTuning(el('tuningPanel').hidden);
-el('closeParts').onclick=()=>garageTuning(false);
+el('paintToggle').onclick=()=>garageCustomize(garagePanel==='paint'?'':'paint');
+el('closeParts').onclick=()=>garageCustomize('');
 el('zoomIn').onclick=()=>garageRenderer?.setZoom(garageRenderer.zoom*1.18);
 el('zoomOut').onclick=()=>garageRenderer?.setZoom(garageRenderer.zoom/1.18);
 el('garageStrip').addEventListener('wheel',e=>{

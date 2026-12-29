@@ -40,7 +40,7 @@
 .model-tile small[data-tier="1"]{background:#297fce}.model-tile small[data-tier="2"]{background:#985ba9}.model-tile small[data-tier="3"]{background:#d95732}
 #tuningPanel{position:absolute;right:0;top:0;bottom:0;width:calc(var(--sidebar) + var(--r));display:flex;flex-direction:column;gap:10px;padding:calc(var(--t) + 10px) calc(var(--r) + 12px) calc(var(--b) + 8px) 12px;background:#0d1421;border-left:1px solid #d2e5ff1c}
 #tuningPanel header{display:flex;align-items:center;gap:9px}
-#tuningPanel #garageMass{margin-right:auto}
+#tuningPanel #garagePanelTitle{margin-right:auto;font-size:15px}
 #garageParts{display:grid;grid-auto-rows:max-content;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;gap:9px;overflow:auto;min-height:0;touch-action:pan-y;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#526781 transparent}
 #garageParts *{touch-action:pan-y}
 #garageParts .tune-lock{grid-column:1/-1;padding:8px;font-size:12px}
@@ -59,7 +59,7 @@
 #garageParts .tune-levels i{height:3px}
 #garageScreen.tuning #garageStage{bottom:0;right:calc(var(--sidebar) + var(--r))}
 #garageScreen.tuning .bay-header,#garageScreen.tuning .bay-actions,#garageScreen.tuning .bay-tools{right:calc(var(--right) + var(--sidebar))}
-#garageScreen.tuning .carousel,#garageScreen.tuning #tuneToggle,#garageScreen.tuning #garageStats{display:none}
+#garageScreen.tuning .carousel,#garageScreen.tuning .bay-customize,#garageScreen.tuning #garageStats{display:none}
 #garageScreen.tuning .bay-actions{bottom:calc(var(--b) + 12px)}
 @media(orientation:portrait){
   #garageScreen{--slot:min(23vw,121px)}
@@ -81,3 +81,21 @@
   #garageScreen .garage-balance{font-size:11px}
   #garageParts{grid-template-columns:minmax(0,1fr)}
 }
+
+/* Upgrades and paint are separate jobs. Preview paint without changing the save. */
+.bay-customize{display:flex;gap:6px;min-width:0;align-items:center;pointer-events:auto}
+#garageScreen .bay-customize button{display:flex;align-items:center;gap:7px;white-space:nowrap;padding:0 clamp(9px,1.3vw,16px)}
+#garageScreen .bay-customize svg{width:20px;height:20px;flex-shrink:0}
+#garageScreen.tuning .bay-actions{justify-content:flex-start}
+#garageParts .tune-buy{white-space:normal;line-height:1.13;overflow-wrap:normal;min-height:34px}
+#garageParts.paint-mode{grid-template-columns:minmax(0,1fr)}
+.paint-choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#garageParts .paint-option{display:flex;flex-direction:column;align-items:stretch;text-align:left;gap:4px;width:100%;min-width:0;padding:8px;border:1px solid #94badf43;border-radius:10px;background:linear-gradient(140deg,#223044,#141d2e);color:#f7fbff}
+#garageParts .paint-option[aria-pressed=true]{border-color:#ffcf54;box-shadow:inset 0 0 0 1px #ffcf54}
+.paint-swatch{display:block;height:clamp(23px,5.8vh,39px);border-radius:6px;background:linear-gradient(145deg,#ffffffbb 0,#ffffff07 49%,#00000033 81%),var(--paint-color);border:1px solid #ffffff38;box-shadow:inset 0 1px 5px #ffffff4d}
+.paint-option strong,.paint-option small{font-size:11px;white-space:normal;overflow-wrap:anywhere}
+.paint-option small{color:#ffd56e}
+#garageParts .paint-apply{position:sticky;bottom:0;z-index:1;min-height:39px;background:#cad9ee;color:#101c2b;border:1px solid #f1f6ff44;font-weight:800}
+#garageParts .paint-apply.credit-price{background:var(--gold);color:#160f00}
+#garageParts .paint-apply:disabled{background:#283347;color:#acb7c9}
+@media(max-width:500px){#garageScreen .bay-customize button{font-size:12px;padding:0 9px;gap:4px}#garageScreen .bay-customize svg{width:15px;height:15px}}

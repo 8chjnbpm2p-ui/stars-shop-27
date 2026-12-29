@@ -1,8 +1,8 @@
-import {pad,vehicle,rasterCar} from './race-model.js?v=21';
-import {limit,randomSource,bend,roadRot,rise,landmarkAt} from './sim.js?v=21';
-import {paletteFor} from './map-palette.js?v=21';
-import {plans} from './coachwork.js?v=21';
-import {getCar} from './car-catalog.js?v=2';
+import {pad,vehicle,rasterCar} from './race-model.js?v=26';
+import {limit,randomSource,bend,roadRot,rise,landmarkAt} from './sim.js?v=26';
+import {paletteFor} from './map-palette.js?v=26';
+import {plans} from './coachwork.js?v=26';
+import {getCar} from './car-catalog.js?v=26';
 
 export const neon=['#24dcff','#fb3679','#ffad43','#63a5ff','#b37bff','#2bf5cc'];
 export function haze(c,x,y,rx,ry,col,a=1){
@@ -117,7 +117,7 @@ export function cameraSpec(race,w,h,show){
   const back=plan.L+(narrow?5.31:4.58+speed*.20);
   const offset=show?(narrow?.23:1.05):0;
   const ox=(race.cameraX??race.x)*(narrow?.974:.89)+offset;
-  return {f,back,lift,ox,hy:h*(narrow?.411:.357),turn:limit(-race.vel*.014-(race.slip||0)*.108,-.30,.30)};
+  return {f,back,lift,ox,hy:h*(narrow?.411:.357),turn:limit(-race.vel*.012+(race.driftYaw||0)-(race.slip||0)*.045,-.62,.62)};
 }
 
 const carRoof={classic:1.35,hatch:1.63,rally:1.62,muscle:1.39,suv:2.02,pickup:1.76,roadster:1.33,touring:1.43,wedge:1.29,retro:1.50,hyper:1.50,prototype:1.50};

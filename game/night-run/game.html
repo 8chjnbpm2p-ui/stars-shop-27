@@ -5,10 +5,10 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#080d1d">
 <title>Night Run · Mirohodec</title>
-<link rel="stylesheet" href="./race.css?v=23">
-<link rel="stylesheet" href="./cockpit.css?v=23">
-<link rel="stylesheet" href="./studio.css?v=23">
-<link rel="stylesheet" href="./atlas.css?v=21">
+<link rel="stylesheet" href="./race.css?v=26">
+<link rel="stylesheet" href="./cockpit.css?v=26">
+<link rel="stylesheet" href="./studio.css?v=26">
+<link rel="stylesheet" href="./atlas.css?v=26">
 </head>
 <body data-mode="home">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -79,7 +79,10 @@
      <button id="zoomOut" aria-label="Отдалить">−</button>
    </div>
    <div class="bay-actions">
-     <button id="tuneToggle" aria-expanded="false" aria-controls="garageParts"><svg><use href="#settings"/></svg><span data-l="parts"></span></button>
+     <div class="bay-customize">
+       <button id="tuneToggle" aria-expanded="false" aria-controls="garageParts"><svg><use href="#settings"/></svg><span data-l="parts"></span></button>
+       <button id="paintToggle" aria-expanded="false" aria-controls="garageParts"><svg><use href="#partPaint"/></svg><span>Покраска</span></button>
+     </div>
      <button id="garageEquip" class="garage-equip"></button>
    </div>
    <div class="carousel">
@@ -88,7 +91,7 @@
      <button id="garageNext" aria-label="Следующая машина"><svg class="flip"><use href="#arrow"/></svg></button>
    </div>
    <aside id="tuningPanel" hidden>
-     <header><strong data-l="parts"></strong><small id="garageMass"></small><button id="closeParts" aria-label="Закрыть">×</button></header>
+     <header><strong id="garagePanelTitle" data-l="parts"></strong><button id="closeParts" aria-label="Закрыть">×</button></header>
      <div id="garageParts" tabindex="0"></div>
    </aside>
  </section>
@@ -127,15 +130,16 @@
          <path d="M105 26.2 A56.3 56.3 0 0 1 99.8 99.8" stroke="#ff4549" stroke-width="4"/>
          <path d="M25.3 94.7 A49 49 0 1 1 94.7 94.7" pathLength="32" stroke="#f1f6ffcd" stroke-linecap="butt" stroke-dasharray=".21 .79" stroke-width="5"/>
        </svg>
-       <div class="digits"><strong id="gear">3</strong><b id="speed">0</b><small data-l="kmh"></small></div>
+       <div class="digits"><strong id="gear">1</strong><b id="speed">0</b><small data-l="kmh"></small></div>
        <div class="energy"><svg><use href="#bolt"/></svg><div class="bar"><i id="nitro"></i></div></div>
      </div>
      <div class="touch pedals">
        <button id="boost" aria-label="Нитро"><svg><use href="#bolt"/></svg><small>NO₂</small></button>
-       <button id="brake" aria-label="Тормоз"><svg><use href="#brakes"/></svg></button>
+       <button id="drift" aria-label="Дрифт"><span data-l="drift"></span></button>
+        <button id="brake" aria-label="Тормоз"><svg><use href="#brakes"/></svg></button>
        <button id="gas" aria-label="Газ"><span></span></button>
      </div>
-     <div class="keys"><span><kbd>←</kbd><kbd>→</kbd> <b data-l="turn"></b></span><span><kbd>↑</kbd> <b data-l="gas"></b></span><span><kbd>↓</kbd> <b data-l="brake"></b></span><span><kbd>SPACE</kbd> <b data-l="boost"></b></span></div>
+     <div class="keys"><span><kbd>←</kbd><kbd>→</kbd> <b data-l="turn"></b></span><span><kbd>↑</kbd> <b data-l="gas"></b></span><span><kbd>↓</kbd> <b data-l="brake"></b></span><span><kbd>SPACE</kbd> <b data-l="boost"></b></span><span><kbd>C</kbd> <b data-l="drift"></b></span></div>
    </div>
  </div>
  <div id="count" hidden></div>
@@ -148,5 +152,5 @@
  </div>
 </main>
 <noscript>Включите JavaScript для игры.</noscript>
-<script type="module" src="./drive.js?v=25"></script>
+<script type="module" src="./drive.js?v=26"></script>
 </body></html>

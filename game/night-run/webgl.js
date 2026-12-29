@@ -1,13 +1,13 @@
-import {finishKey,rearLayout} from './coachwork.js?v=21';
-import {drawCredit} from './credit.js?v=1';
+import {finishKey,rearLayout} from './coachwork.js?v=26';
+import {drawCredit} from './credit.js?v=26';
 import * as T from '../../game2/three.module.js';
-import {pad,tex,vehicle,paintMaps,visualKey} from './race-model.js?v=21';
-import {neon,haze,signTile,bitumen,cameraSpec} from './city.js?v=21';
-import {pathAt,derivative,structures,limit} from './sim.js?v=21';
-import {getCar} from './car-catalog.js?v=2';
-import {District,facade} from './district.js?v=21';
-import {horizon,reflections} from './horizon.js?v=21';
-import {paletteFor,lighting} from './map-palette.js?v=21';
+import {pad,tex,vehicle,paintMaps,visualKey} from './race-model.js?v=26';
+import {neon,haze,signTile,bitumen,cameraSpec} from './city.js?v=26';
+import {pathAt,derivative,structures,limit} from './sim.js?v=26';
+import {getCar} from './car-catalog.js?v=26';
+import {District,facade} from './district.js?v=26';
+import {horizon,reflections} from './horizon.js?v=26';
+import {paletteFor,lighting} from './map-palette.js?v=26';
 
 const groundVertex=`
  varying vec2 vRoad;
@@ -43,7 +43,8 @@ const groundFragment=`
    float wear=clamp(1.-(t.b+grain)*1.22,.34,1.);
    float line=mod(depth,8.5);
    float dash=(1.-smoothstep(2.79,3.12,line))*smoothstep(0.,.16,line);
-   float marker=stripe(lane,.069)*mix(dash,.39,smoothstep(38.,102.,z))*step(abs(x),6.);
+   float marker=stripe(lane,.069)*mix(dash,.39,smoothstep(38.,102.,z))*step(abs(x),6.)*step(.4,abs(x));
+   float centre=stripe(abs(x)-.13,.065)*mix(dash,.52,smoothstep(42.,100.,z));
    float rim=stripe(abs(x)-7.15,.081)+stripe(abs(x)-7.42,.045);
    vec3 aggregate=vec3(t.r*.62+t.g*.27+grain*.31+broad*.48);
    vec3 base=mix(roadBase,vec3(.089,.098,.112),light);
@@ -56,7 +57,7 @@ const groundFragment=`
    base*=mix(noise,.85,smoothstep(6.,69.,z))*repairs*tracks;
    base*=1.-polished*(.1+.06*rain);
    base+=mix(vec3(.34,.45,.54),vec3(.72,.77,.78),light)*marker*wear;
-   base+=vec3(.94,.63,.15)*rim*wear;
+   base+=vec3(.94,.63,.15)*(rim+centre)*wear;
    // Shoulder occlusion and shadows cast across the road by overhead spans.
    float shoulder=smoothstep(6.35,8.,abs(x));
    float span=step(structures.w,.1)*(1.-smoothstep(structures.z-3.,structures.z,interval));
@@ -284,7 +285,7 @@ export class Metro {
     const spark=pad(96,96);haze(spark.getContext('2d'),48,48,48,48,'#ffffff');
     const flare=(color,count)=>batch(flat,basic({map:tex(spark),color,depthWrite:false,transparent:true,blending:T.AdditiveBlending}),count);
     this.tail=flare(0xff1434,4);this.tail.material.opacity=.117;
-    this.red=flare(0xff083d,76);this.blue=flare(0x168bff,32);this.jet=flare(0x14eaff,16);this.amber=flare(0xffbc62,74);
+    this.red=flare(0xff083d,76);this.white=flare(0xe7f5ff,48);this.blue=flare(0x168bff,32);this.jet=flare(0x14eaff,16);this.amber=flare(0xffbc62,74);
     const shade=batch(new T.PlaneGeometry(1,1).rotateX(-Math.PI/2),basic({map:tex(spark),color:0x000000,transparent:true,depthWrite:false}),64);
     this.shade=shade;
     const shape=pad(128,256),sc=shape.getContext('2d');
@@ -412,12 +413,14 @@ export class Metro {
     if(g.remaining<166)put(this.finish,0,5.3,g.remaining,16,2);
     for(const obj of g.cars){
       const z=obj.z-d;if(z< -5||z>159)continue;
-      const yaw=path.yaw(z)+(obj.spin||0),index=obj.type===6?5:limit(Number(obj.type)||0,0,4);for(const mesh of this.fleet(index))put(mesh,obj.x,0,z,1,1,1,yaw,path.pitch(z));
+      const incoming=obj.flow===-1;
+       const yaw=path.yaw(z)+(obj.spin||0)+(incoming?Math.PI:0),index=obj.type===6?5:limit(Number(obj.type)||0,0,4);for(const mesh of this.fleet(index))put(mesh,obj.x,0,z,1,1,1,yaw,path.pitch(z));
       if((obj.wreck||obj.hit)&&Math.sin(g.time*7)>-.15){
         for(const s of [-1,1])put(this.amber,obj.x+s*.9,.76,z-1.6,1.22,.7);
       }
       put(this.contact,obj.x,.022,z,2.79,1,5.01,yaw,path.pitch(z));
-      if(stage>=4&&this.palette.night)for(const s of [-1,1])put(this.red,obj.x+s*.55,.65,z-2.25,1.07,.52)
+      if(stage>=3&&incoming)for(const s of [-1,1])put(this.white,obj.x+s*.63,.7,z-2.25,1.65,.73);
+       else if(stage>=4&&this.palette.night)for(const s of [-1,1])put(this.red,obj.x+s*.55,.65,z-2.25,1.07,.52)
     }
     for(const obj of g.policeCars||[]){
       const z=obj.z-d;if(obj.active===false||obj.z>g.policeCeiling||z< -6||z>=0||!Number.isFinite(obj.x))continue;

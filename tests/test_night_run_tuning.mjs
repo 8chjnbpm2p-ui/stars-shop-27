@@ -5,8 +5,9 @@ import {readFileSync} from 'node:fs';
 const data=src=>'data:text/javascript;base64,'+Buffer.from(src).toString('base64');
 const catalogSrc=readFileSync(new URL('../game/night-run/car-catalog.js',import.meta.url),'utf8');
 const catalogURL=data(catalogSrc);
+const paletteURL=data(readFileSync(new URL('../game/night-run/paint-palette.js',import.meta.url),'utf8'));
 const tuningSrc=readFileSync(new URL('../game/night-run/tuning.js',import.meta.url),'utf8')
-  .replace(/\.\/car-catalog\.js\?v=\d+/,catalogURL);
+  .replace(/\.\/car-catalog\.js\?v=\d+/,catalogURL).replace(/\.\/paint-palette\.js\?v=\d+/,paletteURL);
 const {cars,statsFor,upgradeCost}=await import(catalogURL);
 const {slots,parts,slotKeys,weights,normalizeTuning,getPart,partCost,tuningStats,tuningVisuals,purchasePart,installPart}=await import(data(tuningSrc));
 

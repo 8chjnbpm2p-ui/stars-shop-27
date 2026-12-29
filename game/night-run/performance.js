@@ -1,4 +1,4 @@
-import {getCar} from './car-catalog.js?v=28';
+import {getCar} from './car-catalog.js?v=29';
 // Arcade targets (km/h, seconds from rest), inspired by the model classes.
 // These are game-balance values, not manufacturer-certified measurements.
 export const performanceProfiles=Object.freeze({
@@ -33,7 +33,13 @@ export function drivingPerformance(id,stats,route){
 }
 
 // Stable garage presentation without mutating the saved/catalog order.
-export function orderGarageCars(catalog){
- const score=car=>{const [top,seconds]=performanceProfiles[car.id]||performanceProfiles.vortex;return top+7*(18-seconds)};
- return [...catalog].sort((a,b)=>a.tier-b.tier||score(a)-score(b)||a.price-b.price||a.id.localeCompare(b.id));
+export function orderGarageCars(catalog,route=null,statsFor=car=>car.stats){
+ const ranked=catalog.map(car=>{
+   const [top,seconds]=performanceProfiles[car.id]||performanceProfiles.vortex;
+   const p=route?drivingPerformance(car.id,statsFor(car),route):null;
+   return {car,speed:p?Math.round(p.boosted*3.6):top,cruise:p?Math.round(p.cruise*3.6):top,seconds:p?p.zeroTo100:seconds}
+ });
+ // Maximum attainable speed (including nitro) shown in the garage wins.
+ // Acceleration is only a tie breaker; class and price cannot invert speed.
+ return ranked.sort((a,b)=>a.speed-b.speed||b.seconds-a.seconds||a.cruise-b.cruise||a.car.price-b.car.price||a.car.id.localeCompare(b.car.id)).map(x=>x.car);
 }

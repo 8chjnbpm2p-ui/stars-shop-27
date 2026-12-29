@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {GarageSync,normalizeGarage,encodeGarage,decodeGarage,emptyGarage,sameGarage,CLOUD_KEY} from '../game/night-run/garage-sync.js';
 import {cars} from '../game/night-run/car-catalog.js';
 import {allSlots,slots} from '../game/night-run/tuning.js';
+import {paintLevels} from '../game/night-run/paint-palette.js';
 import {telegramGarageCloud} from '../game/night-run/online.js';
 const prefix='test:';
 function storage(){
@@ -17,13 +18,15 @@ function make(client,account,f,options={}){
   return s
 }
 const allParts=Object.fromEntries(allSlots.map(k=>[k,slots[k].max]));
-const maximum=normalizeGarage({credits:1e9,equipped:'jesko',ownerBonus2026:true,owned:cars.map(c=>c.id),
+const maximum=normalizeGarage({credits:1e9,equipped:'jesko',ownerBonus2026:true,ownerBonus2026b:true,owned:cars.map(c=>c.id),
   parts:Object.fromEntries(cars.map(c=>[c.id,{unlocked:allParts,installed:allParts}])),
-  paints:Object.fromEntries(cars.map(c=>[c.id,[0,1,2,3,4,5]]))
+  paints:Object.fromEntries(cars.map(c=>[c.id,paintLevels]))
 });
 const record=encodeGarage(maximum,999,'abcdefghijklmnop');
 assert(record.length<4096);
 assert(sameGarage(decodeGarage(record).garage,maximum));
+assert.equal(JSON.parse(record)[0],2);
+assert.equal(decodeGarage(record).garage.ownerBonus2026b,true);
 assert.throws(()=>decodeGarage('{"version":1}'));
 assert.throws(()=>encodeGarage(maximum,0,'abcdefghijklmnop'));
 const f=fixture(),phoneStore=storage(),tabletStore=storage();

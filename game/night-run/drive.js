@@ -1,22 +1,23 @@
-import {openAtlas} from './route-map.js?v=28';
-import {bindWheel} from './controls.js?v=28';
-import {Race,limit,routes} from './sim.js?v=28';
-import {drivingPerformance,orderGarageCars} from './performance.js?v=28';
-const garageOrder=Object.freeze(orderGarageCars(cars));
-import {Weather} from './city.js?v=28';
-import {Lite} from './lite.js?v=28';
-import {Metro} from './webgl.js?v=28';
-import {qualityOrder,graphicsProfile,displayMetrics,drawingBufferSize,effectsBufferSize} from './graphics-quality.js?v=28';
+import {openAtlas} from './route-map.js?v=29';
+import {bindWheel} from './controls.js?v=29';
+import {Race,limit,routes} from './sim.js?v=29';
+import {drivingPerformance,orderGarageCars} from './performance.js?v=29';
+let garageOrder=Object.freeze(orderGarageCars(cars));
+import {Weather} from './city.js?v=29';
+import {Lite} from './lite.js?v=29';
+import {Metro} from './webgl.js?v=29';
+import {qualityOrder,graphicsProfile,displayMetrics,drawingBufferSize,effectsBufferSize} from './graphics-quality.js?v=29';
 
-import {cars,classes} from './car-catalog.js?v=28';
-import {slots,normalizeTuning,tuningStats,partCost,getPart,tuningVisuals,purchasePart} from './tuning.js?v=28';
-import {progressiveTuning,ownedPaints,paintCost,applyPaint,paintColors,paintLevels} from './garage-style.js?v=28';
-import {GarageView} from './garage-view.js?v=28';
-import {carPreview} from './showroom-model.js?v=28';
-import {NightRunMusic} from './music.js?v=28';
-import {NightRunOnline,leaderboard,hasTelegramAuth,telegramAccountId,syncOfflineRecords,telegramGarageCloud} from './online.js?v=28';
-import {RecordSync} from './record-sync.js?v=28';
-import {GarageSync,normalizeGarage,CLOUD_KEY,summaryGarage} from './garage-sync.js?v=28';
+import {cars,classes} from './car-catalog.js?v=29';
+import {slots,normalizeTuning,tuningStats,partCost,getPart,tuningVisuals,purchasePart} from './tuning.js?v=29';
+import {progressiveTuning,ownedPaints,paintCost,applyPaint,paintColors} from './garage-style.js?v=29';
+import {visiblePaintLevels,legacyRelayPaint,factoryDuplicate} from './paint-palette.js?v=29';
+import {GarageView} from './garage-view.js?v=29';
+import {carPreview} from './showroom-model.js?v=29';
+import {NightRunMusic} from './music.js?v=29';
+import {NightRunOnline,leaderboard,hasTelegramAuth,telegramAccountId,syncOfflineRecords,telegramGarageCloud} from './online.js?v=29';
+import {RecordSync} from './record-sync.js?v=29';
+import {GarageSync,normalizeGarage,CLOUD_KEY,summaryGarage} from './garage-sync.js?v=29';
 
 const el=id=>document.getElementById(id);
 const nrQuery=new URLSearchParams(location.search);
@@ -253,7 +254,7 @@ function populateStrip(stock){
   for(const car of stock){
     const b=document.createElement('button');b.dataset.id=car.id;b.className='model-tile';
     const image=document.createElement('img');image.alt='';image.decoding='async';
-    image.draggable=false;image.dataset.preview='./assets/cars/'+car.id+'.webp'+(['bolide','chiron'].includes(car.id)?'?v=28':'');
+    image.draggable=false;image.dataset.preview='./assets/cars/'+car.id+'.webp'+(['bolide','chiron'].includes(car.id)?'?v=29':'');
     const info=document.createElement('span'),name=document.createElement('strong');
     const grade=document.createElement('small');grade.textContent=['C','B','A','S'][car.tier];grade.dataset.tier=car.tier;grade.title=classes[car.tier][lang];
     name.textContent=carName(car);b.append(image,grade,name,info);cells.append(b);
@@ -280,9 +281,16 @@ function markCurrent(car){
   }
 }
 
+function refreshGarageOrder(force=false){
+  const ordered=orderGarageCars(cars,routes[route],car=>tuningStats(car.id,garage.parts[car.id]||normalizeTuning()));
+  if(force||ordered.some((car,i)=>car.id!==garageOrder[i]?.id)){
+    garageOrder=Object.freeze(ordered);
+    populateStrip(garageOrder);
+  }
+}
 function fillGarage(){
   if(!cars.some(c=>c.id===garageCurrent))garageCurrent=garage.equipped;
-  populateStrip(garageOrder);
+  refreshGarageOrder(!el('garageStrip').children.length);
   renderGarage(false);
 }
 function garageMenu(){
@@ -328,6 +336,7 @@ function modifierLabel(part){
 }
 function renderGarage(preserveScroll=true){
   if(view!=='garage')return;
+  refreshGarageOrder();
   const car=cars.find(c=>c.id===garageCurrent)||cars[0];garageCurrent=car.id;
   const owned=garage.owned.includes(car.id),tuning=garage.parts[car.id]||normalizeTuning();
   el('garageBalance').textContent=creditFmt(garage.credits);
@@ -396,15 +405,17 @@ function renderGarage(preserveScroll=true){
 function renderPaintPanel(list,car,owned,tuning){
   const installed=tuning.installed.paint||0,collection=ownedPaints(garage.paints[car.id],tuning);
   if(paintPreview===null)paintPreview=installed;
+  const displayInstalled=factoryDuplicate(car.color,installed)?0:installed;
+  const displayPreview=factoryDuplicate(car.color,paintPreview)?0:paintPreview;
   const choices=document.createElement('div');choices.className='paint-choices';
-  for(const level of paintLevels){
+  for(const level of visiblePaintLevels(car.color,collection,installed)){
     const label=level===0?t('Заводской цвет','Zavod rangi'):partLabel(getPart('paint',level));
     const cost=paintCost(collection,level,car.id);
-    const b=document.createElement('button');b.type='button';b.className='paint-option';b.dataset.paint=String(level);b.setAttribute('aria-pressed',String(level===paintPreview));
+    const b=document.createElement('button');b.type='button';b.className='paint-option';b.dataset.paint=String(level);b.setAttribute('aria-pressed',String(level===displayPreview));
     const swatch=document.createElement('span');swatch.className='paint-swatch';
     swatch.style.setProperty('--paint-color',level===0?car.color:'#'+paintColors[level].toString(16).padStart(6,'0'));swatch.setAttribute('aria-hidden','true');
     const name=document.createElement('strong');name.textContent=label;
-    const info=document.createElement('small');info.textContent=level===installed?t('Установлен','O‘rnatilgan'):cost===0?t('Доступен','Mavjud'):creditFmt(cost);
+    const info=document.createElement('small');info.textContent=level===displayInstalled?t('Установлен','O‘rnatilgan'):cost===0?t('Доступен','Mavjud'):creditFmt(cost);
     b.append(swatch,name,info);
     b.onclick=()=>{paintPreview=level;renderGarage()};
     choices.append(b)
@@ -702,7 +713,8 @@ async function connectOnline(kind,code){
   let client;
   try{
     const {carId,tuningVisuals}=raceOptions();
-    client=new NightRunOnline({vehicle:{carId,tuningVisuals},condition:climate,onEvent:event=>{if(online===client&&rev===connectionEpoch)onlineEvent(event)}});
+    const relayVisuals={...tuningVisuals,paint:legacyRelayPaint(selectedCar().color,tuningVisuals.paint||0)};
+    client=new NightRunOnline({vehicle:{carId,tuningVisuals:relayVisuals},condition:climate,onEvent:event=>{if(online===client&&rev===connectionEpoch)onlineEvent(event)}});
     online=client;
     if(kind==='solo')await client.solo(route);
     else if(kind==='create')await client.create(route);

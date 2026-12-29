@@ -20,14 +20,15 @@ for(let lod=0;lod<=2;lod++){
   assert(!bolide.rails.some(x=>x.k==='light'&&x.p.some(p=>p.surface==='hood')),
     'Front X must not consist of raised swept tubes');
   const stripes=bolide.joins.filter(x=>x.k==='light'&&x.a.every(p=>p.surface==='hood'));
-  assert(stripes.length>=20,'Two X arms on both sides stay visible at every LOD');
+  assert(stripes.length>=12,'Noncrossing LED strip on both sides stays visible at every LOD');
   for(const {a,b} of stripes){
     for(const row of [a,b]){
       assert.equal(row.length,2);
-      assert(row.every(p=>Math.abs(p[1]-.015)<1e-9),'inset flat surface');
-      assert(Math.hypot(row[0][0]-row[1][0],row[0][2]-row[1][2])<=.017001,'thin luminous strip');
+      assert(row.every(p=>Math.abs(p[1]-.031)<1e-9),'inset flat surface');
+      assert(Math.hypot(row[0][0]-row[1][0],row[0][2]-row[1][2])<=.032001,'thin luminous strip');
     }
   }
+  for(const sign of [-1,1]){const side=stripes.filter(x=>Math.sign(x.a[0][0])===sign);for(const {a,b} of side)assert(Math.abs(b[0][0])>=Math.abs(a[0][0])-.002,'LED strip cannot double back to form a cross');}
   assert(bolide.rails.some(x=>x.k==='light'&&x.p.every(p=>p.surface==='rear')),'rear LED signature retained');
   // The low Chiron crown and tighter front taper distinguish its silhouette.
   assert(plans.chiron.N<.62&&plans.chiron.T<.80);
@@ -50,4 +51,4 @@ for(let lod=0;lod<=2;lod++){
     assert(vertices/3<[10500,16500,28500][lod],id+' triangle budget');
   }
 }
-console.log('PASS Bolide surface X ribbons, unchanged rear signature path, Chiron inset prototypes and rounded crown, all 3 real mesh LODs finite and within bounds/triangle budgets');
+console.log('PASS Bolide conventional LED housing and non-crossing luminous strip, unchanged rear signature path, Chiron inset prototypes and rounded crown, all 3 real mesh LODs finite and within bounds/triangle budgets');

@@ -3,7 +3,8 @@
  * The former levels map one-to-one onto this inventory; owned parts remain free
  * to reinstall. Weight modifiers are relative fractions; final weight is kg.
  */
-import {cars,getCar,DEFAULT_CAR_ID,upgradeCost} from './car-catalog.js?v=28';
+import {cars,getCar,DEFAULT_CAR_ID,upgradeCost} from './car-catalog.js?v=29';
+import {paintPalette} from './paint-palette.js?v=29';
 
 const keys=['speed','accel','grip','nitro','armor','weight'];
 const caps={speed:1.18,accel:1.25,grip:1.25,nitro:1.25,armor:1.25};
@@ -66,7 +67,7 @@ const extra={
   wheels:[['Диски','Disklar'],110,[['Бронза · 6 спиц','Bronza · 6 kegay'],['Титан · 10 спиц','Titan · 10 kegay'],['Графит · 5 спиц','Grafit · 5 kegay']]],
   brakes:[['Тормоза','Tormozlar'],140,[['Колодки','Kolodkalar'],['Перфорация','Teshikli disklar'],['Спортивные диски','Sport disklari'],['Шестипоршневые','Olti porshenli'],['Карбон-керамика','Karbon-keramika']]],
   spoiler:[['Спойлер','Spoyler'],125,[['Кромка','Lab'],['Дорожный','Ko‘cha'],['Гоночный','Poyga']]],
-  paint:[['Краска','Bo‘yoq'],80,[['Жемчуг','Marvarid'],['Кобальт','Kobalt'],['Кармин','Karmin'],['Изумруд','Zumrad'],['Обсидиан','Obsidian']]],
+  paint:[['Краска','Bo‘yoq'],80,paintPalette.slice(1).map(p=>p.name)],
   interior:[['Салон','Salon'],95,[['Бордо','Bordo'],['Коньяк','Konyak'],['Слоновая кость','Fil suyagi']]],
   tint:[['Тонировка','Tonirovka'],60,[['Дымка','Yengil'],['Графит','Grafit'],['Тёмная','Qora']]]
 };
@@ -75,7 +76,7 @@ export const allSlots=Object.freeze([...slotKeys,...accessoryKeys]);
 for(const [key,[name,base,labels]] of Object.entries(extra)){
   const catalog=[['Заводской','Zavod'],...labels].map(([ru,uz],level)=>{
     const part=spec(ru,uz,[0,0,0,0,0,0]);
-    part.cost=level?Math.round(base*(1+.35*(level-1))/5)*5:0;
+    part.cost=key==='paint'?paintPalette[level].cost:level?Math.round(base*(1+.35*(level-1))/5)*5:0;
     return part;
   });
   definition[key]={name,catalog};
@@ -99,11 +100,11 @@ function numeric(v){
   return typeof v==='number'||typeof v==='string'&&v.trim()!==''?Number(v):NaN;
 }
 const clamp=(v,lo,hi)=>Math.min(hi,Math.max(lo,v));
-function clampLevel(v){
-  const n=numeric(v);return Number.isFinite(n)?clamp(Math.floor(n),0,5):0;
+function clampLevel(v,max=5){
+  const n=numeric(v);return Number.isFinite(n)?clamp(Math.floor(n),0,max):0;
 }
-function exactLevel(v){
-  const n=numeric(v);return Number.isInteger(n)&&n>=0&&n<=5?n:null;
+function exactLevel(v,max=5){
+  const n=numeric(v);return Number.isInteger(n)&&n>=0&&n<=max?n:null;
 }
 export function normalizeTuning(raw={},legacyLevels){
   const old=legacyLevels??raw;
@@ -115,16 +116,17 @@ export function normalizeTuning(raw={},legacyLevels){
     installed[key]=own(raw?.installed,key)?Math.min(unlocked[key],clampLevel(raw.installed[key])):unlocked[key];
   }
   for(const key of accessoryKeys){
-    const level=Math.min(slots[key].max,clampLevel(raw?.unlocked?.[key]));
+    const level=clampLevel(raw?.unlocked?.[key],slots[key].max);
     if(!level)continue;
     unlocked[key]=level;
-    installed[key]=own(raw?.installed,key)?Math.min(level,clampLevel(raw.installed[key])):level;
+    installed[key]=own(raw?.installed,key)?Math.min(level,clampLevel(raw.installed[key],slots[key].max)):level;
   }
   return {unlocked,installed};
 }
 export function getPart(slot,level){
-  const n=exactLevel(level);
-  return own(slots,slot)&&n!==null?slots[slot].parts[n]??null:null;
+  if(!own(slots,slot))return null;
+  const n=exactLevel(level,slots[slot].max);
+  return n!==null?slots[slot].parts[n]??null:null;
 }
 export function serviceMultiplier(carId){
   if(carId===undefined)return 1; // neutral legacy API/test callers

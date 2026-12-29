@@ -428,27 +428,27 @@ export function optics({id,plan,lod,paint,accent,top,facePoint,fill,join,quad,ra
         break;
       }
       case 'bolide':{
-        // Signature X LEDs are thin ribbons conforming to the actual curved
-        // bonnet, instead of cylindrical rails standing above the body.
-        // A dark low-profile recess underneath each arm integrates it into
-        // the surrounding carbon fender; both diagonals share a true centre.
-        const cross=[[[.465,.401],[.679,.253],[.905,.077]],[[.479,.105],[.679,.253],[.845,.515]]];
-        function inset(points,width,color,key,offset){
-          let prev;
-          for(let leg=0;leg<points.length-1;leg++){
-            const a=points[leg],b=points[leg+1],dx=b[0]-a[0],dy=b[1]-a[1];
-            const length=Math.hypot(dx,dy)||1,steps=max(4,Math.ceil(length/(hi?.033:med?.048:.075)));
-            for(let i=leg?1:0;i<=steps;i++){
-              const f=i/steps,x=a[0]+dx*f,y=a[1]+dy*f,
-                edge=(leg===0&&i===0||leg===points.length-2&&i===steps)?.78:1,
-                ox=-dy/length*width*.5*edge,oy=dx/length*width*.5*edge;
-              const row=[top(s*(x-ox),y-L-oy,offset),top(s*(x+ox),y-L+oy,offset)];
-              if(prev)join(prev,row,color,key);prev=row
-            }
+        // Custom traditional LED headlights for the game: a narrow dark
+        // housing with swept luminous modules, no intersecting X motif.
+        const shell=path(.465,.105,.598,.103,.827,.181,.928,.287,.891,.365,.745,.317,.566,.220,.459,.198);
+        polygon(hood,s,shell,0x101722,'trim',.016);
+        const lens=path(.487,.127,.598,.126,.805,.201,.902,.285,.872,.331,.745,.287,.582,.198,.483,.18);
+        polygon(hood,s,lens,0x344657,'lens',.023);
+        // One clean swept LED strip, sampled on the curved bonnet.
+        const leds=[[.495,.148],[.613,.159],[.758,.222],[.882,.29]];
+        let prev;
+        for(let leg=0;leg<leds.length-1;leg++){
+          const a=leds[leg],b=leds[leg+1],dx=b[0]-a[0],dy=b[1]-a[1],length=Math.hypot(dx,dy)||1;
+          const steps=max(4,Math.ceil(length/(hi?.033:med?.048:.075)));
+          for(let i=leg?1:0;i<=steps;i++){
+            const f=i/steps,x=a[0]+dx*f,y=a[1]+dy*f,ox=-dy/length*.016,oy=dx/length*.016;
+            const row=[top(s*(x-ox),y-L-oy,.031),top(s*(x+ox),y-L+oy,.031)];
+            if(prev)join(prev,row,white,'light');prev=row;
           }
         }
-        for(const arm of cross)inset(arm,.046,0x0b1119,'trim',.011);
-        for(const arm of cross)inset(arm,.017,white,'light',.015);
+        // Projectors inside the housing, rather than bars on the bodywork.
+        for(const [x,y] of [[.62,.202],[.72,.246],[.81,.284]])
+          polygon(hood,s,oval(x,y,.019,.015,hi?12:8),0xe9f6ff,'light',.035);
         break;
       }
       case 'revuelto':

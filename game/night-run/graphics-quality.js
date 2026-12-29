@@ -66,3 +66,12 @@ export function resolveSamples(requested,width,height,hardware=0){
   const max=Math.min(Math.max(0,Number(hardware)||0),Math.max(0,Number(requested)||0),width*height>2700000?2:4);
   return max>=4?4:max>=2?2:0;
 }
+
+// The transparent effects layer contains soft particles, line art and flashes,
+// not the 3D world. Its own modest backing buffer avoids repainting millions
+// of transparent pixels on every collision, including in Ultra mode.
+export function effectsBufferSize(width,height,dpr,graphicsWidth,graphicsHeight){
+  if(!valid(width)||!valid(height))return {width:0,height:0,density:0};
+  const cap=graphicsWidth>0&&graphicsHeight>0?Math.min(1250000,graphicsWidth*graphicsHeight):1250000;
+  return drawingBufferSize(width,height,dpr,{pixels:cap,dpr:1.45},1,8192);
+}

@@ -205,15 +205,45 @@ export class Weather{
     this.rain=Array.from({length:410},()=>[r(),r(),.25+.75*r()]);
     this.t=0;
     this.patrol=null;
-
+    // Soft light glows used to construct radial CanvasGradient objects and
+    // redraw their squares for every particle every frame. Rasterize each hue
+    // once; drawImage scales and blends the exact same gradient cheaply.
+    this.glows=new Map();
+    for(const col of ['#d2deed','#00afff','#ff0439','#008aff','#ff1143','#037bff','#deefff','#ff0832','#116eff','#1adfff']){
+      const image=pad(96,96);haze(image.getContext('2d'),48,48,48,48,col);this.glows.set(col,image);
+    }
+    this.edge=null;this.width=0;this.height=0;
+  }
+  preparePatrol(){
+    if(this.patrol)return;
+    const police=vehicle(6);
+    try{this.patrol=rasterCar(police,Math.PI,false)}
+    finally{for(const {geo} of police)geo.dispose()}
+  }
+  resize(width,height){
+    if(width<2||height<2)return;
+    const c=this.c,canvas=c.canvas;
+    if(canvas.width!==width)canvas.width=width;
+    if(canvas.height!==height)canvas.height=height;
+    if(this.width===width&&this.height===height)return;
+    this.width=width;this.height=height;
+    const edge=c.createRadialGradient(width*.5,height*.52,height*.16,width*.5,height*.52,Math.hypot(width,height)*.61);
+    edge.addColorStop(0,'#02124300');edge.addColorStop(1,'#0109237a');this.edge=edge;
+    // The mirror sprite must already exist before a patrol closes in.
+    if(height>width*.75)this.preparePatrol();
+  }
+  glow(c,x,y,rx,ry,col,a=1){
+    const image=this.glows.get(col);
+    if(!image||rx<=0||ry<=0)return;
+    c.save();c.globalAlpha*=a;c.drawImage(image,x-rx,y-ry,rx*2,ry*2);c.restore();
   }
   draw(g,dt,stage,small=false,reduced=false){
     const c=this.c,w=c.canvas.width,h=c.canvas.height;
+    if(this.width!==w||this.height!==h)this.resize(w,h);
     c.clearRect(0,0,w,h);this.t+=dt;const t=this.t;
     if(stage>=6){
       c.fillStyle=g.condition==='day'?'#fff9ec02':'#06154807';c.fillRect(0,0,w,h);
-      const edge=c.createRadialGradient(w*.5,h*.52,h*.16,w*.5,h*.52,Math.hypot(w,h)*.61);
-      edge.addColorStop(0,'#02124300');edge.addColorStop(1,'#0109237a');c.fillStyle=edge;c.fillRect(0,0,w,h)
+      c.fillStyle=this.edge;c.fillRect(0,0,w,h)
     }
     const count=g.condition!=='rain'||landmarkAt(g.route,g.d)==='tunnel'?0:reduced?38:small?87:193;
     c.lineWidth=Math.max(.7,w/1500);
@@ -233,7 +263,7 @@ export class Weather{
       const strength=Math.max(spray,slip*.58);
       for(const side of [-1,1])for(let j=0;j<(small?3:7);j++){
         const q=(t*1.8+j*.171)%1;
-        haze(c,w*.5+side*h*(.187+q*.134),h*(.78+q*.245),h*(.037+.11*q),h*(.018+.086*q),'#d2deed',strength*.26*(1-q));
+        this.glow(c,w*.5+side*h*(.187+q*.134),h*(.78+q*.245),h*(.037+.11*q),h*(.018+.086*q),'#d2deed',strength*.26*(1-q));
       }
     }
     if(g.boost&&!reduced){
@@ -243,20 +273,16 @@ export class Weather{
         c.moveTo(w/2+dx*(.29+.29*d),h*.46+dy*d);c.lineTo(w/2+dx*(.31+.29*d),h*.46+dy*(d+.07))
       }
       c.stroke();
-      haze(c,w*.52,h*1.11,w*.68,h*.28,'#00afff',.37)
+      this.glow(c,w*.52,h*1.11,w*.68,h*.28,'#00afff',.37)
     }
     const cop=limit(1.08-g.gap/58,0,1),flash=reduced?.4:.48+.35*Math.sin(t*8);
     if(cop>0){
-      haze(c,0,h*.87,w*.39,h*.57,'#ff0439',cop*flash);
-      haze(c,w,h*.91,w*.45,h*.6,'#008aff',cop*(1-flash));
+      this.glow(c,0,h*.87,w*.39,h*.57,'#ff0439',cop*flash);
+      this.glow(c,w,h*.91,w*.45,h*.6,'#008aff',cop*(1-flash));
     }
     if(g.gap<48&&h>w*.75){
-      // Only portrait devices use the mirror. Cache its sprite on first use.
-      if(!this.patrol){
-        const police=vehicle(6);
-        try{this.patrol=rasterCar(police,Math.PI,false)}
-        finally{for(const {geo} of police)geo.dispose()}
-      }
+      // Only portrait devices use the mirror; prewarmed on resize.
+      if(!this.patrol)this.preparePatrol();
       const m=Math.min(w*.4,h*.38),v=m*.287;
       const top=h*.254;
       const mX=w*.5,mY=top+v*.3;
@@ -267,13 +293,13 @@ export class Weather{
       c.fillStyle='#434a72';c.fillRect(-m,-v,m*2,v);
       for(const s of [-1,1]){
         c.beginPath();c.moveTo(s*m*.039,0);c.lineTo(s*m*.42,v*.8);c.strokeStyle='#ccd7ed';c.lineWidth=m*.013;c.stroke();
-        haze(c,s*m*.19,v*.2,m*.37,v*.87,s<0?'#ff1143':'#037bff',s<0?flash:1-flash)
+        this.glow(c,s*m*.19,v*.2,m*.37,v*.87,s<0?'#ff1143':'#037bff',s<0?flash:1-flash)
       }
       const pw=m*(.58-g.gap*.0083),xx=(g.getPoliceX()-g.x)*m*.021;
       c.drawImage(this.patrol,xx-pw/2,v*.16-pw*.31,pw,pw*.69);
       for(const s of [-1,1]){
-        haze(c,xx+pw*.238*s,v*.16+pw*.056,pw*.21,pw*.095,'#deefff',.96);
-        haze(c,xx+pw*.12*s,v*.16-pw*.153,pw*.25,pw*.115,s<0?'#ff0832':'#116eff',.97)
+        this.glow(c,xx+pw*.238*s,v*.16+pw*.056,pw*.21,pw*.095,'#deefff',.96);
+        this.glow(c,xx+pw*.12*s,v*.16-pw*.153,pw*.25,pw*.115,s<0?'#ff0832':'#116eff',.97)
       }
       c.restore()
     }
@@ -288,7 +314,7 @@ export class Weather{
       }
       c.stroke();c.restore();
     }
-    if(g.pulse>0)haze(c,w*.5,h*.77,w*.53,h*.43,'#1adfff',g.pulse*.75);
+    if(g.pulse>0)this.glow(c,w*.5,h*.77,w*.53,h*.43,'#1adfff',g.pulse*.75);
     drawPlayerMarkers(c,g,w,h);
   }
 }

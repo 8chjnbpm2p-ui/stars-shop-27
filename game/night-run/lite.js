@@ -21,8 +21,15 @@ export class Lite {
     this.palette=null;this.selectPalette('neon');this.ground=bitumen().map;
     this.mirror=pad(512,256);
     this.carId=null;this.selectHero('vortex');
-    const render=id=>{const mesh=vehicle(id);try{return rasterCar(mesh,0,false)}finally{for(const {geo} of mesh)geo.dispose()}};
-    this.traffic=Array.from({length:5},(_,i)=>render(i));this.frontTraffic=new Map();this.patrol=render(6);
+    this.frontTraffic=new Map();
+    // Build front/rear sprites from the same compact meshes before driving;
+    // an oncoming car never has to trigger a raster pass during the race.
+    const render=id=>{const mesh=vehicle(id);try{
+      const rear=rasterCar(mesh,0,false);
+      if(id<5)this.frontTraffic.set(id,rasterCar(mesh,Math.PI,false));
+      return rear;
+    }finally{for(const {geo} of mesh)geo.dispose()}};
+    this.traffic=Array.from({length:5},(_,i)=>render(i));this.patrol=render(6);
     this.lite=true;
   }
   front(type){

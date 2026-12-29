@@ -6,7 +6,7 @@ const garageOrder=Object.freeze(orderGarageCars(cars));
 import {Weather} from './city.js?v=27';
 import {Lite} from './lite.js?v=27';
 import {Metro} from './webgl.js?v=27';
-import {qualityOrder,graphicsProfile,displayMetrics,drawingBufferSize} from './graphics-quality.js';
+import {qualityOrder,graphicsProfile,displayMetrics,drawingBufferSize,effectsBufferSize} from './graphics-quality.js';
 
 import {cars,classes} from './car-catalog.js?v=27';
 import {slots,normalizeTuning,tuningStats,partCost,getPart,tuningVisuals,purchasePart} from './tuning.js?v=27';
@@ -37,7 +37,8 @@ let recordStorage=null;try{recordStorage=window.localStorage}catch{}
 const records=new RecordSync({storage:recordStorage,prefix:storage,routes,account:telegramAccountId(),getAccount:telegramAccountId,submit:syncOfflineRecords,online:()=>navigator.onLine!==false});
 const embedded=window.parent!==window;
 const creditLabel='CR';
-const creditFmt=n=>Math.floor(n).toLocaleString(lang?'uz-UZ':'ru-RU')+' '+creditLabel;
+const creditNumberFormat=new Intl.NumberFormat(lang?'uz-UZ':'ru-RU');
+const creditFmt=n=>creditNumberFormat.format(Math.floor(n))+' '+creditLabel;
 const validInt=(n,lo,hi)=>Number.isFinite(n)?limit(Math.floor(n),lo,hi):lo;
 const garageSync=new GarageSync({
   storage:recordStorage,prefix:storage,account:telegramAccountId(),getAccount:telegramAccountId,
@@ -93,7 +94,29 @@ const input={brake:false,boost:false,drift:false,gas:false,left:false,right:fals
 const driving=()=>view==='run'||view==='count';
 const releaseWheel=bindWheel(el('wheel'),input,()=>!arrows&&driving());
 let swipe=null;
-let sound,gain,motor,volume,music;
+let sound,gain,motor,volume,music,crashBuffer;
+function prepareCrashSound(){
+  if(crashBuffer||!sound?.createBuffer)return;
+  // Original 119 → 25 Hz sawtooth sweep, precomputed before the race.
+  // An impact only needs a one-shot playback node instead of building the
+  // oscillator, envelope and ramps on the busy collision frame.
+  const rate=sound.sampleRate,duration=.34,n=Math.ceil((duration+.02)*rate);
+  const buffer=sound.createBuffer(1,n,rate),wave=buffer.getChannelData(0);
+  let phase=0;
+  for(let i=0;i<n;i++){
+    const t=i/rate,f=Math.min(1,t/duration);
+    phase=(phase+119*Math.pow(25/119,f)/rate)%1;
+    wave[i]=(2*phase-1)*.86*Math.pow(.0001/.86,f)*(t>duration?Math.max(0,1-(t-duration)/.02):1);
+  }
+  crashBuffer=buffer;
+}
+function playCrashSound(){
+  if(!sound||muted)return;
+  try{
+    if(crashBuffer){const source=sound.createBufferSource();source.buffer=crashBuffer;source.connect(gain);source.onended=()=>source.disconnect();source.start();return;}
+  }catch{}
+  ping(119,25,.34,.86,'sawtooth');
+}
 function soundStart(){
   if(muted)return;
   try{
@@ -102,6 +125,7 @@ function soundStart(){
       gain=sound.createGain();gain.gain.value=.27;gain.connect(sound.destination);
       motor=sound.createOscillator();volume=sound.createGain();volume.gain.value=0;
       motor.type='triangle';motor.frequency.value=55;motor.connect(volume);volume.connect(gain);motor.start();music=new NightRunMusic(sound,gain);
+      try{prepareCrashSound()}catch{}
     }
     sound.resume().catch(()=>{});
     music?.setMuted(muted);if(['count','run'].includes(view))music?.start();
@@ -112,7 +136,7 @@ function ping(hz,end,length,level=.26,type='sine'){
   const o=sound.createOscillator(),v=sound.createGain(),now=sound.currentTime;
   o.type=type;o.frequency.setValueAtTime(hz,now);o.frequency.exponentialRampToValueAtTime(end,now+length);
   v.gain.setValueAtTime(level,now);v.gain.exponentialRampToValueAtTime(.0001,now+length);
-  o.connect(v);v.connect(gain);o.start(now);o.stop(now+length+.02);
+  o.connect(v);v.connect(gain);o.onended=()=>{o.disconnect();v.disconnect()};o.start(now);o.stop(now+length+.02);
 }
 function soundIcon(){
   for(const id of ['sound','raceSound']){const b=el(id);if(b){b.querySelector('use').setAttribute('href',muted?'#quiet':'#vol');b.setAttribute('aria-pressed',String(!muted))}}
@@ -497,8 +521,11 @@ function size(){
   if(!w||!h)return;
   const p=raceQuality(painter.lite);
   const {width:W,height:H}=drawingBufferSize(w,h,devicePixelRatio||1,p,scale,painter.maxDimension);
-  painter.resize(W,H);
-  el('spray').width=W;el('spray').height=H;
+  // Keep the main canvas at the chosen quality. Effects are semitransparent
+  // and soft; their independent backing buffer keeps impact blits cheap.
+  if(painter.backingWidth!==W||painter.backingHeight!==H){painter.resize(W,H);painter.backingWidth=W;painter.backingHeight=H;}
+  const fx=effectsBufferSize(w,h,devicePixelRatio||1,W,H);
+  weather?.resize(fx.width,fx.height);
 }
 function fallback(){
   resetView();painter=new Lite(world);size()
@@ -549,25 +576,30 @@ function labStep(n){
   paint(0);
   el('renderer').textContent=painter.lite?t('Экономный режим','Tejamkor rejim'):'WebGL · Three.js'
 }
+// Frequent readouts change independently; avoid mutating text nodes and
+// data/style attributes whose displayed value is already correct.
+function hudText(id,value){
+  const node=el(id),text=String(value);if(node.textContent!==text)node.textContent=text;
+}
 function display(){
-  let g=race;updateHealth(g.health);
-  el('dist').textContent=(route===2?Math.floor(g.d):Math.ceil(g.remaining))+metre;
-  el('time').textContent=duration(g.time);
+  const g=race;updateHealth(g.health);
+  hudText('dist',(route===2?Math.floor(g.d):Math.ceil(g.remaining))+metre);
+  hudText('time',duration(g.time));
   el('path').style.transform='scaleX('+(route===2?g.d%1000/1000:g.level)+')';
-  const safe=g.duel&&!g.pursued;el('gap').textContent=safe?t('За P','P ortidan ')+(3-g.playerNumber):Math.ceil(g.gap)+metre;
+  const safe=g.duel&&!g.pursued;hudText('gap',safe?t('За P','P ortidan ')+(3-g.playerNumber):Math.ceil(g.gap)+metre);
   el('gap').parentNode.classList.toggle('hot',!safe&&g.gap<28);el('gap').parentNode.classList.toggle('safe',safe);
-  el('speed').textContent=Math.round(g.speed*3.6);
-  el('gear').textContent=g.speed<.4?'N':g.gear;
+  hudText('speed',Math.round(g.speed*3.6));
+  hudText('gear',g.speed<.4?'N':g.gear);
   el('revs').style.strokeDashoffset=String(100-g.rpm/80);
   el('nitro').style.transform='scaleX('+g.nitro/100+')';
-  if(g.time>=msgUntil)el('event').className='';
-  el('damage').textContent=g.crashes+' '+t('аварий','to‘qnashuv');
-  el('earned').textContent='+'+creditFmt(g.credits||0);
+  const event=el('event');if(g.time>=msgUntil&&event.className)event.className='';
+  hudText('damage',g.crashes+' '+t('аварий','to‘qnashuv'));
+  hudText('earned','+'+creditFmt(g.credits||0));
   const peer=g.peer,peerLine=el('peer');
-  peerLine.hidden=!peer;
-  if(peer){const delta=Math.round(peer.d-g.d);peerLine.textContent='P'+peer.playerNumber+' · '+(peer.done?t('Финиш','Marra'):(delta>0?'+':'')+delta+metre)}
-
+  if(peerLine.hidden===Boolean(peer))peerLine.hidden=!peer;
+  if(peer){const delta=Math.round(peer.d-g.d);hudText('peer','P'+peer.playerNumber+' · '+(peer.done?t('Финиш','Marra'):(delta>0?'+':'')+delta+metre))}
 }
+
 let online=null,onlineKind='',onlineStartAt=0,soloConnectTimer=0,countEndsAt=0,connectionEpoch=0,friendRoom=null,peerState=null,peerSeenAt=0,pursuitTarget=null;
 let onlineRanked=false,netLost=false;
 function leaveOnline(){
@@ -575,15 +607,17 @@ function leaveOnline(){
   connectionEpoch++;const previous=online;online=null;onlineKind='';friendRoom=null;peerState=null;peerSeenAt=0;pursuitTarget=null;onlineRanked=false;onlineStartAt=0;netLost=false;
   try{previous?.close()}catch{}
 }
+let displayedHealth=-1;
 function updateHealth(value,reset=false){
-  const hp=limit(Number(value)||0,0,3),bar=el('health');if(!bar)return;
+  const hp=limit(Number(value)||0,0,3),bar=el('health');if(!bar||(!reset&&hp===displayedHealth))return;
+  displayedHealth=hp;
   bar.setAttribute('aria-label',t('Здоровье машины: ','Mashina holati: ')+hp+'/3');
   const hearts=bar.querySelectorAll('.nr-heart');
   hearts.forEach((heart,i)=>{
     const alive=i<hp;
     if(reset){heart.classList.remove('shatter');heart.dataset.alive=String(alive)}
     else if(heart.dataset.alive==='true'&&!alive){heart.dataset.alive='false';heart.classList.add('shatter');heart.addEventListener('animationend',()=>heart.classList.remove('shatter'),{once:true})}
-    else heart.dataset.alive=String(alive);
+    else if(heart.dataset.alive!==String(alive))heart.dataset.alive=String(alive);
   });
 }
 function updatePeer(dt=0){
@@ -843,7 +877,7 @@ function tick(now){
       motor.frequency.setTargetAtTime(29+race.rpm*.0145,sound.currentTime,.06);
     }
     for(const e of race.events){
-      if(e==='crash'){notice(race.events.includes('police')?t('Столкновение с патрулём','Patrul bilan to‘qnashuv'):t('Столкновение','To‘qnashuv'),true);ping(119,25,.34,.86,'sawtooth')}
+      if(e==='crash'){notice(race.events.includes('police')?t('Столкновение с патрулём','Patrul bilan to‘qnashuv'):t('Столкновение','To‘qnashuv'),true);playCrashSound()}
       if(e==='near'){notice(t('Обгон','Quvib o‘tish')+' ×'+race.chain);ping(470,650,.13,.14)}
       if(e==='cell'){notice(t('Нитро +31','Nitro +31'));ping(660,1200,.26)}
       if(e==='coin'){notice(t('Кредиты +','Kreditlar +')+creditFmt(gained));ping(740,1440,.18,.23)}
@@ -855,7 +889,7 @@ function tick(now){
   else return;
   // Ignore shader compilation and isolated long frames. Keep WebGL active
   // while reducing the backing resolution before changing visible effects.
-  if(view==='run'&&race.time>.5&&dt>0&&dt<.55&&!painter.lite){
+  if(view==='run'&&race.time>.5&&race.impact<=0&&dt>0&&dt<.12&&!painter.lite){
     elapsed+=dt;frames++;
     if(frames>=60||elapsed>=2.1){
       const avg=elapsed/frames;
@@ -884,7 +918,7 @@ function back(){
 }
 window.nightRunBack=back;
 window.nightRunFlushGarage=()=>garageSync.flush(); // parent may allow a bounded final upload before removing iframe
-window.addEventListener('pagehide',()=>{garageSync.close();records.close();disposeGarage();leaveOnline();music?.dispose();music=null;sound?.close().catch(()=>{});sound=motor=volume=gain=null});
+window.addEventListener('pagehide',()=>{garageSync.close();records.close();disposeGarage();leaveOnline();music?.dispose();music=null;sound?.close().catch(()=>{});sound=motor=volume=gain=crashBuffer=null});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){if(onlineKind==='friend'){loseKeys();music?.pause()}else pause();last=0}else{records.schedule(100,true);garageSync.schedule(100,true);if(view==='run'&&!muted)music?.start();schedule()}});
 window.addEventListener('online',()=>{records.schedule(100,true);garageSync.schedule(100,true)});
 window.addEventListener('pageshow',e=>{if(e.persisted){records.resume();garageSync.resume()}});

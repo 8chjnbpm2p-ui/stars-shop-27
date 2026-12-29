@@ -140,12 +140,12 @@ html,body{background:#050b19!important;margin:0!important;padding:0!important;bo
 .nr-heart{position:relative;display:grid;place-items:center;width:25px;height:24px;flex:none}
 .nr-heart svg{position:absolute;inset:0;width:25px;height:24px;stroke-width:1.55;stroke-linejoin:round;filter:drop-shadow(0 1px 5px #1a0818)}
 .nr-heart .heart-empty{fill:#151525ae;stroke:#9b61778c}
-.nr-heart .heart-full{fill:#ff4162;stroke:#ffa1ad;filter:drop-shadow(0 0 6px #ff244d96);transform-origin:center}
+.nr-heart .heart-full{fill:#ff4162;stroke:#ffa1ad;filter:drop-shadow(0 0 6px #ff244d96);transform-origin:center;will-change:transform,opacity}
 div.nr-health .nr-heart[data-alive=false]:not(.shatter) .heart-full{opacity:0}
-.nr-heart.shatter .heart-full{animation:heart-shatter .57s cubic-bezier(.15,.55,.25,1) forwards}
-.nr-heart i{position:absolute;inset:4px;pointer-events:none;border-radius:50%;opacity:0}
+.nr-heart.shatter .heart-full{filter:drop-shadow(0 0 9px #fff0ab);animation:heart-shatter .57s cubic-bezier(.15,.55,.25,1) forwards}
+.nr-heart i{position:absolute;inset:4px;pointer-events:none;border-radius:50%;opacity:0;will-change:transform,opacity}
 .nr-heart.shatter i{animation:heart-spark .58s ease-out forwards;box-shadow:0 -10px 0 -7px #ffcf95,10px 0 0 -7px #fff3bb,0 10px 0 -7px #ff6080,-10px 0 0 -7px #ffa4af}
-@keyframes heart-shatter{0%{opacity:1;transform:scale(1)}22%{opacity:1;transform:scale(1.43) rotate(-8deg);filter:drop-shadow(0 0 12px #fff0ab)}100%{opacity:0;transform:scale(.18) rotate(32deg)}}
+@keyframes heart-shatter{0%{opacity:1;transform:scale(1)}22%{opacity:1;transform:scale(1.43) rotate(-8deg)}100%{opacity:0;transform:scale(.18) rotate(32deg)}}
 @keyframes heart-spark{0%{opacity:0;transform:scale(.3)}24%{opacity:1;transform:scale(1.3)}100%{opacity:0;transform:scale(2.4)}}
 #hud .patrol,#hud #pause{align-self:flex-start;min-height:40px}
 #hud .race-status{top:calc(var(--t) + clamp(91px,18vh,126px))}

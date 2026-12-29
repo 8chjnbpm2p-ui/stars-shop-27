@@ -1,24 +1,24 @@
-import {openAtlas} from './route-map.js?v=34';
-import {bindWheel} from './controls.js?v=34';
-import {Race,limit,routes} from './sim.js?v=34';
-import {drivingPerformance,orderGarageCars} from './performance.js?v=34';
+import {openAtlas} from './route-map.js?v=35';
+import {bindWheel} from './controls.js?v=35';
+import {Race,limit,routes} from './sim.js?v=35';
+import {drivingPerformance,orderGarageCars} from './performance.js?v=35';
 let garageOrder=Object.freeze(orderGarageCars(cars));
-import {Weather} from './city.js?v=34';
-import {Lite} from './lite.js?v=34';
-import {Metro} from './webgl.js?v=34';
-import {qualityOrder,graphicsProfile,displayMetrics,drawingBufferSize,effectsBufferSize} from './graphics-quality.js?v=34';
+import {Weather} from './city.js?v=35';
+import {Lite} from './lite.js?v=35';
+import {Metro} from './webgl.js?v=35';
+import {qualityOrder,graphicsProfile,displayMetrics,drawingBufferSize,effectsBufferSize} from './graphics-quality.js?v=35';
 
-import {cars,classes} from './car-catalog.js?v=34';
-import {slots,normalizeTuning,tuningStats,partCost,getPart,tuningVisuals,purchasePart} from './tuning.js?v=34';
-import {progressiveTuning,ownedPaints,paintCost,applyPaint,paintColors} from './garage-style.js?v=34';
-import {visiblePaintLevels,legacyRelayPaint,factoryDuplicate} from './paint-palette.js?v=34';
-import {GarageView} from './garage-view.js?v=34';
-import {carPreview} from './showroom-model.js?v=34';
-import {NightRunMusic} from './music.js?v=34';
-import {NightRunOnline,leaderboard,hasTelegramAuth,telegramAccountId,syncOfflineRecords,telegramGarageCloud} from './online.js?v=34';
-import {RecordSync} from './record-sync.js?v=34';
-import {GarageSync,normalizeGarage,CLOUD_KEY,summaryGarage} from './garage-sync.js?v=34';
-import {preloadImportedVehicle,importedMeshStatus,importedModelCredits} from './imported-vehicle.js?v=34';
+import {cars,classes} from './car-catalog.js?v=35';
+import {slots,normalizeTuning,tuningStats,partCost,getPart,tuningVisuals,purchasePart} from './tuning.js?v=35';
+import {progressiveTuning,ownedPaints,paintCost,applyPaint,paintColors} from './garage-style.js?v=35';
+import {visiblePaintLevels,legacyRelayPaint,factoryDuplicate} from './paint-palette.js?v=35';
+import {GarageView} from './garage-view.js?v=35';
+import {carPreview} from './showroom-model.js?v=35';
+import {NightRunMusic} from './music.js?v=35';
+import {NightRunOnline,leaderboard,hasTelegramAuth,telegramAccountId,syncOfflineRecords,telegramGarageCloud} from './online.js?v=35';
+import {RecordSync} from './record-sync.js?v=35';
+import {GarageSync,normalizeGarage,CLOUD_KEY,summaryGarage} from './garage-sync.js?v=35';
+import {preloadImportedVehicle,importedMeshStatus,importedModelCredits} from './imported-vehicle.js?v=35';
 
 const el=id=>document.getElementById(id);
 const nrQuery=new URLSearchParams(location.search);
@@ -275,7 +275,7 @@ function populateStrip(stock){
   for(const car of stock){
     const b=document.createElement('button');b.dataset.id=car.id;b.className='model-tile';
     const image=document.createElement('img');image.alt='';image.decoding='async';
-    image.draggable=false;image.dataset.preview='./assets/cars/'+car.id+'.webp'+(['bolide','chiron'].includes(car.id)?'?v=34':'');
+    image.draggable=false;image.dataset.preview='./assets/cars/'+car.id+'.webp'+(['bolide','chiron'].includes(car.id)?'?v=35':'');
     const info=document.createElement('span'),name=document.createElement('strong');
     const grade=document.createElement('small');grade.textContent=['C','B','A','S'][car.tier];grade.dataset.tier=car.tier;grade.title=classes[car.tier][lang];
     name.textContent=carName(car);b.append(image,grade,name,info);cells.append(b);

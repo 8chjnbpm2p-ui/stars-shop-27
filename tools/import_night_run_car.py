@@ -17,6 +17,8 @@ from pathlib import Path
 from mathutils import Vector
 
 BUDGETS = (4500, 18000, 48000)
+WHEEL_OVERRIDES=set()
+PREFER_SILHOUETTE=False
 ROLES = {'coat', 'glass', 'carbon', 'flat', 'rubber', 'alloy', 'trim', 'interior', 'lens', 'light'}
 LICENSES = {'CC0-1.0', 'CC-BY-4.0', 'CC-BY-3.0', 'OWNED'}
 AXES = {'+x': Vector((1, 0, 0)), '-x': Vector((-1, 0, 0)),
@@ -35,6 +37,9 @@ def args(argv):
     p.add_argument('--license', choices=sorted(LICENSES))
     p.add_argument('--attribution')
     p.add_argument('--confirm-permission', action='store_true', help='Confirm rights to adapt and redistribute these source assets')
+    p.add_argument('--weld', action='store_true', help='Offline weld duplicate seam vertices before simplifying high-poly source')
+    p.add_argument('--prefer-silhouette',action='store_true',help='Allocate more LOD detail to visible body panels, glass and lamps')
+    p.add_argument('--wheel-object',action='append',default=[],help='Exact wheel geometry object name override; repeat as needed')
     p.add_argument('--self-test', action='store_true', help='Synthetic geometry test in memory; writes no files')
     return p.parse_args(argv)
 
@@ -100,6 +105,7 @@ def role_of(ob, material, role_map):
     return 'flat'
 
 def is_wheel(ob, material):
+    if ob.name in WHEEL_OVERRIDES:return True
     tag=(ob.name+' '+(material.name if material else '')).lower()
     return bool(re.search(r'(wheel|rim|tire|tyre|tread|brake.?disc|brake.?rotor|caliper|pneu|jante|disqu_frein|circle\.00[2-5]_material\.01[457]|^w[fr][lr]_)',tag)) and not bool(re.search(r'(steering|interior)',tag))
 
@@ -217,7 +223,15 @@ def gather(objects, transform, role_map, images, ratio):
                 # Blender's offline collapse decimator keeps authored geometry,
                 # material IDs and UVs; no approximated primitive replacement.
                 m=ob.modifiers.new('Night Run offline LOD','DECIMATE')
-                m.ratio=max(.001,ratio);m.use_collapse_triangulate=True
+                factor=1.0
+                if PREFER_SILHOUETTE:
+                    roles={role_of(ob,mat,role_map) for mat in ob.data.materials} if ob.data.materials else {role_of(ob,None,role_map)}
+                    if 'coat' in roles:factor=6.0
+                    elif roles.intersection({'glass','lens','light'}):factor=4.0
+                    elif 'rubber' in roles:factor=1.7
+                    elif 'interior' in roles:factor=1.3
+                    else:factor=.7
+                m.ratio=max(.00005,min(1.0,ratio*factor));m.use_collapse_triangulate=True
                 modifiers.append((ob,m))
             bpy.context.view_layer.update()
         for ob in objects:
@@ -267,9 +281,10 @@ def gather(objects, transform, role_map, images, ratio):
 def build_package(objects,id,lod,transform,role_map,images,count):
     budget=BUDGETS[lod]
     ratio=min(1.,budget/max(count,1)*.95)
-    for _ in range(6):
+    for attempt in range(10):
         groups=gather(objects,transform,role_map,images,ratio)
         total=sum(g['triangles'] for g in groups)
+        print('LOD',lod,'attempt',attempt,'ratio',ratio,'triangles',total,flush=True)
         if 0<total<=budget:
             if not any(g['role']=='coat' for g in groups):
                 raise ValueError('No paint role; supply material mappings')
@@ -306,9 +321,22 @@ def main(a):
     if not (a.confirm_permission and a.license in LICENSES and a.author and a.attribution and a.source and
             (a.source.startswith('https://') or a.license=='OWNED' and a.source.startswith('user-provided:'))):
         raise ValueError('Verified source/author/license/attribution and redistribution permission required')
+    global PREFER_SILHOUETTE
+    PREFER_SILHOUETTE=a.prefer_silhouette
+    WHEEL_OVERRIDES.update(a.wheel_object)
     load_source(a.input.resolve())
     mapping=read_map(a.role_map)
-    objects=source_objects(mapping);transform=normalize_source(objects,a.front,a.length);count=tri_count(objects);images=ImageCache()
+    objects=source_objects(mapping)
+    if a.weld:
+        import bmesh
+        for ob in objects:
+            bm=bmesh.new();bm.from_mesh(ob.data)
+            if bm.verts:
+                span=max(max(v.co[j] for v in bm.verts)-min(v.co[j] for v in bm.verts) for j in range(3))
+                before=len(bm.verts);bmesh.ops.remove_doubles(bm,verts=list(bm.verts),dist=max(1e-7,span*1e-5));bm.to_mesh(ob.data);ob.data.update()
+                print('Weld',ob.name,before,len(bm.verts),flush=True)
+            bm.free()
+    transform=normalize_source(objects,a.front,a.length);count=tri_count(objects);images=ImageCache()
     print('Source triangles',count,'normalized width,height,length',transform[-1])
     print('Material names',sorted({m.name for o in objects for m in o.data.materials if m}))
     # Build and verify all packages before writing any output.

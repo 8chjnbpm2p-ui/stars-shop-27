@@ -1,8 +1,8 @@
 // Purpose-built service bay. Static details share geometry. All materials
 // and maps are released with GarageView when leaving the workshop.
 import * as T from '../../game2/three.module.js';
-import {pad,tex} from './race-model.js?v=34';
-import {randomSource} from './sim.js?v=34';
+import {pad,tex} from './race-model.js?v=35';
+import {randomSource} from './sim.js?v=35';
 
 function concrete(seed){
   const r=randomSource(seed),tile=pad(512,512),c=tile.getContext('2d'),a=c.createImageData(512,512);

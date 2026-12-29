@@ -1,0 +1,13 @@
+{
+  "amg": {
+    "author": "SimonStrikesBack",
+    "license": "CC-BY-4.0",
+    "source": "https://sketchfab.com/3d-models/mercedes-benz-amg-gt-r-2017-2c21b97ff3dc4fc3b1ef9e4bb0164318",
+    "attribution": "Mercedes-Benz AMG GT R 2017 by SimonStrikesBack, CC BY 4.0. Offline LOD conversion, badges omitted, recolorable coat and game material roles.",
+    "lods": {
+      "0": "assets/imported/amg/lod0.nrmesh.json",
+      "1": "assets/imported/amg/lod1.nrmesh.json",
+      "2": "assets/imported/amg/lod2.nrmesh.json"
+    }
+  }
+}

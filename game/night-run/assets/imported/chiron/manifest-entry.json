@@ -1,0 +1,13 @@
+{
+  "chiron": {
+    "author": "ALIEEEN; optimized derivative by freaxnx01",
+    "license": "CC-BY-4.0",
+    "source": "https://sketchfab.com/3d-models/free-bugatti-chiron-374890e62c5a44e9a739ca638b6e0a18",
+    "attribution": "Free Bugatti Chiron by ALIEEEN, CC BY 4.0. Published derivative by freaxnx01 (https://github.com/freaxnx01/game-rhyflitzer/blob/main/assets/hyper.LICENSE.md); meshopt decompressed and offline LOD conversion, recolorable coat.",
+    "lods": {
+      "0": "assets/imported/chiron/lod0.nrmesh.json",
+      "1": "assets/imported/chiron/lod1.nrmesh.json",
+      "2": "assets/imported/chiron/lod2.nrmesh.json"
+    }
+  }
+}

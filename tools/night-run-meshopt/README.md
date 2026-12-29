@@ -1,0 +1,3 @@
+# Offline optimization notes
+
+These tools process independently authored, licensed sources only. Use `meshoptimizer` and `@gltf-transform/core`, `@gltf-transform/extensions`, `@gltf-transform/functions` in a temporary local Node installation; never add large source meshes or dependencies to the browser. The Mustang raw export script works against a local scratch layout with authorized source assets; `mustang.mjs` then uses deterministic per-object simplification to avoid the topology floor of Blender's decimate modifier. Other assets can be decompressed or preoptimized before normal import via the two helper scripts. Review all source licenses, materials and screenshots, and preserve author attribution.

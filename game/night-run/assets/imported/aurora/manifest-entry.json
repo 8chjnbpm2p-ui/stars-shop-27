@@ -1,0 +1,13 @@
+{
+  "aurora": {
+    "author": "Olli Teittinen (ollitei)",
+    "license": "CC-BY-4.0",
+    "source": "https://sketchfab.com/3d-models/fictional-supercar-v12-goblin-0a20e49ad5774d778567cb5c3f345786",
+    "attribution": "Fictional supercar V12 Goblin by Olli Teittinen, CC BY 4.0. Adapted for fictional Aurora vehicle; offline LOD conversion and recolorable clearcoat mesh, original shadow omitted.",
+    "lods": {
+      "0": "assets/imported/aurora/lod0.nrmesh.json",
+      "1": "assets/imported/aurora/lod1.nrmesh.json",
+      "2": "assets/imported/aurora/lod2.nrmesh.json"
+    }
+  }
+}

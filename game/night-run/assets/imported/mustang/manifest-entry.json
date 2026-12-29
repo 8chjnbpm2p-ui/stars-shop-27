@@ -1,0 +1,13 @@
+{
+  "mustang": {
+    "author": "broawz.n.nove",
+    "license": "CC-BY-4.0",
+    "source": "https://sketchfab.com/3d-models/ford-mustang-gt-2019-5b737fd21a5f432080ee32b12cf26a37",
+    "attribution": "Ford Mustang GT 2019 by broawz.n.nove, CC BY 4.0. Converted, badge meshes omitted, offline meshoptimizer simplification.",
+    "lods": {
+      "0": "assets/imported/mustang/lod0.nrmesh.json",
+      "1": "assets/imported/mustang/lod1.nrmesh.json",
+      "2": "assets/imported/mustang/lod2.nrmesh.json"
+    }
+  }
+}

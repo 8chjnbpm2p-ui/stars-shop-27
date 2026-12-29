@@ -1,0 +1,13 @@
+{
+  "r34": {
+    "author": "Lexyc16",
+    "license": "CC-BY-4.0",
+    "source": "https://sketchfab.com/3d-models/nissan-skyline-r34-gt-r-ff8fb2251dfa4bb9979e7022c5a6666c",
+    "attribution": "Nissan Skyline R34 GT-R by Lexyc16, CC BY 4.0. Converted, badge mesh omitted.",
+    "lods": {
+      "0": "assets/imported/r34/lod0.nrmesh.json",
+      "1": "assets/imported/r34/lod1.nrmesh.json",
+      "2": "assets/imported/r34/lod2.nrmesh.json"
+    }
+  }
+}

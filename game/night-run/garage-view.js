@@ -1,11 +1,11 @@
-import {workshop} from './workshop.js?v=34';
-import {finishKey,finishLevels} from './coachwork.js?v=34';
+import {workshop} from './workshop.js?v=35';
+import {finishKey,finishLevels} from './coachwork.js?v=35';
 import * as T from '../../game2/three.module.js';
-import {pad,tex,paintMaps,rasterCar,normalizeVisuals,visualKey} from './garage.js?v=34';
-import {showroomVehicle} from './showroom-model.js?v=34';
-import {getCar} from './car-catalog.js?v=34';
-import {graphicsProfile,displayMetrics,drawingBufferSize} from './graphics-quality.js?v=34';
-import {importedMeshReady,importedMeshStatus,preloadImportedVehicle} from './imported-vehicle.js?v=34';
+import {pad,tex,paintMaps,rasterCar,normalizeVisuals,visualKey} from './garage.js?v=35';
+import {showroomVehicle} from './showroom-model.js?v=35';
+import {getCar} from './car-catalog.js?v=35';
+import {graphicsProfile,displayMetrics,drawingBufferSize} from './graphics-quality.js?v=35';
+import {importedMeshReady,importedMeshStatus,preloadImportedVehicle} from './imported-vehicle.js?v=35';
 
 const clamp=(v,lo,hi)=>Math.min(hi,Math.max(lo,v));
 const tau=Math.PI*2;

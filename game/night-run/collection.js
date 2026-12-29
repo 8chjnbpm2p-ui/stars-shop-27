@@ -4,6 +4,7 @@
 import * as T from '../../game2/three.module.js';
 import {plans} from './coachwork.js?v=28';
 import {optics} from './optics.js?v=28';
+import {paintColorFor} from './paint-palette.js?v=29';
 
 const {sin,cos,abs,sqrt,pow,PI,min,max,exp}=Math, TAU=2*PI;
 const mix=(a,b,f)=>a+(b-a)*f, clamp=f=>min(1,max(0,f));
@@ -86,7 +87,7 @@ function builder(lod,plan,drop,traffic){
 
 export function collectionCar(car,kit,lod){
   const {id,tier}=car,plan=plans[id];
-  const paint=[car.color,0xe9eff2,0x174eca,0xc41324,0x007257,0x21222b][kit.paint||0];
+  const paint=paintColorFor(car.color,kit.paint);
   const {L,W,H,F,R,r,N,B,D,A,U,V,C,K,T:taper,I,S,E,G}=plan;
   const {bodykit:skirt,spoiler:wing,wheels}=kit, hi=lod===2, med=lod>0;
   const {cooling=0,gear=0,stance=0,rubber=0}=kit;

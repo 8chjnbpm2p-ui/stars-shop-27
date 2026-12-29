@@ -7,8 +7,8 @@ let parts=progressiveTuning(old),collection=ownedPaints(undefined,parts),credits
 assert.equal(parts.installed.engine,4);
 assert.equal(parts.installed.paint,2);
 assert.deepEqual(collection,[0,1,2,3]);
-assert.deepEqual(paintLevels,[0,1,2,3,4,5]);
-assert.equal(paintColors.length,6);
+assert.deepEqual(paintLevels.slice(0,6),[0,1,2,3,4,5]);
+assert(paintColors.length>=16);
 const oldData=JSON.stringify(parts);
 const cost=paintCost(collection,5);
 assert.equal(cost,partCost('paint',5));

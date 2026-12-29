@@ -10,7 +10,8 @@ import {qualityOrder,graphicsProfile,displayMetrics,drawingBufferSize,effectsBuf
 
 import {cars,classes} from './car-catalog.js?v=28';
 import {slots,normalizeTuning,tuningStats,partCost,getPart,tuningVisuals,purchasePart} from './tuning.js?v=28';
-import {progressiveTuning,ownedPaints,paintCost,applyPaint,paintColors,paintLevels} from './garage-style.js?v=28';
+import {progressiveTuning,ownedPaints,paintCost,applyPaint,paintColors} from './garage-style.js?v=28';
+import {visiblePaintLevels,legacyRelayPaint} from './paint-palette.js?v=29';
 import {GarageView} from './garage-view.js?v=28';
 import {carPreview} from './showroom-model.js?v=28';
 import {NightRunMusic} from './music.js?v=28';
@@ -397,7 +398,7 @@ function renderPaintPanel(list,car,owned,tuning){
   const installed=tuning.installed.paint||0,collection=ownedPaints(garage.paints[car.id],tuning);
   if(paintPreview===null)paintPreview=installed;
   const choices=document.createElement('div');choices.className='paint-choices';
-  for(const level of paintLevels){
+  for(const level of visiblePaintLevels(car.color,collection,installed)){
     const label=level===0?t('Заводской цвет','Zavod rangi'):partLabel(getPart('paint',level));
     const cost=paintCost(collection,level,car.id);
     const b=document.createElement('button');b.type='button';b.className='paint-option';b.dataset.paint=String(level);b.setAttribute('aria-pressed',String(level===paintPreview));
@@ -702,7 +703,8 @@ async function connectOnline(kind,code){
   let client;
   try{
     const {carId,tuningVisuals}=raceOptions();
-    client=new NightRunOnline({vehicle:{carId,tuningVisuals},condition:climate,onEvent:event=>{if(online===client&&rev===connectionEpoch)onlineEvent(event)}});
+    const relayVisuals={...tuningVisuals,paint:legacyRelayPaint(selectedCar().color,tuningVisuals.paint||0)};
+    client=new NightRunOnline({vehicle:{carId,tuningVisuals:relayVisuals},condition:climate,onEvent:event=>{if(online===client&&rev===connectionEpoch)onlineEvent(event)}});
     online=client;
     if(kind==='solo')await client.solo(route);
     else if(kind==='create')await client.create(route);

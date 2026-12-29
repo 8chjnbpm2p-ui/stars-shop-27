@@ -3,10 +3,8 @@
  */
 import {normalizeTuning,partCost,allSlots,slots} from './tuning.js?v=28';
 
-// Values mirror the five paint finishes in collection.js.
-export const paintColors=Object.freeze([null,0xe9eff2,0x174eca,0xc41324,0x007257,0x21222b]);
-export const paintLevels=Object.freeze(paintColors.map((_,i)=>i));
-const validPaint=n=>Number.isInteger(n)&&n>=0&&n<paintColors.length;
+import {paintColors,paintLevels,validPaint} from './paint-palette.js?v=29';
+export {paintColors,paintLevels};
 export function progressiveTuning(raw={},legacy){
   const tuning=normalizeTuning(raw,legacy);
   // Upgrades are now permanent progression, not a manual part selector.
@@ -35,8 +33,8 @@ export function applyPaint(tuning,collection,level,credits,carId){
   if(cost>balance)return fail('credits');
   const updated=ownedPaints([...owned,level],state);
   if(updated.length>1){
-    // The legacy integer is still available to rendering and online clients.
-    // The explicit owned list controls which separate colors may be applied.
+    // The stable paint ID feeds every local renderer, while the explicit
+    // owned list controls which separately purchased shades may be used.
     state.unlocked.paint=Math.min(slots.paint.max,Math.max(...updated));
     state.installed.paint=level;
   }

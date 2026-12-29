@@ -1,3 +1,4 @@
+import {validPaint} from './paint-palette.js?v=29';
 // Original body plans traced by eye from front, side and rear photographs.
 // Units match the roads, not scale drawings. Positive Z points towards the tail.
 // L,W: half dimensions. H: roof. F,R: axles. r: tyre radius.
@@ -58,9 +59,9 @@ export const plans={
 const stage=n=>Number.isInteger(n)&&n>=0&&n<=5?n:0;
 export function finishLevels(v){
   return {cooling:stage(v?.cooling),gear:stage(v?.gear),stance:stage(v?.stance),rubber:stage(v?.rubber),
-    brakes:stage(v?.brakes),paint:stage(v?.paint),tint:Math.min(3,stage(v?.tint)),interior:Math.min(3,stage(v?.interior))};
+    brakes:stage(v?.brakes),paint:validPaint(v?.paint)?v.paint:0,tint:Math.min(3,stage(v?.tint)),interior:Math.min(3,stage(v?.interior))};
 }
-export const finishKey=v=>Object.values(finishLevels(v)).join('');
+export const finishKey=v=>Object.values(finishLevels(v)).join(':');
 
 // Local coordinates for the existing brake glow and boost jets.
 export function rearLayout(id){

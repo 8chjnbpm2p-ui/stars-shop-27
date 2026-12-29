@@ -6,6 +6,7 @@
 import {cars,DEFAULT_CAR_ID} from './car-catalog.js?v=28';
 import {allSlots} from './tuning.js?v=28';
 import {progressiveTuning,ownedPaints} from './garage-style.js?v=28';
+import {maxPaint} from './paint-palette.js?v=29';
 
 export const CLOUD_KEY='night_run_garage_v1';
 const maxCR=1e9, maxCloud=4096;
@@ -35,7 +36,11 @@ export const emptyGarage=g=>sameGarage(g,{});
 export const summaryGarage=g=>{const v=normalizeGarage(g);return {credits:v.credits,cars:v.owned.length,bonus:v.ownerBonus2026}};
 export function encodeGarage(raw,rev,operation){
   if(!Number.isSafeInteger(rev)||rev<1||typeof operation!=='string'||!/^\w{12,64}$/.test(operation))throw Error('invalid revision');
-  const result=JSON.stringify([1,rev,operation,...canonical(raw)]);
+  const save=canonical(raw);
+  // Original saves still use v1. As soon as a new color is owned, emit v2;
+  // older clients reject that format instead of truncating expanded colors.
+  const version=save[3].some(entry=>entry[2]>63||entry[3]>5)?2:1;
+  const result=JSON.stringify([version,rev,operation,...save]);
   if(result.length>maxCloud)throw Error('garage cloud record too large');
   return result;
 }
@@ -43,19 +48,20 @@ export function decodeGarage(value){
   if(value===''||value===null||value===undefined)return null;
   if(typeof value!=='string'||value.length>maxCloud)throw Error('invalid cloud garage');
   const data=JSON.parse(value);
-  if(!Array.isArray(data)||data.length!==7||data[0]!==1||!Number.isSafeInteger(data[1])||data[1]<1||typeof data[2]!=='string'||!/^\w{12,64}$/.test(data[2]))throw Error('invalid cloud header');
-  const [,rev,operation,credits,equipped,bonus,entries]=data;
+  if(!Array.isArray(data)||data.length!==7||![1,2].includes(data[0])||!Number.isSafeInteger(data[1])||data[1]<1||typeof data[2]!=='string'||!/^\w{12,64}$/.test(data[2]))throw Error('invalid cloud header');
+  const [version,rev,operation,credits,equipped,bonus,entries]=data;
+  const colorMax=version===1?5:maxPaint,maskMax=2**(colorMax+1)-1;
   if(!flag(credits)||credits>maxCR||!ids.has(equipped)||![0,1,2,3].includes(bonus)||!Array.isArray(entries)||entries.length<1||entries.length>ids.size)throw Error('invalid cloud garage');
   const owned=[],parts={},paints={};
   for(const e of entries){
-    if(!Array.isArray(e)||e.length!==4||!ids.has(e[0])||owned.includes(e[0])||typeof e[1]!=='string'||e[1].length!==upgradeSlots.length||!/^[0-5]+$/.test(e[1])||!flag(e[2])||e[2]<1||e[2]>63||!(e[2]&1)||!flag(e[3])||e[3]>5||!(e[2]&(1<<e[3])))throw Error('invalid cloud vehicle');
+    if(!Array.isArray(e)||e.length!==4||!ids.has(e[0])||owned.includes(e[0])||typeof e[1]!=='string'||e[1].length!==upgradeSlots.length||!/^[0-5]+$/.test(e[1])||!flag(e[2])||e[2]<1||e[2]>maskMax||!(e[2]&1)||!flag(e[3])||e[3]>colorMax||!(e[2]&(1<<e[3])))throw Error('invalid cloud vehicle');
     const [id,levels,mask,installedPaint]=e;
     const unlock={},install={};
     upgradeSlots.forEach((slot,i)=>{unlock[slot]=install[slot]=Number(levels[i])});
     // Reject invalid values for smaller accessory slots rather than clamp.
     const legal=progressiveTuning({unlocked:unlock,installed:install});
     if(upgradeSlots.some((slot,i)=>(legal.unlocked[slot]||0)!==Number(levels[i])))throw Error('invalid cloud part');
-    paints[id]=Array.from({length:6},(_,i)=>i).filter(i=>mask&(1<<i));
+    paints[id]=Array.from({length:colorMax+1},(_,i)=>i).filter(i=>mask&(1<<i));
     if(paints[id].length>1){unlock.paint=Math.max(...paints[id]);install.paint=installedPaint}
     owned.push(id);parts[id]={unlocked:unlock,installed:install};
   }

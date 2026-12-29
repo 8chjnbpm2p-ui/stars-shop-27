@@ -1,0 +1,25 @@
+// Reviewed, locally hosted source meshes. Other catalog models remain original.
+export const importedCarManifest=Object.freeze({
+  "mx5": {
+    "author": "Lexyc16",
+    "license": "CC-BY-4.0",
+    "source": "https://sketchfab.com/3d-models/mazda-miata-mx-5-na-d51fcd44b74f4daf8012c41e0400c041",
+    "attribution": "Mazda Miata MX-5 NA by Lexyc16, CC BY 4.0. Deterministic LOD conversion, paint roles and non-vehicle plane removed.",
+    "lods": {
+      "0": "assets/imported/mx5/lod0.nrmesh.json",
+      "1": "assets/imported/mx5/lod1.nrmesh.json",
+      "2": "assets/imported/mx5/lod2.nrmesh.json"
+    }
+  },
+  "vortex": {
+    "author": "Darmstadt Graphics Group GmbH, Eric Chadwick; Unity Fan",
+    "license": "CC-BY-4.0",
+    "source": "https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept",
+    "attribution": "CarConcept ©2024 Darmstadt Graphics Group GmbH and Eric Chadwick, based on the public domain model by Unity Fan (CC BY 4.0). Modified geometry LODs, logo/plate omitted.",
+    "lods": {
+      "0": "assets/imported/vortex/lod0.nrmesh.json",
+      "1": "assets/imported/vortex/lod1.nrmesh.json",
+      "2": "assets/imported/vortex/lod2.nrmesh.json"
+    }
+  }
+});

@@ -1,0 +1,13 @@
+{
+  "mx5": {
+    "author": "Lexyc16",
+    "license": "CC-BY-4.0",
+    "source": "https://sketchfab.com/3d-models/mazda-miata-mx-5-na-d51fcd44b74f4daf8012c41e0400c041",
+    "attribution": "Mazda Miata MX-5 NA by Lexyc16, CC BY 4.0. Deterministic LOD conversion, paint roles and non-vehicle plane removed.",
+    "lods": {
+      "0": "assets/imported/mx5/lod0.nrmesh.json",
+      "1": "assets/imported/mx5/lod1.nrmesh.json",
+      "2": "assets/imported/mx5/lod2.nrmesh.json"
+    }
+  }
+}

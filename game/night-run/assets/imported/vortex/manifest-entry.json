@@ -1,0 +1,13 @@
+{
+  "vortex": {
+    "author": "Darmstadt Graphics Group GmbH, Eric Chadwick; Unity Fan",
+    "license": "CC-BY-4.0",
+    "source": "https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept",
+    "attribution": "CarConcept ©2024 Darmstadt Graphics Group GmbH and Eric Chadwick, based on the public domain model by Unity Fan (CC BY 4.0). Modified geometry LODs, logo/plate omitted.",
+    "lods": {
+      "0": "assets/imported/vortex/lod0.nrmesh.json",
+      "1": "assets/imported/vortex/lod1.nrmesh.json",
+      "2": "assets/imported/vortex/lod2.nrmesh.json"
+    }
+  }
+}

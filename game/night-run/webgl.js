@@ -1,14 +1,15 @@
-import {finishKey,rearLayout} from './coachwork.js?v=33';
-import {drawCredit} from './credit.js?v=33';
+import {finishKey,rearLayout} from './coachwork.js?v=34';
+import {drawCredit} from './credit.js?v=34';
 import * as T from '../../game2/three.module.js';
-import {pad,tex,vehicle,paintMaps,visualKey} from './race-model.js?v=33';
-import {neon,haze,signTile,bitumen,cameraSpec,curveChevron} from './city.js?v=33';
-import {pathAt,derivative,structures,limit,curveWarning,landmarkAt} from './sim.js?v=33';
-import {getCar} from './car-catalog.js?v=33';
-import {District,facade} from './district.js?v=33';
-import {horizon,reflections} from './horizon.js?v=33';
-import {paletteFor,lighting} from './map-palette.js?v=33';
-import {resolveSamples} from './graphics-quality.js?v=33';
+import {pad,tex,vehicle,paintMaps,visualKey} from './race-model.js?v=34';
+import {neon,haze,signTile,bitumen,cameraSpec,curveChevron} from './city.js?v=34';
+import {pathAt,derivative,structures,limit,curveWarning,landmarkAt} from './sim.js?v=34';
+import {getCar} from './car-catalog.js?v=34';
+import {District,facade} from './district.js?v=34';
+import {horizon,reflections} from './horizon.js?v=34';
+import {paletteFor,lighting} from './map-palette.js?v=34';
+import {resolveSamples} from './graphics-quality.js?v=34';
+import {importedMeshReady,importedRearLayout} from './imported-vehicle.js?v=34';
 
 const groundVertex=`
  varying vec2 vRoad;
@@ -341,22 +342,26 @@ export class Metro {
     this.impactReady=false;
     try{renderer.initTexture?.(sparkMap)}catch{}
   }
-  selectHero(id,visuals){
-    const key=getCar(id).id,signature=key+':'+visualKey(visuals)+finishKey(visuals);if(signature===this.heroSignature)return;
+  selectHero(id,visuals,allowImported=false){
+    const key=getCar(id).id,signature=key+':'+visualKey(visuals)+finishKey(visuals)+':'+Number(allowImported);if(signature===this.heroSignature)return;
     for(const part of [...this.hero.children]){this.hero.remove(part);part.geometry.dispose()}
-    for(const {geo,key:material} of vehicle(key,{...visuals,driving:true,lite:this.detail===2,showroom:this.detail===6})){
+    for(const {geo,key:material} of vehicle(key,{...visuals,driving:true,lite:this.detail===2,showroom:this.detail===6,allowImported})){
       const part=new T.Mesh(geo,this.pbr[material]);part.userData.key=material;part.castShadow=true;this.hero.add(part);
     }
-    this.carId=key;this.heroSignature=signature;this.mounts=rearLayout(key);
+    this.carId=key;this.heroSignature=signature;this.mounts=allowImported?(importedRearLayout(key,this.detail===2?0:1)||rearLayout(key)):rearLayout(key);
+    this.r.domElement.dataset.modelSource=allowImported?'imported':'procedural';
   }
   selectOpponent(view){
     const key=getCar(view?.carId).id,opts=view?.tuningVisuals;
-    const signature=key+':'+visualKey(opts)+finishKey(opts);
+    // Freeze mesh choice for the race. A late file never causes a GPU/model
+    // allocation on a moving frame. The next race may use the cached asset.
+    if(this.opponentAssetId!==key){this.opponentAssetId=key;this.opponentImported=importedMeshReady(key,this.detail<5?0:1)}
+    const signature=key+':'+visualKey(opts)+finishKey(opts)+':'+Number(this.opponentImported);
     if(signature===this.opponentSignature)return;
     const car=this.opponent;
     for(const m of [...car.children]){car.remove(m);m.geometry.dispose()}
     this.pbr.peerWindow.uniforms.alpha.value=this.detail>=4?.59+.123*(opts?.tint||0):1;
-    for(const {geo,key:material} of vehicle(key,{...opts,driving:true,lite:this.detail<5})){
+    for(const {geo,key:material} of vehicle(key,{...opts,driving:true,lite:this.detail<5,allowImported:this.opponentImported})){
       const part=new T.Mesh(geo,this.pbr[material==='glass'?'peerWindow':material]);part.castShadow=true;car.add(part);
     }
     this.opponentSignature=signature;
@@ -404,7 +409,11 @@ export class Metro {
     this.bright.setSize(Math.ceil(w/4),Math.ceil(h/4));
   }
   draw(g,stage,show,brake){
-    this.selectHero(g.carId,g.tuningVisuals);this.selectPalette(g.route,g.condition);
+    if(this.assetRace!==g||g.time===0){
+      if(this.assetRace!==g){this.assetRace=g;this.opponentAssetId=null;}
+      this.heroImported=importedMeshReady(g.carId,this.detail===2?0:1);
+    }
+    this.selectHero(g.carId,g.tuningVisuals,this.heroImported);this.selectPalette(g.route,g.condition);
     const {x:w,y:h}=this.res,d=g.d,{f,back,lift,ox,hy,turn,yaw:camYaw,roll:camRoll,pitch:camPitch}=cameraSpec(g,w,h,show);
     const cam=this.cam,ref=this.ref;
     cam.aspect=w/h;cam.fov=360/Math.PI*Math.atan(h*.5/f);

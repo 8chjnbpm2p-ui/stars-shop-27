@@ -1,10 +1,11 @@
-import {workshop} from './workshop.js?v=33';
-import {finishKey,finishLevels} from './coachwork.js?v=33';
+import {workshop} from './workshop.js?v=34';
+import {finishKey,finishLevels} from './coachwork.js?v=34';
 import * as T from '../../game2/three.module.js';
-import {pad,tex,paintMaps,rasterCar,normalizeVisuals,visualKey} from './garage.js?v=33';
-import {showroomVehicle} from './showroom-model.js?v=33';
-import {getCar} from './car-catalog.js?v=33';
-import {graphicsProfile,displayMetrics,drawingBufferSize} from './graphics-quality.js?v=33';
+import {pad,tex,paintMaps,rasterCar,normalizeVisuals,visualKey} from './garage.js?v=34';
+import {showroomVehicle} from './showroom-model.js?v=34';
+import {getCar} from './car-catalog.js?v=34';
+import {graphicsProfile,displayMetrics,drawingBufferSize} from './graphics-quality.js?v=34';
+import {importedMeshReady,importedMeshStatus,preloadImportedVehicle} from './imported-vehicle.js?v=34';
 
 const clamp=(v,lo,hi)=>Math.min(hi,Math.max(lo,v));
 const tau=Math.PI*2;
@@ -207,7 +208,7 @@ export class GarageView{
       }
       if(!fallback)throw Error('No garage renderer');
       this.ctx=fallback;this.mode='lite';this.bad=false;
-      this._buildCar();this.resize();
+      this._buildCar();this._loadImported();this.resize();
     }finally{this.switching=false;this._invalidate()}
   }
   _clearCar(){
@@ -216,7 +217,10 @@ export class GarageView{
     this.meshes=[];this.rasters.clear();this.highPose=null;this.bounds=null;
   }
   _buildCar(){
-    this.meshes=showroomVehicle(this.carId,{...this.visuals,showroom:true,lite:this.mode==='lite'});
+    const lod=this.mode==='lite'?0:2,ready=importedMeshReady(this.carId,lod);
+    this.canvas.dataset.modelSource=ready?'imported':'procedural';
+    this.canvas.dataset.modelState=importedMeshStatus(this.carId,lod);
+    this.meshes=showroomVehicle(this.carId,{...this.visuals,showroom:true,lite:this.mode==='lite',allowImported:ready});
     this.bounds=modelBounds(this.meshes);
     if(this.mode==='webgl'){
       this.materials.glass.opacity=.38+.143*(this.visuals.tint||0);
@@ -231,13 +235,26 @@ export class GarageView{
       this.car.add(m)
     }
   }
+  _loadImported(){
+    const id=this.carId,lod=this.mode==='lite'?0:2,signature=this.signature;
+    if(importedMeshReady(id,lod)||importedMeshStatus(id,lod)==='procedural')return;
+    const load=preloadImportedVehicle(id,lod);
+    this.canvas.dataset.modelState=importedMeshStatus(id,lod);
+    load.then(ready=>{
+      if(this.disposed||id!==this.carId||signature!==this.signature||lod!==(this.mode==='lite'?0:2))return;
+      this.canvas.dataset.modelState=importedMeshStatus(id,lod);
+      if(ready&&this.canvas.dataset.modelSource!=='imported'){
+        this._clearCar();this._buildCar();this._invalidate();
+      }
+    });
+  }
   setCar(id,visuals={}){
     if(this.disposed)return;
     const key=getCar(id).id,v={...normalizeVisuals(visuals),...finishLevels(visuals)},signature=key+':'+visualKey(v)+finishKey(v);
     if(signature===this.signature&&this.meshes.length)return;
     if(key!==this.carId)this.zoom=1;
     this.carId=key;this.visuals=v;this.signature=signature;
-    this._clearCar();this._buildCar();this._invalidate();
+    this._clearCar();this._buildCar();this._loadImported();this._invalidate();
   }
   resize(width,height){
     if(this.disposed)return;

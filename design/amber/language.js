@@ -155,6 +155,6 @@
 // Keep the game card in sync with the Mini App language. Load no 3D code here.
 if (document.getElementById('gameLibrary')) {
   const nightCard = document.createElement('script');
-  nightCard.src = new URL('../../game/night-run/entry.js?v=33', document.currentScript.src).href;
+  nightCard.src = new URL('../../game/night-run/entry.js?v=34', document.currentScript.src).href;
   document.body.appendChild(nightCard);
 }

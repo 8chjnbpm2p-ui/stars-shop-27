@@ -1,6 +1,7 @@
 import {openAtlas} from './route-map.js?v=21';
 import {bindWheel} from './controls.js?v=21';
-import {Race,limit,routes} from './sim.js?v=22';
+import {Race,limit,routes} from './sim.js?v=24';
+import {drivingPerformance} from './performance.js?v=24';
 import {Weather} from './city.js?v=21';
 import {Lite} from './lite.js?v=21';
 import {Metro} from './webgl.js?v=21';
@@ -41,7 +42,7 @@ const normalizeGarage=raw=>{
   const owned=[...new Set([defaultCar,...(Array.isArray(g.owned)?g.owned.filter(v=>typeof v==='string'&&valid.has(v)):[])])];
   const parts={};
   for(const id of owned)parts[id]=normalizeTuning(g.parts?.[id],g.levels?.[id]);
-  return {version:2,credits:validInt(g.credits,0,1e9),owned,equipped:owned.includes(g.equipped)?g.equipped:defaultCar,parts};
+  return {version:2,credits:validInt(g.credits,0,1e9),owned,equipped:owned.includes(g.equipped)?g.equipped:defaultCar,parts,ownerBonus2026:g.ownerBonus2026===true};
 };
 let garage=normalizeGarage(read(walletKey,{})),bankedRaceCredits=0,finishBonus=0,bonusPaid=false,garageObserver=null,garageRenderer=null,garageResizeObserver=null,garageCurrent=garage.equipped;
 function saveGarage(){garage=normalizeGarage(garage);save(walletKey,garage);for(const id of ['garageFunds','garageBalance'])if(el(id))el(id).textContent=creditFmt(garage.credits)}
@@ -309,11 +310,11 @@ function renderGarage(preserveScroll=true){
   };
   const list=el('garageParts'),scroll=preserveScroll?list.scrollTop:0;list.replaceChildren();
   const measures=document.createElement('div');measures.className='garage-specs';
-  measures.title=t('Характеристики относительно стандартного Vortex','Standart Vortex bilan taqqoslash');
-  for(const key of ['speed','accel','grip','nitro','armor']){
+  measures.title=t('Игровые характеристики выбранной трассы','Tanlangan yo‘lning o‘yin xususiyatlari');
+  const perf=drivingPerformance(car.id,stats,routes[route]);
+  for(const [label,amount] of [[t('Макс. скорость','Maks. tezlik'),Math.round(perf.cruise*3.6)+t(' км/ч',' km/h')],[t('0–100 км/ч','0–100 km/h'),perf.zeroTo100.toFixed(1)+t(' с',' s')],[t('С нитро','Nitro bilan'),Math.round(perf.boosted*3.6)+t(' км/ч',' km/h')]]){
     const box=document.createElement('div'),value=document.createElement('b');
-    box.textContent=statNames[key][lang];
-    value.textContent=Math.round(stats[key]*100)+'%';box.append(value);measures.append(box)
+    box.textContent=label;value.textContent=amount;box.append(value);measures.append(box)
   }
   el('garageStats').replaceChildren(measures);
   if(!owned){const note=document.createElement('p');note.className='tune-lock';
@@ -358,6 +359,28 @@ function renderGarage(preserveScroll=true){
   else if(!el('garageFallback').hidden)showGarageFallback();
 }
 function carDetail(id){if(view!=='garage')garageMenu();garageCurrent=id;fillGarage()}
+function ownerBonus(){
+  const p=panel('options',t('Код бонуса','Bonus kodi'));
+  const field=document.createElement('input');field.type='text';field.placeholder='NR-…';field.maxLength=32;field.autocomplete='off';field.autocapitalize='characters';field.spellcheck=false;field.setAttribute('aria-label',t('Личный код','Shaxsiy kod'));p.page.append(field);
+  const msg=document.createElement('p');msg.setAttribute('role','status');p.page.append(msg);
+  const button=p.button(t('Активировать','Faollashtirish'),async()=>{
+    if(button.disabled)return;button.disabled=true;
+    try{
+      if(!telegramAccountId()||!hasTelegramAuth())throw Error(t('Открой игру в Telegram.','Telegramda o‘yin oching.'));
+      const value=field.value.trim().toUpperCase();
+      if(!/^NR-[0-9A-F]{16}$/.test(value))throw Error(t('Неверный код.','Noto‘g‘ri kod.'));
+      const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value))),b=>b.toString(16).padStart(2,'0')).join('');
+      if(hash!=='8ed821533760949f7f2de7a541c892a79aa335c64fa0727f267af3e4ee4c0fcb')throw Error(t('Неверный код.','Noto‘g‘ri kod.'));
+      const latest=normalizeGarage(read(walletKey,{}));
+      if(latest.ownerBonus2026)throw Error(t('Бонус уже получен.','Bonus olingan.'));
+      latest.credits=validInt(latest.credits+100000,0,1e9);latest.ownerBonus2026=true;
+      localStorage.setItem(storage+walletKey,JSON.stringify(latest));
+      garage=latest;saveGarage();field.value='';msg.textContent=t('Начислено +100 000 CR.','+100 000 CR qo‘shildi.');field.disabled=true;return;
+    }catch(e){msg.textContent=e.message||t('Не удалось начислить.','Bonus berilmadi.')}
+    button.disabled=false;
+  },true);
+  p.button(backLabel,settings);
+}
 function settings(){
   const p=panel('options',t('Настройки','Sozlamalar'));
   const modes=[t('Авто','Avto'),t('Высокая','Yuqori'),t('Низкая','Past'),t('Средняя','O‘rta'),t('Ультра','Ultra')];
@@ -377,6 +400,7 @@ function settings(){
   p.pick(t('Звук','Ovoz'),muted?t('Выкл.','O‘chiq'):t('Вкл.','Yoqiq'),()=>{soundChange();settings()});
   p.pick(t('Эффекты','Effektlar'),reduced?t('Мягкие','Yumshoq'):t('Полные','To‘liq'),()=>{reduced=!reduced;save('calm',reduced);settings()});
   p.button(t('Сравнить эффекты','Effektlarni solishtirish'),labOpen);
+  if(hasTelegramAuth()&&!garage.ownerBonus2026)p.button(t('Код бонуса','Bonus kodi'),ownerBonus);
   p.button(backLabel,toHome,true)
 }
 function help(){
@@ -832,6 +856,7 @@ window.addEventListener('keydown',e=>{
 window.addEventListener('keyup',e=>pedal('',e.code,false));
 document.addEventListener('pointerdown',()=>{if(!muted&&['lobby','count','run'].includes(view)&&(!sound||sound.state!=='running'))soundStart()},{passive:true});
 document.addEventListener('contextmenu',e=>e.preventDefault());
+for(const type of ['dblclick','gesturestart','gesturechange'])document.addEventListener(type,e=>{if(!e.target.closest?.('input,textarea,select'))e.preventDefault()},{passive:false});
 el('prev').onclick=()=>track(-1);el('next').onclick=()=>track(1);
 el('exit').hidden=!embedded;el('exit').onclick=back;
 el('garageOpen').onclick=garageMenu;el('garageBack').onclick=garageBack;el('garagePrev').onclick=()=>moveGarage(-1);el('garageNext').onclick=()=>moveGarage(1);el('mapSelect').onclick=maps;el('help').onclick=help;el('config').onclick=settings;el('sound').onclick=soundChange;el('raceSound').onclick=soundChange;

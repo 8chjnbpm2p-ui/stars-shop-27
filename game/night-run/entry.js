@@ -32,13 +32,16 @@
   new MutationObserver(translate).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
   const api=window.Telegram?.WebApp;
   const events=['safeAreaChanged','contentSafeAreaChanged','fullscreenChanged','viewportChanged'];
-  let frame,oldOverflow,hadBack,swipes,nativeColors;
+  let frame,oldOverflow,hadBack,swipes,nativeColors,oldViewport;
+  const viewport=document.querySelector('meta[name="viewport"]');
   function sync(){
     if(!frame)return;
     const vv=window.visualViewport;
-    const w=Math.ceil(Math.max(1,vv?.width||innerWidth)),h=Math.ceil(Math.max(1,vv?.height||innerHeight));
-    frame.style.setProperty('left',Math.max(0,vv?.offsetLeft||0)+'px','important');
-    frame.style.setProperty('top',Math.max(0,vv?.offsetTop||0)+'px','important');
+    let editing=false;try{editing=!!frame.contentDocument?.activeElement?.matches('input,textarea')}catch{}
+    const follow=!!(vv&&editing);
+    const w=Math.ceil(Math.max(1,follow?vv.width:Math.max(innerWidth,vv?.width||0))),h=Math.ceil(Math.max(1,follow?vv.height:Math.max(innerHeight,vv?.height||0)));
+    frame.style.setProperty('left',(follow?Math.max(0,vv.offsetLeft):0)+'px','important');
+    frame.style.setProperty('top',(follow?Math.max(0,vv.offsetTop):0)+'px','important');
     frame.style.setProperty('width',w+'px','important');
     frame.style.setProperty('height',h+'px','important');
     let root;try{root=frame?.contentDocument?.documentElement}catch{return;}
@@ -60,6 +63,7 @@
     if(!frame)return;
     const old=frame;frame=null;old.remove();
     document.body.style.overflow=oldOverflow;
+    if(viewport&&oldViewport!=null)viewport.content=oldViewport;
     document.documentElement.classList.remove('night-run-open');
     window.removeEventListener('resize',syncLater);
     window.removeEventListener('orientationchange',syncLater);
@@ -79,18 +83,19 @@
   });
   function openRace(invitedRoom='',trusted=false){
     if(frame)return;
-    const url=new URL('game.html?v=23',base);
+    const url=new URL('game.html?v=24',base);
     url.searchParams.set('lang',uz()?'uz':'ru');
     if(/^NR[0-9A-F]{8}$/.test(invitedRoom))url.searchParams.set('nr_room',invitedRoom);
     frame=document.createElement('iframe');
     frame.id='nightRunFrame';frame.title='Night Run';frame.allow='fullscreen';frame.src=url.href;
     frame.style.cssText='display:block!important;position:fixed!important;inset:0 auto auto 0!important;width:100vw!important;height:100dvh!important;min-width:0!important;min-height:0!important;max-width:none!important;max-height:none!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;transform:none!important;z-index:2147483646;background:#070c1c;box-sizing:border-box';
     oldOverflow=document.body.style.overflow;document.body.style.overflow='hidden';
+    oldViewport=viewport?.content;if(viewport)viewport.content='width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover';
     if(!document.querySelector('#nightRunViewportStyle')){
-      const style=document.createElement('style');style.id='nightRunViewportStyle';style.textContent='html.night-run-open,html.night-run-open body{background:#070c1c!important;overflow:hidden!important;overscroll-behavior:none!important;margin:0!important;padding:0!important}html.night-run-open body>.app,html.night-run-open body>.bottom-nav{visibility:hidden!important}';document.head.appendChild(style);
+      const style=document.createElement('style');style.id='nightRunViewportStyle';style.textContent='html.night-run-open,html.night-run-open body{background:#070c1c!important;overflow:hidden!important;overscroll-behavior:none!important;margin:0!important;padding:0!important;min-height:100%!important;touch-action:none!important}html.night-run-open body>.app,html.night-run-open body>.bottom-nav{visibility:hidden!important}html.night-run-open body::before,html.night-run-open body::after{visibility:hidden!important}';document.head.appendChild(style);
     }
     document.documentElement.classList.add('night-run-open');
-    nativeColors=[['setBackgroundColor',api?.backgroundColor],['setHeaderColor',api?.headerColor],['setBottomBarColor',api?.bottomBarColor]];paintNative('#070c1c');
+    nativeColors=[['setBackgroundColor',api?.backgroundColor||'#faf9f6'],['setHeaderColor',api?.headerColor||'#faf9f6'],['setBottomBarColor',api?.bottomBarColor||'#fffdfa']];paintNative('#070c1c');
     frame.onload=()=>{syncLater();frame?.contentWindow?.focus()};
     document.body.appendChild(frame);syncLater();
     window.addEventListener('resize',syncLater);

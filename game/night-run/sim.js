@@ -1,5 +1,6 @@
 // All distances are metres, times seconds, velocities metres per second.
 // This module owns the rules, never reads the DOM, and runs identically on both renderers.
+import {drivingPerformance,performanceProfiles} from './performance.js?v=24';
 export const lanes=[-5.4,-1.8,1.8,5.4];
 export const routes=[
   // IDs 0–2 are stable: their records and original lengths remain valid.
@@ -136,7 +137,7 @@ export class Race{
     this.id=Number.isInteger(id)&&routes[id]?id:0;this.route=routes[this.id];this.random=randomSource(this.route.seed);
     this.condition=conditionsFor(this.route,options?.condition);
     this.carId=typeof options?.carId==='string'&&/^[a-z0-9_-]{1,32}$/.test(options.carId)?options.carId:'vortex';
-    this.stats=normalizeStats(options?.stats);this.tuningVisuals=options?.tuningVisuals&&typeof options.tuningVisuals==='object'?{...options.tuningVisuals}:{};
+    this.stats=normalizeStats(options?.stats);this.performance=options.carId&&Object.hasOwn(performanceProfiles,this.carId)?drivingPerformance(this.carId,this.stats,this.route):null;this.tuningVisuals=options?.tuningVisuals&&typeof options.tuningVisuals==='object'?{...options.tuningVisuals}:{};
     this.playerNumber=options.playerNumber===1||options.playerNumber===2?options.playerNumber:0;
     this.duel=!!this.playerNumber;this.pursued=!this.duel||options.pursued!==false;
     this.lane=this.playerNumber===2?2:1;this.x=lanes[this.lane];this.vel=0;this.speed=24;this.d=0;this.time=0;
@@ -215,7 +216,7 @@ export class Race{
     const stats=this.stats;
     const traction=stats.grip*(this.condition==='rain'?.88:1);
     const inertia=limit(Math.sqrt(1450/this.mass),.79,1.19);
-    const cap=Math.min(maxSpeed,this.route.reach*stats.speed+(nitro?24*Math.sqrt(stats.nitro):0));
+    const cap=this.performance?(nitro?this.performance.boosted:this.performance.cruise):Math.min(maxSpeed,this.route.reach*stats.speed+(nitro?24*Math.sqrt(stats.nitro):0));
     const oldSpeed=this.speed;
     // The original lane assist and older callers have an automatic throttle.
     // A manual accelerator can coast to a stop. Braking always overrides gas.
@@ -223,8 +224,8 @@ export class Race{
     else if(keys.gas===false&&!nitro){
       this.speed=Math.max(0,this.speed-(.78+.00094*this.speed*this.speed)*t);
     }else{
-      const pull=nitro?28:(this.speed<9?12:10.5)*(this.shiftTime>0?.64:1);
-      this.speed+=limit((cap-this.speed)*2.05,-29,pull*stats.accel)*t;
+      const pull=this.performance?(nitro?this.performance.accel*1.7+3:this.performance.accel)*(this.shiftTime>0?.78:1): (nitro?28:(this.speed<9?12:10.5)*(this.shiftTime>0?.64:1))*stats.accel;
+      this.speed+=limit((cap-this.speed)*2.05,-29,pull)*t;
     }
     this.speed=limit(this.speed,0,maxSpeed);
     this.d+=(oldSpeed+this.speed)*.5*t;
@@ -260,7 +261,7 @@ export class Race{
     this.x=limit(this.x+this.vel*t,-5.58,5.58);
     if(Math.abs(this.x)>=5.58&&this.x*this.vel>0)this.vel=0;
     if(analog)this.lane=limit(Math.round((this.x+5.4)/3.6),0,3);
-    const ratio=this.route.reach*stats.speed/49;
+    const ratio=(this.performance?.cruise??(this.route.reach*stats.speed))/49;
     const redline=[0,13,23,34,45,57,74,97];
     this.shiftTime=fall(this.shiftTime,t);
     const before=this.gear;
@@ -285,7 +286,8 @@ export class Race{
     this.nitro=limit(this.nitro+t*(nitro?-30/this.stats.nitro:1.25*this.stats.nitro),0,100);
     this.drive(t,keys,nitro);
     const pressure=this.id===2?this.route.pressure+this.level*2.8:this.route.pressure+this.level*.9;
-    this.rivalV+=limit((this.route.reach+pressure-this.rivalV)*2,-22,10.2)*t;
+    const pursuitBase=this.performance&&!this.duel?Math.min(this.route.reach,this.performance.cruise-2.2):this.route.reach;
+    this.rivalV+=limit((pursuitBase+pressure-this.rivalV)*2,-22,10.2)*t;
     this.gap=this.pursued?limit(this.gap+t*(this.speed-this.rivalV),0,110):110;
     this._retireAhead();
     const npcPool=[...this.cars,...this.policeCars.filter(p=>p.active!==false)];
@@ -400,7 +402,8 @@ export class Race{
       if(traffic.some(b=>b!==p&&Math.abs(b.z-oldZ)<npcGap+Math.abs(p.v-b.v)*t&&Math.abs(nextX-b.x)<npcSide&&Math.abs(oldX-b.x)>=npcSide)){
         nextX=oldX;p.vel=0;p.decision=Math.min(p.decision,.18);
       }
-      let target=this.route.reach+pressure+2.7+.9*p.index;
+      const pursuitBase=this.performance&&!this.duel?Math.min(this.route.reach,this.performance.cruise-2.2):this.route.reach;
+      let target=pursuitBase+pressure+2.7+.9*p.index;
       // Brake before reaching the back of a racer, regardless of lane.
       // A small closing speed still allows bumper contact when the player slows.
       const ahead=Math.max(0,ceiling-oldZ);

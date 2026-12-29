@@ -1,8 +1,6 @@
 
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
-const SOURCE=readFileSync(new URL('../game/night-run/sim.js',import.meta.url),'utf8');
-const {Race,routes,lanes,maxSpeed}=await import('data:text/javascript;base64,'+Buffer.from(SOURCE).toString('base64'));
+import {Race,routes,lanes,maxSpeed} from '../game/night-run/sim.js';
 function pilot(r, dt){
   // Determine lane from time-to-contact with traffic moving along the road.
   const candidates=lanes.map((x, i)=>{

@@ -13,8 +13,9 @@ import {progressiveTuning,ownedPaints,paintCost,applyPaint,paintColors,paintLeve
 import {GarageView} from './garage-view.js?v=26';
 import {carPreview} from './showroom-model.js?v=26';
 import {NightRunMusic} from './music.js?v=26';
-import {NightRunOnline,leaderboard,hasTelegramAuth,telegramAccountId,syncOfflineRecords} from './online.js?v=26';
+import {NightRunOnline,leaderboard,hasTelegramAuth,telegramAccountId,syncOfflineRecords,telegramGarageCloud} from './online.js?v=26';
 import {RecordSync} from './record-sync.js?v=26';
+import {GarageSync,normalizeGarage,CLOUD_KEY,summaryGarage} from './garage-sync.js?v=27';
 
 const el=id=>document.getElementById(id);
 const nrQuery=new URLSearchParams(location.search);
@@ -34,23 +35,23 @@ function save(key,v){try{localStorage.setItem(storage+key,JSON.stringify(v))}cat
 let recordStorage=null;try{recordStorage=window.localStorage}catch{}
 const records=new RecordSync({storage:recordStorage,prefix:storage,routes,account:telegramAccountId(),getAccount:telegramAccountId,submit:syncOfflineRecords,online:()=>navigator.onLine!==false});
 const embedded=window.parent!==window;
-const walletKey='garageEarned';
 const creditLabel='CR';
 const creditFmt=n=>Math.floor(n).toLocaleString(lang?'uz-UZ':'ru-RU')+' '+creditLabel;
 const validInt=(n,lo,hi)=>Number.isFinite(n)?limit(Math.floor(n),lo,hi):lo;
-const defaultCar='vortex';
-const normalizeGarage=raw=>{
-  const g=raw&&typeof raw==='object'?raw:{};const valid=new Set(cars.map(c=>c.id));
-  const owned=[...new Set([defaultCar,...(Array.isArray(g.owned)?g.owned.filter(v=>typeof v==='string'&&valid.has(v)):[])])];
-  const parts={},paints={};
-  for(const id of owned){
-    parts[id]=progressiveTuning(g.parts?.[id],g.levels?.[id]);
-    paints[id]=ownedPaints(g.paints?.[id],parts[id]);
-  }
-  return {version:2,credits:validInt(g.credits,0,1e9),owned,equipped:owned.includes(g.equipped)?g.equipped:defaultCar,parts,paints,ownerBonus2026:g.ownerBonus2026===true};
-};
-let garage=normalizeGarage(read(walletKey,{})),bankedRaceCredits=0,finishBonus=0,bonusPaid=false,garageObserver=null,garageRenderer=null,garageResizeObserver=null,garageCurrent=garage.equipped;
-function saveGarage(){garage=normalizeGarage(garage);save(walletKey,garage);for(const id of ['garageFunds','garageBalance'])if(el(id))el(id).textContent=creditFmt(garage.credits)}
+const garageSync=new GarageSync({
+  storage:recordStorage,prefix:storage,account:telegramAccountId(),getAccount:telegramAccountId,
+  cloud:telegramGarageCloud(CLOUD_KEY),online:()=>navigator.onLine!==false,
+  canSync:()=>!document.hidden&&!['run','count','pause','wreck'].includes(view),
+  onChange:next=>{
+    const was=garage.equipped;garage=next;
+    if(garageCurrent===was)garageCurrent=garage.equipped;
+    paintPreview=null;updateGarageFunds();
+    if(view==='garage')renderGarage(false);else if(view==='home')menu()
+  },onStatus:updateGarageSyncStatus
+});
+let garage=garageSync.current(),bankedRaceCredits=0,finishBonus=0,bonusPaid=false,garageObserver=null,garageRenderer=null,garageResizeObserver=null,garageCurrent=garage.equipped;
+function updateGarageFunds(){for(const id of ['garageFunds','garageBalance'])if(el(id))el(id).textContent=creditFmt(garage.credits)}
+function saveGarage(){garage=normalizeGarage(garage);garageSync.capture(garage);updateGarageFunds()}
 function creditRun(){
   if(!race)return 0;const earned=validInt(race.credits,0,1e8),delta=earned-bankedRaceCredits;
   if(delta>0){garage.credits=validInt(garage.credits+delta,0,1e9);bankedRaceCredits=earned;saveGarage();return delta}
@@ -166,6 +167,7 @@ function mode(name){
   if(['count','run'].includes(name)&&!muted)music?.start();else music?.pause();
   if(name!=='run')loseKeys();
   if(name==='home')menu();
+  if(['home','garage','end'].includes(name))garageSync.schedule(180,true);
   if(task)cancelAnimationFrame(task);task=0;
   last=0;schedule()
 }
@@ -413,15 +415,50 @@ function ownerBonus(){
       if(!/^NR-[0-9A-F]{16}$/.test(value))throw Error(t('Неверный код.','Noto‘g‘ri kod.'));
       const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value))),b=>b.toString(16).padStart(2,'0')).join('');
       if(hash!=='8ed821533760949f7f2de7a541c892a79aa335c64fa0727f267af3e4ee4c0fcb')throw Error(t('Неверный код.','Noto‘g‘ri kod.'));
-      const latest=normalizeGarage(read(walletKey,{}));
+      // A cloud-backed fresh snapshot prevents redeeming a consumed bonus on
+      // another device. A cloud conflict must be resolved first.
+      if(!await garageSync.flush()||garageSync.conflict)throw Error(t('Сначала синхронизируй облачный гараж.','Avval bulutli garajni sinxronlang.'));
+      const latest=garageSync.current();
       if(latest.ownerBonus2026)throw Error(t('Бонус уже получен.','Bonus olingan.'));
       latest.credits=validInt(latest.credits+100000,0,1e9);latest.ownerBonus2026=true;
-      localStorage.setItem(storage+walletKey,JSON.stringify(latest));
-      garage=latest;saveGarage();field.value='';msg.textContent=t('Начислено +100 000 CR.','+100 000 CR qo‘shildi.');field.disabled=true;return;
+      garage=latest;saveGarage();field.value='';msg.textContent=t('Начислено +100 000 CR.','+100 000 CR qo‘shildi.');field.disabled=true;
+      await garageSync.flush();return;
     }catch(e){msg.textContent=e.message||t('Не удалось начислить.','Bonus berilmadi.')}
     button.disabled=false;
   },true);
   p.button(backLabel,settings);
+}
+function garageSyncLabel(status){
+  return ({synced:t('Сохранён','Saqlandi'),pending:t('Сохранение…','Saqlanmoqda…'),loading:t('Загрузка…','Yuklanmoqda…'),offline:t('Локально · нет связи','Mahalliy · aloqa yo‘q'),conflict:t('Две версии','Ikki nusxa'),unavailable:t('Облако недоступно','Bulut mavjud emas'),guest:t('Гость','Mehmon')})[status]||t('Локально','Mahalliy')
+}
+function updateGarageSyncStatus(status){
+  const notice=el('garageSyncNotice');if(notice)notice.hidden=status!=='conflict';
+  const indicator=el('garageSyncState');if(indicator)indicator.textContent=garageSyncLabel(status);
+  const setting=el('garageSyncOpen');if(setting){const label=setting.querySelector('b');if(label)label.textContent=garageSyncLabel(status)}
+}
+function garageCloudPanel(){
+  const p=panel('options',t('Облачный гараж','Bulutli garaj'));
+  const state=p.text(garageSyncLabel(garageSync.status));state.id='garageSyncState';
+  const fmt=g=>{const s=summaryGarage(g);return creditFmt(s.credits)+' · '+s.cars+t(' авто',' mashina')};
+  if(garageSync.conflict){
+    p.text(t('Найдены разные сохранения. Выбери одну версию целиком: баланс и покупки не суммируются. Прежняя локальная копия сохранится как резервная.','Turli saqlanmalar topildi. Bitta nusxani tanlang: balans va xaridlar qo‘shilmaydi. Eski mahalliy nusxa zaxirada qoladi.'));
+    p.metric(t('На устройстве','Qurilmada'),fmt(garageSync.current()));
+    p.metric(t('В Telegram','Telegramda'),fmt(garageSync.conflict.garage));
+    const resolve=async choice=>{
+      for(const b of p.page.querySelectorAll('button'))b.disabled=true;
+      await garageSync.resolve(choice);
+      if(el('garageSyncState')===state)garageCloudPanel()
+    };
+    p.button(t('Использовать Telegram','Telegram nusxasini tanlash'),()=>resolve('cloud'),true);
+    p.button(t('Сохранить эту версию в Telegram','Bu nusxani Telegramga saqlash'),()=>resolve('device'));
+  }else{
+    p.metric(t('Гараж','Garaj'),fmt(garageSync.current()));
+    p.text(t('Машины, CR, улучшения и цвет сохраняются для твоего аккаунта Telegram. Без связи игра сохраняется на устройстве.','Mashinalar, CR, yangilanishlar va rang Telegram hisobingiz uchun saqlanadi. Aloqasiz qurilmada saqlanadi.'));
+    p.button(t('Обновить сейчас','Hozir yangilash'),async()=>{
+      await garageSync.flush();if(el('garageSyncState')===state)garageCloudPanel()
+    },true);
+  }
+  p.button(backLabel,settings)
 }
 function settings(){
   const p=panel('options',t('Настройки','Sozlamalar'));
@@ -442,7 +479,10 @@ function settings(){
   p.pick(t('Звук','Ovoz'),muted?t('Выкл.','O‘chiq'):t('Вкл.','Yoqiq'),()=>{soundChange();settings()});
   p.pick(t('Эффекты','Effektlar'),reduced?t('Мягкие','Yumshoq'):t('Полные','To‘liq'),()=>{reduced=!reduced;save('calm',reduced);settings()});
   p.button(t('Сравнить эффекты','Effektlarni solishtirish'),labOpen);
-  if(hasTelegramAuth()&&!garage.ownerBonus2026)p.button(t('Код бонуса','Bonus kodi'),ownerBonus);
+  if(hasTelegramAuth()){
+    const sync=p.pick(t('Облачный гараж','Bulutli garaj'),garageSyncLabel(garageSync.status),garageCloudPanel);sync.id='garageSyncOpen';
+    if(!garage.ownerBonus2026)p.button(t('Код бонуса','Bonus kodi'),ownerBonus)
+  }
   p.button(backLabel,toHome,true)
 }
 function help(){
@@ -847,10 +887,12 @@ function back(){
   else toHome()
 }
 window.nightRunBack=back;
-window.addEventListener('pagehide',()=>{records.close();disposeGarage();leaveOnline();music?.dispose();music=null;sound?.close().catch(()=>{});sound=motor=volume=gain=null});
-document.addEventListener('visibilitychange',()=>{if(document.hidden){if(onlineKind==='friend'){loseKeys();music?.pause()}else pause();last=0}else{records.schedule(100,true);if(view==='run'&&!muted)music?.start();schedule()}});
-window.addEventListener('online',()=>{records.schedule(100,true)});
-window.addEventListener('pageshow',e=>{if(e.persisted)records.resume()});
+window.nightRunFlushGarage=()=>garageSync.flush(); // parent may allow a bounded final upload before removing iframe
+window.addEventListener('pagehide',()=>{garageSync.close();records.close();disposeGarage();leaveOnline();music?.dispose();music=null;sound?.close().catch(()=>{});sound=motor=volume=gain=null});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){if(onlineKind==='friend'){loseKeys();music?.pause()}else pause();last=0}else{records.schedule(100,true);garageSync.schedule(100,true);if(view==='run'&&!muted)music?.start();schedule()}});
+window.addEventListener('online',()=>{records.schedule(100,true);garageSync.schedule(100,true)});
+window.addEventListener('pageshow',e=>{if(e.persisted){records.resume();garageSync.resume()}});
+window.addEventListener('focus',()=>garageSync.schedule(100,true));
 window.addEventListener('blur',()=>{if(onlineKind==='friend')loseKeys();else pause()});
 window.addEventListener('resize',()=>{garageRenderer?.resize();if(painter){size();if(race&&view!=='home')paint(0)}});
 function pedal(id,key,pressed){
@@ -913,12 +955,14 @@ el('garageStrip').addEventListener('wheel',e=>{
   if(Math.abs(e.deltaY)>Math.abs(e.deltaX)){e.preventDefault();e.currentTarget.scrollLeft+=e.deltaY}
 },{passive:false});
 el('start').onclick=start;el('pause').onclick=pause;el('ranking').onclick=showRanking;
+el('garageSyncNotice').onclick=garageCloudPanel;
 el('before').onclick=()=>labStep(-1);el('after').onclick=()=>labStep(1);
 el('labClose').onclick=settings;
 menu();soundIcon();el('start').disabled=false;
 // Wake the existing free server independently of the start button. No Telegram data is sent here.
 if(hasTelegramAuth())fetch('https://starsshopbot27.onrender.com/health',{mode:'no-cors',credentials:'omit',cache:'no-store'}).catch(()=>{});
 records.schedule(700);
+el('garageSyncNotice').textContent=t('Две версии гаража · выбрать','Ikki garaj nusxasi · tanlash');updateGarageSyncStatus(garageSync.status);garageSync.schedule(100);
 const incomingRoom=(nrQuery.get('nr_room')||'').toUpperCase();
 if(validRoom(incomingRoom)){
   if(hasTelegramAuth())connectOnline('join',incomingRoom);

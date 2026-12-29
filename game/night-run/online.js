@@ -19,6 +19,24 @@ export function telegramAccountId(){
     return Number.isSafeInteger(user?.id)&&user.id>0?String(user.id):'';
   }catch{return ''}
 }
+// Same-origin Telegram parent owns the native CloudStorage bridge.
+// The platform itself scopes this storage to the bot and signed Telegram user.
+export function telegramGarageCloud(key){
+  const candidates=[];
+  try{if(window.parent!==window&&window.parent.location.origin===window.location.origin)candidates.push(window.parent.Telegram?.WebApp)}catch{}
+  candidates.push(window.Telegram?.WebApp);
+  const webapp=candidates.find(app=>app&&app.initData===initData()&&typeof app.CloudStorage?.getItem==='function'&&typeof app.CloudStorage?.setItem==='function'&&(!app.isVersionAtLeast||app.isVersionAtLeast('6.9')));
+  if(!webapp||!telegramAccountId())return null;
+  const api=webapp.CloudStorage;
+  const call=(method,args)=>new Promise((resolve,reject)=>{
+    let settled=false;
+    const finish=(err,value)=>{if(settled)return;settled=true;clearTimeout(timer);if(err)reject(Error('CloudStorage unavailable'));else resolve(value)};
+    const timer=setTimeout(()=>finish('timeout'),8000);
+    try{api[method](...args,finish)}catch(e){finish(e)}
+  });
+  return {get:()=>call('getItem',[key]).then(v=>{if(v==null||typeof v==='string')return v||'';throw Error('Invalid cloud value')}),
+    set:value=>call('setItem',[key,value]).then(ok=>{if(ok!==true)throw Error('CloudStorage write failed');return true})}
+}
 export async function syncOfflineRecords(records){
   const raw=initData();if(!raw)throw Error('Открой игру через Telegram.');
   if(!Array.isArray(records)||records.length<1||records.length>8)throw Error('Неизвестные рекорды.');

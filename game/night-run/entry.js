@@ -32,7 +32,7 @@
   new MutationObserver(translate).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
   const api=window.Telegram?.WebApp;
   const events=['safeAreaChanged','contentSafeAreaChanged','fullscreenChanged','viewportChanged'];
-  let frame,oldOverflow,hadBack,swipes,nativeColors,oldViewport;
+  let frame,closingFrame,oldOverflow,hadBack,swipes,nativeColors,oldViewport;
   const viewport=document.querySelector('meta[name="viewport"]');
   function sync(){
     if(!frame)return;
@@ -78,8 +78,20 @@
     }catch{}
     card.focus({preventScroll:true})
   }
+  async function requestClose(){
+    const old=frame;
+    if(!old||closingFrame===old)return;
+    closingFrame=old;
+    // Give the already-persisted save a short opportunity to sync through the
+    // native parent API. Never trap the user: offline work retries next open.
+    try{
+      const flush=old.contentWindow?.nightRunFlushGarage;
+      if(typeof flush==='function')await Promise.race([flush(),new Promise(resolve=>setTimeout(resolve,1000))]);
+    }catch{}
+    finally{if(frame===old)close();if(closingFrame===old)closingFrame=null}
+  }
   window.addEventListener('message',ev=>{
-    if(frame&&ev.origin===location.origin&&ev.source===frame.contentWindow&&ev.data?.type==='night-run:exit')close()
+    if(frame&&ev.origin===location.origin&&ev.source===frame.contentWindow&&ev.data?.type==='night-run:exit')requestClose()
   });
   function openRace(invitedRoom='',trusted=false){
     if(frame)return;

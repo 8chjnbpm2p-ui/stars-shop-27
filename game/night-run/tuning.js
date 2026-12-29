@@ -3,7 +3,7 @@
  * The former levels map one-to-one onto this inventory; owned parts remain free
  * to reinstall. Weight modifiers are relative fractions; final weight is kg.
  */
-import {cars,getCar,DEFAULT_CAR_ID,upgradeCost} from './car-catalog.js?v=27';
+import {cars,getCar,DEFAULT_CAR_ID,upgradeCost} from './car-catalog.js?v=28';
 
 const keys=['speed','accel','grip','nitro','armor','weight'];
 const caps={speed:1.18,accel:1.25,grip:1.25,nitro:1.25,armor:1.25};
@@ -126,7 +126,15 @@ export function getPart(slot,level){
   const n=exactLevel(level);
   return own(slots,slot)&&n!==null?slots[slot].parts[n]??null:null;
 }
-export function partCost(slot,nextLevel){return getPart(slot,nextLevel)?.cost??null;}
+export function serviceMultiplier(carId){
+  if(carId===undefined)return 1; // neutral legacy API/test callers
+  return .65+Math.max(0,getCar(carId).price||0)/1700;
+}
+export function partCost(slot,nextLevel,carId){
+  const base=getPart(slot,nextLevel)?.cost;
+  if(base==null)return null;
+  return carId===undefined?base:Math.round(base*serviceMultiplier(carId)/5)*5;
+}
 function installedParts(tuning){
   const state=normalizeTuning(tuning);
   return slotKeys.map(key=>slots[key].parts[state.installed[key]]);
@@ -165,7 +173,7 @@ export function installPart(tuning,slot,level){
   state.installed[slot]=part.level;
   return {ok:true,reason:'installed',tuning:state};
 }
-export function purchasePart(tuning,slot,level,credits){
+export function purchasePart(tuning,slot,level,credits,carId){
   const state=normalizeTuning(tuning),part=getPart(slot,level),balance=creditBalance(credits);
   const fail=reason=>({ok:false,reason,tuning:state,credits:balance,charged:0});
   if(!part)return fail('invalid');
@@ -175,7 +183,8 @@ export function purchasePart(tuning,slot,level,credits){
     return {ok:true,reason:'owned',tuning:state,credits:balance,charged:0};
   }
   if(part.level!==(state.unlocked[slot]||0)+1)return fail('sequence');
-  if(balance<part.cost)return fail('credits');
+  const cost=partCost(slot,level,carId);
+  if(balance<cost)return fail('credits');
   state.unlocked[slot]=part.level;state.installed[slot]=part.level;
-  return {ok:true,reason:'purchased',tuning:state,credits:balance-part.cost,charged:part.cost};
+  return {ok:true,reason:'purchased',tuning:state,credits:balance-cost,charged:cost};
 }

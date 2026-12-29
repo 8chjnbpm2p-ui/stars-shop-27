@@ -249,11 +249,12 @@ export function optics({id,plan,lod,paint,accent,top,facePoint,fill,join,quad,ra
   }else if(id==='comet')grille(front,0,.37,.639,.308,.199,dark);
   else if(id==='mirage'||id==='specter'||id==='vortex')grille(front,0,.324,.511,.176,-.166,dark);
   else if(is('chiron','bolide')){
-    const w=id==='bolide'?.198:.228;
-    const arch=path(-w*.69,.136,-w,.49,-w*.929,.746,-w*.7,.89,-w*.348,.966,0,.99,w*.348,.966,w*.7,.89,w*.929,.746,w,.49,w*.69,.136);
+    const w=id==='bolide'?.198:.215;
+    const arch=id==='chiron'?path(-w*.68,.155,-w,.43,-w*.961,.661,-w*.75,.837,-w*.40,.926,0,.956,w*.40,.926,w*.75,.837,w*.961,.661,w,.43,w*.68,.155):
+      path(-w*.69,.136,-w,.49,-w*.929,.746,-w*.7,.89,-w*.348,.966,0,.99,w*.348,.966,w*.7,.89,w*.929,.746,w,.49,w*.69,.136);
     polygon(front,1,arch,voidColor);
-    line(front,1,arch,.031,id==='chiron'?metal:paint,'alloy',.047,true);
-    if(hi)for(let j=-3;j<=3;j++)line(front,1,path(j*.04,.179,j*.04,.846),.008,0x343843);
+    line(front,1,arch,id==='chiron'?.019:.031,id==='chiron'?metal:paint,'alloy',id==='chiron'?.031:.047,true);
+    if(hi)for(let j=-3;j<=3;j++)line(front,1,path(j*.04,.179,j*.04,id==='chiron'?.81:.846),.008,0x343843);
   }else if(is('m4','m5')){
     const tall=id==='m4';
     for(const s of [-1,1]){
@@ -302,7 +303,8 @@ export function optics({id,plan,lod,paint,accent,top,facePoint,fill,join,quad,ra
   for(const s of [-1,1]){
     if(!is('mx5','ember','sable','mirage','vortex','specter','matiz')){
       const sports=is('sf90','laferrari','c8','viper');
-      const vent=sports?path(.523,.088,.613,.566,.975,.699,.928,.135):id==='gt3'?path(.496,.046,.512,.462,.939,.528,.975,.064):low?path(.296,.091,.459,.631,.971,.801,.826,.104):path(.566,.131,.621,.432,.918,.463,.946,.125);
+      const vent=id==='chiron'?path(.318,.104,.388,.447,.536,.562,.776,.565,.923,.503,.958,.336,.881,.136):
+        sports?path(.523,.088,.613,.566,.975,.699,.928,.135):id==='gt3'?path(.496,.046,.512,.462,.939,.528,.975,.064):low?path(.296,.091,.459,.631,.971,.801,.826,.104):path(.566,.131,.621,.432,.918,.463,.946,.125);
       polygon(front,s,vent,dark,'trim',.023);
       if(hi)for(let i=0;i<3;i++){
         const h=.206+i*.072;
@@ -415,15 +417,40 @@ export function optics({id,plan,lod,paint,accent,top,facePoint,fill,join,quad,ra
           polygon(front,s,ring,dark,'trim',.041);
           line(front,s,ring,.025,white,'light',.061,true);
         }break;
-      case 'chiron':
-        lamp(path(.32,.096,.74,.107,.933,.213,.833,.314,.348,.22));
+      case 'chiron':{
+        // One recessed four-module LED assembly per side, on the front face.
+        // Avoid a second false row of lights on the bonnet.
+        polygon(front,s,path(.351,.79,.409,.936,.797,.967,.901,.913,.879,.785,.548,.758),0x10151e,'trim',.014);
         for(let i=0;i<4;i++){
-          const x=.385+i*.126,h=.14+i*.022;
-          polygon(hood,s,rect(x,h,.046,.044),white,'light',.052);
-        }break;
-      case 'bolide':
-        lamp(path(.391,.29,.536,.242,.951,.069,.814,.591,.639,.467));
-        drl(.393,.403,.684,.24,.913,.068);drl(.492,.118,.682,.247,.855,.558);break;
+          const x=.419+i*.111;
+          polygon(front,s,rect(x,.874+i*.014,.032,.042),0xd5eaff,'light',.027);
+        }
+        break;
+      }
+      case 'bolide':{
+        // Signature X LEDs are thin ribbons conforming to the actual curved
+        // bonnet, instead of cylindrical rails standing above the body.
+        // A dark low-profile recess underneath each arm integrates it into
+        // the surrounding carbon fender; both diagonals share a true centre.
+        const cross=[[[.465,.401],[.679,.253],[.905,.077]],[[.479,.105],[.679,.253],[.845,.515]]];
+        function inset(points,width,color,key,offset){
+          let prev;
+          for(let leg=0;leg<points.length-1;leg++){
+            const a=points[leg],b=points[leg+1],dx=b[0]-a[0],dy=b[1]-a[1];
+            const length=Math.hypot(dx,dy)||1,steps=max(4,Math.ceil(length/(hi?.033:med?.048:.075)));
+            for(let i=leg?1:0;i<=steps;i++){
+              const f=i/steps,x=a[0]+dx*f,y=a[1]+dy*f,
+                edge=(leg===0&&i===0||leg===points.length-2&&i===steps)?.78:1,
+                ox=-dy/length*width*.5*edge,oy=dx/length*width*.5*edge;
+              const row=[top(s*(x-ox),y-L-oy,offset),top(s*(x+ox),y-L+oy,offset)];
+              if(prev)join(prev,row,color,key);prev=row
+            }
+          }
+        }
+        for(const arm of cross)inset(arm,.046,0x0b1119,'trim',.011);
+        for(const arm of cross)inset(arm,.017,white,'light',.015);
+        break;
+      }
       case 'revuelto':
         lamp(path(.471,.081,.737,.216,.923,.71,.871,.316,.971,.063));
         drl(.469,.07,.738,.224,.895,.694);drl(.738,.224,.974,.048);

@@ -101,3 +101,21 @@ assert.equal(await adapter.set(record),true);assert.equal(await adapter.get(),re
 assert.deepEqual(parentCalls.map(x=>x[0]),['get','set','get']);
 for(const client of [phone,tablet,other,legacyTablet,restored,persistent,corrupt])client.close();
 console.log('PASS cloud codec '+record.length+' chars, legacy phone upload, blank tablet import, two-device sync, conflict backup and explicit resolution, account isolation, bonus marker, uncertain write retry, corrupt remote, parent CloudStorage bridge');
+// The independent second promo remains consumed across devices/revisions,
+// while older 0/1-bit saves are accepted and never gain another balance.
+const bonusCloud=fixture(),bonusPhone=make(storage(),'555',bonusCloud),bonusTablet=make(storage(),'555',bonusCloud);
+const old=encodeGarage({credits:123,ownerBonus2026:true},1,'old_bonus_record1');
+assert.equal(decodeGarage(old).garage.ownerBonus2026b,false);
+bonusCloud.map.set('555',old);
+assert(await bonusPhone.flush());assert(await bonusTablet.flush());
+const claimed=bonusPhone.current();claimed.credits+=100000;claimed.ownerBonus2026b=true;bonusPhone.capture(claimed);
+assert(await bonusPhone.flush());assert(await bonusTablet.flush());
+assert.equal(bonusTablet.current().credits,100123);
+assert.equal(bonusTablet.current().ownerBonus2026,true);
+assert.equal(bonusTablet.current().ownerBonus2026b,true);
+const mistaken=bonusTablet.current();mistaken.ownerBonus2026b=false;bonusTablet.capture(mistaken);
+assert.equal(bonusTablet.current().ownerBonus2026b,true);
+assert(await bonusTablet.flush());
+assert.equal(decodeGarage(bonusCloud.map.get('555')).garage.ownerBonus2026b,true);
+bonusPhone.close();bonusTablet.close();
+console.log('PASS second promo flag migration, cross-device consumption and preservation');

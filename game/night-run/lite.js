@@ -1,10 +1,10 @@
-import {finishKey,rearLayout} from './coachwork.js?v=27';
-import {drawCredit} from './credit.js?v=27';
-import {pad,vehicle,rasterCar,visualKey} from './race-model.js?v=27';
-import {neon,haze,glassTower,signTile,bitumen,panorama,cameraSpec} from './city.js?v=27';
-import {bend,limit,rise} from './sim.js?v=27';
-import {getCar} from './car-catalog.js?v=27';
-import {paletteFor,lighting} from './map-palette.js?v=27';
+import {finishKey,rearLayout} from './coachwork.js?v=28';
+import {drawCredit} from './credit.js?v=28';
+import {pad,vehicle,rasterCar,visualKey} from './race-model.js?v=28';
+import {neon,haze,glassTower,signTile,bitumen,panorama,cameraSpec} from './city.js?v=28';
+import {bend,limit,rise} from './sim.js?v=28';
+import {getCar} from './car-catalog.js?v=28';
+import {paletteFor,lighting} from './map-palette.js?v=28';
 
 // Perspective fallback for iOS WebViews with WebGL disabled or a lost context.
 // The car frames are projected from our actual meshes, not separate artwork.
@@ -21,8 +21,15 @@ export class Lite {
     this.palette=null;this.selectPalette('neon');this.ground=bitumen().map;
     this.mirror=pad(512,256);
     this.carId=null;this.selectHero('vortex');
-    const render=id=>{const mesh=vehicle(id);try{return rasterCar(mesh,0,false)}finally{for(const {geo} of mesh)geo.dispose()}};
-    this.traffic=Array.from({length:5},(_,i)=>render(i));this.frontTraffic=new Map();this.patrol=render(6);
+    this.frontTraffic=new Map();
+    // Build front/rear sprites from the same compact meshes before driving;
+    // an oncoming car never has to trigger a raster pass during the race.
+    const render=id=>{const mesh=vehicle(id);try{
+      const rear=rasterCar(mesh,0,false);
+      if(id<5)this.frontTraffic.set(id,rasterCar(mesh,Math.PI,false));
+      return rear;
+    }finally{for(const {geo} of mesh)geo.dispose()}};
+    this.traffic=Array.from({length:5},(_,i)=>render(i));this.patrol=render(6);
     this.lite=true;
   }
   front(type){

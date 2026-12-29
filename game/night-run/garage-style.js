@@ -1,7 +1,7 @@
 /* Garage progression and paint are intentionally separate.
  * Existing saved upgrades/paint ownership are migrated without charging or revoking them.
  */
-import {normalizeTuning,partCost,allSlots,slots} from './tuning.js?v=27';
+import {normalizeTuning,partCost,allSlots,slots} from './tuning.js?v=28';
 
 // Values mirror the five paint finishes in collection.js.
 export const paintColors=Object.freeze([null,0xe9eff2,0x174eca,0xc41324,0x007257,0x21222b]);
@@ -22,14 +22,14 @@ export function ownedPaints(raw,tuning={}){
   if(validPaint(state.installed.paint))owned.add(state.installed.paint);
   return [...owned].sort((a,b)=>a-b);
 }
-export function paintCost(collection,level){
+export function paintCost(collection,level,carId){
   if(!validPaint(level))return null;
-  return collection.includes(level)?0:partCost('paint',level);
+  return collection.includes(level)?0:partCost('paint',level,carId);
 }
-export function applyPaint(tuning,collection,level,credits){
+export function applyPaint(tuning,collection,level,credits,carId){
   const state=progressiveTuning(tuning),owned=ownedPaints(collection,state);
   const balance=Number.isFinite(credits)?Math.max(0,Math.min(1e9,Math.floor(credits))):0;
-  const cost=paintCost(owned,level);
+  const cost=paintCost(owned,level,carId);
   const fail=reason=>({ok:false,reason,tuning:state,owned,credits:balance,charged:0});
   if(cost===null)return fail('invalid');
   if(cost>balance)return fail('credits');

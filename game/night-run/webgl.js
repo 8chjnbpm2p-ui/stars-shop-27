@@ -1,14 +1,14 @@
-import {finishKey,rearLayout} from './coachwork.js?v=27';
-import {drawCredit} from './credit.js?v=27';
+import {finishKey,rearLayout} from './coachwork.js?v=28';
+import {drawCredit} from './credit.js?v=28';
 import * as T from '../../game2/three.module.js';
-import {pad,tex,vehicle,paintMaps,visualKey} from './race-model.js?v=27';
-import {neon,haze,signTile,bitumen,cameraSpec} from './city.js?v=27';
-import {pathAt,derivative,structures,limit} from './sim.js?v=27';
-import {getCar} from './car-catalog.js?v=27';
-import {District,facade} from './district.js?v=27';
-import {horizon,reflections} from './horizon.js?v=27';
-import {paletteFor,lighting} from './map-palette.js?v=27';
-import {resolveSamples} from './graphics-quality.js';
+import {pad,tex,vehicle,paintMaps,visualKey} from './race-model.js?v=28';
+import {neon,haze,signTile,bitumen,cameraSpec} from './city.js?v=28';
+import {pathAt,derivative,structures,limit} from './sim.js?v=28';
+import {getCar} from './car-catalog.js?v=28';
+import {District,facade} from './district.js?v=28';
+import {horizon,reflections} from './horizon.js?v=28';
+import {paletteFor,lighting} from './map-palette.js?v=28';
+import {resolveSamples} from './graphics-quality.js?v=28';
 
 const groundVertex=`
  varying vec2 vRoad;
@@ -302,10 +302,13 @@ export class Metro {
     this.coins=batch(flat,basic({map:coinTile(),transparent:true,depthWrite:false}),48);
     this.finish=batch(flat,basic({map:banner()}),1);
     const spark=pad(96,96);haze(spark.getContext('2d'),48,48,48,48,'#ffffff');
-    const flare=(color,count)=>batch(flat,basic({map:tex(spark),color,depthWrite:false,transparent:true,blending:T.AdditiveBlending}),count);
+    // All these glows used the same image but previously allocated separate
+    // GPU textures lazily, including amber on the first impact.
+    const sparkMap=tex(spark);
+    const flare=(color,count)=>batch(flat,basic({map:sparkMap,color,depthWrite:false,transparent:true,blending:T.AdditiveBlending}),count);
     this.tail=flare(0xff1434,4);this.tail.material.opacity=.117;
     this.red=flare(0xff083d,76);this.white=flare(0xe7f5ff,48);this.blue=flare(0x168bff,32);this.jet=flare(0x14eaff,16);this.amber=flare(0xffbc62,74);
-    const shade=batch(new T.PlaneGeometry(1,1).rotateX(-Math.PI/2),basic({map:tex(spark),color:0x000000,transparent:true,depthWrite:false}),64);
+    const shade=batch(new T.PlaneGeometry(1,1).rotateX(-Math.PI/2),basic({map:sparkMap,color:0x000000,transparent:true,depthWrite:false}),64);
     this.shade=shade;
     const shape=pad(128,256),sc=shape.getContext('2d');
     sc.fillStyle='#ffffff';sc.shadowColor='#ffffff';sc.shadowBlur=14;
@@ -328,6 +331,12 @@ export class Metro {
     scene.add(this.receiver);
     for(const obj of this.towers)obj.castShadow=true;
     this.dummy=new T.Object3D();
+    // Build the compact patrol mesh before the chase. Other traffic meshes
+    // still stream in on sight. Submit each collision-specific batch once
+    // during the countdown to upload instancing buffers/material programs.
+    this.impactBatches=[...this.fleet(5),this.amber,this.blue,this.red,this.tail,this.jet,this.white];
+    this.impactReady=false;
+    try{renderer.initTexture?.(sparkMap)}catch{}
   }
   selectHero(id,visuals){
     const key=getCar(id).id,signature=key+':'+visualKey(visuals)+finishKey(visuals);if(signature===this.heroSignature)return;
@@ -480,6 +489,11 @@ export class Metro {
       if(g.boost&&(!a?.one||s===1))put(this.jet,a?x+s*(a.jetX-a.x):x-s*.34,a?.jetY??.29,a?-a.z-.08:-2.44,.72,.82);
       this.rim[s<0?0:1].position.set(g.x+s*2.8,1.8,Math.sin(g.d*.12)*3);
     }
+    if(!this.impactReady){
+      // No visible objects: the warm-up instance sits far outside the road
+      // frustum, but the real scene/render targets initialize its GPU data.
+      for(const m of this.impactBatches)if(m.count===0)put(m,500,0,0,1,1,1);
+    }
     // Empty instance buffers do not need a GPU upload or shader compilation.
     for(const m of this.meshes){
       m.visible=m.count>0;
@@ -497,6 +511,7 @@ export class Metro {
     }
     this.quad.material=this.grade;r.setRenderTarget(null);r.render(this.quad,this.flatCam);
     if(this.bad)throw Error('shader');
+    this.impactReady=true;
   }
   dispose(){
     for(const target of [this.full,this.wet,this.bright])target.dispose();

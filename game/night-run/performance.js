@@ -1,4 +1,4 @@
-import {getCar} from './car-catalog.js?v=27';
+import {getCar} from './car-catalog.js?v=28';
 // Arcade targets (km/h, seconds from rest), inspired by the model classes.
 // These are game-balance values, not manufacturer-certified measurements.
 export const performanceProfiles=Object.freeze({
@@ -18,10 +18,17 @@ export function drivingPerformance(id,stats,route){
  // Tight roads compress only the fast end; a Matiz remains much slower.
  const available=Math.min(330,(cap-5)*3.6);
  const model=top<=180?top:180+(top-180)*(available-180)/150;
- const cruise=Math.min(cap-1,model*tuneSpeed/3.6);
+ // Distribute the route's server-compatible speed envelope among models
+ // instead of slamming every fast car into the same nitro ceiling.
+ // Less capable cars keep meaningful headroom and cannot reach hypercar speeds.
+ const tuneNitro=Number.isFinite(stats?.nitro)?stats.nitro/car.stats.nitro:1;
+ const deficit=Math.max(0,330-top)*.68;
+ const tuningLift=Math.max(0,tuneSpeed-1)*top*.10+Math.max(0,tuneNitro-1)*14;
+ const boostLimit=Math.min(cap,(cap*3.6-deficit+tuningLift)/3.6);
+ const cruise=Math.min(boostLimit-4/3.6,cap-1,model*tuneSpeed/3.6);
  const zeroTo100=seconds/tuneAccel;
  const accel=100/3.6/zeroTo100;
- const boosted=Math.min(cap,cruise+(10+.16*top)*Math.sqrt(stats?.nitro||1)/3.6);
+ const boosted=Math.min(boostLimit,cruise+(10+.16*top)*Math.sqrt(stats?.nitro||1)/3.6);
  return {cruise,boosted,accel,zeroTo100};
 }
 

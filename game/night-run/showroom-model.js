@@ -1,6 +1,6 @@
-import {finishLevels} from './coachwork.js?v=27';
-import {getCar} from './car-catalog.js?v=27';
-import {vehicle,visualKey,rasterCar} from './garage.js?v=27';
+import {finishLevels} from './coachwork.js?v=28';
+import {getCar} from './car-catalog.js?v=28';
+import {vehicle,visualKey,rasterCar} from './garage.js?v=28';
 
 export function showroomVehicle(type,carOrVisuals,visuals){
   const named=typeof carOrVisuals==='string',raw=named?visuals:carOrVisuals??visuals;

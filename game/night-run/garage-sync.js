@@ -3,9 +3,9 @@
  * verification detect conflicts; divergent copies are never silently combined.
  * All gameplay saves stay local while offline. Only one compact cloud key.
  */
-import {cars,DEFAULT_CAR_ID} from './car-catalog.js?v=27';
-import {allSlots} from './tuning.js?v=27';
-import {progressiveTuning,ownedPaints} from './garage-style.js?v=27';
+import {cars,DEFAULT_CAR_ID} from './car-catalog.js?v=28';
+import {allSlots} from './tuning.js?v=28';
+import {progressiveTuning,ownedPaints} from './garage-style.js?v=28';
 
 export const CLOUD_KEY='night_run_garage_v1';
 const maxCR=1e9, maxCloud=4096;
@@ -21,11 +21,11 @@ export function normalizeGarage(raw={}){
     parts[id]=progressiveTuning(g.parts?.[id],g.levels?.[id]);
     paints[id]=ownedPaints(g.paints?.[id],parts[id]);
   }
-  return {version:2,credits:int(g.credits,0,maxCR),owned,equipped:owned.includes(g.equipped)?g.equipped:DEFAULT_CAR_ID,parts,paints,ownerBonus2026:g.ownerBonus2026===true};
+  return {version:2,credits:int(g.credits,0,maxCR),owned,equipped:owned.includes(g.equipped)?g.equipped:DEFAULT_CAR_ID,parts,paints,ownerBonus2026:g.ownerBonus2026===true,ownerBonus2026b:g.ownerBonus2026b===true};
 }
 const canonical=g=>{
   const v=normalizeGarage(g);
-  return [v.credits,v.equipped,+v.ownerBonus2026,v.owned.map(id=>[
+  return [v.credits,v.equipped,(+v.ownerBonus2026|(+v.ownerBonus2026b<<1)),v.owned.map(id=>[
     id,upgradeSlots.map(slot=>String(v.parts[id].unlocked[slot]||0)).join(''),
     v.paints[id].reduce((mask,level)=>mask|(1<<level),1),v.parts[id].installed.paint||0
   ])];
@@ -45,7 +45,7 @@ export function decodeGarage(value){
   const data=JSON.parse(value);
   if(!Array.isArray(data)||data.length!==7||data[0]!==1||!Number.isSafeInteger(data[1])||data[1]<1||typeof data[2]!=='string'||!/^\w{12,64}$/.test(data[2]))throw Error('invalid cloud header');
   const [,rev,operation,credits,equipped,bonus,entries]=data;
-  if(!flag(credits)||credits>maxCR||!ids.has(equipped)||![0,1].includes(bonus)||!Array.isArray(entries)||entries.length<1||entries.length>ids.size)throw Error('invalid cloud garage');
+  if(!flag(credits)||credits>maxCR||!ids.has(equipped)||![0,1,2,3].includes(bonus)||!Array.isArray(entries)||entries.length<1||entries.length>ids.size)throw Error('invalid cloud garage');
   const owned=[],parts={},paints={};
   for(const e of entries){
     if(!Array.isArray(e)||e.length!==4||!ids.has(e[0])||owned.includes(e[0])||typeof e[1]!=='string'||e[1].length!==upgradeSlots.length||!/^[0-5]+$/.test(e[1])||!flag(e[2])||e[2]<1||e[2]>63||!(e[2]&1)||!flag(e[3])||e[3]>5||!(e[2]&(1<<e[3])))throw Error('invalid cloud vehicle');
@@ -60,7 +60,7 @@ export function decodeGarage(value){
     owned.push(id);parts[id]={unlocked:unlock,installed:install};
   }
   if(!owned.includes(DEFAULT_CAR_ID)||!owned.includes(equipped))throw Error('invalid cloud selection');
-  return {rev,operation,garage:normalizeGarage({credits,equipped,ownerBonus2026:Boolean(bonus),owned,parts,paints})};
+  return {rev,operation,garage:normalizeGarage({credits,equipped,ownerBonus2026:Boolean(bonus&1),ownerBonus2026b:Boolean(bonus&2),owned,parts,paints})};
 }
 const normalizeRaw=v=>v==null?'':v;
 const token=()=>{try{return Array.from(crypto.getRandomValues(new Uint8Array(16)),x=>x.toString(16).padStart(2,'0')).join('')}catch{return Date.now().toString(36)+'_'+(Math.random().toString(36).slice(2)+'000000000000').slice(0,16)}};
@@ -110,7 +110,7 @@ export class GarageSync{
     if(!this.active())return false;
     const current=normalizeGarage(raw);if(sameGarage(current,this.state.garage))return false;
     // Once acquired, the one-use local bonus marker cannot be lost in a save.
-    current.ownerBonus2026=current.ownerBonus2026||this.state.garage.ownerBonus2026;
+    for(const key of ['ownerBonus2026','ownerBonus2026b'])current[key]=current[key]||this.state.garage[key];
     this.state.garage=current;this.persist();
     if(!this.account){
       if(!this.read('garageLegacyOwner',''))this.write('garageEarned',current);
@@ -133,8 +133,9 @@ export class GarageSync{
   }
   acknowledge(raw,decoded){
     this.state.base=raw;this.state.draft=null;this.ready=true;this.conflict=null;this.persist();
-    if(decoded.garage.ownerBonus2026&&!this.state.garage.ownerBonus2026){
-      this.state.garage.ownerBonus2026=true;this.persist();try{this.onChange(this.current())}catch{}
+    if(['ownerBonus2026','ownerBonus2026b'].some(key=>decoded.garage[key]&&!this.state.garage[key])){
+      for(const key of ['ownerBonus2026','ownerBonus2026b'])this.state.garage[key]=this.state.garage[key]||decoded.garage[key];
+      this.persist();try{this.onChange(this.current())}catch{}
     }
     const dirty=!sameGarage(this.state.garage,decoded.garage);
     this.setStatus(dirty?'pending':'synced');
@@ -148,7 +149,7 @@ export class GarageSync{
     if(again.raw!==observed.raw)return this.markConflict(again);
     const current=normalizeGarage(desired);
     const old=observed.decoded?.garage;
-    current.ownerBonus2026=Boolean(current.ownerBonus2026||old?.ownerBonus2026||this.state.garage.ownerBonus2026);
+    for(const key of ['ownerBonus2026','ownerBonus2026b'])current[key]=Boolean(current[key]||old?.[key]||this.state.garage[key]);
     const raw=encodeGarage(current,(observed.decoded?.rev||0)+1,token());
     this.state.draft={raw,expected:observed.raw};this.persist();
     await this.cloud.set(raw);
@@ -214,7 +215,7 @@ export class GarageSync{
           const chosen=normalizeGarage(observed.decoded?.garage);
           // Never restore a consumed bonus code, even if choosing older cloud
           // credits. Choose one entire balance, not an arithmetic merge.
-          chosen.ownerBonus2026=Boolean(chosen.ownerBonus2026||this.state.garage.ownerBonus2026);
+          for(const key of ['ownerBonus2026','ownerBonus2026b'])chosen[key]=Boolean(chosen[key]||this.state.garage[key]);
           if(observed.decoded&&sameGarage(chosen,observed.decoded.garage)){
             this.adopted(observed.raw,chosen);return true
           }

@@ -2,8 +2,8 @@
 // LOD 2: trimmed interior and running gear. LOD 1: exterior. LOD 0: silhouette,
 // optical signatures and kit. All batches are transient, never one mesh per part.
 import * as T from '../../game2/three.module.js';
-import {plans} from './coachwork.js?v=26';
-import {optics} from './optics.js?v=26';
+import {plans} from './coachwork.js?v=27';
+import {optics} from './optics.js?v=27';
 
 const {sin,cos,abs,sqrt,pow,PI,min,max,exp}=Math, TAU=2*PI;
 const mix=(a,b,f)=>a+(b-a)*f, clamp=f=>min(1,max(0,f));

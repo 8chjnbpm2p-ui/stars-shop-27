@@ -1,7 +1,7 @@
 /* Garage progression and paint are intentionally separate.
  * Existing saved upgrades/paint ownership are migrated without charging or revoking them.
  */
-import {normalizeTuning,partCost,allSlots,slots} from './tuning.js?v=26';
+import {normalizeTuning,partCost,allSlots,slots} from './tuning.js?v=27';
 
 // Values mirror the five paint finishes in collection.js.
 export const paintColors=Object.freeze([null,0xe9eff2,0x174eca,0xc41324,0x007257,0x21222b]);

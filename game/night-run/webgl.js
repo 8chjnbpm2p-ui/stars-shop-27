@@ -1,13 +1,14 @@
-import {finishKey,rearLayout} from './coachwork.js?v=26';
-import {drawCredit} from './credit.js?v=26';
+import {finishKey,rearLayout} from './coachwork.js?v=27';
+import {drawCredit} from './credit.js?v=27';
 import * as T from '../../game2/three.module.js';
-import {pad,tex,vehicle,paintMaps,visualKey} from './race-model.js?v=26';
-import {neon,haze,signTile,bitumen,cameraSpec} from './city.js?v=26';
-import {pathAt,derivative,structures,limit} from './sim.js?v=26';
-import {getCar} from './car-catalog.js?v=26';
-import {District,facade} from './district.js?v=26';
-import {horizon,reflections} from './horizon.js?v=26';
-import {paletteFor,lighting} from './map-palette.js?v=26';
+import {pad,tex,vehicle,paintMaps,visualKey} from './race-model.js?v=27';
+import {neon,haze,signTile,bitumen,cameraSpec} from './city.js?v=27';
+import {pathAt,derivative,structures,limit} from './sim.js?v=27';
+import {getCar} from './car-catalog.js?v=27';
+import {District,facade} from './district.js?v=27';
+import {horizon,reflections} from './horizon.js?v=27';
+import {paletteFor,lighting} from './map-palette.js?v=27';
+import {resolveSamples} from './graphics-quality.js';
 
 const groundVertex=`
  varying vec2 vRoad;
@@ -105,10 +106,23 @@ const brightFrag=`
 const filmFrag=`
  uniform sampler2D picture,bright;
  uniform vec2 px;
- uniform float stage,daylight;
+ uniform float stage,daylight,edgeAA;
  varying vec2 vUv;
  void main(){
    vec3 c=texture2D(picture,vUv).rgb;
+   // On hardware without multisample render targets use contrast-based
+   // edge smoothing only, not a full-screen blur of road/car textures.
+   if(edgeAA>.5&&stage>=4.){
+     vec3 n=texture2D(picture,vUv+vec2(0.,px.y)).rgb;
+     vec3 s=texture2D(picture,vUv-vec2(0.,px.y)).rgb;
+     vec3 e=texture2D(picture,vUv+vec2(px.x,0.)).rgb;
+     vec3 w=texture2D(picture,vUv-vec2(px.x,0.)).rgb;
+     vec3 l=vec3(.299,.587,.114);
+     float dx=abs(dot(e-w,l)),dy=abs(dot(n-s,l));
+     float contrast=max(dx,dy);
+     vec3 edge=dx>dy?(n+s)*.5:(e+w)*.5;
+     c=mix(c,edge,smoothstep(.055,.24,contrast)*.34);
+   }
    if(stage>=4.){
      vec3 halo=texture2D(bright,vUv).rgb*1.6;
      for(int i=0;i<6;i++){
@@ -204,9 +218,13 @@ function banner(){
 }
 
 export class Metro {
-  constructor(canvas,detail=5){
-    this.detail=detail;
+  constructor(canvas,detail=5,profile=null){
+    this.detail=detail;this.profile=profile;
     const renderer=this.r=new T.WebGLRenderer({canvas,alpha:false,antialias:false,powerPreference:'high-performance'});
+    this.maxDimension=Math.min(renderer.capabilities.maxTextureSize||8192,8192);
+    this.requestSamples=profile?.samples??(detail===6?2:0);this.hardwareSamples=0;
+    try{const gl=renderer.getContext();this.hardwareSamples=renderer.capabilities.isWebGL2?gl.getParameter(gl.MAX_SAMPLES):0}catch{}
+    this.anisotropy=profile?.large&&detail>=4?Math.min(8,renderer.capabilities.getMaxAnisotropy()):1;
     renderer.debug.onShaderError=()=>{this.bad=true};
     const scene=this.s=new T.Scene();
     this.cam=new T.PerspectiveCamera(60,1,.16,236);
@@ -215,14 +233,14 @@ export class Metro {
     this.palette=paletteFor('neon');
     this.sky=null;
     const full=this.full=new T.WebGLRenderTarget(1,1);
-    if(detail===6&&renderer.capabilities.isWebGL2)full.samples=2;
-    this.wetRatio=detail===6?.72:detail===5?.51:.34;
+    full.samples=resolveSamples(this.requestSamples,1,1,this.hardwareSamples);
+    this.wetRatio=profile?.wet??(detail===6?.72:detail===5?.51:.34);
     const wet=this.wet=new T.WebGLRenderTarget(1,1);
     const bright=this.bright=new T.WebGLRenderTarget(1,1,{depthBuffer:false});
     const res=this.res=new T.Vector2(1,1),px=this.px=new T.Vector2(1,1);
     const pass=(shader,uniforms)=>new T.ShaderMaterial({vertexShader:quadVert,fragmentShader:shader,uniforms,depthTest:false,depthWrite:false});
     this.lens=pass(brightFrag,{src:uniform(full.texture),px:uniform(px)});
-    this.grade=pass(filmFrag,{picture:uniform(full.texture),bright:uniform(bright.texture),stage:uniform(6),daylight:uniform(0),px:uniform(px)});
+    this.grade=pass(filmFrag,{picture:uniform(full.texture),bright:uniform(bright.texture),stage:uniform(6),daylight:uniform(0),px:uniform(px),edgeAA:uniform(0)});
     this.quad=new T.Mesh(new T.PlaneGeometry(2,2),this.grade);
     this.quad.frustumCulled=false;
     this.flatCam=new T.Camera();
@@ -231,6 +249,7 @@ export class Metro {
       asphalt:uniform(tex(asphalt.map)),normalTex:uniform(tex(asphalt.normal,false)),mirrored:uniform(wet.texture),
       roadBase:uniform(new T.Vector3(...this.palette.roadBase)),edgeL:uniform(new T.Vector3(...this.palette.edgeL)),
       edgeR:uniform(new T.Vector3(...this.palette.edgeR)),mist:uniform(new T.Vector3(...this.palette.mist))};
+    for(const texture of [uv.asphalt.value,uv.normalTex.value])texture.anisotropy=this.anisotropy;
     const mat=new T.ShaderMaterial({vertexShader:groundVertex,fragmentShader:groundFragment,uniforms:uv,side:T.DoubleSide});
     const ground=new T.PlaneGeometry(16,208,1,160);
     ground.rotateX(-Math.PI/2);ground.translate(0,0,-96);
@@ -299,7 +318,7 @@ export class Metro {
     // A transparent receiver preserves the asphalt shader's wet/dry response.
     renderer.shadowMap.enabled=detail>=5;renderer.shadowMap.type=T.PCFSoftShadowMap;
     sun.castShadow=true;
-    const shadowSize=detail===6?1536:1024;sun.shadow.mapSize.set(shadowSize,shadowSize);
+    const shadowSize=Math.min(this.maxDimension,profile?.shadow??(detail===6?1536:1024));sun.shadow.mapSize.set(shadowSize,shadowSize);
     Object.assign(sun.shadow.camera,{near:.5,far:103,left:-24,right:24,top:24,bottom:-24});
     sun.shadow.camera.updateProjectionMatrix();sun.shadow.bias=-.00024;sun.shadow.normalBias=.021;
     sun.shadow.autoUpdate=false;
@@ -333,7 +352,7 @@ export class Metro {
   selectPalette(route,condition){
     const p=lighting(route,condition);if(p.key===this.palette.key)return;
     const replace=(mesh,canvas)=>{
-      const old=mesh.material.map;mesh.material.map=tex(canvas);mesh.material.needsUpdate=true;old?.dispose();
+      const old=mesh.material.map;mesh.material.map=tex(canvas);mesh.material.map.anisotropy=this.anisotropy;mesh.material.needsUpdate=true;old?.dispose();
     };
     const sky=horizon(p,route.seed);
     this.sky?.dispose();this.sky=tex(sky);this.sky.wrapS=this.sky.wrapT=T.ClampToEdgeWrapping;
@@ -366,6 +385,9 @@ export class Metro {
   }
   resize(w,h){
     this.r.setSize(w,h,false);this.res.set(w,h);this.px.set(1/w,1/h);
+    const samples=resolveSamples(this.requestSamples,w,h,this.hardwareSamples);
+    if(this.full.samples!==samples){this.full.samples=samples;this.full.dispose();}
+    this.grade.uniforms.edgeAA.value=this.requestSamples>0&&!samples?1:0;
     this.full.setSize(w,h);this.wet.setSize(Math.ceil(w*this.wetRatio),Math.ceil(h*this.wetRatio));
     this.bright.setSize(Math.ceil(w/4),Math.ceil(h/4));
   }

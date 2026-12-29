@@ -1,10 +1,10 @@
-import {finishKey,rearLayout} from './coachwork.js?v=26';
-import {drawCredit} from './credit.js?v=26';
-import {pad,vehicle,rasterCar,visualKey} from './race-model.js?v=26';
-import {neon,haze,glassTower,signTile,bitumen,panorama,cameraSpec} from './city.js?v=26';
-import {bend,limit,rise} from './sim.js?v=26';
-import {getCar} from './car-catalog.js?v=26';
-import {paletteFor,lighting} from './map-palette.js?v=26';
+import {finishKey,rearLayout} from './coachwork.js?v=27';
+import {drawCredit} from './credit.js?v=27';
+import {pad,vehicle,rasterCar,visualKey} from './race-model.js?v=27';
+import {neon,haze,glassTower,signTile,bitumen,panorama,cameraSpec} from './city.js?v=27';
+import {bend,limit,rise} from './sim.js?v=27';
+import {getCar} from './car-catalog.js?v=27';
+import {paletteFor,lighting} from './map-palette.js?v=27';
 
 // Perspective fallback for iOS WebViews with WebGL disabled or a lost context.
 // The car frames are projected from our actual meshes, not separate artwork.

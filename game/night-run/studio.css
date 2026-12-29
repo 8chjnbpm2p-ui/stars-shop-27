@@ -17,7 +17,7 @@
 #garageStats{position:absolute;top:calc(var(--t) + 67px);left:var(--left);pointer-events:none;width:clamp(123px,16vw,190px)}
 #garageStats .garage-specs{display:grid;grid-template-columns:1fr;gap:6px;text-shadow:0 1px 4px #000;background:linear-gradient(98deg,#070d17b0,#070d1722);padding:9px 10px;border-radius:10px;border-left:2px solid #ffc84a}
 #garageStats .garage-specs div{display:flex;align-items:center;justify-content:space-between;gap:4px;padding:0;background:none;border:0;text-align:left;color:#f0f4fa;font:600 clamp(10px,1.38vw,13px)/1 system-ui}
-#garageStats .garage-specs b{font:italic 700 clamp(12px,1.7vw,18px)/1.1 Pace,sans-serif;color:#fff}
+#garageStats .garage-specs b{font:italic 700 clamp(12px,1.7vw,18px)/1.1 Pace,sans-serif;color:#fff;white-space:nowrap;flex-shrink:0}
 .bay-actions{position:absolute;left:var(--left);right:var(--right);bottom:calc(var(--b) + var(--slot) + 18px);display:flex;justify-content:space-between;pointer-events:none}
 #garageScreen .bay-actions button{width:auto;padding:0 17px;pointer-events:auto;font-size:13px;letter-spacing:.01em;background-color:#0c1424d4;color:white}
 #garageScreen #garageEquip{min-width:124px;background:var(--gold);color:#160f00;box-shadow:0 3px 19px #1d12023d}

@@ -128,6 +128,56 @@ const filmFrag=`
    #include <colorspace_fragment>
  }`;
 function uniform(value){return {value}}
+// Use the active sky and the simplified district reflection map directly.
+// This avoids a PMREM convolution for every weather change on mobile GPUs.
+const finishVertex=`
+  varying vec3 worldP,worldN,base;
+  varying vec2 paintUV;
+  void main(){
+    worldP=(modelMatrix*vec4(position,1.)).xyz;
+    worldN=normalize(mat3(modelMatrix)*normal);
+    base=color;paintUV=uv;
+    gl_Position=projectionMatrix*viewMatrix*vec4(worldP,1.);
+  }
+`;
+const finishFragment=`
+  varying vec3 worldP,worldN,base;
+  varying vec2 paintUV;
+  uniform sampler2D env,grain;
+  uniform vec3 sunCol,sunDir,neonLeft,neonRight;
+  uniform float gloss,alpha,illum,distanceM,night,focusX;
+  void main(){
+    vec3 V=normalize(cameraPosition-worldP);
+    vec3 N=normalize(worldN);
+    if(dot(N,V)<0.)N=-N;
+    vec3 R=reflect(-V,N);
+    vec2 st=vec2(.5+atan(R.z,R.x)*.15915494, .5+asin(clamp(R.y,-1.,1.))*.31830989);
+    st.x+=.013*sin(distanceM*.097)+.023*worldP.x;
+    vec3 sky=texture2D(env,st,1.23-gloss*.87).rgb;
+    float ndv=max(0.,dot(N,V)),fres=pow(1.-ndv,4.);
+    float coat=gloss*(.093+.56*fres);
+    vec3 axis=normalize(vec3(worldP.x-focusX,1.5,worldP.z+2.85*sin(distanceM*.126)));
+    vec3 colour=mix(neonLeft,neonRight,smoothstep(-1.,1.,axis.x));
+    float bounce=.23+.16*night+.22*max(0.,N.y)+.09*max(0.,N.z);
+    float diffuse=max(0.,dot(N,sunDir));
+    vec3 halfDir=normalize(sunDir+V);
+    float spec=pow(max(0.,dot(N,halfDir)),112.);
+    float glint=pow(max(0.,dot(axis,R)),26.);
+    vec3 f=base*(bounce+sunCol*diffuse*.32)*illum;
+    f*=.92+.08*texture2D(grain,paintUV).r;
+    f+=sky*coat*1.46+colour*gloss*glint*(.175+.36*night)+sunCol*spec*gloss*.5;
+    gl_FragColor=vec4(f,alpha);
+  }
+`;
+function finishes(pm,options,detail){
+  const spec={env:uniform(null),grain:uniform(pm.paint),sunCol:uniform(new T.Color()),sunDir:uniform(new T.Vector3()),
+    neonLeft:uniform(new T.Color()),neonRight:uniform(new T.Color()),illum:uniform(1),distanceM:uniform(0),night:uniform(0),focusX:uniform(0)};
+  function coat(gloss,alpha=1){
+    return new T.ShaderMaterial({...options,vertexShader:finishVertex,fragmentShader:finishFragment,
+      uniforms:{...spec,gloss:uniform(gloss),alpha:uniform(alpha)},transparent:alpha<1,depthWrite:alpha===1,forceSinglePass:true});
+  }
+  return {spec,coat:coat(.97),glass:coat(1.64,detail>=4?.69:1),alloy:coat(1.23),lens:coat(1.16,.4),trim:coat(.34)};
+}
 function billboard(){
   const a=pad(160,160),c=a.getContext('2d');
   haze(c,80,80,76,78,'#00d9ff',.86);
@@ -208,18 +258,11 @@ export class Metro {
     this.shaft=batch(new T.CylinderGeometry(.39,2.48,6.6,16,1,true),cones,56);
     const pm=this.pm=paintMaps();
     const options={vertexColors:true,side:T.DoubleSide};
-    this.pbr={
-      coat:detail>=5?new T.MeshPhysicalMaterial({...options,map:pm.paint,metalness:.375,roughness:.304,
-        envMapIntensity:1.43,roughnessMap:pm.rough,clearcoat:.93,clearcoatRoughness:.096}):
-        new T.MeshStandardMaterial({...options,metalness:.34,roughness:.275,envMapIntensity:1.31}),
-      glass:new T.MeshStandardMaterial({...options,metalness:.31,roughness:.078,envMapIntensity:1.86,
-        transparent:detail>=4,depthWrite:detail<4,forceSinglePass:true,opacity:detail>=4?.63:1}),
-      alloy:new T.MeshStandardMaterial({...options,metalness:.76,roughness:.249,envMapIntensity:1.53}),
-      trim:new T.MeshStandardMaterial({...options,metalness:.24,roughness:.48}),
+    const {spec,...body}=finishes(pm,options,detail);this.spec=spec;
+    this.pbr={...body,
       rubber:new T.MeshLambertMaterial(options),interior:new T.MeshLambertMaterial(options),
-      lens:new T.MeshStandardMaterial({...options,transparent:true,depthWrite:false,forceSinglePass:true,opacity:.42,roughness:.105,metalness:.24}),
       traffic:new T.MeshLambertMaterial(options),
-      carbon:new T.MeshStandardMaterial({side:T.DoubleSide,map:pm.carbon,metalness:.2,roughness:.36}),
+      carbon:new T.MeshLambertMaterial({side:T.DoubleSide,map:pm.carbon}),
       light:basic(options),flat:basic(options)
     };
     this.hero=new T.Group();scene.add(this.hero);this.carId=null;
@@ -292,8 +335,10 @@ export class Metro {
     this.sky?.dispose();this.sky=tex(sky);this.sky.wrapS=this.sky.wrapT=T.ClampToEdgeWrapping;
     this.s.background=this.sky;
     this.env?.dispose();
-    this.env=tex(reflections(p,sky));this.env.mapping=T.EquirectangularReflectionMapping;
-    this.s.environment=this.env;
+    this.env=tex(reflections(p,sky));
+    this.spec.env.value=this.env;
+    this.spec.sunCol.value.set(p.sun);this.spec.night.value=p.night?1:0;
+    this.spec.neonLeft.value.set(p.rim[0]);this.spec.neonRight.value.set(p.rim[1]);
     this.s.fog.color.set(p.fog);
     this.s.fog.near=p.wet?31:57;this.s.fog.far=p.wet?156:189;
     this.towers.forEach((m,i)=>replace(m,facade(i,p)));
@@ -302,6 +347,7 @@ export class Metro {
     this.rail.material.color.set(p.rail);this.lights.material.color.set(p.light);
     this.rim.forEach((l,i)=>{l.color.set(p.rim[i]);l.intensity=p.night?21:4.6});
     this.sun.color.set(p.sun);this.sun.position.set(p.dusk?24:15,p.dusk?14:31,1);
+    this.spec.sunDir.value.copy(this.sun.position).normalize();
     this.hemisphere.color.set(p.day?0xd0e7ff:p.night?0xd4e5ff:0xffefd5);
     this.hemisphere.groundColor.set(p.night?0x7585a0:0x74727a);
     const u=this.roadU;
@@ -345,6 +391,9 @@ export class Metro {
       a.updateMatrix();m.setMatrixAt(m.count++,a.matrix);
     }
     this.district.draw(this,g,stage,path,put);
+    this.spec.distanceM.value=g.d;this.spec.focusX.value=g.x;
+    this.spec.illum.value=this.sun.intensity<.6?.66:this.palette.night?.82:1.17;
+    this.r.shadowMap.enabled=stage>=5&&!this.palette.night;
     this.receiver.visible=stage>=5&&!this.palette.night&&this.sun.intensity>1;
     this.sun.shadow.needsUpdate=this.receiver.visible;
     this.sun.shadow.intensity=this.receiver.visible?1:0;
@@ -390,6 +439,7 @@ export class Metro {
         put(this.shade,peer.x,.021,z,3.52,1,6.5);
       }
     }
+    this.pbr.glass.uniforms.alpha.value=this.detail>=4?.59+.123*(g.tuningVisuals?.tint||0):1;
     this.hero.position.x=g.x;this.hero.rotation.y=turn;this.hero.rotation.z=-g.vel*.002+(g.impactSide||1)*Math.sin(g.impact*13)*g.impact*.05;
     for(const m of this.hero.children)m.material=stage>=2?this.pbr[m.userData.key]:this.pbr.flat;
     put(this.contact,g.x,.019,0,2.73,1,Math.max(4.26,(this.mounts?.z||2.22)*2.24),turn);

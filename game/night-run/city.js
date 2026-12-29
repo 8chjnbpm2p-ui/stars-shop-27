@@ -204,9 +204,7 @@ export class Weather{
     this.c=canvas.getContext('2d');const r=randomSource(3967);
     this.rain=Array.from({length:410},()=>[r(),r(),.25+.75*r()]);
     this.t=0;
-    const police=vehicle(6);
-    try{this.patrol=rasterCar(police,Math.PI,false)}
-    finally{for(const {geo} of police)geo.dispose()}
+    this.patrol=null;
 
   }
   draw(g,dt,stage,small=false,reduced=false){
@@ -253,7 +251,12 @@ export class Weather{
       haze(c,w,h*.91,w*.45,h*.6,'#008aff',cop*(1-flash));
     }
     if(g.gap<48&&h>w*.75){
-      // A live rear-view mirror shows how close the patrol is getting.
+      // Only portrait devices use the mirror. Cache its sprite on first use.
+      if(!this.patrol){
+        const police=vehicle(6);
+        try{this.patrol=rasterCar(police,Math.PI,false)}
+        finally{for(const {geo} of police)geo.dispose()}
+      }
       const m=Math.min(w*.4,h*.38),v=m*.287;
       const top=h*.254;
       const mX=w*.5,mY=top+v*.3;

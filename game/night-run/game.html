@@ -7,6 +7,7 @@
 <title>Night Run · Mirohodec</title>
 <link rel="stylesheet" href="./race.css?v=14">
 <link rel="stylesheet" href="./cockpit.css?v=21">
+<link rel="stylesheet" href="./studio.css?v=21">
 </head>
 <body data-mode="home">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -32,6 +33,11 @@
  <symbol id="partSuspension" viewBox="0 0 24 24"><path d="M9 2h6M9 22h6M12 2v3M12 19v3M8 5h8l-8 3 8 3-8 3 8 3h-8"/></symbol>
  <symbol id="partTires" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="5"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5M5 5l3 3m8 8 3 3M5 19l3-3m8-8 3-3"/></symbol>
  <symbol id="partBodyKit" viewBox="0 0 24 24"><path d="M12 2 4 5v6c0 5 4 9 8 11 4-2 8-6 8-11V5zM8 12l3 3 5-6"/></symbol>
+ <symbol id="partWheels" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="2"/><path d="M12 2v8m0 4v8M2 12h8m4 0h8M5 5l5 5m4 4 5 5m-14 0 5-5m4-4 5-5"/></symbol>
+ <symbol id="partSpoiler" viewBox="0 0 24 24"><path d="M2 5 22 3v4L2 9zm4 4v9h4l-1-9m7-1v10h4l-1-10M3 20h19"/></symbol>
+ <symbol id="partPaint" viewBox="0 0 24 24"><path d="m4 5 9 9m-5-7 7-5 6 6-7 7-6-6M2 12l6-5 8 9-6 6H2Zm14 3 5 5m0-7v5"/></symbol>
+ <symbol id="partSeat" viewBox="0 0 24 24"><path d="M5 3q4-1 5 2l-1 3 3 7h7q4 0 2 4H9L4 7zm6 19h8M4 9l-2 2 4 8"/></symbol>
+ <symbol id="partTint" viewBox="0 0 24 24"><path d="M2 18 4 5h11q2 0 4 4l3 9zM14 6l-6 8m10-5-4 6"/></symbol>
 </defs>
 </svg>
 <main id="screen">
@@ -57,32 +63,34 @@
    </div>
  </div>
  <section id="garageScreen" class="layer" hidden aria-label="Гараж">
-   <header class="garage-header">
-     <button id="garageBack" class="icon" aria-label="Назад"><svg><use href="#arrow"/></svg></button>
-     <div class="garage-heading"><svg><use href="#garageCar"/></svg><strong data-l="garage">Гараж</strong></div>
-     <div class="garage-balance"><svg aria-hidden="true"><use href="#credit"/></svg><b id="garageBalance">0 CR</b></div>
-   </header>
-   <div class="garage-layout">
-     <div class="garage-preview">
-       <div class="garage-stage" id="garageStage">
-         <canvas id="garageCanvas" aria-label="3D просмотр автомобиля"></canvas>
-         <div id="garageFallback" hidden></div>
-         <select id="garageClass" aria-label="Класс автомобиля"></select>
-         <small id="garageOrdinal" class="garage-ordinal"></small>
-         <span class="garage-rotate-hint" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 9a8 8 0 0 1 14-3l2 3M20 4v5h-5M20 15a8 8 0 0 1-14 3l-2-3M4 20v-5h5"/></svg></span>
-       </div>
-       <div class="garage-selector">
-         <button id="garagePrev" class="icon" aria-label="Предыдущая машина"><svg><use href="#arrow"/></svg></button>
-         <select id="garageCarSelect" aria-label="Выбрать машину"></select>
-         <button id="garageNext" class="icon" aria-label="Следующая машина"><svg class="flip"><use href="#arrow"/></svg></button>
-         <button id="garageEquip" class="garage-equip"></button>
-       </div>
-     </div>
-     <aside class="garage-sidebar">
-       <div class="garage-side-title"><strong data-l="parts">Тюнинг</strong><small id="garageMass"></small></div>
-       <div id="garageParts" class="garage-parts" tabindex="0"></div>
-     </aside>
+   <div id="garageStage">
+     <canvas id="garageCanvas" aria-label="3D просмотр автомобиля"></canvas>
+     <div id="garageFallback" hidden></div>
    </div>
+   <header class="bay-header">
+     <button id="garageBack" class="icon" aria-label="Назад"><svg><use href="#arrow"/></svg></button>
+     <div class="bay-name"><select id="garageCarSelect" aria-label="Выбрать машину"></select><small id="garageOrdinal"></small></div>
+     <div class="garage-balance"><svg aria-hidden="true"><use href="#credit"/></svg><b id="garageBalance">0 CR</b></div>
+     <select id="garageClass" aria-label="Класс автомобиля"></select>
+   </header>
+   <div id="garageStats"></div>
+   <div id="bayTools" class="bay-tools">
+     <button id="zoomIn" aria-label="Приблизить">+</button>
+     <button id="zoomOut" aria-label="Отдалить">−</button>
+   </div>
+   <div class="bay-actions">
+     <button id="tuneToggle" aria-expanded="false" aria-controls="garageParts"><svg><use href="#settings"/></svg><span data-l="parts"></span></button>
+     <button id="garageEquip" class="garage-equip"></button>
+   </div>
+   <div class="carousel">
+     <button id="garagePrev" aria-label="Предыдущая машина"><svg><use href="#arrow"/></svg></button>
+     <div id="garageStrip"></div>
+     <button id="garageNext" aria-label="Следующая машина"><svg class="flip"><use href="#arrow"/></svg></button>
+   </div>
+   <aside id="tuningPanel" hidden>
+     <header><strong data-l="parts"></strong><small id="garageMass"></small><button id="closeParts" aria-label="Закрыть">×</button></header>
+     <div id="garageParts" tabindex="0"></div>
+   </aside>
  </section>
  <div id="hud" class="layer" hidden>
    <div class="hudTop">

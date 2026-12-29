@@ -4,6 +4,7 @@ import * as T from '../../game2/three.module.js';
 import {pad,tex,paintMaps,rasterCar,normalizeVisuals,visualKey} from './garage.js?v=26';
 import {showroomVehicle} from './showroom-model.js?v=26';
 import {getCar} from './car-catalog.js?v=26';
+import {graphicsProfile,displayMetrics,drawingBufferSize} from './graphics-quality.js';
 
 const clamp=(v,lo,hi)=>Math.min(hi,Math.max(lo,v));
 const tau=Math.PI*2;
@@ -57,14 +58,15 @@ function rasterBounds(canvas){
     return {x:x0,y:y0,w:x1-x0+1,h:y1-y0+1,clipped};
   }catch{return {x:0,y:0,w,h,clipped:false}}
 }
-function studioEnvironment(){
-  const env=pad(512,256),c=env.getContext('2d'),g=c.createLinearGradient(0,0,0,256);
+function studioEnvironment(high=false){
+  const scale=high?2:1,env=pad(512*scale,256*scale),c=env.getContext('2d');
+  c.scale(scale,scale);const g=c.createLinearGradient(0,0,0,256);
   g.addColorStop(0,'#1b2b40');g.addColorStop(.42,'#263b53');g.addColorStop(.63,'#182737');g.addColorStop(1,'#0c1726');
   c.fillStyle=g;c.fillRect(0,0,512,256);
   // Long luminaires produce the characteristic broad specular highlights on
   // polished automotive clearcoat. Soft borders reduce aliasing after PMREM.
   function panel(x,y,w,h,col){
-    c.shadowColor=col;c.shadowBlur=16;c.fillStyle=col;c.fillRect(x,y,w,h);c.shadowBlur=0;
+    c.shadowColor=col;c.shadowBlur=16*scale;c.fillStyle=col;c.fillRect(x,y,w,h);c.shadowBlur=0;
     c.fillStyle='#f0f7ff';c.globalAlpha=.72;c.fillRect(x+4,y+2,Math.max(1,w-8),Math.max(1,h-4));c.globalAlpha=1;
   }
   panel(15,35,131,19,'#fff0d3');panel(171,51,110,13,'#c8edff');
@@ -78,9 +80,10 @@ function studioEnvironment(){
 // Rendering is on-demand (drag, tuning, resize, short inertia), not a permanent
 // second animation loop competing with the racing renderer on mobile.
 export class GarageView{
-  constructor(canvas,initial='vortex'){
+  constructor(canvas,initial='vortex',quality=0){
     if(!canvas)throw Error('Garage canvas is required');
     this.canvas=canvas;this.active=false;this.disposed=false;this.switching=false;
+    this.quality=quality;this.profile=graphicsProfile(quality,displayMetrics(),'garage');
     this.yaw=2.31;this.pitch=.172;this.zoom=1;this.hands=new Map();this.velocity=0;this.pointer=null;this.raf=0;this.last=0;this.dirty=true;
     this.carId=getCar(initial).id;this.visuals=normalizeVisuals();this.signature='';
     this.meshes=[];this.rasters=new Map();this.highPose=null;this.bounds=null;this.resources=new Set();
@@ -122,8 +125,8 @@ export class GarageView{
     this.observer?.disconnect();this.observer=null;globalThis.removeEventListener?.('resize',this.onResize);
   }
   _webgl(){
-    const r=this.renderer=new T.WebGLRenderer({canvas:this.canvas,antialias:true,alpha:false,powerPreference:'low-power'});
-    r.setPixelRatio(1);
+    const r=this.renderer=new T.WebGLRenderer({canvas:this.canvas,antialias:true,alpha:false,powerPreference:this.profile.sharp?'high-performance':'low-power'});
+    r.setPixelRatio(1);this.maxDimension=Math.min(r.capabilities.maxTextureSize||8192,8192);
     r.outputColorSpace=T.SRGBColorSpace;
     r.toneMapping=T.ACESFilmicToneMapping;r.toneMappingExposure=1.05;
     if(r.debug)r.debug.onShaderError=()=>{this.bad=true};
@@ -131,7 +134,7 @@ export class GarageView{
     this.camera=new T.PerspectiveCamera(42,1,.1,75);
     this.car=new T.Group();scene.add(this.car);
     workshop(scene,v=>this._keep(v));
-    const env=this._keep(tex(studioEnvironment()));env.mapping=T.EquirectangularReflectionMapping;env.wrapS=env.wrapT=T.ClampToEdgeWrapping;
+    const env=this._keep(tex(studioEnvironment(this.profile.sharp)));env.mapping=T.EquirectangularReflectionMapping;env.wrapS=env.wrapT=T.ClampToEdgeWrapping;
     let pmrem;
     try{pmrem=new T.PMREMGenerator(r);const target=this._keep(pmrem.fromEquirectangular(env));scene.environment=target.texture}
     catch{scene.environment=env}
@@ -146,9 +149,14 @@ export class GarageView{
     const contact=mesh(new T.PlaneGeometry(3.31,6.05),new T.MeshBasicMaterial({map:this._keep(tex(shadow)),transparent:true,opacity:.99,depthWrite:false}),0,-.006,0,-Math.PI/2);
     contact.renderOrder=1;this.contact=contact;
     const pm=paintMaps();Object.values(pm).forEach(v=>this._keep(v));
+    if(this.profile.sharp){
+      // Oblique tarmac/carbon/floor sampling is visibly sharper on a tablet.
+      const anisotropy=Math.min(8,r.capabilities.getMaxAnisotropy());
+      for(const resource of this.resources)if(resource.isTexture&&resource.wrapS===T.RepeatWrapping){resource.anisotropy=anisotropy;resource.needsUpdate=true;}
+    }
     const option={vertexColors:true,side:T.DoubleSide};
     this.materials={
-      coat:this._keep(new T.MeshPhysicalMaterial({...option,map:pm.paint,roughnessMap:pm.rough,roughness:.30,metalness:.38,clearcoat:.92,clearcoatRoughness:.12,envMapIntensity:1.04})),
+      coat:this._keep(new T.MeshPhysicalMaterial({...option,map:pm.paint,roughnessMap:pm.rough,roughness:this.profile.sharp?.25:.30,metalness:.38,clearcoat:.96,clearcoatRoughness:this.profile.sharp?.085:.12,envMapIntensity:this.profile.sharp?1.12:1.04})),
       glass:this._keep(new T.MeshPhysicalMaterial({...option,roughness:.085,metalness:.17,clearcoat:.8,clearcoatRoughness:.1,transparent:true,opacity:.38,depthWrite:false,forceSinglePass:true,envMapIntensity:.94})),
       carbon:this._keep(new T.MeshStandardMaterial({side:T.DoubleSide,map:pm.carbon,roughness:.36,metalness:.30,envMapIntensity:.85})),
       flat:this._keep(new T.MeshStandardMaterial({...option,roughness:.53,metalness:.14,envMapIntensity:.75})),
@@ -161,9 +169,21 @@ export class GarageView{
     };
     scene.add(new T.HemisphereLight(0xe4f6ff,0x424754,1.04));
     const light=(c,intensity,x,y,z)=>{
-      const l=new T.DirectionalLight(c,intensity);l.position.set(x,y,z);scene.add(l);
+      const l=new T.DirectionalLight(c,intensity);l.position.set(x,y,z);scene.add(l);return l;
     };
-    light(0xfff4e3,2.14,4,7,5);light(0xabdcff,1.55,-4,3,-4);light(0xfff2ed,.92,3,2,-5);light(0xe1efff,.68,0,8,-2);
+    const key=light(0xfff4e3,2.14,4,7,5);
+    light(0xabdcff,1.55,-4,3,-4);light(0xfff2ed,.92,3,2,-5);light(0xe1efff,.68,0,8,-2);
+    if(this.profile.shadow){
+      // A real directional shadow follows the inspected 3D vehicle; the
+      // original soft contact remains underneath so tyres never float.
+      r.shadowMap.enabled=true;r.shadowMap.type=T.PCFSoftShadowMap;
+      key.castShadow=true;const size=Math.min(this.profile.shadow,this.maxDimension);
+      key.shadow.mapSize.set(size,size);Object.assign(key.shadow.camera,{near:.2,far:28,left:-5.7,right:5.7,top:5.7,bottom:-5.7});
+      key.shadow.camera.updateProjectionMatrix();key.shadow.normalBias=.025;key.shadow.bias=-.00018;
+      this._keep(key.shadow);
+      const receiver=mesh(new T.PlaneGeometry(20,20),new T.ShadowMaterial({opacity:.28,transparent:true,depthWrite:false}),0,-.012,0,-Math.PI/2);
+      receiver.receiveShadow=true;receiver.renderOrder=0;this.shadowReceiver=receiver;
+    }
     this.mode='webgl';
   }
   _toLite(){
@@ -207,6 +227,7 @@ export class GarageView{
       const m=new T.Mesh(geo,this.materials[key]||this.materials.flat);
       if(key==='glass')m.renderOrder=2;
       if(key==='lens')m.renderOrder=3;
+      m.castShadow=Boolean(this.shadowReceiver)&&!['glass','lens','light'].includes(key);
       this.car.add(m)
     }
   }
@@ -222,8 +243,9 @@ export class GarageView{
     if(this.disposed)return;
     const rect=this.canvas.getBoundingClientRect(),w=Number(width)||rect.width,h=Number(height)||rect.height;
     if(w<2||h<2)return;
-    const density=Math.min(2,globalThis.devicePixelRatio||1,Math.sqrt(850000/(w*h)));
-    const W=Math.max(2,Math.round(w*density)),H=Math.max(2,Math.round(h*density));
+    const profile=graphicsProfile(this.quality,displayMetrics(),'garage',this.mode==='lite');
+    const interactive=this.pointer!==null&&profile.large&&this.quality!==4&&this.mode==='webgl'?.86:1;
+    const {width:W,height:H}=drawingBufferSize(w,h,globalThis.devicePixelRatio||1,profile,interactive,this.maxDimension);
     if(this.canvas.width!==W||this.canvas.height!==H){
       if(this.mode==='webgl')this.renderer.setSize(W,H,false);
       else{this.canvas.width=W;this.canvas.height=H}
@@ -261,6 +283,7 @@ export class GarageView{
     if(this.hands.size===2){this.initialSpread=this._spread();this.initialZoom=this.zoom}
     try{this.canvas.setPointerCapture(e.pointerId)}catch{}
     this.canvas.style.cursor='grabbing';
+    if(this.profile.large&&this.mode==='webgl')this.resize();
   }
   _move(e){
     const hand=this.hands.get(e.pointerId);
@@ -281,6 +304,7 @@ export class GarageView{
     try{this.canvas.releasePointerCapture(id)}catch{}
     this.canvas.style.cursor=this.pointer===null?'grab':'grabbing';
     if(cancel||this.pointer!==null||this.mode==='lite'||performance.now()-this.dragTime>100||globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches)this.velocity=0;
+    if(this.pointer===null&&this.profile.large&&this.mode==='webgl')this.resize();
     this._invalidate();
   }
   _key(e){
@@ -336,7 +360,8 @@ export class GarageView{
     // settled pose. Cache just one high frame and at most eight drag poses.
     const settled=this.pointer===null,ticks=settled?72:24,index=((Math.round(this.yaw/tau*ticks)%ticks)+ticks)%ticks;
     const step=settled?.035:.075,tiltIndex=Math.round((this.pitch-.14)/step),posePitch=clamp(.14+tiltIndex*step,.14,.67);
-    const resolution=Math.round(settled?clamp(Math.min(w*.94,h*1.62)*1.26,480,640):clamp(Math.min(w*.9,h*1.22)*.69,240,320));
+    const settledLimit=this.profile.large&&this.quality!==2?960:this.quality===4?820:640;
+    const resolution=Math.round(settled?clamp(Math.min(w*.94,h*1.62)*1.26,480,settledLimit):clamp(Math.min(w*.9,h*1.22)*.69,240,320));
     const poseKey=[index,tiltIndex,resolution].join(':');
     let record=settled?(this.highPose?.key===poseKey?this.highPose:null):this.rasters.get(poseKey);
     if(!record){

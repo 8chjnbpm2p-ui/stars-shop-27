@@ -6,6 +6,7 @@ const garageOrder=Object.freeze(orderGarageCars(cars));
 import {Weather} from './city.js?v=26';
 import {Lite} from './lite.js?v=26';
 import {Metro} from './webgl.js?v=26';
+import {qualityOrder,graphicsProfile,displayMetrics,drawingBufferSize} from './graphics-quality.js';
 
 import {cars,classes} from './car-catalog.js?v=26';
 import {slots,normalizeTuning,tuningStats,partCost,getPart,tuningVisuals,purchasePart} from './tuning.js?v=26';
@@ -75,17 +76,11 @@ function previewImage(car,paintOverride=null){
 }
 const duration=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0')+'.'+Math.floor(s*10%10);
 let route=limit(Math.round(read('track')),0,routes.length-1),muted=read('mute',false);
-// Preserve the numeric v20 values for auto, high and economy.
-const qualityOrder=[0,2,3,1,4];
-const profiles=[
-  {stage:5,pixels:1220000,dpr:1.75},
-  {stage:5,pixels:1910000,dpr:2.2},
-  {stage:2,pixels:530000,dpr:1.15},
-  {stage:4,pixels:970000,dpr:1.55},
-  {stage:6,pixels:2630000,dpr:2.6}
-];
+// Preserve the saved quality modes while selecting a larger pixel budget
+// on tablets/desktop displays rather than scaling a phone-size canvas up.
 const forceLite=nrQuery.get('engine')==='lite';
-let quality=validInt(read('quality'),0,4),adaptiveStage=5;
+let quality=validInt(read('quality'),0,4),adaptiveStage=graphicsProfile(quality,displayMetrics()).stage;
+const raceQuality=(lite=false)=>graphicsProfile(quality,displayMetrics(),'race',lite);
 const climates=['auto','day','sunset','night','rain'];
 let climate=read('condition','auto');if(!climates.includes(climate))climate='auto';
 let arrows=read('arrows',false),autoGas=read('autoGas',false);
@@ -277,7 +272,7 @@ function garageMenu(){
   requestAnimationFrame(()=>{
     if(view!=='garage')return;
     try{
-      garageRenderer=new GarageView(el('garageCanvas'),garageCurrent);
+      garageRenderer=new GarageView(el('garageCanvas'),garageCurrent,quality);
       garageRenderer.setCar(garageCurrent,carFinish(cars.find(c=>c.id===garageCurrent),garage.parts[garageCurrent]||normalizeTuning()));
       garageRenderer.resize();garageRenderer.start();
       el('garageFallback').hidden=true;
@@ -454,15 +449,14 @@ function help(){
 }
 function resetView(){
   const old=painter;painter=null;
-  world.replaceWith(world=world.cloneNode(false));old?.dispose?.();scale=1;adaptiveStage=5;
+  world.replaceWith(world=world.cloneNode(false));old?.dispose?.();scale=1;adaptiveStage=raceQuality().stage;
 }
 function size(){
   if(!painter)return;
   const w=innerWidth,h=innerHeight;
   if(!w||!h)return;
-  const max=painter.lite?760000:profiles[quality].pixels;
-  const ratio=Math.min(profiles[quality].dpr,devicePixelRatio||1,Math.sqrt(max/(w*h)))*scale;
-  const W=Math.max(1,Math.round(w*ratio)),H=Math.max(1,Math.round(h*ratio));
+  const p=raceQuality(painter.lite);
+  const {width:W,height:H}=drawingBufferSize(w,h,devicePixelRatio||1,p,scale,painter.maxDimension);
   painter.resize(W,H);
   el('spray').width=W;el('spray').height=H;
 }
@@ -474,7 +468,9 @@ function init(){
   if(!painter){
     if(!forceLite){
       try{
-        painter=new Metro(world,profiles[quality].stage);
+        const profile=raceQuality();
+        adaptiveStage=profile.stage;
+        painter=new Metro(world,profile.stage,profile);
         const canvas=world;
         canvas.addEventListener('webglcontextlost',e=>{
           e.preventDefault();if(canvas===world){fallback();if(race)paint(0)}
@@ -494,7 +490,7 @@ function warmRaceRenderer(){
   if(typeof requestIdleCallback==='function')requestIdleCallback(run,{timeout:800});else setTimeout(run,350);
 }
 function paint(dt){
-  const k=view==='lab'?stage:quality===0?adaptiveStage:profiles[quality].stage;
+  const k=view==='lab'?stage:quality===0?adaptiveStage:(painter.profile?.stage??raceQuality(painter.lite).stage);
   try{painter.draw(race,k,view==='lab',input.brake)}
   catch(err){
     if(painter.lite)throw err;
@@ -823,11 +819,11 @@ function tick(now){
     elapsed+=dt;frames++;
     if(frames>=60||elapsed>=2.1){
       const avg=elapsed/frames;
-      const floor=quality===4?.76:quality===1?.73:.65;
+      const profile=painter.profile??raceQuality(),floor=profile.floor;
       if(avg>1/27&&scale>floor+.01){scale=Math.max(floor,scale*.86);size()}
       else if(avg>1/25&&quality===0&&adaptiveStage>2)adaptiveStage--;
       else if(avg<1/48&&scale<.99){scale=Math.min(1,scale+.075);size()}
-      else if(avg<1/48&&quality===0&&adaptiveStage<5)adaptiveStage++;
+      else if(avg<1/48&&quality===0&&adaptiveStage<profile.stage)adaptiveStage++;
       elapsed=frames=0;
     }
   }

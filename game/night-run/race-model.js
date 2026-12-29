@@ -65,7 +65,7 @@ export function vehicle(type,carOrVisuals,visuals){
 // Project the same meshes to a small depth buffer on clients without WebGL.
 // Cached poses keep the per-frame work independent of triangle count.
 export function rasterCar(meshes,angle,high=true,front=false,zoom=1,pitch){
-  const studioRaster=typeof high==='number',w=studioRaster?Math.round(limit(high,160,680)):high?480:220,h=Math.round(w*.69),out=pad(w,h),ctx=out.getContext('2d');
+  const studioRaster=typeof high==='number',w=studioRaster?Math.round(limit(high,160,1024)):high?480:220,h=Math.round(w*.69),out=pad(w,h),ctx=out.getContext('2d');
   const depth=new Float32Array(w*h).fill(1e5),image=ctx.createImageData(w,h),pix=image.data;
   const cs=Math.cos(angle),sn=Math.sin(angle),dist=6.55;
   const tilted=Number.isFinite(pitch),p=tilted?limit(pitch,.14,.67):0;

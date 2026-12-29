@@ -1,13 +1,13 @@
-import {finishKey,rearLayout} from './coachwork.js?v=1';
+import {finishKey,rearLayout} from './coachwork.js?v=21';
 import {drawCredit} from './credit.js?v=1';
 import * as T from '../../game2/three.module.js';
-import {pad,tex,vehicle,paintMaps,visualKey} from './race-model.js?v=2';
-import {neon,haze,signTile,bitumen,cameraSpec} from './city.js?v=14';
-import {pathAt,derivative,structures,limit} from './sim.js?v=9';
+import {pad,tex,vehicle,paintMaps,visualKey} from './race-model.js?v=21';
+import {neon,haze,signTile,bitumen,cameraSpec} from './city.js?v=21';
+import {pathAt,derivative,structures,limit} from './sim.js?v=21';
 import {getCar} from './car-catalog.js?v=2';
-import {District,facade} from './district.js';
-import {horizon,reflections} from './horizon.js';
-import {paletteFor,lighting} from './map-palette.js?v=1';
+import {District,facade} from './district.js?v=21';
+import {horizon,reflections} from './horizon.js?v=21';
+import {paletteFor,lighting} from './map-palette.js?v=21';
 
 const groundVertex=`
  varying vec2 vRoad;

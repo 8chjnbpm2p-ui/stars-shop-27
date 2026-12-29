@@ -1,15 +1,16 @@
+import {openAtlas} from './route-map.js?v=21';
 import {bindWheel} from './controls.js?v=21';
-import {Race,limit,routes} from './sim.js?v=9';
-import {Weather} from './city.js?v=14';
-import {Lite} from './lite.js?v=15';
-import {Metro} from './webgl.js?v=15';
+import {Race,limit,routes} from './sim.js?v=21';
+import {Weather} from './city.js?v=21';
+import {Lite} from './lite.js?v=21';
+import {Metro} from './webgl.js?v=21';
 
 import {cars,classes} from './car-catalog.js?v=2';
-import {slots,normalizeTuning,tuningStats,partCost,getPart,tuningVisuals,purchasePart,installPart} from './tuning.js?v=2';
-import {GarageView} from './garage-view.js?v=6';
-import {carPreview} from './showroom-model.js?v=2';
+import {slots,normalizeTuning,tuningStats,partCost,getPart,tuningVisuals,purchasePart,installPart} from './tuning.js?v=21';
+import {GarageView} from './garage-view.js?v=21';
+import {carPreview} from './showroom-model.js?v=21';
 import {NightRunMusic} from './music.js?v=2';
-import {NightRunOnline,leaderboard,hasTelegramAuth,telegramAccountId,syncOfflineRecords} from './online.js?v=4';
+import {NightRunOnline,leaderboard,hasTelegramAuth,telegramAccountId,syncOfflineRecords} from './online.js?v=21';
 import {RecordSync} from './record-sync.js?v=1';
 
 const el=id=>document.getElementById(id);
@@ -125,7 +126,7 @@ function soundChange(){
 }
 function menu(){
   const r=routes[route],record=records.best(route);
-  el('index').textContent=t('Трасса ','Yo‘l ')+'0'+(route+1);
+  el('index').textContent=r.city[lang].split(' · ')[0];
   el('name').textContent=r.name[lang];
   el('length').textContent=route===2?'∞':(r.length/1000).toFixed(1).replace('.',',')+t(' км',' km');
   el('garageFunds').textContent=creditFmt(garage.credits);
@@ -141,7 +142,9 @@ function loseKeys(){
 function schedule(){
   if(!task&&['count','run','lab'].includes(view)&&!document.hidden)task=requestAnimationFrame(tick)
 }
+let clearAtlas;
 function mode(name){
+  clearAtlas?.();clearAtlas=null;
   garageObserver?.disconnect();garageObserver=null;
   if(name!=='garage')disposeGarage();
   el('garageScreen').hidden=name!=='garage';
@@ -164,7 +167,7 @@ function mode(name){
 }
 function panel(name,title){
   mode(name);
-  const page=el('box');page.classList.remove('nr-garage-panel','nr-result-panel');page.replaceChildren();
+  const page=el('box');page.scrollTop=0;page.classList.remove('nr-garage-panel','nr-result-panel');page.replaceChildren();
   const h=document.createElement('h1');h.id='panelTitle';h.textContent=title;page.append(h);
   function row(label,css='soft',fn,value=''){
     const n=document.createElement(fn?'button':css==='metric'?'div':'p');
@@ -180,16 +183,10 @@ function panel(name,title){
 const toHome=()=>{leaveOnline();mode('home')};
 const backLabel=t('Назад','Orqaga'),again=t('Ещё раз','Qayta o‘ynash'),mainLabel=t('В меню','Menyu');
 function maps(){
-  const p=panel('maps',t('Трассы','Yo‘llar'));p.page.classList.add('nr-garage-panel');
-  const list=document.createElement('div');list.className='map-list';
-  for(let i=0;i<routes.length;i++){
-    const r=routes[i],b=document.createElement('button');b.className='map-card'+(i===route?' current':'');
-    const icon=document.createElement('div');icon.className='map-icon';icon.dataset.palette=r.palette||'neon';icon.textContent=String(i+1).padStart(2,'0');
-    const info=document.createElement('div'),name=document.createElement('strong'),distance=document.createElement('small');
-    name.textContent=r.name[lang];distance.textContent=Number.isFinite(r.length)?(r.length/1000).toLocaleString(lang?'uz-UZ':'ru-RU')+t(' км',' km'):t('Бесконечная','Cheksiz');
-    info.append(name,distance);b.append(icon,info);b.onclick=()=>{route=i;save('track',route);toHome()};list.append(b)
-  }
-  p.page.append(list);p.button(backLabel,toHome,true);
+  const p=panel('maps',t('Выбор трассы','Yo‘l tanlash'));
+  clearAtlas=openAtlas(p.page,route,lang,climate,i=>{
+    const v=records.best(i);return v?(i===2?v+metre:duration(v)):'';
+  },i=>{route=i;save('track',route);toHome()},toHome,svgIcon('arrow'));
 }
 function disposeGarage(){
   garageObserver?.disconnect();garageObserver=null;

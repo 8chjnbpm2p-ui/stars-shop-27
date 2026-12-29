@@ -1,8 +1,8 @@
 import {workshop} from './workshop.js?v=21';
-import {finishKey,finishLevels} from './coachwork.js?v=1';
+import {finishKey,finishLevels} from './coachwork.js?v=21';
 import * as T from '../../game2/three.module.js';
-import {pad,tex,paintMaps,rasterCar,normalizeVisuals,visualKey} from './garage.js?v=10';
-import {showroomVehicle} from './showroom-model.js?v=2';
+import {pad,tex,paintMaps,rasterCar,normalizeVisuals,visualKey} from './garage.js?v=21';
+import {showroomVehicle} from './showroom-model.js?v=21';
 import {getCar} from './car-catalog.js?v=2';
 
 const clamp=(v,lo,hi)=>Math.min(hi,Math.max(lo,v));

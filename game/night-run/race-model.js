@@ -1,7 +1,7 @@
-import {finishLevels,finishKey} from './coachwork.js?v=1';
-import {collectionCar} from "./collection.js?v=1";
+import {finishLevels,finishKey} from './coachwork.js?v=21';
+import {collectionCar} from "./collection.js?v=21";
 import * as T from '../../game2/three.module.js';
-import {randomSource,limit} from './sim.js?v=8';
+import {randomSource,limit} from './sim.js?v=21';
 import {getCar} from './car-catalog.js?v=2';
 
 export function pad(w,h){

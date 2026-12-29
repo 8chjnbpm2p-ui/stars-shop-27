@@ -4,20 +4,18 @@ import {randomSource,landmarkAt,structures} from './sim.js?v=9';
 
 // Vertex-coloured tree crowns. A single indexed draw batch per species, with
 // independently bent branches, fronds, sunlit faces and bark in the same mesh.
-function foliage(species){
-  const r=randomSource(109+species),xyz=[],rgb=[];
+function palmTree(){
+  const r=randomSource(110),xyz=[],rgb=[];
   const tri=(p,q,u,c)=>{
     const color=new T.Color(c);
     for(const v of [p,q,u]){xyz.push(...v);rgb.push(color.r,color.g,color.b)}
   };
-  const palm=species===1,pine=species===0;
   const point=(t,u,h)=>[u*Math.cos(t)+.22*h,h,u*Math.sin(t)];
-  const hi=palm?7.36:pine?5.42:3.61;
+  const hi=7.36;
   for(let k=0;k<8;k++){
     const t=k*Math.PI/4,a=point(t,.185,0),b=point(t+.786,.185,0),c=point(t+.786,.081,hi),d=point(t,.081,hi);
     tri(a,b,c,0x684e39);tri(a,c,d,0x574332);
   }
-  if(palm){
     for(let j=0;j<16;j++){
       const angle=j*2.4,span=1.46+r()*1.69,lift=.34+1.45*r(),sag=.61+r()*1.21;
       const leaf=(f,w)=>{
@@ -34,30 +32,6 @@ function foliage(species){
         }
       }
     }
-  }else if(pine){
-    for(let layer=0;layer<7;layer++){
-      const y=1+layer*.748,w=1.67-layer*.163;
-      for(let j=0;j<12;j++){
-        const a=j*.524+layer*.45;
-        const t=point(a,w*(.73+r()*.32),y+r()*.354);
-        const u=point(a+.731,w*.95,y+.27*r());
-        const v=point(a+.22,.13,y+2.61-layer*.17);
-        tri(t,u,v,[0x193c32,0x366849,0x224d3e,0x195343,0x428063][(j+layer)%5]);
-        tri(t,point(a,.22,y+.41),u,0x142e26);
-      }
-    }
-  }else{
-    for(let n=0;n<9;n++){
-      const x=.78+r()*2-1,z=r()*2.52-1.26,y=2.67+r()*2.54;
-      const w=.68+r()*.85;
-      for(let j=0;j<7;j++){
-        const t=j*.898+n;
-        const a=[x+w*Math.sin(t),y,z+w*Math.cos(t)],b=[x+w*Math.sin(t+.899),y+.1,z+w*Math.cos(t+.899)];
-        tri(a,b,[x,y+w,z],[0x56863e,0x649345,0x719956][j%3]);
-        tri(b,a,[x,y-w*.92,z],0x365b30);
-      }
-    }
-  }
   const geo=new T.BufferGeometry();
   geo.setAttribute('position',new T.Float32BufferAttribute(xyz,3));
   geo.setAttribute('color',new T.Float32BufferAttribute(rgb,3));
@@ -79,11 +53,11 @@ function canopy(kind){
     line(128,380,128,27,6,'#493b2a');line(126,380,128,20,2,'#8b7861');
     for(let k=95;k>=0;k--){
       const y=13+k*3.25,s=k%2===1?1:-1;
-      const w=(5+k*.95)*(.71+r()*.43),h=(13+k*.45)*(.22+r()*.59);
+      const w=(2+k*1.01)*(.68+r()*.51),h=(5+k*.39)*(.13+r()*.59);
       line(128,y,128+w*s,y+h,2,'#1b3025');
       for(let j=0;j<=23;j++){
         const f=j/23,x=128+w*s*f,v=y+h*f;
-        const endpoint=x+(6+15*r())*s;
+        const endpoint=x+(2+13*r())*s;
         const up=v+17*r()-8;
         line(x,v,endpoint,up,1.35,'#1a3228');
         for(let e=0;e<6;e++){
@@ -127,7 +101,7 @@ function stoneMesh(){
   for(let i=0;i<xyz.count;i++){
     const x=xyz.getX(i),y=xyz.getY(i),z=xyz.getZ(i),u=.94+.127*Math.sin(x*7+y*3)*Math.cos(z*8-y*5)+.046*Math.sin(z*16+x*13);
     xyz.setXYZ(i,x*u,y*u,z*u);
-    const v=.81+.11*Math.cos((y+x*.23+z*.17)*34)+.16*y;
+    const v=.84+.05*Math.cos((y+x*.23+z*.17)*34)+.16*y;
     colors.push(v,v*.97,v*.88);
   }
   geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));geo.computeVertexNormals();return geo;
@@ -216,12 +190,10 @@ export class District{
     this.arch=base(0xd55239,126);
     this.cable=base(0xcbd4d9,168);
     this.green=base(0x6d8d55,96);
-    this.rock=base(0x685f53,100);
     this.tunnel=base(0x3b4347,190);
-    this.glass=base(0x718798,75);
     this.deck=base(0x697680,40);
     this.trees=[0,1,2].map(i=>i===1?
-      batch(foliage(1),new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}),64):
+      batch(palmTree(),new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}),64):
       batch(...canopy(i),118));
     const concrete=grain();
     for(const obj of [this.masonry,this.deck,this.tunnel,this.arch,this.steel])obj.material.map=concrete;
@@ -291,14 +263,18 @@ export class District{
         if(!under&&!bridge){
           if(!(s===1&&coast)&&!port)put(this.green,32*s,-4.17,z,48,8.08,9.18,yaw,pitch);
           if(alps){
-            if(s===-1||code%4===1)put(this.stone,s*(14.7+code%3),1.34,z,4.9,4.4+code%6,6.6,code);
+            if(s===-1||code%5===1)put(this.stone,s*(17.9+code%3),.76,z,4.81,3.7+code%6,6.6,code);
             if(s===-1)put(this.stone,s*29,5,z-4,12,11+code%13,15,code*.8);
           }else if(!coast&&!dubai)put(this.masonry,s*12,-.15,z,6.9,.48,8.6,yaw,pitch);
           if(z<range*.83){
             if(alps){
               for(let j=0;j<(stage>=4?2:1);j++){
-                const root=10.85+((code+16*j)%11)*.77,f=.81+((code+11*j)%10)*.091;
-                put(this.trees[0],s*root,0,z+3.4*j,f,f,f,(n+2*j)*.8);
+                const nearRock=s===-1||code%5===1;
+                if(nearRock&&j>0)continue;
+                const root=nearRock?10.47+(code%4)*.22:10.89+((code+16*j)%11)*.77;
+                const f=.69+((code+11*j)%10)*.064;
+                put(this.trees[0],s*root,-.19,z+3.4*j,f*.97,f,f*.97,(n+2*j)*.8);
+                if(!nearRock&&stage>=4)put(this.trees[0],s*(24+code%12),-.18,z+2.3*j,f*1.32,f*1.33,f*1.32,code*.42);
               }
             }else if((coast||la||dubai||port)&&n%2===0&&(!coast||s<0||n%4===0)){
               const f=.91+(code%8)*.052;

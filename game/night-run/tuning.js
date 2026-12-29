@@ -60,18 +60,39 @@ const definition={
   ]},
 };
 
-export const slots=Object.freeze(Object.fromEntries(slotKeys.map(key=>{
+// These additional slots are optional in a v1 save. Bundled wheels and
+// spoilers from the original tyres and body kits remain the defaults.
+const extra={
+  wheels:[['Диски','Disklar'],110,[['Бронза · 6 спиц','Bronza · 6 kegay'],['Титан · 10 спиц','Titan · 10 kegay'],['Графит · 5 спиц','Grafit · 5 kegay']]],
+  brakes:[['Тормоза','Tormozlar'],140,[['Колодки','Kolodkalar'],['Перфорация','Teshikli disklar'],['Спортивные диски','Sport disklari'],['Шестипоршневые','Olti porshenli'],['Карбон-керамика','Karbon-keramika']]],
+  spoiler:[['Спойлер','Spoyler'],125,[['Кромка','Lab'],['Дорожный','Ko‘cha'],['Гоночный','Poyga']]],
+  paint:[['Краска','Bo‘yoq'],80,[['Жемчуг','Marvarid'],['Кобальт','Kobalt'],['Кармин','Karmin'],['Изумруд','Zumrad'],['Обсидиан','Obsidian']]],
+  interior:[['Салон','Salon'],95,[['Бордо','Bordo'],['Коньяк','Konyak'],['Слоновая кость','Fil suyagi']]],
+  tint:[['Тонировка','Tonirovka'],60,[['Дымка','Yengil'],['Графит','Grafit'],['Тёмная','Qora']]]
+};
+export const accessoryKeys=Object.freeze(Object.keys(extra));
+export const allSlots=Object.freeze([...slotKeys,...accessoryKeys]);
+for(const [key,[name,base,labels]] of Object.entries(extra)){
+  const catalog=[['Заводской','Zavod'],...labels].map(([ru,uz],level)=>{
+    const part=spec(ru,uz,[0,0,0,0,0,0]);
+    part.cost=level?Math.round(base*(1+.35*(level-1))/5)*5:0;
+    return part;
+  });
+  definition[key]={name,catalog};
+}
+
+export const slots=Object.freeze(Object.fromEntries(allSlots.map(key=>{
   const slot=definition[key];
   const parts=slot.catalog.map((part,level)=>Object.freeze({
     level,name:Object.freeze(part.name),
     // Reuse the exact old economy (220/190/170/180/160, factor 1.65).
-    cost:level===0?0:upgradeCost(legacyKeys[key],level-1),
+    cost:part.cost??(level===0?0:upgradeCost(legacyKeys[key],level-1)),
     modifiers:Object.freeze(Object.fromEntries(keys.map((stat,i)=>[stat,part.values[i]]))),
     visual:Object.freeze({...zeroVisual(),...part.visual})
   }));
-  return [key,Object.freeze({name:Object.freeze(slot.name),max:5,parts:Object.freeze(parts)})];
+  return [key,Object.freeze({name:Object.freeze(slot.name),max:parts.length-1,parts:Object.freeze(parts)})];
 })));
-export const parts=Object.freeze(Object.fromEntries(slotKeys.map(key=>[key,slots[key].parts])));
+export const parts=Object.freeze(Object.fromEntries(allSlots.map(key=>[key,slots[key].parts])));
 
 const own=(o,k)=>o!=null&&Object.prototype.hasOwnProperty.call(o,k);
 function numeric(v){
@@ -93,11 +114,17 @@ export function normalizeTuning(raw={},legacyLevels){
     unlocked[key]=Math.max(clampLevel(raw?.unlocked?.[key]),clampLevel(old?.[legacyKeys[key]]));
     installed[key]=own(raw?.installed,key)?Math.min(unlocked[key],clampLevel(raw.installed[key])):unlocked[key];
   }
+  for(const key of accessoryKeys){
+    const level=Math.min(slots[key].max,clampLevel(raw?.unlocked?.[key]));
+    if(!level)continue;
+    unlocked[key]=level;
+    installed[key]=own(raw?.installed,key)?Math.min(level,clampLevel(raw.installed[key])):level;
+  }
   return {unlocked,installed};
 }
 export function getPart(slot,level){
   const n=exactLevel(level);
-  return own(slots,slot)&&n!==null?slots[slot].parts[n]:null;
+  return own(slots,slot)&&n!==null?slots[slot].parts[n]??null:null;
 }
 export function partCost(slot,nextLevel){return getPart(slot,nextLevel)?.cost??null;}
 function installedParts(tuning){
@@ -124,6 +151,8 @@ export function tuningVisuals(tuning={}){
   const visual=zeroVisual();
   for(const part of installedParts(tuning))
     for(const key of Object.keys(visual))visual[key]=Math.max(visual[key],part.visual[key]||0);
+  const {installed}=normalizeTuning(tuning);
+  for(const key of accessoryKeys)if(installed[key])visual[key]=installed[key];
   return visual;
 }
 function creditBalance(v){
@@ -132,7 +161,7 @@ function creditBalance(v){
 export function installPart(tuning,slot,level){
   const state=normalizeTuning(tuning),part=getPart(slot,level);
   if(!part)return {ok:false,reason:'invalid',tuning:state};
-  if(part.level>state.unlocked[slot])return {ok:false,reason:'locked',tuning:state};
+  if(part.level>(state.unlocked[slot]||0))return {ok:false,reason:'locked',tuning:state};
   state.installed[slot]=part.level;
   return {ok:true,reason:'installed',tuning:state};
 }
@@ -141,11 +170,11 @@ export function purchasePart(tuning,slot,level,credits){
   const fail=reason=>({ok:false,reason,tuning:state,credits:balance,charged:0});
   if(!part)return fail('invalid');
   // Owned parts can be swapped with no extra payment, including stock level.
-  if(part.level<=state.unlocked[slot]){
+  if(part.level<=(state.unlocked[slot]||0)){
     state.installed[slot]=part.level;
     return {ok:true,reason:'owned',tuning:state,credits:balance,charged:0};
   }
-  if(part.level!==state.unlocked[slot]+1)return fail('sequence');
+  if(part.level!==(state.unlocked[slot]||0)+1)return fail('sequence');
   if(balance<part.cost)return fail('credits');
   state.unlocked[slot]=part.level;state.installed[slot]=part.level;
   return {ok:true,reason:'purchased',tuning:state,credits:balance-part.cost,charged:part.cost};

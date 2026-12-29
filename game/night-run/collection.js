@@ -85,7 +85,8 @@ function builder(lod,plan,drop,traffic){
 }
 
 export function collectionCar(car,kit,lod){
-  const {id,color:paint,tier}=car, plan=plans[id];
+  const {id,tier}=car,plan=plans[id];
+  const paint=[car.color,0xe9eff2,0x174eca,0xc41324,0x007257,0x21222b][kit.paint||0];
   const {L,W,H,F,R,r,N,B,D,A,U,V,C,K,T:taper,I,S,E,G}=plan;
   const {bodykit:skirt,spoiler:wing,wheels}=kit, hi=lod===2, med=lod>0;
   const {cooling=0,gear=0,stance=0,rubber=0}=kit;
@@ -526,7 +527,7 @@ export function collectionCar(car,kit,lod){
   // caliper, hub and vented disc. Race view keeps the same rolling radius.
   const alloy=[id==='frost'?0xe2b15f:is('r34','r35','amg','viper','jesko','gt3','civic','bolide')?0x555c6b:0xb9c4cd,0xf3ca7e,0x8893ab,0x333b4c][wheels];
   const spokes=[S,6,10,5][wheels],split=wheels? wheels===3 : is('m4','m5','rs6','golf','r8','huracan','sf90','laferrari','bolide','p1','c8','pulse','comet');
-  const brake=[null,0x3de4fc,0xe87736,0x61fd77,0x815aff,0xff3038][gear]|| (is('bolide','r34','r35','chiron')?0x45baff:is('p1','sf90','jesko','gt3','aventador')?0xffac16:0xec3032);
+  const brake=[null,0x46c2ed,0x6be382,0xe66121,0xb054ff,0xf5c428][kit.brakes]||[null,0x3de4fc,0xe87736,0x61fd77,0x815aff,0xff3038][gear]|| (is('bolide','r34','r35','chiron')?0x45baff:is('p1','sf90','jesko','gt3','aventador')?0xffac16:0xec3032);
   for(const s of [-1,1])for(const z of [F,R]){
     runningGear(true);
     const outside=W-.029+.006*skirt;

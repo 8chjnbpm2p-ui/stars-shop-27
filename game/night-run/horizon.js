@@ -46,34 +46,35 @@ function ranges(c,p,r){
   const w=2048,field=new Float32Array(w+2),snow=p.location==='alps'||p.location==='polar';
   const fog=p.fog.slice(1).match(/../g).map(v=>parseInt(v,16)),lit=p.day?1:p.dusk?.69:.38;
   const base=c.getImageData(0,0,w,512),data=base.data;
-  // Render layered ridges from back to front. Self-similar strata and
-  // lateral slope shade each rock face. Snow accumulates on gentle slopes.
+  // Directional shadows follow the coarse slope. The finer snow and
+  // weathered rock detail uses a 2-D field, so it does not streak vertically.
+  const cloud=cloudField();
+  const noise=(x,y)=>cloud[(x&511)+512*(y%144)];
   for(let j=0;j<(snow?5:3);j++){
     field.fill(0);
     for(let step=256;step>=1;step>>=1){
       let a=r()-.5,b=r()-.5;
-      const amplitude=Math.pow(step,.835)*(snow?1.77:.97);
+      const amplitude=Math.pow(step,.831)*(snow?1.64:.85);
       for(let i=0;i<w+2;i++){
         if(!(i%step)){a=b;b=r()-.5}
         field[i]+=(a+(b-a)*(i%step)/step)*amplitude;
       }
     }
-    for(let x=0;x<w+2;x++)field[x]+=(snow?126+77*j:349+51*j)+Math.sin(x*.016+j*4)*31;
+    for(let x=0;x<w+2;x++)field[x]+=(snow?153+75*j:362+58*j)+Math.sin(x*.016+j*4)*27;
     for(let x=0;x<w;x++){
-      const top=Math.floor(field[x]),grad=field[x+1]-field[x];
-      let cliff=0;
+      const top=Math.floor(field[x]);
       for(let y=Math.max(0,top);y<512;y++){
-        const i=(x+y*w)*4;
-        const drift=Math.floor((y-top)*(.31+.08*Math.sin(x*.029))+Math.sin(y*.04)*4);
-        const pos=Math.max(0,Math.min(w-4,x+drift));
-        const slope=field[pos+3]-field[pos];
+        const i=(x+y*w)*4,depth=y-top;
+        const large=noise((x>>2)+117*j,(y>>2)+31*j);
+        const detail=noise(x+317*j,y+51*j);
+        const pos=Math.max(8,Math.min(w-10,x+Math.round(39*large+17*detail+2*noise(x*3,y*3))));
+        const slope=(field[pos+7]-field[pos-7])*.077;
         const texture=r()-.5;
-        cliff=cliff*.78+texture*.22;
-        const snowLine=snow&&j<2&&y<192+field[pos]*.4+26*cliff&&slope<2+3*texture;
-        const light=Math.max(-1,Math.min(1,.064*grad+.26*slope+cliff+.22*texture));
-        const v=lit*(snowLine?221+light*34:115+light*53-12*j);
-        const haze=Math.min(.88,.45-j*.068+.39*(y-top)/270);
-        const fill=snowLine?[v-9,v,v+12]:[v*.77,v*.9+8,v*1.17+13];
+        const snowLine=snow&&j<3&&y<254+large*108+detail*55-14*Math.abs(slope)+texture*27;
+        const light=Math.max(-1,Math.min(1,.61*slope+.84*large+.68*detail+.38*texture));
+        const v=lit*(snowLine?222+light*37:117+light*45-12*j);
+        const haze=Math.min(.9,.48-j*.076+.41*depth/216);
+        const fill=snowLine?[v-9,v,v+12]:[v*.77,v*.92+8,v*1.12+13];
         for(let k=0;k<3;k++)data[i+k]=fill[k]*(1-haze)+fog[k]*haze;
       }
     }
@@ -95,7 +96,10 @@ export function horizon(p,seed){
     glow(c,sunX,sunY,72,55,'#fff9df',.62);
   }
   if(['alps','polar','coast','la','port'].includes(loc))ranges(c,p,r);
-  if(loc==='alps'||loc==='polar')return canvas;
+  if(loc==='alps'||loc==='polar'){
+    gradient(c,311,512,[p.fog+'00',p.fog+'d9']);c.fillRect(0,311,2048,201);
+    return canvas;
+  }
   const highRise=loc==='nyc'||loc==='dubai'||loc==='tokyo';
   for(let j=0;j<3;j++){
     c.globalAlpha=.48+j*.15;
@@ -122,7 +126,7 @@ export function horizon(p,seed){
       c.fillStyle=p.night?'#ffc98891':'#ffdf9f7a';c.fillRect(x+w*.21,94+i*33,w*.23,415-i*33);
     }
   }
-  gradient(c,357,512,[p.fog+'00',p.fog+'d1']);c.fillRect(0,357,2048,155);
+  gradient(c,357,512,[p.fog+'00',p.fog]);c.fillRect(0,357,2048,155);
   return canvas;
 }
 

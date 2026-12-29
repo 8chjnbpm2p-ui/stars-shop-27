@@ -273,7 +273,7 @@ MODELS = frozenset((
 ).split())
 FINISH_LIMITS = {
     "bodykit": 3, "spoiler": 3, "wheels": 3, "cooling": 5, "gear": 5,
-    "stance": 5, "rubber": 5, "paint": 5, "interior": 5, "tint": 5, "brakes": 5,
+    "stance": 5, "rubber": 5, "paint": 5, "interior": 3, "tint": 3, "brakes": 5,
 }
 
 

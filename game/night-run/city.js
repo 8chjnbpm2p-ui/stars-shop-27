@@ -151,7 +151,7 @@ export function playerMarkers(race,w,h,ui=1){
   const peer=race.peer;
   if(peer&&Number.isFinite(peer.d)&&Number.isFinite(peer.x)){
     const n=validNumber(peer.playerNumber)&&peer.playerNumber!==race.playerNumber?peer.playerNumber:3-race.playerNumber;
-    mark(peer.x,peer.d-race.d,n,true,plans[peer.carId]?.H||1.49);
+    mark(peer.x,peer.d-race.d,n,true,plans[peer.vehicle?.carId||peer.carId]?.H||1.49);
   }
   const a=tags.find(t=>!t.friend),b=tags.find(t=>t.friend);
   function overlap(a,b){return a.x<b.x+b.width+3*ui&&a.x+a.width+3*ui>b.x&&a.y<b.y+b.height+3*ui&&a.y+a.height+3*ui>b.y}
@@ -204,7 +204,9 @@ export class Weather{
     this.c=canvas.getContext('2d');const r=randomSource(3967);
     this.rain=Array.from({length:410},()=>[r(),r(),.25+.75*r()]);
     this.t=0;
-    this.patrol=rasterCar(vehicle(6),Math.PI,false);
+    const police=vehicle(6);
+    try{this.patrol=rasterCar(police,Math.PI,false)}
+    finally{for(const {geo} of police)geo.dispose()}
 
   }
   draw(g,dt,stage,small=false,reduced=false){

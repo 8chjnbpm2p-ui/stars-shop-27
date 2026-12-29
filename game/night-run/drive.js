@@ -54,7 +54,7 @@ function carFinish(car,tuning){
   const parts=tuning.installed,base=tuningVisuals(tuning);
   return {...base,cooling:parts.engine,gear:parts.transmission,stance:parts.suspension,rubber:parts.tires};
 }
-function raceOptions(){const car=selectedCar(),tuning=garage.parts[car.id]||normalizeTuning();return {carId:car.id,condition:climate,tier:car.tier,stats:tuningStats(car.id,tuning),tuningVisuals:carFinish(car,tuning)}}
+function raceOptions(){const car=selectedCar(),tuning=garage.parts[car.id]||normalizeTuning();return {carId:car.id,condition:climate,tier:car.tier,brakes:1+.04*(tuning.installed.brakes||0),stats:tuningStats(car.id,tuning),tuningVisuals:carFinish(car,tuning)}}
 function carName(car){return car?.name?.[lang]||car?.id||'Night Run'}
 function previewImage(car){
   const img=document.createElement('img');img.className='vehicle-preview';img.alt=carName(car);
@@ -302,7 +302,7 @@ function renderGarage(preserveScroll=true){
       next.textContent=cost===null?t('Максимум','Maksimum'):creditFmt(cost);if(cost!==null)next.classList.add('credit-price');if(cost!==null){const upgrade=getPart(slot,unlocked+1);next.title=partLabel(upgrade);next.setAttribute('aria-label',partLabel(upgrade)+' · '+creditFmt(cost))}
       next.disabled=cost===null||garage.credits<cost;
       next.onclick=()=>{
-        if(!garage.owned.includes(car.id))return;const current=garage.parts[car.id],nextLevel=current.unlocked[slot]+1,result=purchasePart(current,slot,nextLevel,garage.credits);
+        if(!garage.owned.includes(car.id))return;const current=garage.parts[car.id],nextLevel=(current.unlocked[slot]||0)+1,result=purchasePart(current,slot,nextLevel,garage.credits);
         if(result.ok){garage.credits=result.credits;garage.parts[car.id]=result.tuning;saveGarage();renderGarage()}
       };
       if(unlocked>0)actions.append(choose);else actions.classList.add('single');actions.append(next);item.append(actions);

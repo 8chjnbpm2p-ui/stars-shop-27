@@ -57,7 +57,8 @@ export const plans={
 // never persisted separately or read by physics/online validation.
 const stage=n=>Number.isInteger(n)&&n>=0&&n<=5?n:0;
 export function finishLevels(v){
-  return {cooling:stage(v?.cooling),gear:stage(v?.gear),stance:stage(v?.stance),rubber:stage(v?.rubber)};
+  return {cooling:stage(v?.cooling),gear:stage(v?.gear),stance:stage(v?.stance),rubber:stage(v?.rubber),
+    brakes:stage(v?.brakes),paint:stage(v?.paint),tint:Math.min(3,stage(v?.tint)),interior:Math.min(3,stage(v?.interior))};
 }
 export const finishKey=v=>Object.values(finishLevels(v)).join('');
 

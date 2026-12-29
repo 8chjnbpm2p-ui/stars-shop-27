@@ -114,7 +114,7 @@ const filmFrag=`
        halo+=texture2D(bright,vUv+offset*4.5).rgb;
        if(stage>=6.)halo+=texture2D(bright,vUv+offset*10.).rgb*.51;
      }
-     c+=halo*mix(.028,.006,daylight);
+     c+=halo*mix(.015,.004,daylight);
    }
    // Shoulder roll-off retains the hue of sunlit paint and yellow lamps.
    c=clamp(c,0.,3.);
@@ -151,7 +151,8 @@ function banner(){
 }
 
 export class Metro {
-  constructor(canvas){
+  constructor(canvas,detail=5){
+    this.detail=detail;
     const renderer=this.r=new T.WebGLRenderer({canvas,alpha:false,antialias:false,powerPreference:'high-performance'});
     renderer.debug.onShaderError=()=>{this.bad=true};
     const scene=this.s=new T.Scene();
@@ -161,6 +162,8 @@ export class Metro {
     this.palette=paletteFor('neon');
     this.sky=null;
     const full=this.full=new T.WebGLRenderTarget(1,1);
+    if(detail===6&&renderer.capabilities.isWebGL2)full.samples=2;
+    this.wetRatio=detail===6?.72:detail===5?.51:.34;
     const wet=this.wet=new T.WebGLRenderTarget(1,1);
     const bright=this.bright=new T.WebGLRenderTarget(1,1,{depthBuffer:false});
     const res=this.res=new T.Vector2(1,1),px=this.px=new T.Vector2(1,1);
@@ -206,18 +209,36 @@ export class Metro {
     const pm=this.pm=paintMaps();
     const options={vertexColors:true,side:T.DoubleSide};
     this.pbr={
-      coat:new T.MeshStandardMaterial({...options,map:pm.paint,metalness:.36,roughness:.39,envMapIntensity:1.23,roughnessMap:pm.rough}),
-      glass:new T.MeshStandardMaterial({...options,metalness:.45,roughness:.124,envMapIntensity:1.42}),
+      coat:detail>=5?new T.MeshPhysicalMaterial({...options,map:pm.paint,metalness:.375,roughness:.304,
+        envMapIntensity:1.43,roughnessMap:pm.rough,clearcoat:.93,clearcoatRoughness:.096}):
+        new T.MeshStandardMaterial({...options,metalness:.34,roughness:.275,envMapIntensity:1.31}),
+      glass:new T.MeshStandardMaterial({...options,metalness:.31,roughness:.078,envMapIntensity:1.86,
+        transparent:detail>=4,depthWrite:detail<4,forceSinglePass:true,opacity:detail>=4?.63:1}),
+      alloy:new T.MeshStandardMaterial({...options,metalness:.76,roughness:.249,envMapIntensity:1.53}),
+      trim:new T.MeshStandardMaterial({...options,metalness:.24,roughness:.48}),
+      rubber:new T.MeshLambertMaterial(options),interior:new T.MeshLambertMaterial(options),
+      lens:new T.MeshStandardMaterial({...options,transparent:true,depthWrite:false,forceSinglePass:true,opacity:.42,roughness:.105,metalness:.24}),
+      traffic:new T.MeshLambertMaterial(options),
       carbon:new T.MeshStandardMaterial({side:T.DoubleSide,map:pm.carbon,metalness:.2,roughness:.36}),
       light:basic(options),flat:basic(options)
     };
-    this.hero=new T.Group();scene.add(this.hero);this.carId=null;this.selectHero('vortex');
-    this.vehicles=Array.from({length:6},(_,j)=>vehicle(j===5?6:j).map(({geo})=>batch(geo,this.pbr.flat,16)));
+    this.hero=new T.Group();scene.add(this.hero);this.carId=null;
+    this.opponent=new T.Group();this.opponent.visible=false;scene.add(this.opponent);
+    this.vehicles=[];
+    this.fleet=index=>{
+      if(!this.vehicles[index]){
+        this.vehicles[index]=vehicle(index===5?6:index).map(({geo})=>{
+          const car=batch(geo,this.pbr.traffic,16);car.castShadow=true;return car
+        })
+      }
+      return this.vehicles[index];
+    };
     this.cells=batch(flat,basic({map:billboard(),transparent:true,depthWrite:false}),16);
     this.coins=batch(flat,basic({map:coinTile(),transparent:true,depthWrite:false}),48);
     this.finish=batch(flat,basic({map:banner()}),1);
     const spark=pad(96,96);haze(spark.getContext('2d'),48,48,48,48,'#ffffff');
     const flare=(color,count)=>batch(flat,basic({map:tex(spark),color,depthWrite:false,transparent:true,blending:T.AdditiveBlending}),count);
+    this.tail=flare(0xff1434,4);this.tail.material.opacity=.117;
     this.red=flare(0xff083d,76);this.blue=flare(0x168bff,32);this.jet=flare(0x14eaff,16);this.amber=flare(0xffbc62,74);
     const shade=batch(new T.PlaneGeometry(1,1).rotateX(-Math.PI/2),basic({map:tex(spark),color:0x000000,transparent:true,depthWrite:false}),64);
     this.shade=shade;
@@ -230,9 +251,9 @@ export class Metro {
     this.rim=[0x37bcff,0xff3666].map(color=>{const bulb=new T.PointLight(color,48,10);scene.add(bulb);return bulb});
     // One tightly bounded directional map for the player's immediate road.
     // A transparent receiver preserves the asphalt shader's wet/dry response.
-    renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;
+    renderer.shadowMap.enabled=detail>=5;renderer.shadowMap.type=T.PCFSoftShadowMap;
     sun.castShadow=true;
-    sun.shadow.mapSize.set(1024,1024);
+    const shadowSize=detail===6?1536:1024;sun.shadow.mapSize.set(shadowSize,shadowSize);
     Object.assign(sun.shadow.camera,{near:.5,far:103,left:-24,right:24,top:24,bottom:-24});
     sun.shadow.camera.updateProjectionMatrix();sun.shadow.bias=-.00024;sun.shadow.normalBias=.021;
     sun.shadow.autoUpdate=false;
@@ -240,17 +261,27 @@ export class Metro {
     this.receiver=new T.Mesh(ground,new T.ShadowMaterial({opacity:.35,transparent:true,depthWrite:false,side:T.DoubleSide}));
     this.receiver.receiveShadow=true;this.receiver.position.y=.017;this.receiver.frustumCulled=false;
     scene.add(this.receiver);
-    for(const obj of [...this.towers,...this.vehicles.flat()])obj.castShadow=true;
-    this.hero.traverse(obj=>{if(obj.isMesh)obj.castShadow=true});
+    for(const obj of this.towers)obj.castShadow=true;
     this.dummy=new T.Object3D();
   }
   selectHero(id,visuals){
     const key=getCar(id).id,signature=key+':'+visualKey(visuals)+finishKey(visuals);if(signature===this.heroSignature)return;
     for(const part of [...this.hero.children]){this.hero.remove(part);part.geometry.dispose()}
-    for(const {geo,key:material} of vehicle(key,visuals)){
+    for(const {geo,key:material} of vehicle(key,{...visuals,lite:this.detail===2,showroom:this.detail===6})){
       const part=new T.Mesh(geo,this.pbr[material]);part.userData.key=material;part.castShadow=true;this.hero.add(part);
     }
     this.carId=key;this.heroSignature=signature;this.mounts=rearLayout(key);
+  }
+  selectOpponent(view){
+    const key=getCar(view?.carId).id,opts=view?.tuningVisuals;
+    const signature=key+':'+visualKey(opts)+finishKey(opts);
+    if(signature===this.opponentSignature)return;
+    const car=this.opponent;
+    for(const m of [...car.children]){car.remove(m);m.geometry.dispose()}
+    for(const {geo,key:material} of vehicle(key,{...opts,lite:this.detail<5})){
+      const part=new T.Mesh(geo,this.pbr[material]);part.castShadow=true;car.add(part);
+    }
+    this.opponentSignature=signature;
   }
   selectPalette(route,condition){
     const p=lighting(route,condition);if(p.key===this.palette.key)return;
@@ -272,7 +303,7 @@ export class Metro {
     this.rim.forEach((l,i)=>{l.color.set(p.rim[i]);l.intensity=p.night?21:4.6});
     this.sun.color.set(p.sun);this.sun.position.set(p.dusk?24:15,p.dusk?14:31,1);
     this.hemisphere.color.set(p.day?0xd0e7ff:p.night?0xd4e5ff:0xffefd5);
-    this.hemisphere.groundColor.set(p.night?0x485571:0x74727a);
+    this.hemisphere.groundColor.set(p.night?0x7585a0:0x74727a);
     const u=this.roadU;
     for(const k of ['roadBase','edgeL','edgeR'])u[k].value.set(...p[k]);
     u.mist.value.fromArray(this.s.fog.color.toArray());
@@ -285,7 +316,7 @@ export class Metro {
   }
   resize(w,h){
     this.r.setSize(w,h,false);this.res.set(w,h);this.px.set(1/w,1/h);
-    this.full.setSize(w,h);this.wet.setSize(Math.ceil(w*.52),Math.ceil(h*.52));
+    this.full.setSize(w,h);this.wet.setSize(Math.ceil(w*this.wetRatio),Math.ceil(h*this.wetRatio));
     this.bright.setSize(Math.ceil(w/4),Math.ceil(h/4));
   }
   draw(g,stage,show,brake){
@@ -329,7 +360,7 @@ export class Metro {
     if(g.remaining<166)put(this.finish,0,5.3,g.remaining,16,2);
     for(const obj of g.cars){
       const z=obj.z-d;if(z< -5||z>159)continue;
-      const yaw=path.yaw(z)+(obj.spin||0),index=obj.type===6?5:limit(Number(obj.type)||0,0,4);for(const mesh of this.vehicles[index])put(mesh,obj.x,0,z,1,1,1,yaw,path.pitch(z));
+      const yaw=path.yaw(z)+(obj.spin||0),index=obj.type===6?5:limit(Number(obj.type)||0,0,4);for(const mesh of this.fleet(index))put(mesh,obj.x,0,z,1,1,1,yaw,path.pitch(z));
       if((obj.wreck||obj.hit)&&Math.sin(g.time*7)>-.15){
         for(const s of [-1,1])put(this.amber,obj.x+s*.9,.76,z-1.6,1.22,.7);
       }
@@ -339,7 +370,7 @@ export class Metro {
     for(const obj of g.policeCars||[]){
       const z=obj.z-d;if(obj.active===false||obj.z>g.policeCeiling||z< -6||z>=0||!Number.isFinite(obj.x))continue;
       const yaw=path.yaw(z)+(obj.spin||0);
-      for(const mesh of this.vehicles[5])put(mesh,obj.x,0,z,1,1,1,yaw,path.pitch(z));
+      for(const mesh of this.fleet(5))put(mesh,obj.x,0,z,1,1,1,yaw,path.pitch(z));
       put(this.shade,obj.x,.021,z,3.54,1,6.5);
       if(stage>=3){
         const flash=Math.sin(g.time*12+obj.z*.1)>0;
@@ -347,11 +378,15 @@ export class Metro {
         if(stage>=4)put(this.red,obj.x,.68,z-2.22,1.58,.42);
       }
     }
+    this.opponent.visible=false;
     const peer=g.peer;
     if(peer&&Number.isFinite(peer.x)&&Number.isFinite(peer.d)){
       const z=peer.d-d;
       if(z>-5&&z<159){
-        for(const mesh of this.vehicles[4])put(mesh,peer.x,0,z,1,1,1,path.yaw(z));
+        this.selectOpponent(peer.vehicle);
+        this.opponent.visible=true;
+        this.opponent.position.set(peer.x+path.x(z),path.y(z),-z);
+        this.opponent.rotation.set(path.pitch(z),path.yaw(z),0,'YXZ');
         put(this.shade,peer.x,.021,z,3.52,1,6.5);
       }
     }
@@ -359,10 +394,11 @@ export class Metro {
     for(const m of this.hero.children)m.material=stage>=2?this.pbr[m.userData.key]:this.pbr.flat;
     put(this.contact,g.x,.019,0,2.73,1,Math.max(4.26,(this.mounts?.z||2.22)*2.24),turn);
     put(this.shade,g.x,.021,0,4.24,1,7.42);put(this.shade,g.x,.023,-.38,3.39,1,6.45);
+    this.tail.material.opacity=brake?.36:.088;
     for(const s of [-1,1]){
       const a=this.mounts;
       const x=g.x+s*(a?.x??.59)+turn*(a?.z??2.18);
-      if(stage>=4&&(brake||this.palette.night))put(this.red,x,a?.h??.69,-(a?.z??2.36)-.117,brake?1.09:.64,brake?.46:.23);
+      if(stage>=4&&(brake||this.palette.night))put(this.tail,x,a?.h??.69,-(a?.z??2.36)-.117,brake?.83:.58,brake?.33:.19);
       if(g.boost&&(!a?.one||s===1))put(this.jet,a?x+s*(a.jetX-a.x):x-s*.34,a?.jetY??.29,a?-a.z-.08:-2.44,.72,.82);
       this.rim[s<0?0:1].position.set(g.x+s*2.8,1.8,Math.sin(g.d*.12)*3);
     }

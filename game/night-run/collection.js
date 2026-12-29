@@ -12,12 +12,12 @@ const curve=(a,b,t)=>{const f=clamp((t-a)/(b-a));return f*f*(3-2*f)};
 const black=0x080b11,coal=0x171c25,steel=0x87929f,chrome=0xe1eafd,ice=0xe4faff,red=0xff1027;
 const ring=(n,begin=0,end=TAU)=>Array.from({length:n+1},(_,i)=>mix(begin,end,i/n));
 
-function builder(lod,plan,drop){
+function builder(lod,plan,drop,traffic){
   let rolling=false;
   const {L,N,D,W}=plan;
   const groups={},colors=new Map();
   function tri(a,b,c,color,key='flat',smooth=false){
-    if(lod<2&&!['coat','carbon','glass','light'].includes(key))key='flat';
+    if(traffic||lod<2&&!['coat','carbon','glass','light'].includes(key))key='flat';
     if(!colors.has(color))colors.set(color,new T.Color(color));
     const col=colors.get(color);
     const g=groups[key]??={xyz:[],rgb:[],uv:[],points:new Map()};
@@ -89,7 +89,7 @@ export function collectionCar(car,kit,lod){
   const {L,W,H,F,R,r,N,B,D,A,U,V,C,K,T:taper,I,S,E,G}=plan;
   const {bodykit:skirt,spoiler:wing,wheels}=kit, hi=lod===2, med=lod>0;
   const {cooling=0,gear=0,stance=0,rubber=0}=kit;
-  const {tri,quad,join,fill,block,rail,finish,runningGear}=builder(lod,plan,stance*.0048);
+  const {tri,quad,join,fill,block,rail,finish,runningGear}=builder(lod,plan,stance*.0048,kit.traffic);
   const is=(...names)=>names.includes(id);
   const open=is('mx5','mirage'), long=is('rs6','golf','yaris','matiz','ember','pulse','titan');
   const saloon=is('m5','cobalt','rs6','golf','matiz','civic','frost','titan','nomad','pulse');
@@ -213,7 +213,7 @@ export function collectionCar(car,kit,lod){
       const edge=[wall[0],[s*(width(z)-.36),low-.01,z]];
       if(prev){
         const nz=(prev.z+z)*.5;
-        const dark=id==='chiron'&&nz>.72||id==='bolide'&&nz>.33||id==='jesko'&&nz>1.8;
+        const dark=kit.patrol&&(nz<-.873||nz>1.32)||id==='chiron'&&nz>.72||id==='bolide'&&nz>.33||id==='jesko'&&nz>1.8;
         const jacket=dark?0x111a2e:paint;
         for(let i=1;i<ts.length;i++){
           if(ts[i]<=.75&&((nz>A&&nz<C)||(id==='nomad'&&nz>C+.077&&nz<L-.118)))continue;
@@ -752,6 +752,17 @@ export function collectionCar(car,kit,lod){
         if(id==='gt3')rail([[x,y0,zc-.24],[x,y1+.134,zc-.28],[x,y1+.063,zc]],.061,coal,'carbon');
       }
     }
+  }
+  if(kit.patrol){
+    // Wraparound door stripe, mounting rail and two separately lit pods.
+    for(const s of [-1,1]){
+      const row=y=>ring(16,F+arch+.01,R-arch-.013).map(z=>sidePoint(s,z,y,.011));
+      join(row(.535),row(.72),0x203b78,'coat');
+      join(row(.735),row(.768),0x2769db,'coat');
+      rail([[s*.49,H-.065,.1],[s*.452,H+.034,.1]],.067,coal,'trim');
+      block(s*.264,H+.087,.104,.506,.088,.153,s<0?0xee163b:0x205aff,'light');
+    }
+    block(0,H+.029,.1,1.069,.044,.164,black);
   }
   optics({id,plan,lod,paint,accent,top,facePoint,fill,join,quad,rail,block});
   return finish();

@@ -140,6 +140,13 @@ export class Race{
     this.playerNumber=options.playerNumber===1||options.playerNumber===2?options.playerNumber:0;
     this.duel=!!this.playerNumber;this.pursued=!this.duel||options.pursued!==false;
     this.lane=this.playerNumber===2?2:1;this.x=lanes[this.lane];this.vel=0;this.speed=24;this.d=0;this.time=0;
+    // Rolling start. Steering and gear changes evolve at the fixed physics
+    // substep rate and are independent of renderer and screen refresh rate.
+    this.axis=0;this.slip=0;this.gear=3;this.rpm=5060;this.shiftTime=0;
+    this.mass=Number.isFinite(options.stats?.weight)?limit(options.stats.weight,700,2450):1450;
+    this.brakes=Number.isFinite(options.brakes)?limit(options.brakes,1,1.22):1;
+    this.tier=Number.isInteger(options.tier)?limit(options.tier,0,3):0;
+    this.cameraX=this.x;this.cameraSpeed=this.speed;this.cameraBoost=0;
     this.gap=this.route.gap;this.nitro=62;this.boost=false;this.impact=0;
     this.invul=0;this.pulse=0;this.damage=0;this.impactSide=1;this.score=0;this.clean=0;this.crashes=0;this.passed=0;
     this.chain=0;this.chainTime=0;this.rivalV=23;this.done='';this.events=[];
@@ -204,6 +211,59 @@ export class Race{
     dt=limit(dt,0,.12);
     while(dt>1e-8 && !this.done){const t=Math.min(dt,1/90);this.advance(t,keys);dt-=t}
   }
+  drive(t,keys,nitro){
+    const stats=this.stats;
+    const traction=stats.grip*(this.condition==='rain'?.88:1);
+    const inertia=limit(Math.sqrt(1450/this.mass),.79,1.19);
+    const cap=Math.min(maxSpeed,this.route.reach*stats.speed+(nitro?24*Math.sqrt(stats.nitro):0));
+    const oldSpeed=this.speed;
+    // The original lane assist and older callers have an automatic throttle.
+    // A manual accelerator can coast to a stop. Braking always overrides gas.
+    if(keys.brake)this.speed=Math.max(0,this.speed-26.5*traction*this.brakes*inertia*t);
+    else if(keys.gas===false&&!nitro){
+      this.speed=Math.max(0,this.speed-(.78+.00094*this.speed*this.speed)*t);
+    }else{
+      const pull=nitro?28:(this.speed<9?12:10.5)*(this.shiftTime>0?.64:1);
+      this.speed+=limit((cap-this.speed)*2.05,-29,pull*stats.accel)*t;
+    }
+    this.speed=limit(this.speed,0,maxSpeed);
+    this.d+=(oldSpeed+this.speed)*.5*t;
+    const analog=Number.isFinite(keys.axis);
+    const input=analog?limit(keys.axis,-1,1):limit((lanes[this.lane]-this.x)*.43,-1,1);
+    this.axis+=(input-this.axis)*(1-Math.exp(-t*(input?15:23)*inertia));
+    const stress=limit((this.speed-15)/32,0,1)*this.axis;
+    const slide=stress*limit(((keys.brake?.87:.12)+(nitro?.14:0)+Math.abs(input-this.axis)*.51)/traction,0,1);
+    this.slip+=(slide-this.slip)*(1-Math.exp(-t*(keys.brake?12:6)*traction));
+    if(analog){
+      // Steering is continuous in road coordinates. No snap to lane centres.
+      // Grip controls both peak lateral force and recovery from oversteer.
+      const limitV=Math.min(this.speed*.56,(10.7+.56*this.tier)*Math.sqrt(traction));
+      const want=this.axis*limitV*(1-.29*Math.abs(this.slip));
+      const rate=(input?12:18)*inertia*traction*(1-.43*Math.abs(this.slip));
+      this.vel+=(want-this.vel)*(1-Math.exp(-t*rate));
+    }else{
+      const dx=lanes[this.lane]-this.x;
+      this.vel+=limit(dx*110*stats.grip-this.vel*19,-104*stats.grip,104*stats.grip)*t;
+      this.vel=limit(this.vel,-13.5*stats.grip,13.5*stats.grip);
+    }
+    this.x=limit(this.x+this.vel*t,-5.58,5.58);
+    if(Math.abs(this.x)>=5.58&&this.x*this.vel>0)this.vel=0;
+    if(analog)this.lane=limit(Math.round((this.x+5.4)/3.6),0,3);
+    const ratio=this.route.reach*stats.speed/49;
+    const redline=[0,13,23,34,45,57,74,97];
+    this.shiftTime=fall(this.shiftTime,t);
+    const before=this.gear;
+    if(!this.shiftTime){
+      if(this.gear<7&&this.speed>redline[this.gear]*ratio)this.gear++;
+      else if(this.gear>1&&this.speed<.77*redline[this.gear-1]*ratio)this.gear--;
+    }
+    if(before!==this.gear)this.shiftTime=.106-.012*this.tier;
+    const rpm=limit(890+this.speed*6550/(redline[this.gear]*ratio)+520*Math.abs(this.slip),890,7900);
+    this.rpm+=(rpm-this.rpm)*(1-Math.exp(-t*19));
+    this.cameraX+=(this.x-this.cameraX)*(1-Math.exp(-t*9.4));
+    this.cameraSpeed+=(this.speed-this.cameraSpeed)*(1-Math.exp(-t*3.3));
+    this.cameraBoost+=(Number(nitro)-this.cameraBoost)*(1-Math.exp(-t*6));
+  }
   advance(t,keys){
     this.time+=t;
     for(const n of ['impact','invul','pulse','chainTime'])this[n]=fall(this[n],t);
@@ -212,13 +272,7 @@ export class Race{
     if(nitro&&!this.boost)this.events.push('boost');
     this.boost=nitro;
     this.nitro=limit(this.nitro+t*(nitro?-30/this.stats.nitro:1.25*this.stats.nitro),0,100);
-    const target=keys.brake?16:Math.min(maxSpeed,this.route.reach*this.stats.speed+(nitro?24*Math.sqrt(this.stats.nitro):0));
-    this.speed+=limit((target-this.speed)*2.05,-29,(nitro?28:10.5)*this.stats.accel)*t;
-    this.d+=this.speed*t;
-    const dx=lanes[this.lane]-this.x;
-    this.vel+=limit(dx*110*this.stats.grip-this.vel*19,-104*this.stats.grip,104*this.stats.grip)*t;
-    this.vel=limit(this.vel,-13.5*this.stats.grip,13.5*this.stats.grip);
-    this.x=limit(this.x+this.vel*t,-5.58,5.58);
+    this.drive(t,keys,nitro);
     const pressure=this.id===2?this.route.pressure+this.level*2.8:this.route.pressure+this.level*.9;
     this.rivalV+=limit((this.route.reach+pressure-this.rivalV)*2,-22,10.2)*t;
     this.gap=this.pursued?limit(this.gap+t*(this.speed-this.rivalV),0,110):110;
@@ -239,7 +293,7 @@ export class Race{
       if(c.passed)continue;
       if(!this.invul&&Math.abs(z)<4.08 && lateral<1.86){
         this.invul=1.65;this.impact=.9;this.crashes++;this.damage=Math.min(100,this.damage+(c.wreck?25:14)/this.stats.armor);this.impactSide=Math.sign(this.x-c.x)||Math.sign(this.vel)||1;this.chain=this.chainTime=0;
-        this.speed=Math.max(12,this.speed*(1-(c.wreck?.62:.43)/this.stats.armor));this.nitro=Math.max(0,this.nitro-(c.wreck?20:12)/this.stats.armor);
+        this.speed=Math.max(Math.min(this.speed,12),this.speed*(1-(c.wreck?.62:.43)/this.stats.armor));this.nitro=Math.max(0,this.nitro-(c.wreck?20:12)/this.stats.armor);
         if(this.pursued)this.gap-=((this.id===1?21:17)+(c.wreck?7:0))/this.stats.armor;c.passed=c.hit=true;if(!c.wreck){c.v=10;c.push=-this.impactSide;c.spin=c.push*.18}
         // Nudge into a free neighbouring lane on impact.
         const from=lanes.reduce((best,x,i)=>Math.abs(x-c.x)<Math.abs(lanes[best]-c.x)?i:best,0);
@@ -355,7 +409,7 @@ export class Race{
         this.damage=Math.min(100,this.damage+9/this.stats.armor);
         this.impactSide=Math.sign(this.x-p.x)||p.direction;
         this.chain=this.chainTime=0;
-        this.speed=Math.max(15,this.speed*(1-.18/this.stats.armor));
+        this.speed=Math.max(Math.min(this.speed,15),this.speed*(1-.18/this.stats.armor));
         this.nitro=Math.max(0,this.nitro-6/this.stats.armor);this.gap-=5/this.stats.armor;
         p.cooldown=4.2;
         const escape=[p.lane+p.direction,p.lane-p.direction].find(l=>l>=0&&l<4&&safeLane(p,l,traffic));

@@ -1,0 +1,70 @@
+/* The safe area belongs to the HUD. The road always extends to the glass. */
+#hud{
+  --guard:clamp(10px,2.2vw,32px);
+  --wheel:clamp(108px,min(19vw,35vh),190px);
+  --gauge:clamp(91px,min(15.6vw,29vh),157px);
+  --pedal:clamp(51px,min(8vw,16vh),87px);
+  padding:calc(var(--t) + 12px) calc(var(--r) + var(--guard)) calc(var(--b) + 12px) calc(var(--l) + var(--guard));
+  background:linear-gradient(#040c2082,transparent 22%,transparent 78%,#0409117a);
+}
+#hud .hudTop{align-items:flex-start;gap:9px;padding-right:calc(var(--gauge) + 12px);max-width:none}
+#hud .distance{max-width:clamp(165px,24vw,310px);align-self:flex-start}
+#hud .patrol,#hud .icon{min-height:40px;height:40px;background:#09132792;backdrop-filter:blur(6px);border:1px solid #e7f4ff3b;border-radius:12px;box-shadow:0 3px 16px #07172933}
+#hud .icon{min-width:40px;width:40px}
+#hud .patrol{background:linear-gradient(110deg,#ab244499,#163385bf);font-size:19px}
+#hud .patrol.safe{background:#155344a8}
+#hud .patrol.hot{background:#d01544db}
+#hud .race-status{left:calc(var(--l) + var(--guard));top:calc(var(--t) + 86px);font-size:12px;gap:6px}
+#hud #damage{display:none}
+#hud .touch{display:flex;align-items:flex-end}
+#hud .touch button{touch-action:none;-webkit-touch-callout:none;user-select:none}
+#hud .bottom{position:static;justify-content:space-between;align-items:flex-end}
+#hud .steer{gap:8px}
+#hud .steer button:not(#wheel){width:var(--pedal);height:calc(var(--pedal)*1.12);border:1px solid #ffffff73}
+#hud #wheel{width:var(--wheel);height:var(--wheel);border-radius:50%;background:none;box-shadow:none;transform:none}
+#hud #wheel svg{width:100%;height:100%;filter:drop-shadow(0 3px 5px #0008);pointer-events:none;will-change:transform}
+#hud #wheel:not(.held) svg{transition:transform .17s ease-out}
+#hud .steer:not(.arrows) :is(#left,#right),#hud .steer.arrows #wheel{display:none}
+#hud .pedals{gap:calc(var(--pedal)*.22)}
+#hud .pedals button{width:var(--pedal);height:calc(var(--pedal)*1.09);border-radius:17px;border:2px solid #f2f9ffd6;background:linear-gradient(133deg,#eceffd91,#1423363d 54%,#99adc46b),#07101b69;box-shadow:inset 0 0 0 4px #1021366b,0 4px 12px #03061161}
+#hud #brake{width:calc(var(--pedal)*1.16);height:calc(var(--pedal)*.92);margin-bottom:4px}
+#hud #gas{height:calc(var(--pedal)*1.65);transform:skewX(-5deg);margin-right:4px}
+#hud #gas span{width:61%;height:75%;border-radius:7px;background:repeating-linear-gradient(90deg,#111b2bbf 0 4px,#dde9fb9a 4px 7px,transparent 7px 11px)}
+#hud #boost{position:relative;align-self:flex-start;width:calc(var(--pedal)*.88);height:calc(var(--pedal)*.88);background:#06305098;border:2px solid #5ce8ff;color:#b4f6ff;border-radius:50%;box-shadow:inset 0 0 18px #03bbffa6,0 2px 10px #0b2a50aa;flex-direction:column;gap:0}
+#boost small{font:italic 900 10px system-ui;letter-spacing:.05em}
+#hud #boost svg{fill:#a3fbff;width:48%;height:48%}
+#hud #gas.held{background:#61e79c99;box-shadow:inset 0 0 9px #093020}
+#hud #brake.held{background:#e5484ca6}
+#hud #boost.held{background:#1bc2ef;color:white}
+#hud .dashboard{position:absolute;top:calc(var(--t) + 9px);right:calc(var(--r) + var(--guard));width:var(--gauge);height:var(--gauge);bottom:auto;display:grid;place-items:center;align-content:center;border-radius:50%;background:radial-gradient(closest-side,#060e21ab 40%,#06111e85 93%,transparent);filter:drop-shadow(0 2px 4px #020b1f7a)}
+#hud .dial{position:absolute;inset:0;width:100%;height:100%;fill:none}
+#hud .digits{display:grid;justify-items:center;gap:1px;line-height:.9}
+#hud #gear{font:italic 900 calc(var(--gauge)*.145)/1 system-ui;color:#ffce3d}
+#hud #speed{font:italic 700 calc(var(--gauge)*.32)/.94 Pace,Impact,sans-serif;letter-spacing:-.025em}
+#hud .digits small{font:italic 700 calc(var(--gauge)*.084)/1 system-ui;letter-spacing:.04em}
+#hud .energy{position:absolute;bottom:5%;left:21%;width:58%;gap:1px;margin:0}
+#hud .energy .bar{flex:1;min-width:0;height:5px}
+#hud .energy svg{display:block;width:13px;height:13px}
+#hud .keys{display:none}
+@media(pointer:fine) and (min-width:1030px) and (min-height:670px){
+  #hud .keys{display:flex;position:absolute;bottom:calc(var(--b) + 14px);left:50%;transform:translateX(-50%);gap:15px;opacity:.8}
+}
+@media (max-width:680px) and (orientation:landscape){
+  #hud{--guard:10px;--wheel:min(31vh,20vw);--pedal:min(8.5vw,14.8vh);--gauge:23vh}
+  #hud .hudTop{gap:4px}
+  #hud .patrol,#hud .icon{height:34px;min-height:34px;min-width:34px}
+  #hud .race-status{top:calc(var(--t) + 75px);font-size:10px}
+  #hud .energy svg{width:10px}
+}
+@media (orientation:portrait){
+  #hud{--wheel:min(32vw,172px);--gauge:min(26vw,134px);--pedal:min(13.5vw,86px)}
+  #hud .hudTop{padding-right:0;gap:6px}
+  #hud .dashboard{top:calc(var(--t) + 66px)}
+  #hud .distance{max-width:47%}
+  #hud #boost{margin:0 calc(var(--pedal)*-.86) calc(var(--pedal)*1.12) 0;align-self:flex-end;transform:translateY(-12px)}
+  #hud #time{font-size:13px}
+  #hud .patrol,#hud .icon{height:36px;min-height:36px;min-width:34px}
+  #hud .patrol{font-size:16px;padding-inline:6px}
+  #hud .energy svg{width:11px}
+}
+@media(prefers-reduced-motion:reduce){#hud #wheel:not(.held) svg{transition:none}}

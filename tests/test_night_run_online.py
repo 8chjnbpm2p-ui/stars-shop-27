@@ -28,6 +28,30 @@ class NightRunTest(unittest.IsolatedAsyncioTestCase):
         while True:
             p=await ws.receive_json(timeout=5)
             if p["type"]==kind:return p
+    async def test_lobby_displays_selected_vehicle_without_exposing_private_data(self):
+        from night_run_online import vehicle_view, MODELS
+        self.assertEqual(len(MODELS),42)
+        for bad in [None,1,{},{"carId":["mx5"]},{"carId":"unknown"}]:
+            self.assertEqual(vehicle_view(bad),{"carId":"vortex","tuningVisuals":{}})
+        for model in MODELS:
+            self.assertEqual(vehicle_view({"carId":model})["carId"],model)
+        setup={"carId":"mx5","credits":9,"stats":{"speed":1.17},"tuningVisuals":{
+            "wheels":3,"brakes":5,"spoiler":4,"paint":2,"interior":-1,
+            "bodykit":True,"cooling":"3","gear":None,"unrelated":[]}}
+        host=await self.ws({"initData":"one","mode":"create","track":1,"condition":"sunset","vehicle":setup})
+        r=await self.packet(host,"room")
+        guest=await self.ws({"initData":"two","mode":"join","code":r["code"],
+                             "condition":"rain","vehicle":{"carId":"r34"}})
+        h=await self.packet(host,"room")
+        g=await self.packet(guest,"room")
+        self.assertEqual(g["condition"],"sunset")
+        self.assertEqual(g["players"],h["players"])
+        self.assertEqual(g["players"][0]["vehicle"],{"carId":"mx5","tuningVisuals":{"wheels":3,"brakes":5,"paint":2}})
+        self.assertEqual(h["players"][1]["vehicle"],{"carId":"r34","tuningVisuals":{}})
+        self.assertEqual(set(h["players"][0]),{"id","role","name","vehicle"})
+        await guest.close()
+        await host.close()
+
     async def test_real_room_and_rank(self):
         bad=await self.ws({"initData":"bad","mode":"create","track":2})
         self.assertEqual((await self.packet(bad,"error"))["code"],"auth")

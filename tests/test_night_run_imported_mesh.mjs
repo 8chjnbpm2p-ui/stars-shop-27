@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
-import {approvedAsset,decodeImportedMesh,importedBudgets,importedLOD,importedMeshStatus,preloadImportedVehicle} from '../game/night-run/imported-vehicle.js';
+import fs from 'node:fs';
+import {importedCarManifest} from '../game/night-run/imported-car-manifest.js';
+import {approvedAsset,decodeImportedMesh,importedBudgets,importedLOD,importedMeshStatus,preloadImportedVehicle,importedPreviewAsset} from '../game/night-run/imported-vehicle.js';
 const pack=(values,type)=>{
   const b=Buffer.alloc(values.length*(type==='h'?2:1));
   for(let i=0;i<values.length;i++)if(type==='h')b.writeInt16LE(values[i],i*2);else if(type==='b')b.writeInt8(values[i],i);else b.writeUInt8(values[i],i);
@@ -31,3 +33,11 @@ assert.equal(importedLOD({driving:true,showroom:true}),1);
 assert.equal(importedLOD({showroom:true}),2);
 assert.equal(importedMeshStatus('fixture',0),'procedural');assert.equal(await preloadImportedVehicle('fixture',0),false);
 console.log('PASS licensed path checks, synthetic packed geometry, dimensions, materials, LOD budgets and fallback');
+
+for(const id of Object.keys(importedCarManifest)){
+ const preview=importedPreviewAsset(id);assert.equal(preview,'assets/imported/'+id+'/preview.webp');
+ const file=new URL('../game/night-run/'+preview,import.meta.url);const b=fs.readFileSync(file);
+ assert.equal(b.toString('ascii',0,4),'RIFF');assert.equal(b.toString('ascii',8,12),'WEBP');
+}
+assert.equal(importedPreviewAsset('fixture'),null);
+console.log('PASS same-car static WebP thumbnail for each installed imported car');

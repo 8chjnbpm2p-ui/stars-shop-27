@@ -112,9 +112,9 @@ roles and serialization. The fixture is not advertised or installed as a car.
 - Vortex (fictional): CarConcept GLB per attribution above. Source SHA256 `c272098089d78c5cd9fd9f24ff50ee8acf8d932c55f2d55fc10adb6c8998966b`. Garage and race verified; source has 213k triangles, runtime 4,321 / 17,039 / 45,530 triangles.
 - Mazda MX-5 NA: Lexyc16, [Mazda Miata MX-5 NA](https://sketchfab.com/3d-models/mazda-miata-mx-5-na-d51fcd44b74f4daf8012c41e0400c041), CC BY 4.0 [license](https://creativecommons.org/licenses/by/4.0/). The original authorized CC mesh was obtained from the public [Objaverse release](https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-108/d51fcd44b74f4daf8012c41e0400c041.glb), SHA256 `56e6c972b7236fff190d8bee36d32bbe3f3f17a89a00be7b9b6ce5681e569cf6`. No generative AI processing; deterministic geometry adaptation only. Non-vehicle plane excluded; offline LOD conversion and recolorable coat role. Runtime 4,259 / 17,079 / 45,579 triangles. Garage WebGL and mobile race verified.
 
-Only those two vehicle IDs are installed. Other catalog cars still use the existing original models. No third-party game assets are included.
+Those two vehicle IDs were installed in v34. No third-party game assets are included.
 
-## Next batch (reviewed, awaiting release)
+## v35 reviewed assets
 
 - Ford Mustang GT 2019: [broawz.n.nove](https://sketchfab.com/3d-models/ford-mustang-gt-2019-5b737fd21a5f432080ee32b12cf26a37), source CC BY 4.0, Objaverse source SHA-256 `174f7051032bb5fd91828a8764ae88f1f1a32f39160cf9e216e807c2dfc43058`. Per-object meshoptimizer simplification preserves actual author geometry. LODs 4,054 / 16,719 / 44,912.
 - Bugatti Chiron: [ALIEEEN](https://sketchfab.com/3d-models/free-bugatti-chiron-374890e62c5a44e9a739ca638b6e0a18), [authorized derivative](https://github.com/freaxnx01/game-rhyflitzer/blob/main/assets/hyper.LICENSE.md), CC BY 4.0. Derivative file SHA-256 `351c1013bc03d695ce944502c3c46e371fcf41705954b24c5f5d792ea78b3471`. LODs 4,285 / 17,096 / 30,164.
@@ -123,3 +123,14 @@ Only those two vehicle IDs are installed. Other catalog cars still use the exist
 - Mercedes-AMG GT R 2017: [SimonStrikesBack](https://sketchfab.com/3d-models/mercedes-benz-amg-gt-r-2017-2c21b97ff3dc4fc3b1ef9e4bb0164318), CC BY 4.0, Objaverse SHA-256 `fc6f5fffae58df011263e6f0f67d2778b8ac6893574b095fb87f819951d40e7b`. Body/glass retained preferentially, logo meshes removed, glass tone corrected. LODs 4,441 / 16,457 / 42,578.
 
 This review batch uses original licensed geometry, not an extracted commercial game mesh. The Audi R8 and Huracán candidates are deliberately not installed because visual optimization still needs work. Existing vehicle IDs, price, tuning statistics and saved progress remain unchanged.
+
+## v36 reviewed candidates
+
+- Pulse (fictional touring sedan): [Car model blender by artsydigitalartist](https://sketchfab.com/3d-models/car-model-blender-2be4c41ccc774fc79f3e598e0091e3b9), CC BY 4.0, original Objaverse SHA-256 `a2913a5098cdcce0f539f5a5ff5437c9d67486e5315d124a584900e02345a052`. Authored geometry converted with per-object simplification; lens and lighting roles adjusted. LODs 4,154 / 16,795 / 44,164. The fictional catalog ID is unchanged.
+- Sable (fictional retro muscle coupe): [American Muscle car by massive-graphisme (greg-l)](https://sketchfab.com/3d-models/american-muscle-car-35d0e4c2310344f88823d7dbf955af26), CC BY 4.0, [public Objaverse release](https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-020/35d0e4c2310344f88823d7dbf955af26.glb), SHA-256 `77919901d4896febc1b15d99c1da507999b2b192fd03d6ab2009fd5b1cc31674`. License plate removed, game material roles, LODs 4,097 / 16,369 / 40,211.
+
+Challenger, R8 and Huracán remain on their previous models pending further visual quality review.
+
+## Imported garage thumbnails
+
+Every installed mesh also includes a same-origin `assets/imported/<id>/preview.webp`, 400×260 transparent, generated from that exact model's showroom LOD and factory paint from a front three-quarter angle. The thumbnail is generated offline, not from the older procedural vehicle. Serve the repository locally and use `tools/night-run-meshopt/thumbnail-build.html` with `window.renderThumb(id)` to rebuild a preview. A selected imported model displays only its own preview while the showroom mesh is loading.

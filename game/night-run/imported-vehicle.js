@@ -1,8 +1,8 @@
 // Same-origin loader for offline-converted, licensed meshes. No arbitrary
 // remote GLB parsing, third-party network traffic, or browser mesh decimation.
 import * as T from '../../game2/three.module.js';
-import {paintColorFor} from './paint-palette.js?v=35';
-import {importedCarManifest} from './imported-car-manifest.js?v=35';
+import {paintColorFor} from './paint-palette.js?v=36';
+import {importedCarManifest} from './imported-car-manifest.js?v=36';
 export const importedRoles=Object.freeze(['coat','glass','carbon','flat','rubber','alloy','trim','interior','lens','light']);
 export const importedBudgets=Object.freeze([4500,18000,48000]);
 const roleSet=new Set(importedRoles),cache=new Map(),pending=new Map(),failed=new Set();
@@ -20,6 +20,7 @@ export function approvedAsset(id,lod,manifest=importedCarManifest){
   if(path!=='assets/imported/'+id+'/lod'+lod+'.nrmesh.json')return null;
   return path;
 }
+export function importedPreviewAsset(id){return approvedAsset(id,0)?'assets/imported/'+id+'/preview.webp':null;}
 function bytes(value,count){
   if(typeof value!=='string'||value.length!==Math.ceil(count/3)*4||!/^[A-Za-z0-9+/]*={0,2}$/.test(value))throw Error('Invalid packed mesh buffer');
   const raw=atob(value);if(raw.length!==count)throw Error('Packed mesh buffer size mismatch');

@@ -1,0 +1,13 @@
+{
+  "pulse": {
+    "author": "artsydigitalartist",
+    "license": "CC-BY-4.0",
+    "source": "https://sketchfab.com/3d-models/car-model-blender-2be4c41ccc774fc79f3e598e0091e3b9",
+    "attribution": "Car model blender by artsydigitalartist, CC BY 4.0. Adapted for fictional Pulse; offline LOD conversion and meshoptimizer simplification.",
+    "lods": {
+      "0": "assets/imported/pulse/lod0.nrmesh.json",
+      "1": "assets/imported/pulse/lod1.nrmesh.json",
+      "2": "assets/imported/pulse/lod2.nrmesh.json"
+    }
+  }
+}

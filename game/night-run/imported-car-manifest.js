@@ -76,5 +76,27 @@ export const importedCarManifest=Object.freeze({
       "1": "assets/imported/amg/lod1.nrmesh.json",
       "2": "assets/imported/amg/lod2.nrmesh.json"
     }
+  },
+  "pulse": {
+    "author": "artsydigitalartist",
+    "license": "CC-BY-4.0",
+    "source": "https://sketchfab.com/3d-models/car-model-blender-2be4c41ccc774fc79f3e598e0091e3b9",
+    "attribution": "Car model blender by artsydigitalartist, CC BY 4.0. Adapted for fictional Pulse; offline LOD conversion and meshoptimizer simplification.",
+    "lods": {
+      "0": "assets/imported/pulse/lod0.nrmesh.json",
+      "1": "assets/imported/pulse/lod1.nrmesh.json",
+      "2": "assets/imported/pulse/lod2.nrmesh.json"
+    }
+  },
+  "sable": {
+    "author": "massive-graphisme (greg-l)",
+    "license": "CC-BY-4.0",
+    "source": "https://sketchfab.com/3d-models/american-muscle-car-35d0e4c2310344f88823d7dbf955af26",
+    "attribution": "American Muscle car by massive-graphisme (greg-l), CC BY 4.0. Adapted to fictional Sable; license plate excluded and offline LOD conversion.",
+    "lods": {
+      "0": "assets/imported/sable/lod0.nrmesh.json",
+      "1": "assets/imported/sable/lod1.nrmesh.json",
+      "2": "assets/imported/sable/lod2.nrmesh.json"
+    }
   }
 });

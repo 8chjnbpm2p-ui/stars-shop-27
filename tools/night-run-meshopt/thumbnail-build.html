@@ -1,0 +1,14 @@
+<!doctype html><meta charset="utf-8"><script type="module">
+import {preloadImportedVehicle} from '../../game/night-run/imported-vehicle.js?v=36';
+import {showroomVehicle,garagePreviewAngle} from '../../game/night-run/showroom-model.js?v=36';
+import {rasterCar} from '../../game/night-run/garage.js?v=36';
+window.renderThumb=async(id)=>{
+ if(!await preloadImportedVehicle(id,2))throw Error('Cannot load '+id);
+ const meshes=showroomVehicle(id,{lite:false});
+ try{for(const {key,geo} of meshes)if(key==='glass'){const col=geo.attributes.color.array;for(let i=0;i<col.length;i+=3){col[i]=.025;col[i+1]=.045;col[i+2]=.07}}
+ const c=rasterCar(meshes,garagePreviewAngle,440,false,.48,.26),x=c.getContext('2d'),p=x.getImageData(0,0,c.width,c.height).data;
+ let l=c.width,r=0,t=c.height,b=0;for(let y=0;y<c.height;y++)for(let i=0;i<c.width;i++)if(p[(y*c.width+i)*4+3]){l=Math.min(i,l);r=Math.max(i,r);t=Math.min(y,t);b=Math.max(y,b)}
+ if(r<=l||b<=t)throw Error('Empty thumbnail '+id);const w=r-l+1,h=b-t+1,scale=Math.min(382/w,235/h),o=document.createElement('canvas');o.width=400;o.height=260;let q=o.getContext('2d');q.imageSmoothingQuality='high';q.drawImage(c,l,t,w,h,(400-w*scale)/2,(260-h*scale)/2,w*scale,h*scale);return o.toDataURL('image/webp',.9);
+ }finally{for(const {geo} of meshes)geo.dispose()}
+};
+</script>

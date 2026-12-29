@@ -1,0 +1,20 @@
+{
+  "windows": "glass",
+  "glass": "lens",
+  "metalic": "alloy",
+  "car_paint": "coat",
+  "car_paint.001": "coat",
+  "metal_grid": "trim",
+  "front_light": "trim",
+  "emission_light": "light",
+  "emission_light.001": "light",
+  "emission_light.002": "light",
+  "metalic.light": "alloy",
+  "BAGGAGE_rubber_0": "interior",
+  "BAGGAGE_UP_rubber_0": "interior",
+  "COCKP��T_rubber_0": "interior",
+  "glasses.003_rubber_0": "trim",
+  "bottom_underlight_rubber_0": "trim",
+  "front_light.base_front_light_0": "lens",
+  "rear_light.base_front_light_0": "lens"
+}

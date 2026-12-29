@@ -99,3 +99,14 @@
 #garageParts .paint-apply.credit-price{background:var(--gold);color:#160f00}
 #garageParts .paint-apply:disabled{background:#283347;color:#acb7c9}
 @media(max-width:500px){#garageScreen .bay-customize button{font-size:12px;padding:0 9px;gap:4px}#garageScreen .bay-customize svg{width:15px;height:15px}}
+
+/* Imported car switches never expose a frame of the old procedural shell. */
+#garageModelLoading{display:none;position:absolute;inset:0;align-items:center;justify-content:center;flex-direction:column;gap:9px;background:radial-gradient(ellipse at 50% 48%,#3a4e60,#111a25 65%);pointer-events:none;z-index:1;color:#eee;font:600 12px system-ui}
+#garageCanvas[data-model-source="loading"]~#garageModelLoading,#garageCanvas[data-model-source="unavailable"]~#garageModelLoading{display:flex}
+#garageModelLoading img{width:min(58%,470px);height:54%;object-fit:contain;filter:drop-shadow(0 12px 15px #0009)}
+.garage-loading-wheel{width:23px;height:23px;border:2px solid #ffffff39;border-top-color:#ffd44d;border-radius:50%;animation:nr-model-spin .7s linear infinite}
+@keyframes nr-model-spin{to{transform:rotate(360deg)}}
+.garage-unavailable-label,#garageCanvas[data-model-source="unavailable"]~#garageModelLoading .garage-loading-wheel,#garageCanvas[data-model-source="unavailable"]~#garageModelLoading .garage-loading-label{display:none}
+#garageCanvas[data-model-source="unavailable"]~#garageModelLoading .garage-unavailable-label{display:block}
+
+#garageStage{isolation:isolate}

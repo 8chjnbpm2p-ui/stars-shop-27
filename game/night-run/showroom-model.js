@@ -1,7 +1,7 @@
-import {finishKey} from './coachwork.js?v=35';
-import {getCar} from './car-catalog.js?v=35';
-import {vehicle,visualKey,rasterCar} from './garage.js?v=35';
-import {importedMeshReady} from './imported-vehicle.js?v=35';
+import {finishKey} from './coachwork.js?v=36';
+import {getCar} from './car-catalog.js?v=36';
+import {vehicle,visualKey,rasterCar} from './garage.js?v=36';
+import {importedMeshReady} from './imported-vehicle.js?v=36';
 
 export function showroomVehicle(type,carOrVisuals,visuals){
   const named=typeof carOrVisuals==='string',raw=named?visuals:carOrVisuals??visuals;
@@ -10,12 +10,13 @@ export function showroomVehicle(type,carOrVisuals,visuals){
 
 // Identical showroom meshes are used for catalog thumbnails.
 const previews=new Map();
-export function carPreview(id,angle=.31,visuals={}){
+export const garagePreviewAngle=2.31;
+export function carPreview(id,angle=garagePreviewAngle,visuals={}){
   const carId=getCar(id).id,key=carId+':'+visualKey(visuals)+finishKey(visuals)+':'+Number(importedMeshReady(carId,0));
-  if(angle===.31&&previews.has(key))return previews.get(key);
+  if(angle===garagePreviewAngle&&previews.has(key))return previews.get(key);
   const meshes=showroomVehicle(carId,{...visuals,lite:true});
   try{const c=rasterCar(meshes,angle,260,false,.48,.26);
-    if(angle===.31){previews.set(key,c);if(previews.size>24)previews.delete(previews.keys().next().value)}
+    if(angle===garagePreviewAngle){previews.set(key,c);if(previews.size>24)previews.delete(previews.keys().next().value)}
     return c;
   }finally{for(const {geo} of meshes)geo.dispose()}
 }

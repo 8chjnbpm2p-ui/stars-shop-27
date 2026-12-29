@@ -5,10 +5,10 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#080d1d">
 <title>Night Run · Mirohodec</title>
-<link rel="stylesheet" href="./race.css?v=35">
-<link rel="stylesheet" href="./cockpit.css?v=35">
-<link rel="stylesheet" href="./studio.css?v=35">
-<link rel="stylesheet" href="./atlas.css?v=35">
+<link rel="stylesheet" href="./race.css?v=36">
+<link rel="stylesheet" href="./cockpit.css?v=36">
+<link rel="stylesheet" href="./studio.css?v=36">
+<link rel="stylesheet" href="./atlas.css?v=36">
 </head>
 <body data-mode="home">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -67,6 +67,7 @@
  <section id="garageScreen" class="layer" hidden aria-label="Гараж">
    <div id="garageStage">
      <canvas id="garageCanvas" aria-label="3D просмотр автомобиля"></canvas>
+     <div id="garageModelLoading" aria-live="polite"><img alt=""><span class="garage-loading-wheel"></span><span class="garage-loading-label"></span><span class="garage-unavailable-label"></span></div>
      <div id="garageFallback" hidden></div>
    </div>
    <header class="bay-header">
@@ -151,5 +152,5 @@
  </div>
 </main>
 <noscript>Включите JavaScript для игры.</noscript>
-<script type="module" src="./drive.js?v=35"></script>
+<script type="module" src="./drive.js?v=36"></script>
 </body></html>

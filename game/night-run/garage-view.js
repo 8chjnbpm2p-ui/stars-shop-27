@@ -1,11 +1,11 @@
-import {workshop} from './workshop.js?v=35';
-import {finishKey,finishLevels} from './coachwork.js?v=35';
+import {workshop} from './workshop.js?v=36';
+import {finishKey,finishLevels} from './coachwork.js?v=36';
 import * as T from '../../game2/three.module.js';
-import {pad,tex,paintMaps,rasterCar,normalizeVisuals,visualKey} from './garage.js?v=35';
-import {showroomVehicle} from './showroom-model.js?v=35';
-import {getCar} from './car-catalog.js?v=35';
-import {graphicsProfile,displayMetrics,drawingBufferSize} from './graphics-quality.js?v=35';
-import {importedMeshReady,importedMeshStatus,preloadImportedVehicle} from './imported-vehicle.js?v=35';
+import {pad,tex,paintMaps,rasterCar,normalizeVisuals,visualKey} from './garage.js?v=36';
+import {showroomVehicle} from './showroom-model.js?v=36';
+import {getCar} from './car-catalog.js?v=36';
+import {graphicsProfile,displayMetrics,drawingBufferSize} from './graphics-quality.js?v=36';
+import {importedMeshReady,importedMeshStatus,preloadImportedVehicle} from './imported-vehicle.js?v=36';
 
 const clamp=(v,lo,hi)=>Math.min(hi,Math.max(lo,v));
 const tau=Math.PI*2;
@@ -218,8 +218,13 @@ export class GarageView{
   }
   _buildCar(){
     const lod=this.mode==='lite'?0:2,ready=importedMeshReady(this.carId,lod);
-    this.canvas.dataset.modelSource=ready?'imported':'procedural';
-    this.canvas.dataset.modelState=importedMeshStatus(this.carId,lod);
+    const status=importedMeshStatus(this.carId,lod);
+    this.canvas.dataset.modelState=status;
+    this.canvas.dataset.modelSource=ready?'imported':status==='procedural'?'procedural':status==='unavailable'?'unavailable':'loading';
+    // Never render the legacy shell for a car with a licensed mesh.
+    // The stage shows its current static preview until the real mesh arrives.
+    if(!ready&&status!=='procedural'){if(this.contact)this.contact.visible=false;return;}
+    if(this.contact)this.contact.visible=true;
     this.meshes=showroomVehicle(this.carId,{...this.visuals,showroom:true,lite:this.mode==='lite',allowImported:ready});
     this.bounds=modelBounds(this.meshes);
     if(this.mode==='webgl'){
@@ -245,14 +250,14 @@ export class GarageView{
       this.canvas.dataset.modelState=importedMeshStatus(id,lod);
       if(ready&&this.canvas.dataset.modelSource!=='imported'){
         this._clearCar();this._buildCar();this._invalidate();
-      }
+      }else if(!ready){this.canvas.dataset.modelSource='unavailable';this._invalidate()}
     });
   }
   setCar(id,visuals={}){
     if(this.disposed)return;
     const key=getCar(id).id,v={...normalizeVisuals(visuals),...finishLevels(visuals)},signature=key+':'+visualKey(v)+finishKey(v);
-    if(signature===this.signature&&this.meshes.length)return;
-    if(key!==this.carId)this.zoom=1;
+    if(signature===this.signature&&(this.meshes.length||this.canvas.dataset.modelSource==='loading'))return;
+    if(key!==this.carId){this.zoom=1;this.yaw=2.31;this.pitch=.172;this.velocity=0}
     this.carId=key;this.visuals=v;this.signature=signature;
     this._clearCar();this._buildCar();this._loadImported();this._invalidate();
   }
@@ -375,6 +380,7 @@ export class GarageView{
     c.beginPath();c.ellipse(cx,cy+ry*.06,rx*.70,ry*.55,0,0,tau);c.fillStyle='#07101c99';c.fill();
     // Responsive low-resolution drag frames, then a crisp, oversampled
     // settled pose. Cache just one high frame and at most eight drag poses.
+    if(!this.meshes.length)return;
     const settled=this.pointer===null,ticks=settled?72:24,index=((Math.round(this.yaw/tau*ticks)%ticks)+ticks)%ticks;
     const step=settled?.035:.075,tiltIndex=Math.round((this.pitch-.14)/step),posePitch=clamp(.14+tiltIndex*step,.14,.67);
     const settledLimit=this.profile.large&&this.quality!==2?960:this.quality===4?820:640;

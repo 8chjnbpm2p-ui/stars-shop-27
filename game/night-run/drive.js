@@ -1,24 +1,24 @@
-import {openAtlas} from './route-map.js?v=35';
-import {bindWheel} from './controls.js?v=35';
-import {Race,limit,routes} from './sim.js?v=35';
-import {drivingPerformance,orderGarageCars} from './performance.js?v=35';
+import {openAtlas} from './route-map.js?v=36';
+import {bindWheel} from './controls.js?v=36';
+import {Race,limit,routes} from './sim.js?v=36';
+import {drivingPerformance,orderGarageCars} from './performance.js?v=36';
 let garageOrder=Object.freeze(orderGarageCars(cars));
-import {Weather} from './city.js?v=35';
-import {Lite} from './lite.js?v=35';
-import {Metro} from './webgl.js?v=35';
-import {qualityOrder,graphicsProfile,displayMetrics,drawingBufferSize,effectsBufferSize} from './graphics-quality.js?v=35';
+import {Weather} from './city.js?v=36';
+import {Lite} from './lite.js?v=36';
+import {Metro} from './webgl.js?v=36';
+import {qualityOrder,graphicsProfile,displayMetrics,drawingBufferSize,effectsBufferSize} from './graphics-quality.js?v=36';
 
-import {cars,classes} from './car-catalog.js?v=35';
-import {slots,normalizeTuning,tuningStats,partCost,getPart,tuningVisuals,purchasePart} from './tuning.js?v=35';
-import {progressiveTuning,ownedPaints,paintCost,applyPaint,paintColors} from './garage-style.js?v=35';
-import {visiblePaintLevels,legacyRelayPaint,factoryDuplicate} from './paint-palette.js?v=35';
-import {GarageView} from './garage-view.js?v=35';
-import {carPreview} from './showroom-model.js?v=35';
-import {NightRunMusic} from './music.js?v=35';
-import {NightRunOnline,leaderboard,hasTelegramAuth,telegramAccountId,syncOfflineRecords,telegramGarageCloud} from './online.js?v=35';
-import {RecordSync} from './record-sync.js?v=35';
-import {GarageSync,normalizeGarage,CLOUD_KEY,summaryGarage} from './garage-sync.js?v=35';
-import {preloadImportedVehicle,importedMeshStatus,importedModelCredits} from './imported-vehicle.js?v=35';
+import {cars,classes} from './car-catalog.js?v=36';
+import {slots,normalizeTuning,tuningStats,partCost,getPart,tuningVisuals,purchasePart} from './tuning.js?v=36';
+import {progressiveTuning,ownedPaints,paintCost,applyPaint,paintColors} from './garage-style.js?v=36';
+import {visiblePaintLevels,legacyRelayPaint,factoryDuplicate} from './paint-palette.js?v=36';
+import {GarageView} from './garage-view.js?v=36';
+import {carPreview,garagePreviewAngle} from './showroom-model.js?v=36';
+import {NightRunMusic} from './music.js?v=36';
+import {NightRunOnline,leaderboard,hasTelegramAuth,telegramAccountId,syncOfflineRecords,telegramGarageCloud} from './online.js?v=36';
+import {RecordSync} from './record-sync.js?v=36';
+import {GarageSync,normalizeGarage,CLOUD_KEY,summaryGarage} from './garage-sync.js?v=36';
+import {preloadImportedVehicle,importedMeshStatus,importedModelCredits,importedPreviewAsset} from './imported-vehicle.js?v=36';
 
 const el=id=>document.getElementById(id);
 const nrQuery=new URLSearchParams(location.search);
@@ -76,14 +76,14 @@ function renderPreviewTo(img,car,paintOverride=null){
   try{
     const visual=carFinish(car,garage.parts[car.id]||normalizeTuning());
     if(paintOverride!==null)visual.paint=paintOverride;
-    const c=carPreview(car.id,.31,visual);
+    const c=carPreview(car.id,garagePreviewAngle,visual);
     img.src=typeof c==='string'?c:c.toDataURL('image/png');img.hidden=false;
   }catch{img.hidden=true}
 }
 function previewImage(car,paintOverride=null){
   const img=document.createElement('img');img.className='vehicle-preview';img.alt=carName(car);
-  renderPreviewTo(img,car,paintOverride);
-  const state=importedMeshStatus(car.id,0);
+  const state=importedMeshStatus(car.id,0),preview=importedPreviewAsset(car.id);
+  if(preview&&state!=='ready'){img.src='./'+preview+'?v=36';img.hidden=false}else renderPreviewTo(img,car,paintOverride);
   if(state!=='procedural'&&state!=='ready')preloadImportedVehicle(car.id,0).then(ready=>{
     if(ready&&img.isConnected&&view==='garage')renderPreviewTo(img,car,paintOverride);
   });
@@ -256,14 +256,6 @@ function garageBack(){
 }
 function setThumbnail(img){
   if(img?.dataset.preview){img.src=img.dataset.preview;delete img.dataset.preview}
-  const id=img?.closest('button')?.dataset.id,car=cars.find(c=>c.id===id);
-  if(!car||img.dataset.importedPreview||importedMeshStatus(id,0)==='procedural')return;
-  img.dataset.importedPreview='1';
-  preloadImportedVehicle(id,0).then(ready=>{
-    if(!ready||!img.isConnected||view!=='garage')return;
-    const apply=()=>{if(img.isConnected&&view==='garage')renderPreviewTo(img,car,0)};
-    if(typeof requestIdleCallback==='function')requestIdleCallback(apply,{timeout:800});else setTimeout(apply,80);
-  });
 }
 function populateStrip(stock){
   const rail=el('garageStrip');
@@ -275,7 +267,7 @@ function populateStrip(stock){
   for(const car of stock){
     const b=document.createElement('button');b.dataset.id=car.id;b.className='model-tile';
     const image=document.createElement('img');image.alt='';image.decoding='async';
-    image.draggable=false;image.dataset.preview='./assets/cars/'+car.id+'.webp'+(['bolide','chiron'].includes(car.id)?'?v=35':'');
+    image.draggable=false;const importedPreview=importedPreviewAsset(car.id);image.dataset.preview='./'+(importedPreview||'assets/cars/'+car.id+'.webp')+'?v=36';
     const info=document.createElement('span'),name=document.createElement('strong');
     const grade=document.createElement('small');grade.textContent=['C','B','A','S'][car.tier];grade.dataset.tier=car.tier;grade.title=classes[car.tier][lang];
     name.textContent=carName(car);b.append(image,grade,name,info);cells.append(b);
@@ -362,6 +354,11 @@ function renderGarage(preserveScroll=true){
   const owned=garage.owned.includes(car.id),tuning=garage.parts[car.id]||normalizeTuning();
   el('garageBalance').textContent=creditFmt(garage.credits);
   el('garageName').textContent=carName(car);markCurrent(car);
+  const stageLoading=el('garageModelLoading'), preview=importedPreviewAsset(car.id);
+  const stageImage=stageLoading.querySelector('img');
+  if(preview){const url='./'+preview+'?v=36';if(stageImage.getAttribute('src')!==url)stageImage.src=url;}else stageImage.removeAttribute('src');
+  stageLoading.querySelector('.garage-loading-label').textContent=t('Загрузка автомобиля…','Avtomobil yuklanmoqda…');
+  stageLoading.querySelector('.garage-unavailable-label').textContent=t('Модель не загрузилась','Model yuklanmadi');
   const stock=garageOrder,stats=tuningStats(car.id,tuning);
   el('garagePrev').disabled=stock.indexOf(car)<=0;el('garageNext').disabled=stock.indexOf(car)>=stock.length-1;
   el('garageOrdinal').textContent=classes[car.tier][lang]+' · '+(stock.indexOf(car)+1)+' / '+stock.length;

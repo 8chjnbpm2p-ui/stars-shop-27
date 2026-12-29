@@ -67,12 +67,14 @@ const groundFragment=`
    if(stage>=3.&&rain>.1){
      vec2 screen=gl_FragCoord.xy/res;
      float ripple=n.x*.48+sin(depth*39.+x*3.1)*.033;
-     vec2 smear=vec2(n.y*.004,ripple*.048)*(1.-.3*polished);
+     float grainWarp=.88+.72*clamp(abs(fleck)*2.2+abs(fine),0.,1.);
+     vec2 smear=vec2(n.y*.005,ripple*.072+fine*.021)*grainWarp*(1.-.31*polished);
      vec2 p=clamp(vec2(screen.x,1.-screen.y)+smear,.007,.993);
      vec3 reflection=texture2D(mirrored,p).rgb;
      reflection+=texture2D(mirrored,p+vec2(.0004,.005)).rgb;
      reflection+=texture2D(mirrored,p-vec2(.0004,.005)).rgb;
-     float wet=clamp(.23+.1*n.y+.14*polished+.18*smoothstep(1.,20.,z)-broad*1.4,.075,.53);
+     float wet=clamp(.151+.156*n.y+.118*polished+.22*smoothstep(-2.,19.,z)-broad*1.38,.034,.47);
+     wet*=mix(.64+.36*noise,1.,smoothstep(4.,31.,z));
      base+=reflection*wet/3.;
      float streak=exp(-abs(abs(x-player)-.59)*4.)*smoothstep(-6.,2.,z)*step(z,-1.);
      base+=vec3(.39,.002,.025)*streak*(.52+n.x)*beam;
@@ -176,7 +178,7 @@ function finishes(pm,options,detail){
     return new T.ShaderMaterial({...options,vertexShader:finishVertex,fragmentShader:finishFragment,
       uniforms:{...spec,gloss:uniform(gloss),alpha:uniform(alpha)},transparent:alpha<1,depthWrite:alpha===1,forceSinglePass:true});
   }
-  return {spec,coat:coat(.97),glass:coat(1.64,detail>=4?.69:1),alloy:coat(1.23),lens:coat(1.16,.4),trim:coat(.34)};
+  return {spec,coat:coat(.97),glass:coat(1.64,detail>=4?.69:1),peerWindow:coat(1.64,detail>=4?.69:1),alloy:coat(1.23),lens:coat(1.16,.4),trim:coat(.34)};
 }
 function billboard(){
   const a=pad(160,160),c=a.getContext('2d');
@@ -310,7 +312,7 @@ export class Metro {
   selectHero(id,visuals){
     const key=getCar(id).id,signature=key+':'+visualKey(visuals)+finishKey(visuals);if(signature===this.heroSignature)return;
     for(const part of [...this.hero.children]){this.hero.remove(part);part.geometry.dispose()}
-    for(const {geo,key:material} of vehicle(key,{...visuals,lite:this.detail===2,showroom:this.detail===6})){
+    for(const {geo,key:material} of vehicle(key,{...visuals,driving:true,lite:this.detail===2,showroom:this.detail===6})){
       const part=new T.Mesh(geo,this.pbr[material]);part.userData.key=material;part.castShadow=true;this.hero.add(part);
     }
     this.carId=key;this.heroSignature=signature;this.mounts=rearLayout(key);
@@ -321,8 +323,9 @@ export class Metro {
     if(signature===this.opponentSignature)return;
     const car=this.opponent;
     for(const m of [...car.children]){car.remove(m);m.geometry.dispose()}
-    for(const {geo,key:material} of vehicle(key,{...opts,lite:this.detail<5})){
-      const part=new T.Mesh(geo,this.pbr[material]);part.castShadow=true;car.add(part);
+    this.pbr.peerWindow.uniforms.alpha.value=this.detail>=4?.59+.123*(opts?.tint||0):1;
+    for(const {geo,key:material} of vehicle(key,{...opts,driving:true,lite:this.detail<5})){
+      const part=new T.Mesh(geo,this.pbr[material==='glass'?'peerWindow':material]);part.castShadow=true;car.add(part);
     }
     this.opponentSignature=signature;
   }
@@ -452,12 +455,16 @@ export class Metro {
       if(g.boost&&(!a?.one||s===1))put(this.jet,a?x+s*(a.jetX-a.x):x-s*.34,a?.jetY??.29,a?-a.z-.08:-2.44,.72,.82);
       this.rim[s<0?0:1].position.set(g.x+s*2.8,1.8,Math.sin(g.d*.12)*3);
     }
-    for(const m of this.meshes)m.instanceMatrix.needsUpdate=true;
+    // Empty instance buffers do not need a GPU upload or shader compilation.
+    for(const m of this.meshes){
+      m.visible=m.count>0;
+      if(m.visible)m.instanceMatrix.needsUpdate=true;
+    }
     const r=this.r;
     if(stage>=3&&this.palette.wet){
       this.district.deck.visible=this.road.visible=this.shade.visible=false;
       r.setRenderTarget(this.wet);r.render(this.s,ref);
-      this.district.deck.visible=this.road.visible=this.shade.visible=true;
+      this.district.deck.visible=this.district.deck.count>0;this.road.visible=this.shade.visible=true;
     }
     r.setRenderTarget(this.full);r.render(this.s,cam);
     if(stage>=4){

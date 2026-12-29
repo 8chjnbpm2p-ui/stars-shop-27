@@ -54,7 +54,7 @@ export function vehicle(type,carOrVisuals,visuals){
   if(typeof carOrVisuals==='string')type=carOrVisuals;
   const raw=typeof carOrVisuals==='string'?visuals:carOrVisuals??visuals,opts=normalizeVisuals(raw);
   const car=typeof type==='string'?getCar(type):null;
-  if(car)return collectionCar(car,{...opts,...finishLevels(raw)},raw?.lite?0:raw?.showroom?2:1);
+  if(car)return collectionCar(car,{...opts,...finishLevels(raw),driving:raw?.driving===true},raw?.lite?0:raw?.showroom?2:1);
   const index=Number.isInteger(type)&&traffic[type]?type:5;
   if(index===5)return collectionCar(getCar('vortex'),{...opts,...finishLevels(raw)},1);
   return collectionCar({...getCar(traffic[index]),color:colors[index]},{

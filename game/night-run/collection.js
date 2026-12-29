@@ -369,6 +369,31 @@ export function collectionCar(car,kit,lod){
     rail(ring(22).map(t=>[st[0]+.153*cos(t),st[1]+.142*sin(t),st[2]-.051*sin(t)]),.031,black);
     for(const t of [0,PI,PI*1.5])rail([st,[st[0]+.144*cos(t),st[1]+.135*sin(t),st[2]-.054*sin(t)]],.031,steel);
     block(...st,.095,.073,.059,coal);
+    // Roadsters expose the front seats even at the smallest distance LOD.
+    // Keep the parked model empty, seat the pilot behind the actual wheel.
+    if(open&&kit.driving){
+      const x=st[0],z=seatZ-.136,top=H-.022,collar=top-.244;
+      const arc=ring(hi?18:12),suit=0x263143;
+      const shell=([y,w,d,offset])=>arc.map(t=>[x+w*cos(t),y,z+offset+d*sin(t)]);
+      strip([[seatBase,.158,.086,-.053],[seatBase+.136,.145,.106,-.041],
+        [collar-.079,.196,.117,-.026],[collar-.026,.176,.102,-.011],[collar+.018,.084,.064,0]],
+        shell,suit,'interior');
+      for(const s of [-1,1]){
+        const elbow=[x+s*.211,st[1]-.029,.45*st[2]+.55*z];
+        const wrist=[st[0]+s*.143,st[1]+.054,st[2]-.016];
+        rail([[x+s*.125,collar-.066,z], [x+s*.176,collar-.091,z-.019],elbow,
+          [x+s*.184,st[1]+.016,st[2]+.095],wrist],.091,suit,'interior',7);
+        rail([[wrist[0],wrist[1]-.024,wrist[2]+.026],wrist,[wrist[0]-s*.013,wrist[1]+.038,wrist[2]-.01]],.067,black,'trim',7);
+      }
+      const helmet=[[top-.249,.086,.095,.002],[top-.228,.12,.136,-.005],
+        [top-.178,.129,.155,-.013],[top-.128,.131,.152,-.008],
+        [top-.113,.132,.15,-.007],[top-.094,.13,.142,-.004],
+        [top-.056,.112,.121,0],[top-.021,.077,.08,0],[top-.005,.039,.041,0],[top,0,0,0]].map(shell);
+      for(let i=1;i<helmet.length;i++)join(helmet[i-1],helmet[i],i===4?0xb0322c:i===1?black:0xcbd5de,'alloy',true);
+      strip([-.174,-.14,-.102],y=>ring(10,PI*1.023,PI*1.977).map(t=>[x+.135*cos(t),top+y,z-.009+.16*sin(t)]),0x111c31,'trim');
+      rail([[x-.05,top-.045,z+.115],[x,top-.044,z+.118],[x+.05,top-.045,z+.115]],.013,black,'trim');
+    }
+
     if(hi){
       rail([st,[st[0],B-.097,dash-.016]],.058,coal);
       rail([[0,B-.168,dash+.18],[0,B-.069,dash+.186]],.028,steel,'alloy');

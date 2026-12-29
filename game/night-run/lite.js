@@ -27,7 +27,7 @@ export class Lite {
   }
   selectHero(id,visuals){
     const key=getCar(id).id,signature=key+':'+visualKey(visuals)+finishKey(visuals);if(signature===this.heroSignature)return;
-    const player=vehicle(key,{...visuals,lite:true});
+    const player=vehicle(key,{...visuals,lite:true,driving:true});
     try{this.poses=angles.map(a=>rasterCar(player,a))}finally{for(const {geo} of player)geo.dispose()}
     this.carId=key;this.heroSignature=signature;const a=rearLayout(key);
     this.mounts=a?angles.map(angle=>[-1,1].map(s=>({
@@ -39,7 +39,7 @@ export class Lite {
     const id=getCar(view?.carId).id,opts=view?.tuningVisuals;
     const signature=id+':'+visualKey(opts)+finishKey(opts);
     if(signature!==this.opponentSignature){
-      const meshes=vehicle(id,{...opts,lite:true});
+      const meshes=vehicle(id,{...opts,lite:true,driving:true});
       try{this.opponentImage=rasterCar(meshes,0,true)}
       finally{for(const {geo} of meshes)geo.dispose()}
       this.opponentSignature=signature;

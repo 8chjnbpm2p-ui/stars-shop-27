@@ -177,6 +177,7 @@ export class Race{
     this.lane=this.playerNumber===2?3:2;this.x=lanes[this.lane];this.vel=0;this.speed=0;this.d=0;this.time=0;
     // Standing start on the forward side. Automatic and manual throttle
     // share exactly the same acceleration curve, starting in first gear.
+    this.arcadeSteering=options.arcadeSteering===true;this.headingError=0;this.roadDemand=0;
     this.axis=0;this.buttonAxis=0;this.slip=0;this.drifting=false;this.driftYaw=0;this.driftPower=0;this.gear=1;this.rpm=890;this.shiftTime=0;
     this.mass=Number.isFinite(options.stats?.weight)?limit(options.stats.weight,700,2450):1450;
     this.brakes=Number.isFinite(options.brakes)?limit(options.brakes,1,1.22):1;
@@ -264,7 +265,7 @@ export class Race{
     // The original lane assist and older callers have an automatic throttle.
     // A manual accelerator can coast to a stop. Braking always overrides gas.
     if(keys.brake)this.speed=Math.max(0,this.speed-26.5*traction*this.brakes*inertia*t);
-    else if(keys.gas===false&&!nitro){
+    else if(!this.arcadeSteering&&keys.gas===false&&!nitro){
       this.speed=Math.max(0,this.speed-(.78+.00094*this.speed*this.speed)*t);
     }else{
       const pull=this.performance?(nitro?this.performance.accel*1.7+3:this.performance.accel)*(this.shiftTime>0?.78:1): (nitro?28:(this.speed<9?12:10.5)*(this.shiftTime>0?.64:1))*stats.accel;
@@ -274,7 +275,7 @@ export class Race{
     // Ramp digital steering at the physics rate, independent of key repeat
     // or render FPS. Unwind faster on release and when crossing the centre.
     const dir=(keys.right?1:0)-(keys.left?1:0);
-    const analog=Number.isFinite(keys.axis)||'left' in keys||'right' in keys||!!keys.drag;
+    const analog=this.arcadeSteering||Number.isFinite(keys.axis)||'left' in keys||'right' in keys||!!keys.drag;
     const lock=.72-.13*limit((this.speed-25)/41,0,1);
     const target=dir*lock;
     const unwind=!dir||this.buttonAxis*dir<0;
@@ -295,12 +296,13 @@ export class Race{
     const driftTarget=this.drifting?limit((this.speed-9)/24,0,1)*limit(.45+.65*Math.abs(this.axis),0,1):0;
     this.driftPower+=(driftTarget-this.driftPower)*(1-Math.exp(-t*(this.drifting?5.8:4.9)));
     if(this.driftPower>.01)this.speed=Math.max(0,this.speed-this.driftPower*(2.1+Math.abs(this.axis)*3.2)*t);
+    const oldD=this.d;
     this.d+=(oldSpeed+this.speed)*.5*t;
     const opposing=Math.abs(this.slip)>.18&&Math.abs(this.axis)>.18&&this.slip*this.axis<0;
     const slide=this.drifting?(opposing?0:Math.sign(this.axis||this.slip)*limit(.28+Math.abs(this.axis)*.87,0,.94)*this.driftPower):
       stress*limit(((keys.brake?.87:.12)+(nitro?.14:0)+Math.abs(input-this.axis)*.51)/traction,0,1);
     this.slip+=(slide-this.slip)*(1-Math.exp(-t*(opposing?9:this.drifting?6.1:keys.brake?12:6)*traction));
-    const yaw=-this.slip*(.18+.35*this.driftPower);
+    const yaw=-this.slip*(.18+.35*this.driftPower)-(this.arcadeSteering?this.headingError*.76:0);
     this.driftYaw+=(yaw-this.driftYaw)*(1-Math.exp(-t*(this.drifting?7.4:5.5)));
     if(analog){
       // Steering is continuous in road coordinates. No snap to lane centres.
@@ -308,14 +310,36 @@ export class Race{
       const limitV=Math.min(this.speed*.56,(10.7+.56*this.tier)*Math.sqrt(traction));
       const want=this.axis*limitV*(1-.30*Math.abs(this.slip)-.12*this.driftPower)+this.slip*2.6*this.driftPower;
       const rate=(input?12:18)*inertia*traction*(1-.43*Math.abs(this.slip))*(1-.55*this.driftPower);
-      this.vel+=(want-this.vel)*(1-Math.exp(-t*rate));
+      if(this.arcadeSteering){
+        // A moving road frame turns beneath the car. Preserve some world
+        // heading rather than automatically moving along the road tangent.
+        const tangentAt=s=>Math.atan(derivative(s,this.route)*.92);
+        const turnRate=(tangentAt(this.d)-tangentAt(oldD))/t;
+        const ease=limit(this.speed/20,0,1);
+        const assist=limit(.65-.12*Math.abs(turnRate),.48,.65);
+        this.roadDemand+=(turnRate-this.roadDemand)*(1-Math.exp(-t*7));
+        const steeringRate=this.axis*(.65+.32*this.driftPower)*traction;
+        const edge=limit((Math.abs(this.x)-4.65)/.93,0,1);
+        const edgeAssist=-Math.sign(this.x)*edge*.21*(1-Math.abs(this.axis));
+        this.headingError=limit(this.headingError+(steeringRate-this.roadDemand*(1-assist)+edgeAssist-this.headingError*3.7)*t,-.25,.25);
+        const headingVelocity=this.speed*Math.sin(this.headingError)*ease;
+        const targetV=limit(headingVelocity+this.slip*1.9*this.driftPower,-limitV,limitV);
+        this.vel+=(targetV-this.vel)*(1-Math.exp(-t*rate));
+      }else this.vel+=(want-this.vel)*(1-Math.exp(-t*rate));
     }else{
       const dx=lanes[this.lane]-this.x;
       this.vel+=limit(dx*110*stats.grip-this.vel*19,-104*stats.grip,104*stats.grip)*t;
       this.vel=limit(this.vel,-13.5*stats.grip,13.5*stats.grip);
     }
     this.x=limit(this.x+this.vel*t,-5.58,5.58);
-    if(Math.abs(this.x)>=5.58&&this.x*this.vel>0)this.vel=0;
+    if(Math.abs(this.x)>=5.58&&this.x*this.vel>0){
+      this.vel=0;
+      if(this.arcadeSteering){
+        this.headingError*=Math.exp(-t*9);
+        // Recoverable shoulder scrub, not an invisible wall that kills.
+        this.speed=Math.max(0,this.speed-7*t);
+      }
+    }
     if(analog)this.lane=limit(Math.round((this.x+5.4)/3.6),0,3);
     const ratio=(this.performance?.cruise??(this.route.reach*stats.speed))/49;
     const redline=[0,13,23,34,45,57,74,97];

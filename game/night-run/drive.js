@@ -30,7 +30,7 @@ const strings={
   ranking:t('Рейтинг','Reyting'),garage:t('Гараж','Garaj'),config:t('Настройки','Sozlamalar'),parts:t('Тюнинг','Sozlash'),slots:t('5 слотов','5 bo‘lim'),rotate:t('Проведи пальцем, чтобы повернуть','Aylantirish uchun suring'),turn:t('Руль','Rul'),gas:t('Газ','Gaz'),brake:t('Тормоз','Tormoz'),boost:t('Нитро','Nitro'),drift:t('Дрифт','Drift')
 };
 for(const n of document.querySelectorAll('[data-l]'))n.textContent=strings[n.dataset.l];
-if(lang)for(const [id,v] of Object.entries({garageBack:'Orqaga',garagePrev:'Oldingi mashina',garageNext:'Keyingi mashina',raceSound:'Ovoz',garageOpen:'Garaj',mapSelect:'Yo‘lni tanlash',exit:'O‘yinlar',sound:'Ovoz',config:'Sozlamalar',help:'Qo‘llanma',prev:'Oldingi yo‘l',next:'Keyingi yo‘l',pause:'Pauza',left:'Chapga',right:'O‘ngga',wheel:'Rul',gas:'Gaz',brake:'Tormoz',boost:'Nitro',drift:'Drift',labClose:'Orqaga',before:'Oldingi effekt',after:'Keyingi effekt'}))el(id).ariaLabel=v;
+if(lang)for(const [id,v] of Object.entries({garageBack:'Orqaga',garagePrev:'Oldingi mashina',garageNext:'Keyingi mashina',raceSound:'Ovoz',garageOpen:'Garaj',mapSelect:'Yo‘lni tanlash',exit:'O‘yinlar',sound:'Ovoz',config:'Sozlamalar',help:'Qo‘llanma',prev:'Oldingi yo‘l',next:'Keyingi yo‘l',pause:'Pauza',left:'Chapga',right:'O‘ngga',wheel:'Rul',boost:'Nitro',drift:'Drift',labClose:'Orqaga',before:'Oldingi effekt',after:'Keyingi effekt'}))el(id).ariaLabel=v;
 const storage='mirohodec:night-run:v1:';
 function read(key,def=0){try{const v=JSON.parse(localStorage.getItem(storage+key));return typeof v===typeof def?v:def}catch{return def}}
 function save(key,v){try{localStorage.setItem(storage+key,JSON.stringify(v))}catch{}}
@@ -65,7 +65,7 @@ function carFinish(car,tuning){
   const parts=tuning.installed,base=tuningVisuals(tuning);
   return {...base,cooling:parts.engine,gear:parts.transmission,stance:parts.suspension,rubber:parts.tires};
 }
-function raceOptions(){const car=selectedCar(),tuning=garage.parts[car.id]||normalizeTuning();return {carId:car.id,condition:climate,tier:car.tier,brakes:1+.04*(tuning.installed.brakes||0),stats:tuningStats(car.id,tuning),tuningVisuals:carFinish(car,tuning)}}
+function raceOptions(){const car=selectedCar(),tuning=garage.parts[car.id]||normalizeTuning();return {arcadeSteering:true,carId:car.id,condition:climate,tier:car.tier,brakes:1+.04*(tuning.installed.brakes||0),stats:tuningStats(car.id,tuning),tuningVisuals:carFinish(car,tuning)}}
 function carName(car){return car?.name?.[lang]||car?.id||'Night Run'}
 function previewImage(car,paintOverride=null){
   const img=document.createElement('img');img.className='vehicle-preview';img.alt=carName(car);
@@ -86,12 +86,13 @@ let quality=validInt(read('quality'),0,4),adaptiveStage=graphicsProfile(quality,
 const raceQuality=(lite=false)=>graphicsProfile(quality,displayMetrics(),'race',lite);
 const climates=['auto','day','sunset','night','rain'];
 let climate=read('condition','auto');if(!climates.includes(climate))climate='auto';
-let arrows=read('arrows',false),autoGas=read('autoGas',false);
+let arrows=read('arrows',false);
+// Automatic acceleration is now standard; the old manual preference is retired.
 document.querySelector('.steer').classList.toggle('arrows',arrows);
 let reduced=read('calm',matchMedia('(prefers-reduced-motion:reduce)').matches);
 let view='home',pausedFrom='',race,painter,weather,stage=6,world=el('world');
 let scale=1,frames=0,elapsed=0,last=0,task=0,msgUntil=0,count=0,countTotal=0,endTimer=0;
-const input={brake:false,boost:false,drift:false,gas:false,left:false,right:false,axis:0,drag:0},held=new Map();
+const input={brake:false,boost:false,drift:false,left:false,right:false,axis:0,drag:0},held=new Map();
 const driving=()=>view==='run'||view==='count';
 const releaseWheel=bindWheel(el('wheel'),input,()=>!arrows&&driving());
 let swipe=null;
@@ -162,7 +163,7 @@ function track(s){route=(route+s+routes.length)%routes.length;save('track',route
 function loseKeys(){
   held.clear();releaseWheel();swipe=null;
   input.axis=0;input.drag=0;
-  for(const k of ['brake','boost','drift','gas','left','right']){input[k]=false;el(k).classList.remove('held')}
+  for(const k of ['boost','drift','left','right']){input[k]=false;el(k).classList.remove('held')}
 }
 function schedule(){
   if(!task&&['count','run','lab'].includes(view)&&!document.hidden)task=requestAnimationFrame(tick)
@@ -504,9 +505,6 @@ function settings(){
   p.pick(t('Управление','Boshqaruv'),arrows?t('Стрелки','Strelkalar'):t('Руль','Rul'),()=>{
     arrows=!arrows;save('arrows',arrows);document.querySelector('.steer').classList.toggle('arrows',arrows);settings()
   });
-  p.pick(t('Газ','Gaz'),autoGas?t('Авто','Avto'):t('Педаль','Pedal'),()=>{
-    autoGas=!autoGas;save('autoGas',autoGas);settings()
-  });
   p.pick(t('Звук','Ovoz'),muted?t('Выкл.','O‘chiq'):t('Вкл.','Yoqiq'),()=>{soundChange();settings()});
   p.pick(t('Эффекты','Effektlar'),reduced?t('Мягкие','Yumshoq'):t('Полные','To‘liq'),()=>{reduced=!reduced;save('calm',reduced);settings()});
   p.button(t('Сравнить эффекты','Effektlarni solishtirish'),labOpen);
@@ -518,9 +516,9 @@ function settings(){
 }
 function help(){
   const p=panel('help',t('Как играть','Qanday o‘ynash kerak'));
-  p.text(t('Доберись до финиша, пока патруль не догнал тебя. Рядом с мигалкой виден отрыв в метрах. Удары и торможение сокращают отрыв.','Patrul yetib olmasidan marraga yeting. Sirena yonida oraliq masofa metrda ko‘rsatiladi. To‘qnashuv va tormoz masofani qisqartiradi.'));
-  p.text(t('Держи газ справа. Вращай руль или тяни за его центр. В режиме стрелок удерживай кнопку для поворота. Автогаз и стрелки включаются в настройках. Обгоняй вплотную и собирай голубые молнии, чтобы пополнить нитро.','O‘ngdagi gazni bosing. Rulni burang yoki markazidan torting. Strelkani ushlab tursangiz, mashina asta buriladi. Sozlamalarda avtomatik gaz va strelkalar bor. Yaqindan o‘tib keting va nitro uchun moviy chaqmoqlarni yig‘ing.'));
-  p.text(t('Удерживай молнию для ускорения. Нажми «Дрифт» одновременно с поворотом на скорости: машина уйдёт в занос. Слева встречный поток — смотри на фары. На ПК: ← → или A/D, ↑ или W — газ, ↓ — тормоз, C — дрифт, пробел — нитро, Esc — пауза.','Tezlanish uchun chaqmoqni bosib turing. Burilishda Drift tugmasini ushlang. Chapda qarama-qarshi oqim. Kompyuterda ← → yoki A/D, gaz ↑ yoki W, tormoz ↓, drift C, nitro probel, pauza Esc.'));
+  p.text(t('Доберись до финиша, пока патруль не догнал тебя. Рядом с мигалкой виден отрыв в метрах. Удары и заносы сокращают отрыв.','Patrul yetib olmasidan marraga yeting. Sirena yonida oraliq masofa metrda ko‘rsatiladi. To‘qnashuv va drift masofani qisqartiradi.'));
+  p.text(t('Вращай руль или тяни за его центр. В режиме стрелок удерживай кнопку для поворота. Выбор руля или стрелок — в настройках. Собирай голубые молнии для пополнения нитро.','Rulni burang yoki markazidan torting. Strelkani ushlab tursangiz, mashina asta buriladi. Sozlamalarda rul yoki strelkalarni tanlang. Nitro uchun moviy chaqmoqlarni yig‘ing.'));
+  p.text(t('Машина разгоняется сама. Рулём, стрелками или движением пальца проходи повороты. Удерживай «Дрифт» при входе в вираж и отпускай на выходе. Молния — нитро. Слева встречный поток. На ПК: ← → или A/D, C — дрифт, пробел — нитро, Esc — пауза.','Mashina avtomatik tezlashadi. Rul yoki strelkalar bilan buriling, burilishda Drift tugmasini ushlang. Chaqmoq — nitro. Chapda qarama-qarshi oqim. Kompyuterda ← → yoki A/D, drift C, nitro probel, pauza Esc.'));
   p.button(backLabel,toHome,true)
 }
 function resetView(){
@@ -913,7 +911,7 @@ function tick(now){
     if(count<=0){race.introProgress=1;mode('run');ping(660,840,.21);notice(t('Уйди от погони','Ta’qibdan qoching'))}
     else if(n!==countdownValue()){showCountdown(countdownValue());ping(380,330,.14)}
   }else if(view==='run'){
-    updatePeer(dt);race.step(dt,autoGas?{...input,gas:true}:input);
+    updatePeer(dt);race.step(dt,input);
     creditRun();
     if(online&&!netLost)try{online.update(race)}catch{}
     if(volume&&!muted){
@@ -971,11 +969,11 @@ window.addEventListener('blur',()=>{if(onlineKind==='friend')loseKeys();else pau
 window.addEventListener('resize',()=>{garageRenderer?.resize();if(painter){size();if(race&&view!=='home')paint(0)}});
 function pedal(id,key,pressed){
   if(pressed)held.set(key,id);else held.delete(key);
-  for(const v of ['brake','boost','drift','gas','left','right']){
+  for(const v of ['boost','drift','left','right']){
     input[v]=Array.from(held.values()).includes(v);el(v).classList.toggle('held',input[v])
   }
 }
-for(const id of ['gas','brake','boost','drift','left','right']){
+for(const id of ['boost','drift','left','right']){
   const b=el(id);
   b.onpointerdown=e=>{
     if(view!=='run'&&view!=='count')return;
@@ -1006,11 +1004,9 @@ window.addEventListener('keydown',e=>{
   }
   if(view==='home'&&k==='Enter'&&!e.repeat&&!e.target.closest('button')){e.preventDefault();start()}
   if(view!=='run'&&view!=='count')return;
-  const braking=k==='ArrowDown'||k==='KeyS';
-  const gas=k==='ArrowUp'||k==='KeyW';
   const drifting=k==='KeyC'||k==='ControlLeft'||k==='ControlRight';
-  if(braking||gas||drifting||['Space','ShiftRight','ShiftLeft'].includes(k)){
-    e.preventDefault();pedal(braking?'brake':gas?'gas':drifting?'drift':'boost',k,true)
+  if(drifting||['Space','ShiftRight','ShiftLeft'].includes(k)){
+    e.preventDefault();pedal(drifting?'drift':'boost',k,true)
   }
 });
 window.addEventListener('keyup',e=>pedal('',e.code,false));

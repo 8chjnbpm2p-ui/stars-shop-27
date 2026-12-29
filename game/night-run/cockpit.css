@@ -28,14 +28,9 @@
 #hud .steer:not(.arrows) :is(#left,#right),#hud .steer.arrows #wheel{display:none}
 #hud .pedals{gap:calc(var(--pedal)*.22)}
 #hud .pedals button{width:var(--pedal);height:calc(var(--pedal)*1.09);border-radius:17px;border:2px solid #f2f9ffd6;background:linear-gradient(133deg,#eceffd91,#1423363d 54%,#99adc46b),#07101b69;box-shadow:inset 0 0 0 4px #1021366b,0 4px 12px #03061161}
-#hud #brake{width:calc(var(--pedal)*1.16);height:calc(var(--pedal)*.92);margin-bottom:4px}
-#hud #gas{height:calc(var(--pedal)*1.65);transform:skewX(-5deg);margin-right:4px}
-#hud #gas span{width:61%;height:75%;border-radius:7px;background:repeating-linear-gradient(90deg,#111b2bbf 0 4px,#dde9fb9a 4px 7px,transparent 7px 11px)}
 #hud #boost{position:relative;align-self:flex-start;width:calc(var(--pedal)*.88);height:calc(var(--pedal)*.88);background:#06305098;border:2px solid #5ce8ff;color:#b4f6ff;border-radius:50%;box-shadow:inset 0 0 18px #03bbffa6,0 2px 10px #0b2a50aa;flex-direction:column;gap:0}
 #boost small{font:italic 900 10px system-ui;letter-spacing:.05em}
 #hud #boost svg{fill:#a3fbff;width:48%;height:48%}
-#hud #gas.held{background:#61e79c99;box-shadow:inset 0 0 9px #093020}
-#hud #brake.held{background:#e5484ca6}
 #hud #boost.held{background:#1bc2ef;color:white}
 #hud .dashboard{position:absolute;top:calc(var(--t) + 9px);right:calc(var(--r) + var(--guard));width:var(--gauge);height:var(--gauge);bottom:auto;display:grid;place-items:center;align-content:center;border-radius:50%;background:radial-gradient(closest-side,#060e21ab 40%,#06111e85 93%,transparent);filter:drop-shadow(0 2px 4px #020b1f7a)}
 #hud .dial{position:absolute;inset:0;width:100%;height:100%;fill:none}
@@ -62,7 +57,6 @@
   #hud .hudTop{padding-right:0;gap:6px}
   #hud .dashboard{top:calc(var(--t) + 66px)}
   #hud .distance{max-width:47%}
-  #hud #boost{margin:0 calc(var(--pedal)*-.86) calc(var(--pedal)*1.12) 0;align-self:flex-end;transform:translateY(-12px)}
   #hud #time{font-size:13px}
   #hud .patrol,#hud .icon{height:36px;min-height:36px;min-width:34px}
   #hud .patrol{font-size:16px;padding-inline:6px}
@@ -70,7 +64,12 @@
 }
 @media(prefers-reduced-motion:reduce){#hud #wheel:not(.held) svg{transition:none}}
 
-/* Handbrake/slide is independent of the service brake and can be held while steering. */
+/* Two action buttons; the car accelerates automatically. */
 #hud .pedals #drift{width:calc(var(--pedal)*.8);height:calc(var(--pedal)*.78);margin-bottom:4px;align-self:flex-end;border-radius:13px;border-color:#ecc8ffb0;background:#3b2852a3;color:#f0d9ff;font:italic 850 clamp(9px,1.35vw,14px)/1 system-ui;text-transform:uppercase}
 #hud .pedals #drift.held{background:#951bb7d9;border-color:#f7ccff;box-shadow:0 0 18px #d858ff94}
 @media(orientation:portrait){#hud .pedals{gap:calc(var(--pedal)*.15)}#hud .pedals #drift{width:calc(var(--pedal)*.82);font-size:10px}}
+
+#hud .pedals{gap:clamp(10px,2vw,20px);align-items:center}
+#hud #boost,#hud .pedals #drift{width:calc(var(--pedal)*1.12);height:calc(var(--pedal)*1.12);align-self:center;margin:0;border-radius:50%;transform:none}
+#hud .pedals #drift{font-size:clamp(11px,1.6vw,16px)}
+@media(orientation:portrait){#hud .pedals{gap:8px}#hud #boost,#hud .pedals #drift{width:var(--pedal);height:var(--pedal)}}

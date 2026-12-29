@@ -1,7 +1,8 @@
 import {openAtlas} from './route-map.js?v=21';
 import {bindWheel} from './controls.js?v=21';
 import {Race,limit,routes} from './sim.js?v=24';
-import {drivingPerformance} from './performance.js?v=24';
+import {drivingPerformance,orderGarageCars} from './performance.js?v=25';
+const garageOrder=Object.freeze(orderGarageCars(cars));
 import {Weather} from './city.js?v=21';
 import {Lite} from './lite.js?v=21';
 import {Metro} from './webgl.js?v=21';
@@ -247,7 +248,7 @@ function markCurrent(car){
 
 function fillGarage(){
   if(!cars.some(c=>c.id===garageCurrent))garageCurrent=garage.equipped;
-  populateStrip(cars);
+  populateStrip(garageOrder);
   renderGarage(false);
 }
 function garageMenu(){
@@ -277,8 +278,8 @@ function showGarageFallback(){
   box.hidden=false;box.replaceChildren(previewImage(car))
 }
 function moveGarage(step){
-  const stock=cars,i=stock.findIndex(c=>c.id===garageCurrent);
-  garageCurrent=stock[(Math.max(0,i)+step+stock.length)%stock.length].id;renderGarage(false)
+  const stock=garageOrder,i=stock.findIndex(c=>c.id===garageCurrent);
+  const next=limit(Math.max(0,i)+step,0,stock.length-1);garageCurrent=stock[next].id;renderGarage(false)
 }
 const partIcons={...newParts,engine:'partEngine',transmission:'partTransmission',suspension:'partSuspension',tires:'partTires',bodyKit:'partBodyKit'};
 const statNames={speed:['Скорость','Tezlik'],accel:['Разгон','Tezlanish'],grip:['Сцепление','Ilashish'],nitro:['Нитро','Nitro'],armor:['Прочность','Mustahkamlik'],weight:['Вес','Vazn']};
@@ -296,7 +297,8 @@ function renderGarage(preserveScroll=true){
   const owned=garage.owned.includes(car.id),tuning=garage.parts[car.id]||normalizeTuning();
   el('garageBalance').textContent=creditFmt(garage.credits);
   el('garageName').textContent=carName(car);markCurrent(car);
-  const stock=cars,stats=tuningStats(car.id,tuning);
+  const stock=garageOrder,stats=tuningStats(car.id,tuning);
+  el('garagePrev').disabled=stock.indexOf(car)<=0;el('garageNext').disabled=stock.indexOf(car)>=stock.length-1;
   el('garageOrdinal').textContent=classes[car.tier][lang]+' · '+(stock.indexOf(car)+1)+' / '+stock.length;
   el('garageMass').textContent=stats.weight+t(' кг',' kg');
   const action=el('garageEquip');action.disabled=owned&&garage.equipped===car.id||!owned&&garage.credits<car.price;

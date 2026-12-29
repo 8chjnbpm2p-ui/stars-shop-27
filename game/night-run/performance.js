@@ -24,3 +24,9 @@ export function drivingPerformance(id,stats,route){
  const boosted=Math.min(cap,cruise+(10+.16*top)*Math.sqrt(stats?.nitro||1)/3.6);
  return {cruise,boosted,accel,zeroTo100};
 }
+
+// Stable garage presentation without mutating the saved/catalog order.
+export function orderGarageCars(catalog){
+ const score=car=>{const [top,seconds]=performanceProfiles[car.id]||performanceProfiles.vortex;return top+7*(18-seconds)};
+ return [...catalog].sort((a,b)=>a.tier-b.tier||score(a)-score(b)||a.price-b.price||a.id.localeCompare(b.id));
+}

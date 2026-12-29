@@ -14,6 +14,7 @@ import {progressiveTuning,ownedPaints,paintCost,applyPaint,paintColors} from './
 import {visiblePaintLevels,legacyRelayPaint,factoryDuplicate} from './paint-palette.js?v=29';
 import {GarageView} from './garage-view.js?v=29';
 import {carPreview} from './showroom-model.js?v=29';
+import {preloadImportedVehicle,importedMeshStatus,importedModelCredits} from './imported-vehicle.js';
 import {NightRunMusic} from './music.js?v=29';
 import {NightRunOnline,leaderboard,hasTelegramAuth,telegramAccountId,syncOfflineRecords,telegramGarageCloud} from './online.js?v=29';
 import {RecordSync} from './record-sync.js?v=29';
@@ -67,14 +68,25 @@ function carFinish(car,tuning){
 }
 function raceOptions(){const car=selectedCar(),tuning=garage.parts[car.id]||normalizeTuning();return {carId:car.id,condition:climate,tier:car.tier,brakes:1+.04*(tuning.installed.brakes||0),stats:tuningStats(car.id,tuning),tuningVisuals:carFinish(car,tuning)}}
 function carName(car){return car?.name?.[lang]||car?.id||'Night Run'}
-function previewImage(car,paintOverride=null){
-  const img=document.createElement('img');img.className='vehicle-preview';img.alt=carName(car);
+function prefetchRaceCar(id){
+  // Fetch only the selected player's authorized local LODs, not all car models.
+  return Promise.all([preloadImportedVehicle(id,0),preloadImportedVehicle(id,1)]);
+}
+function renderPreviewTo(img,car,paintOverride=null){
   try{
     const visual=carFinish(car,garage.parts[car.id]||normalizeTuning());
     if(paintOverride!==null)visual.paint=paintOverride;
     const c=carPreview(car.id,.31,visual);
-    img.src=typeof c==='string'?c:c.toDataURL('image/png');
+    img.src=typeof c==='string'?c:c.toDataURL('image/png');img.hidden=false;
   }catch{img.hidden=true}
+}
+function previewImage(car,paintOverride=null){
+  const img=document.createElement('img');img.className='vehicle-preview';img.alt=carName(car);
+  renderPreviewTo(img,car,paintOverride);
+  const state=importedMeshStatus(car.id,0);
+  if(state!=='procedural'&&state!=='ready')preloadImportedVehicle(car.id,0).then(ready=>{
+    if(ready&&img.isConnected&&view==='garage')renderPreviewTo(img,car,paintOverride);
+  });
   return img;
 }
 const duration=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0')+'.'+Math.floor(s*10%10);
@@ -243,6 +255,14 @@ function garageBack(){
 }
 function setThumbnail(img){
   if(img?.dataset.preview){img.src=img.dataset.preview;delete img.dataset.preview}
+  const id=img?.closest('button')?.dataset.id,car=cars.find(c=>c.id===id);
+  if(!car||img.dataset.importedPreview||importedMeshStatus(id,0)==='procedural')return;
+  img.dataset.importedPreview='1';
+  preloadImportedVehicle(id,0).then(ready=>{
+    if(!ready||!img.isConnected||view!=='garage')return;
+    const apply=()=>{if(img.isConnected&&view==='garage')renderPreviewTo(img,car,0)};
+    if(typeof requestIdleCallback==='function')requestIdleCallback(apply,{timeout:800});else setTimeout(apply,80);
+  });
 }
 function populateStrip(stock){
   const rail=el('garageStrip');
@@ -351,7 +371,7 @@ function renderGarage(preserveScroll=true){
       if(garage.credits<car.price)return;
       garage.credits-=car.price;garage.owned.push(car.id);garage.parts[car.id]=progressiveTuning();garage.paints[car.id]=[0];
     }
-    garage.equipped=car.id;saveGarage();renderGarage()
+    garage.equipped=car.id;prefetchRaceCar(car.id);saveGarage();renderGarage()
   };
   const list=el('garageParts'),scroll=preserveScroll?list.scrollTop:0;list.replaceChildren();
   const measures=document.createElement('div');measures.className='garage-specs';
@@ -491,8 +511,22 @@ function garageCloudPanel(){
   }
   p.button(backLabel,settings)
 }
+function modelCredits(){
+  const p=panel('options',t('Авторы 3D-моделей','3D model mualliflari'));
+  for(const item of importedModelCredits()){
+    const car=cars.find(c=>c.id===item.id);if(!car)continue;
+    p.metric(carName(car),item.license);
+    p.text(item.attribution);
+    if(/^https:\/\//.test(item.source)){
+      const a=document.createElement('a');a.href=item.source;a.target='_blank';a.rel='noopener noreferrer';
+      a.textContent=t('Источник модели','Model manbasi');a.style.color='var(--blue)';p.page.append(a);
+    }
+  }
+  p.button(backLabel,settings,true);
+}
 function settings(){
   const p=panel('options',t('Настройки','Sozlamalar'));
+  if(importedModelCredits().length)p.button(t('Авторы 3D-моделей','3D model mualliflari'),modelCredits);
   const modes=[t('Авто','Avto'),t('Высокая','Yuqori'),t('Низкая','Past'),t('Средняя','O‘rta'),t('Ультра','Ultra')];
   p.pick(t('Графика','Grafika'),modes[quality],()=>{
     quality=qualityOrder[(qualityOrder.indexOf(quality)+1)%qualityOrder.length];
@@ -641,6 +675,7 @@ function updatePeer(dt=0){
     x:old?old.x+(peerState.x-old.x)*blend:peerState.x};
 }
 function launchRace(delayMs=1050){
+  prefetchRaceCar(garage.equipped);
   clearTimeout(soloConnectTimer);soloConnectTimer=0;
   soundStart();init();
   const number=onlineKind==='friend'?(online?.role==='guest'?2:1):0;
@@ -659,6 +694,7 @@ function launchRace(delayMs=1050){
   ping(380,330,.14);
 }
 function start(){ 
+  prefetchRaceCar(garage.equipped);
   leaveOnline();
   const p=panel('select-mode',t('Режим игры','O‘yin rejimi'));
   p.text(routes[route].name[lang]);
@@ -745,7 +781,8 @@ function shareRoom(room){
   window.open(share,'_blank','noopener,noreferrer');
 }
 function roomView(room){
-  friendRoom=room;
+  friendRoom=room;prefetchRaceCar(garage.equipped);
+  for(const player of room.players||[])if(player.vehicle?.carId)prefetchRaceCar(player.vehicle.carId);
   if(Number.isInteger(room.track)&&routes[room.track])route=room.track;
   const p=panel('lobby',t('Комната','Xona'));
   p.text(routes[route].name[lang]);

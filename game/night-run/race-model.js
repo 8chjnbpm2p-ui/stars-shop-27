@@ -3,6 +3,7 @@ import {collectionCar} from "./collection.js?v=29";
 import * as T from '../../game2/three.module.js';
 import {randomSource,limit} from './sim.js?v=29';
 import {getCar} from './car-catalog.js?v=29';
+import {importedVehicle,importedLOD} from './imported-vehicle.js';
 
 export function pad(w,h){
   const c=document.createElement('canvas');c.width=w;c.height=h;return c;
@@ -54,7 +55,12 @@ export function vehicle(type,carOrVisuals,visuals){
   if(typeof carOrVisuals==='string')type=carOrVisuals;
   const raw=typeof carOrVisuals==='string'?visuals:carOrVisuals??visuals,opts=normalizeVisuals(raw);
   const car=typeof type==='string'?getCar(type):null;
-  if(car)return collectionCar(car,{...opts,...finishLevels(raw),driving:raw?.driving===true},raw?.lite?0:raw?.showroom?2:1);
+  if(car){
+    const kit={...opts,...finishLevels(raw),driving:raw?.driving===true,allowImported:raw?.allowImported};
+    const imported=importedVehicle(car,kit,importedLOD(raw));
+    if(imported)return imported;
+    return collectionCar(car,kit,raw?.lite?0:raw?.showroom?2:1);
+  }
   const index=Number.isInteger(type)&&traffic[type]?type:5;
   if(index===5)return collectionCar(getCar('vortex'),{...opts,...finishLevels(raw)},1);
   return collectionCar({...getCar(traffic[index]),color:colors[index]},{

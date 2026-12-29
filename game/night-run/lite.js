@@ -4,6 +4,7 @@ import {pad,vehicle,rasterCar,visualKey} from './race-model.js?v=29';
 import {neon,haze,glassTower,signTile,bitumen,panorama,cameraSpec} from './city.js?v=29';
 import {bend,limit,rise} from './sim.js?v=29';
 import {getCar} from './car-catalog.js?v=29';
+import {importedMeshReady,importedRearLayout} from './imported-vehicle.js';
 import {paletteFor,lighting} from './map-palette.js?v=29';
 
 // Perspective fallback for iOS WebViews with WebGL disabled or a lost context.
@@ -36,11 +37,12 @@ export class Lite {
     if(!this.frontTraffic.has(type)){const mesh=vehicle(type);try{this.frontTraffic.set(type,rasterCar(mesh,Math.PI,false))}finally{for(const {geo} of mesh)geo.dispose()}}
     return this.frontTraffic.get(type);
   }
-  selectHero(id,visuals){
-    const key=getCar(id).id,signature=key+':'+visualKey(visuals)+finishKey(visuals);if(signature===this.heroSignature)return;
-    const player=vehicle(key,{...visuals,lite:true,driving:true});
+  selectHero(id,visuals,allowImported=false){
+    const key=getCar(id).id,signature=key+':'+visualKey(visuals)+finishKey(visuals)+':'+Number(allowImported);if(signature===this.heroSignature)return;
+    const player=vehicle(key,{...visuals,lite:true,driving:true,allowImported});
     try{this.poses=angles.map(a=>rasterCar(player,a))}finally{for(const {geo} of player)geo.dispose()}
-    this.carId=key;this.heroSignature=signature;const a=rearLayout(key);
+    this.carId=key;this.heroSignature=signature;const a=allowImported?(importedRearLayout(key,0)||rearLayout(key)):rearLayout(key);
+    this.c.canvas.dataset.modelSource=allowImported?'imported':'procedural';
     this.mounts=a?angles.map(angle=>[-1,1].map(s=>({
       lamp:projectMount(s*a.x,a.h,a.z,angle),
       jet:(!a.one||s===1)?projectMount(s*a.jetX,a.jetY,a.z+.03,angle):null
@@ -48,9 +50,10 @@ export class Lite {
   }
   opponent(view){
     const id=getCar(view?.carId).id,opts=view?.tuningVisuals;
-    const signature=id+':'+visualKey(opts)+finishKey(opts);
+    if(this.opponentAssetId!==id){this.opponentAssetId=id;this.opponentImported=importedMeshReady(id,0)}
+    const signature=id+':'+visualKey(opts)+finishKey(opts)+':'+Number(this.opponentImported);
     if(signature!==this.opponentSignature){
-      const meshes=vehicle(id,{...opts,lite:true,driving:true});
+      const meshes=vehicle(id,{...opts,lite:true,driving:true,allowImported:this.opponentImported});
       try{this.opponentImage=rasterCar(meshes,0,true)}
       finally{for(const {geo} of meshes)geo.dispose()}
       this.opponentSignature=signature;
@@ -64,7 +67,11 @@ export class Lite {
   }
   resize(w,h){this.c.canvas.width=w;this.c.canvas.height=h}
   draw(g,stage,show,brake){
-    this.selectHero(g.carId,g.tuningVisuals);this.selectPalette(g.route,g.condition);
+    if(this.assetRace!==g||g.time===0){
+      if(this.assetRace!==g){this.assetRace=g;this.opponentAssetId=null;}
+      this.heroImported=importedMeshReady(g.carId,0);
+    }
+    this.selectHero(g.carId,g.tuningVisuals,this.heroImported);this.selectPalette(g.route,g.condition);
     const palette=this.palette;
     const c=this.c,w=c.canvas.width,h=c.canvas.height;
     const {f,back,lift,ox,hy,turn}=cameraSpec(g,w,h,show),d=g.d;

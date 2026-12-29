@@ -255,3 +255,11 @@ div.nr-health .nr-heart[data-alive=false]:not(.shatter) .heart-full{opacity:0}
   .garage-selector{grid-template-columns:auto minmax(85px,1fr) auto auto}#garageEquip{grid-column:auto;width:auto}
   #garageEquip{font-size:11px}
 }
+
+/* Lightweight, compositor-driven spinner during real route/relay preparation. */
+.nr-race-loading{display:grid;place-items:center;gap:12px;padding:12px 0 8px}
+.nr-race-spinner{width:46px;height:46px;border:3px solid #7da9d33b;border-top-color:#ffca19;border-right-color:#48edff;border-radius:50%;box-shadow:0 0 18px #48edff22;animation:nr-race-spin .85s linear infinite}
+.nr-race-load-line{width:min(228px,70%);height:4px;border-radius:6px;background:#b9d8ff25;overflow:hidden}
+.nr-race-load-line i{display:block;width:38%;height:100%;border-radius:6px;background:linear-gradient(90deg,transparent,#48edff,#ffca19,transparent);animation:nr-race-slide 1.15s ease-in-out infinite}
+@keyframes nr-race-spin{to{transform:rotate(360deg)}}@keyframes nr-race-slide{from{transform:translateX(-100%)}to{transform:translateX(265%)}}
+@media(prefers-reduced-motion:reduce){.nr-race-spinner,.nr-race-load-line i{animation:none}}

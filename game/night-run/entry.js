@@ -32,8 +32,54 @@
   new MutationObserver(translate).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
   const api=window.Telegram?.WebApp;
   const events=['safeAreaChanged','contentSafeAreaChanged','fullscreenChanged','viewportChanged'];
-  let frame,closingFrame,oldOverflow,hadBack,swipes,nativeColors,oldViewport;
+  let frame,closingFrame,oldOverflow,hadBack,swipes,nativeColors,oldViewport,loader,loadTimer,loadPoll;
   const viewport=document.querySelector('meta[name="viewport"]');
+  const loadingText=()=>uz()?'O‘yin yuklanmoqda…':'Загружаем Night Run…';
+  function hideLoader(){
+    clearTimeout(loadTimer);clearInterval(loadPoll);loadTimer=loadPoll=0;
+    loader?.remove();loader=null;
+  }
+  function showLoader(url,invitedRoom){
+    hideLoader();
+    if(!document.querySelector('#nightRunLoadingStyle')){
+      const style=document.createElement('style');style.id='nightRunLoadingStyle';
+      style.textContent=`
+        #nightRunLoader{position:fixed!important;inset:0!important;width:100vw!important;height:100dvh!important;z-index:2147483647!important;display:grid!important;place-items:center!important;overflow:hidden!important;background:#070c19;color:#fff;font:650 16px/1.35 system-ui,sans-serif;text-align:center;box-sizing:border-box;padding:24px}
+        #nightRunLoader .nr-loading-bg{position:absolute;inset:0;background-size:cover;background-position:center;opacity:.24;transform:scale(1.04);pointer-events:none}
+        #nightRunLoader .nr-loading-card{position:relative;display:grid;place-items:center;gap:16px;width:min(510px,86vw);padding:clamp(18px,4vh,32px);border:1px solid #b9d8ff2a;border-radius:24px;background:linear-gradient(135deg,#111e33ec,#07111dee);box-shadow:0 24px 80px #0009}
+        #nightRunLoader img{width:min(260px,60vw);height:auto;display:block;filter:drop-shadow(0 8px 18px #0008)}
+        #nightRunLoader .nr-spinner{box-sizing:border-box;width:52px;height:52px;border-radius:50%;border:3px solid #d7efff23;border-top-color:#ffcb24;border-right-color:#52e4ff;box-shadow:0 0 22px #45dcff25;animation:nr-loading-spin .85s linear infinite}
+        #nightRunLoader .nr-load-line{width:min(300px,72vw);height:5px;background:#b9d8ff25;overflow:hidden;border-radius:8px}
+        #nightRunLoader .nr-load-line i{display:block;width:38%;height:100%;border-radius:8px;background:linear-gradient(90deg,transparent,#52e4ff,#ffce24,transparent);animation:nr-loading-slide 1.15s ease-in-out infinite}
+        #nightRunLoader .nr-load-label{font-size:clamp(13px,2.5vw,16px);letter-spacing:.03em;color:#dce9fd}
+        #nightRunLoader .nr-load-actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+        #nightRunLoader button{border:1px solid #c2e5ff45;border-radius:12px;color:#e9f4ff;background:#1b2c43;font:700 14px system-ui;padding:11px 18px;cursor:pointer}
+        #nightRunLoader button[hidden]{display:none}
+        @keyframes nr-loading-spin{to{transform:rotate(360deg)}}@keyframes nr-loading-slide{from{transform:translateX(-100%)}to{transform:translateX(265%)}}
+        @media(prefers-reduced-motion:reduce){#nightRunLoader .nr-spinner,#nightRunLoader .nr-load-line i{animation:none}}
+      `;document.head.appendChild(style)
+    }
+    const box=document.createElement('div');box.id='nightRunLoader';box.setAttribute('role','status');box.setAttribute('aria-live','polite');
+    const bg=document.createElement('div');bg.className='nr-loading-bg';bg.style.backgroundImage='linear-gradient(135deg,#06101bb3,#0a1228cc),url("'+new URL('cover.webp',base).href+'")';
+    const panel=document.createElement('div');panel.className='nr-loading-card';
+    const logo=document.createElement('img');logo.alt='Night Run';logo.src=new URL('mark.svg',base).href;
+    const spinner=document.createElement('div');spinner.className='nr-spinner';spinner.setAttribute('aria-hidden','true');
+    const bar=document.createElement('div');bar.className='nr-load-line';bar.setAttribute('aria-hidden','true');bar.append(document.createElement('i'));
+    const label=document.createElement('div');label.className='nr-load-label';label.textContent=loadingText();
+    const actions=document.createElement('div');actions.className='nr-load-actions';
+    const cancel=document.createElement('button');cancel.textContent=uz()?'Orqaga':'Назад';cancel.onclick=close;
+    const retry=document.createElement('button');retry.hidden=true;retry.textContent=uz()?'Qayta urinish':'Повторить';retry.onclick=()=>{close();openRace(invitedRoom,false)};
+    actions.append(cancel,retry);panel.append(logo,spinner,bar,label,actions);box.append(bg,panel);document.body.append(box);loader=box;
+    loadTimer=setTimeout(()=>{
+      if(loader!==box)return;
+      label.textContent=uz()?'Yuklanish cho‘zildi. Qayta urinib ko‘ring.':'Загрузка затянулась. Можно повторить или вернуться.';
+      retry.hidden=false;
+    },18000);
+    // Readiness handshake is primary. The same-origin enabled start button
+    // is a fallback if the ready message was missed during iframe load.
+    loadPoll=setInterval(()=>{try{if(frame?.contentDocument?.querySelector('#start:enabled'))hideLoader()}catch{}},150);
+  }
+
   function sync(){
     if(!frame)return;
     const vv=window.visualViewport;
@@ -56,12 +102,13 @@
     for(const [method,previous] of nativeColors||[])if(previous)try{api?.[method]?.(color)}catch{}
   };
   function back(){
+    if(loader){close();return}
     if(frame?.contentWindow?.nightRunBack)frame.contentWindow.nightRunBack();
     else close()
   }
   function close(){
     if(!frame)return;
-    const old=frame;frame=null;old.remove();
+    const old=frame;frame=null;hideLoader();old.remove();
     document.body.style.overflow=oldOverflow;
     if(viewport&&oldViewport!=null)viewport.content=oldViewport;
     document.documentElement.classList.remove('night-run-open');
@@ -91,11 +138,13 @@
     finally{if(frame===old)close();if(closingFrame===old)closingFrame=null}
   }
   window.addEventListener('message',ev=>{
-    if(frame&&ev.origin===location.origin&&ev.source===frame.contentWindow&&ev.data?.type==='night-run:exit')requestClose()
+    if(!frame||ev.origin!==location.origin||ev.source!==frame.contentWindow)return;
+    if(ev.data?.type==='night-run:ready')hideLoader();
+    if(ev.data?.type==='night-run:exit')requestClose()
   });
   function openRace(invitedRoom='',trusted=false){
     if(frame)return;
-    const url=new URL('game.html?v=29',base);
+    const url=new URL('game.html?v=30',base);
     url.searchParams.set('lang',uz()?'uz':'ru');
     if(/^NR[0-9A-F]{8}$/.test(invitedRoom))url.searchParams.set('nr_room',invitedRoom);
     frame=document.createElement('iframe');
@@ -109,7 +158,7 @@
     document.documentElement.classList.add('night-run-open');
     nativeColors=[['setBackgroundColor',api?.backgroundColor||'#faf9f6'],['setHeaderColor',api?.headerColor||'#faf9f6'],['setBottomBarColor',api?.bottomBarColor||'#fffdfa']];paintNative('#070c1c');
     frame.onload=()=>{syncLater();frame?.contentWindow?.focus()};
-    document.body.appendChild(frame);syncLater();
+    showLoader(url,invitedRoom);document.body.appendChild(frame);syncLater();
     window.addEventListener('resize',syncLater);
     window.addEventListener('orientationchange',syncLater);
     window.visualViewport?.addEventListener('resize',syncLater);

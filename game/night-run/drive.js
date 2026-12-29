@@ -668,11 +668,17 @@ function start(){
   p.button(backLabel,toHome);
   warmRaceRenderer();
 }
+function raceLoadingArt(panel){
+  const artwork=document.createElement('div');artwork.className='nr-race-loading';artwork.setAttribute('aria-hidden','true');
+  const ring=document.createElement('div');ring.className='nr-race-spinner';
+  const bar=document.createElement('div');bar.className='nr-race-load-line';bar.append(document.createElement('i'));
+  artwork.append(ring,bar);panel.page.querySelector('h1')?.after(artwork);
+}
 function startSolo(){
   soundStart();leaveOnline();
   if(!hasTelegramAuth()){
     const p=panel('connect',t('Загрузка трассы','Yo‘l yuklanmoqda'));
-    p.text(routes[route].city[lang]);p.button(backLabel,toHome);
+    raceLoadingArt(p);p.text(routes[route].city[lang]);p.button(backLabel,toHome);
     const rev=connectionEpoch;
     requestAnimationFrame(()=>requestAnimationFrame(()=>{
       if(view==='connect'&&connectionEpoch===rev)launchRace()
@@ -699,8 +705,9 @@ function friendMenu(inviteCode=''){
   p.button(backLabel,start);
 }
 function connectionPanel(kind){
-  const p=panel('connect',t('Подключение','Ulanmoqda'));
-  p.text(t('Соединяемся с сервером игры…','O‘yin serveriga ulanmoqda…'));
+  const p=panel('connect',kind==='solo'?t('Загрузка трассы','Yo‘l yuklanmoqda'):t('Подключение','Ulanmoqda'));
+  raceLoadingArt(p);
+  p.text(kind==='solo'?routes[route].city[lang]:t('Соединяемся с сервером игры…','O‘yin serveriga ulanmoqda…'));
   p.button(t('Отмена','Bekor qilish'),kind==='solo'?start:friendMenu);
 }
 async function connectOnline(kind,code){
@@ -1002,6 +1009,7 @@ el('garageSyncNotice').onclick=garageCloudPanel;
 el('before').onclick=()=>labStep(-1);el('after').onclick=()=>labStep(1);
 el('labClose').onclick=settings;
 menu();soundIcon();el('start').disabled=false;
+if(embedded)try{parent.postMessage({type:'night-run:ready'},location.origin)}catch{}
 // Wake the existing free server independently of the start button. No Telegram data is sent here.
 if(hasTelegramAuth())fetch('https://starsshopbot27.onrender.com/health',{mode:'no-cors',credentials:'omit',cache:'no-store'}).catch(()=>{});
 records.schedule(700);

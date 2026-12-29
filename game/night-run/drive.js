@@ -90,7 +90,7 @@ let arrows=read('arrows',false),autoGas=read('autoGas',false);
 document.querySelector('.steer').classList.toggle('arrows',arrows);
 let reduced=read('calm',matchMedia('(prefers-reduced-motion:reduce)').matches);
 let view='home',pausedFrom='',race,painter,weather,stage=6,world=el('world');
-let scale=1,frames=0,elapsed=0,last=0,task=0,msgUntil=0,count=0,endTimer=0;
+let scale=1,frames=0,elapsed=0,last=0,task=0,msgUntil=0,count=0,countTotal=0,endTimer=0;
 const input={brake:false,boost:false,drift:false,gas:false,left:false,right:false,axis:0,drag:0},held=new Map();
 const driving=()=>view==='run'||view==='count';
 const releaseWheel=bindWheel(el('wheel'),input,()=>!arrows&&driving());
@@ -569,6 +569,7 @@ function warmRaceRenderer(){
   if(typeof requestIdleCallback==='function')requestIdleCallback(run,{timeout:800});else setTimeout(run,350);
 }
 function paint(dt){
+  race.cameraCalm=reduced;race.cameraLite=!!painter?.lite;
   const k=view==='lab'?stage:quality===0?adaptiveStage:(painter.profile?.stage??raceQuality(painter.lite).stage);
   try{painter.draw(race,k,view==='lab',input.brake)}
   catch(err){
@@ -640,19 +641,34 @@ function updatePeer(dt=0){
   race.peer={...peerState,d:old&&Math.abs(old.d-targetD)<55?old.d+(targetD-old.d)*blend:targetD,
     x:old?old.x+(peerState.x-old.x)*blend:peerState.x};
 }
-function launchRace(delayMs=1050){
+function countdownValue(){
+  return Math.max(1,Math.min(3,Math.ceil(count/Math.max(.05,countTotal/3))));
+}
+function showCountdown(value){
+  const digit=el('count'),valueText=String(value);
+  if(digit.textContent===valueText)return;
+  digit.textContent=valueText;
+  if(!reduced&&digit.animate)digit.animate([
+    {transform:'rotate(-6deg) scale(1.24)',opacity:.15},
+    {transform:'rotate(-5deg) scale(1)',opacity:1,offset:.28},
+    {transform:'rotate(-5deg) scale(1)',opacity:1}
+  ],{duration:Math.min(500,Math.max(220,countTotal*270)),easing:'cubic-bezier(.18,.72,.32,1)'});
+}
+function launchRace(delayMs=2100){
   clearTimeout(soloConnectTimer);soloConnectTimer=0;
   soundStart();init();
   const number=onlineKind==='friend'?(online?.role==='guest'?2:1):0;
   const pursued=number? (pursuitTarget!==null?pursuitTarget===online?.id:number===2):true;
-  race=new Race(route,{...raceOptions(),condition:number?(friendRoom?.condition||'auto'):climate,playerNumber:number,pursued});bankedRaceCredits=0;finishBonus=0;bonusPaid=false;updateHealth(3,true);
+  race=new Race(route,{...raceOptions(),condition:number?(friendRoom?.condition||'auto'):climate,playerNumber:number,pursued});
+  race.introProgress=delayMs>250?0:1;race.cameraCalm=reduced;
+  bankedRaceCredits=0;finishBonus=0;bonusPaid=false;updateHealth(3,true);
   if(number){
     if(!peerState){const other=(friendRoom?.players||[]).find(p=>p.id!==online?.id);peerState={vehicle:other?.vehicle,id:other?.id||'',role:number===1?'guest':'host',playerNumber:3-number,d:0,x:number===1?5.4:1.8,speed:0,time:0,done:''}}
     updatePeer();
   }
   countEndsAt=performance.now()+Math.max(0,delayMs);onlineStartAt=online?countEndsAt:0;
-  count=Math.max(0,delayMs/1000);msgUntil=0;el('count').textContent=String(Math.max(1,Math.ceil(count/(online?1:.35))));el('event').className='';
-  mode('count');display();paint(0);
+  count=countTotal=Math.max(0,delayMs/1000);msgUntil=0;el('count').textContent='';el('event').className='';
+  mode('count');showCountdown(countdownValue());display();paint(0);
   // The offline start is measured from the first visible frame. Preserve
   // the server countdown in a room, even when graphics preparation is slow.
   if(!online)countEndsAt=performance.now()+Math.max(0,delayMs);
@@ -669,10 +685,17 @@ function start(){
   warmRaceRenderer();
 }
 function raceLoadingArt(panel){
-  const artwork=document.createElement('div');artwork.className='nr-race-loading';artwork.setAttribute('aria-hidden','true');
-  const ring=document.createElement('div');ring.className='nr-race-spinner';
-  const bar=document.createElement('div');bar.className='nr-race-load-line';bar.append(document.createElement('i'));
-  artwork.append(ring,bar);panel.page.querySelector('h1')?.after(artwork);
+  const artwork=document.createElement('div');artwork.className='nr-race-loading';
+  const hero=document.createElement('div');hero.className='nr-race-load-picture';
+  const image=document.createElement('img');image.alt='';image.decoding='async';image.src='./assets/routes/'+route+'.webp';
+  const caption=document.createElement('span');caption.textContent=routes[route].city[lang];
+  hero.append(image,caption);
+  const ring=document.createElement('div');ring.className='nr-race-spinner';ring.setAttribute('aria-hidden','true');
+  const bar=document.createElement('div');bar.className='nr-race-load-line';bar.append(document.createElement('i'));bar.setAttribute('aria-hidden','true');
+  const hint=document.createElement('small');hint.className='nr-race-loading-tip';
+  const tips=[t('Держи дрифт одновременно с рулём','Burilishda drift tugmasini ushlang'),t('Следи за жёлтыми указателями поворота','Sariq burilish belgilarini kuzating'),t('Нитро помогает оторваться на прямой','Nitro tekis yo‘lda tezlashtiradi')];
+  hint.textContent=tips[route%tips.length];
+  artwork.append(hero,ring,bar,hint);panel.page.querySelector('h1')?.after(artwork);
 }
 function startSolo(){
   soundStart();leaveOnline();
@@ -884,10 +907,11 @@ function tick(now){
   task=0;
   const dt=last?Math.max(.001,(now-last)/1000):0;last=now;
   if(view==='count'){
-    const unit=onlineStartAt?1:.35,n=Math.ceil(count/unit);
+    const n=countdownValue();
     count=Math.max(0,(countEndsAt-performance.now())/1000);
-    if(count<=0){mode('run');ping(660,840,.21);notice(t('Уйди от погони','Ta’qibdan qoching'))}
-    else if(n!==Math.ceil(count/unit)){el('count').textContent=Math.ceil(count/unit);ping(380,330,.14)}
+    race.introProgress=countTotal>0?limit(1-count/countTotal,0,1):1;
+    if(count<=0){race.introProgress=1;mode('run');ping(660,840,.21);notice(t('Уйди от погони','Ta’qibdan qoching'))}
+    else if(n!==countdownValue()){showCountdown(countdownValue());ping(380,330,.14)}
   }else if(view==='run'){
     updatePeer(dt);race.step(dt,autoGas?{...input,gas:true}:input);
     creditRun();

@@ -108,16 +108,61 @@ export function panorama(palette=paletteFor('neon')){
   haze(p,960,515,520,225,palette.glow,.48);
   return bg;
 }
+// Original road sign art, generated once for each renderer. Amber/black
+// chevrons mark sharper bends without external assets or text pop-ups.
+export function curveChevron(direction){
+  const c=pad(144,80),p=c.getContext('2d');
+  p.fillStyle='#10151ddf';p.fillRect(0,0,144,80);
+  p.fillStyle='#f3c34e';p.fillRect(5,5,134,70);
+  p.save();p.translate(72,40);p.scale(direction<0?-1:1,1);
+  p.fillStyle='#141a22';p.beginPath();p.moveTo(-29,-25);p.lineTo(-5,-25);p.lineTo(26,0);p.lineTo(-5,25);p.lineTo(-29,25);p.lineTo(2,0);p.closePath();p.fill();p.restore();
+  return c;
+}
+const smooth=x=>{x=limit(x,0,1);return x*x*(3-2*x)};
 export function cameraSpec(race,w,h,show){
   const ratio=w/h,narrow=ratio<.84;
   const plan=plans[race.carId]||{L:2.2,H:1.33};
-  const speed=limit(((race.cameraSpeed??race.speed)-24)/52,0,1);
-  const f=(narrow?Math.min(w*1.27,h*.78):h*(1.108-speed*.081))*(1-.038*(race.cameraBoost||0));
-  const lift=narrow?2.64:1.94+Math.max(0,plan.H-1.4)*.65+.12*speed;
-  const back=plan.L+(narrow?5.31:4.58+speed*.20);
+  const calm=Boolean(race.cameraCalm),lite=Boolean(race.cameraLite);
+  const speed=limit((race.cameraSpeed??race.speed)/84,0,1),boost=limit(race.cameraBoost||0,0,1);
+  let f=(narrow?Math.min(w*1.27,h*.78):h*(1.108-(calm?.081:.13)*speed))*(1-(calm?.038:.105)*boost);
+  let lift=narrow?2.64:1.94+Math.max(0,plan.H-1.4)*.65+(calm?.12:.18)*speed;
+  let back=plan.L+(narrow?5.31:4.58+(calm?.20:.48)*speed+(calm?0:.24)*boost);
   const offset=show?(narrow?.23:1.05):0;
-  const ox=(race.cameraX??race.x)*(narrow?.974:.89)+offset;
-  return {f,back,lift,ox,hy:h*(narrow?.411:.357),turn:limit(-race.vel*.012+(race.driftYaw||0)-(race.slip||0)*.045,-.62,.62)};
+  let ox=(race.cameraX??race.x??0)*(narrow?.974:.89)+offset;
+  let hy=h*(narrow?.411:.357);
+  let yaw=calm||lite?0:limit(race.cameraYaw||0,-.105,.105);
+  let roll=calm||lite?0:limit(race.cameraRoll||0,-.095,.095);
+  let pitch=calm||lite?0:limit(race.cameraPitch||0,-.035,.035);
+  const turn=limit(-(race.vel||0)*.012+(race.driftYaw||0)-(race.slip||0)*.045,-.62,.62);
+  let introSweep=0;
+  // A low quarter-rear view sweeps gently toward the normal camera. Blend
+  // to exactly the normal pose by the real race start (no phantom movement).
+  if(!show&&!calm&&Number.isFinite(race.introProgress)&&race.introProgress<1){
+    const p=limit(race.introProgress,0,1),strength=1-smooth(p);
+    const side=race.playerNumber===2?-1:1;
+    introSweep=side*(narrow?1.25:2.25)*strength*Math.cos(p*Math.PI*1.35);
+    const closeBack=plan.L+(narrow?3.4:2.75);
+    back=back+(closeBack-back)*strength;lift=lift+((narrow?1.72:1.12)-lift)*strength;
+    ox=ox+(race.x-ox)*strength+introSweep;
+    f*=1-.04*strength;hy+=h*.035*strength;
+    if(!lite){yaw+=Math.atan2(introSweep,Math.max(1,back))*.86;roll+=side*.045*strength;pitch-=.025*strength;}
+    else ox-=introSweep*.40;
+  }
+  return {f,back,lift,ox,hy,turn,yaw,roll,pitch,poseTurn:limit(turn-introSweep*.18,-.62,.62),introSweep};
+}
+// Point projection shared by the real WebGL camera, overhead player tags,
+// effects anchors and testable screen-space calculations. Camera rotation
+// is YXZ, so apply its inverse Y, X, then Z to a point relative to camera.
+export function projectRacePoint(spec,w,x,y,z){
+  const dx=x-spec.ox,dy=y-spec.lift,dz=-(spec.back+z);
+  const cy=Math.cos(spec.yaw||0),sy=Math.sin(spec.yaw||0);
+  const ax=dx*cy-dz*sy,az=dx*sy+dz*cy;
+  const cp=Math.cos(spec.pitch||0),sp=Math.sin(spec.pitch||0);
+  const ay=dy*cp+az*sp,bz=-dy*sp+az*cp;
+  const cr=Math.cos(spec.roll||0),sr=Math.sin(spec.roll||0);
+  const bx=ax*cr+ay*sr,by=-ax*sr+ay*cr;
+  const k=spec.f/Math.max(.12,-bz);
+  return {x:w*.5+bx*k,y:spec.hy-by*k,k};
 }
 
 const carRoof={classic:1.35,hatch:1.63,rally:1.62,muscle:1.39,suv:2.02,pickup:1.76,roadster:1.33,touring:1.43,wedge:1.29,retro:1.50,hyper:1.50,prototype:1.50};
@@ -126,12 +171,11 @@ export function playerMarkers(race,w,h,ui=1){
   // Both renderers use exactly this camera and the same absolute peer distance.
   // Never label ordinary traffic or solo races.
   if(!validNumber(race.playerNumber)||!Number.isFinite(race.d)||!Number.isFinite(race.x)||w<=0||h<=0)return [];
-  const {f,back,lift,ox,hy}=cameraSpec(race,w,h,false),tags=[];
+  const spec=cameraSpec(race,w,h,false),{back}=spec,tags=[];
   const width=34*ui,height=22*ui,pad=4*ui;
   if(w<width+pad*2||h<height+pad*2)return tags;
   function project(x,z,y){
-    const k=f/(back+z);
-    return {x:w*.5+(bend(race.d,z,race.route)+x-ox)*k,y:hy+(lift-y-rise(race.d,z,race.route))*k,k};
+    return projectRacePoint(spec,w,bend(race.d,z,race.route)+x,y+rise(race.d,z,race.route),z);
   }
   function mark(x,z,number,friend,roof){
     if(z<=Math.max(-5,-back+2.9)||z>=159||!Number.isFinite(x)||!Number.isFinite(z))return;
@@ -209,7 +253,7 @@ export class Weather{
     // redraw their squares for every particle every frame. Rasterize each hue
     // once; drawImage scales and blends the exact same gradient cheaply.
     this.glows=new Map();
-    for(const col of ['#d2deed','#00afff','#ff0439','#008aff','#ff1143','#037bff','#deefff','#ff0832','#116eff','#1adfff']){
+    for(const col of ['#d2deed','#00afff','#ff0439','#008aff','#ff1143','#037bff','#deefff','#ff0832','#116eff','#1adfff','#e4ecf5','#f3fbff']){
       const image=pad(96,96);haze(image.getContext('2d'),48,48,48,48,col);this.glows.set(col,image);
     }
     this.edge=null;this.width=0;this.height=0;
@@ -245,7 +289,8 @@ export class Weather{
       c.fillStyle=g.condition==='day'?'#fff9ec02':'#06154807';c.fillRect(0,0,w,h);
       c.fillStyle=this.edge;c.fillRect(0,0,w,h)
     }
-    const count=g.condition!=='rain'||landmarkAt(g.route,g.d)==='tunnel'?0:reduced?38:small?87:193;
+    const tunnel=landmarkAt(g.route,g.d)==='tunnel',snow=g.route.location==='polar'||(g.route.location==='alps'&&g.condition==='rain');
+    const count=(g.condition!=='rain'&&!snow)||tunnel?0:reduced?38:small?87:193;
     c.lineWidth=Math.max(.7,w/1500);
     for(let layer=0;layer<2;layer++){
       c.strokeStyle=layer?'rgba(190,216,255,.22)':'rgba(141,194,243,.16)';
@@ -253,23 +298,34 @@ export class Weather{
       for(let i=layer;i<count;i+=2){
         const a=this.rain[i],d=a[2],x=((a[0]+4-(t*d*.045)%1)%1)*w,y=((a[1]+t*(1.48+d*1.8))%1)*h;
         let l=(.007+.023*d)*h;
-        c.moveTo(x,y);c.lineTo(x+(x-w/2)*g.speed*.00063*d-l*.22,y+l);
+        if(snow){
+          const sy=((a[1]+t*(.13+d*.36+g.speed*.006))%1)*h;
+          c.moveTo(x,sy);c.lineTo(x+Math.max(.7,w*.00055*d),sy+Math.max(.7,w*.0012*d));
+        }else{c.moveTo(x,y);c.lineTo(x+(x-w/2)*g.speed*.00063*d-l*.22,y+l);}
       }
       c.stroke();
     }
-    const spray=g.condition==='rain'?limit((g.speed-21)/59,0,.49):0;
+    const spray=g.condition==='rain'||snow?limit((g.speed-16)/59,0,.54):0;
     const slip=Math.abs(g.slip||0);
     if(!reduced&&(spray>0||slip>.21)){
-      const strength=Math.max(spray,slip*.58);
-      for(const side of [-1,1])for(let j=0;j<(small?3:7);j++){
-        const q=(t*1.8+j*.171)%1;
-        this.glow(c,w*.5+side*h*(.187+q*.134),h*(.78+q*.245),h*(.037+.11*q),h*(.018+.086*q),'#d2deed',strength*.26*(1-q));
+      const strength=Math.max(spray,slip*.76),spec=cameraSpec(g,w,h,false);
+      // The two clouds originate at the projected rear tyre contact patches
+      // and spread out backwards, instead of fixed glows at screen corners.
+      for(const side of [-1,1]){
+        const tyreZ=-1.25,tyre=projectRacePoint(spec,w,(g.x||0)+side*.72+bend(g.d,tyreZ,g.route),.09+rise(g.d,tyreZ,g.route),tyreZ);
+        for(let j=0;j<(small?4:8);j++){
+          const q=(t*1.65+j*.147)%1;
+          const x=tyre.x+side*h*(.035+q*.105)-Math.sign(g.slip||0)*h*q*.045;
+          const y=tyre.y+h*(.018+q*.14);
+          const color=snow?'#f3fbff':g.drifting?'#e4ecf5':'#d2deed';
+          this.glow(c,x,y,h*(.028+.105*q),h*(.021+.075*q),color,strength*.50*(1-q));
+        }
       }
     }
     if(g.boost&&!reduced){
       c.strokeStyle='#a3eeff6b';c.beginPath();
       for(let i=0;i<27;i++){
-        const a=this.rain[i],d=(a[0]+t*1.65)%1,dx=(i%2?1:-1)*w,dy=(a[1]-.47)*h*1.7;
+        const a=this.rain[i],d=(a[0]+t*(1.65+limit(g.cameraBoost||0,0,1)*.70))%1,dx=(i%2?1:-1)*w,dy=(a[1]-.47)*h*1.7;
         c.moveTo(w/2+dx*(.29+.29*d),h*.46+dy*d);c.lineTo(w/2+dx*(.31+.29*d),h*.46+dy*(d+.07))
       }
       c.stroke();

@@ -81,7 +81,13 @@ stages.forEach(([location,ru,uz,condition,difficulty,bends,hills],i)=>{
   // Broader changes in heading are visible even with the chase camera following
   // the road tangent. Keep the sharpest mountain route comfortable.
   const winding=[1.55,1.40,1.65,1.5,1.18,1.5,1.8,1.35][i];
-  Object.assign(routes[i],{location,city:[ru,uz],condition,difficulty,bends:bends.map(([a,b,c])=>[a*winding,b,c]),hills});
+  // Distinct overlapping hills give the rural courses crests and dips
+  // rather than an identical sine wave. Longitudinal race rules are unchanged.
+  const crests=[
+    [[.26,.051,.8]],[[.8,.035,1.1]],[[.32,.046,2]],[[.23,.053,.4]],
+    [[1.35,.043,.5],[.56,.067,1.2]],[[.48,.039,.9]],[[.55,.027,.5]],[[1.05,.038,2.2],[.34,.062,.4]]
+  ][i];
+  Object.assign(routes[i],{location,city:[ru,uz],condition,difficulty,bends:bends.map(([a,b,c])=>[a*winding,b,c]),hills,crests});
 });
 export const conditions=['day','sunset','night','rain'];
 export function conditionsFor(route,chosen){
@@ -103,19 +109,34 @@ export function bend(s,z,route=routes[0]){
 export function roadRot(s,z,route=routes[0]){
   return Math.atan((derivative(s,route)-derivative(s+z,route))*.92);
 }
+export function elevation(s,route=routes[0]){
+  const [a,b]=route.hills;let h=a*Math.sin(s*b);
+  for(const [A,B,C] of route.crests||[])h+=A*Math.sin(s*B+C);
+  return h;
+}
+export function gradeAt(s,route=routes[0]){
+  const [a,b]=route.hills;let slope=a*b*Math.cos(s*b);
+  for(const [A,B,C] of route.crests||[])slope+=A*B*Math.cos(s*B+C);
+  return slope;
+}
 export function rise(s,z,route=routes[0]){
-  const [a,b]=route.hills;
-  return a*(Math.sin((s+z)*b)-Math.sin(s*b)-z*b*Math.cos(s*b));
+  return elevation(s+z,route)-elevation(s,route)-z*gradeAt(s,route);
+}
+// Direction of an upcoming curve in road coordinates, used for the original
+// black/amber roadside chevrons in both renderers. No RNG or collision changes.
+export function curveWarning(station,route=routes[0]){
+  const delta=derivative(station+16,route)-derivative(station-16,route);
+  return Math.abs(delta)>.18?Math.sign(delta):0;
 }
 // Shared CPU sampler for the moving road, roadside meshes, and map preview.
 export function pathAt(route,s){
-  const origin=curve(s,route),gradient=derivative(s,route),[a,b]=route.hills;
-  const h=Math.sin(s*b),slope=b*Math.cos(s*b);
+  const origin=curve(s,route),gradient=derivative(s,route);
+  const h=elevation(s,route),slope=gradeAt(s,route);
   return {
     x:z=>(curve(s+z,route)-origin-z*gradient)*.92,
-    y:z=>a*(Math.sin((s+z)*b)-h-z*slope),
+    y:z=>elevation(s+z,route)-h-z*slope,
     yaw:z=>Math.atan((gradient-derivative(s+z,route))*.92),
-    pitch:z=>Math.atan(a*(b*Math.cos((s+z)*b)-slope))
+    pitch:z=>Math.atan(gradeAt(s+z,route)-slope)
   };
 }
 export function structures(route){
@@ -156,11 +177,15 @@ export class Race{
     this.lane=this.playerNumber===2?3:2;this.x=lanes[this.lane];this.vel=0;this.speed=0;this.d=0;this.time=0;
     // Standing start on the forward side. Automatic and manual throttle
     // share exactly the same acceleration curve, starting in first gear.
-    this.axis=0;this.buttonAxis=0;this.slip=0;this.drifting=false;this.driftYaw=0;this.gear=1;this.rpm=890;this.shiftTime=0;
+    this.axis=0;this.buttonAxis=0;this.slip=0;this.drifting=false;this.driftYaw=0;this.driftPower=0;this.gear=1;this.rpm=890;this.shiftTime=0;
     this.mass=Number.isFinite(options.stats?.weight)?limit(options.stats.weight,700,2450):1450;
     this.brakes=Number.isFinite(options.brakes)?limit(options.brakes,1,1.22):1;
     this.tier=Number.isInteger(options.tier)?limit(options.tier,0,3):0;
     this.cameraX=this.x;this.cameraSpeed=this.speed;this.cameraBoost=0;
+    // Camera/suspension are rendering state only and never affect movement,
+    // collision bounds, rankings or the online peer packet.
+    this.cameraYaw=0;this.cameraRoll=0;this.cameraPitch=0;this.chassisPitch=0;this.chassisLift=0;
+    this.skids=[];this.skidClock=0;
     this.gap=this.route.gap;this.nitro=62;this.boost=false;this.impact=0;
     this.invul=0;this.pulse=0;this.damage=0;this.impactSide=1;this.score=0;this.clean=0;this.crashes=0;this.passed=0;
     this.chain=0;this.chainTime=0;this.done='';this.events=[];
@@ -246,7 +271,6 @@ export class Race{
       this.speed+=limit((cap-this.speed)*2.05,-29,pull)*t;
     }
     this.speed=limit(this.speed,0,maxSpeed);
-    this.d+=(oldSpeed+this.speed)*.5*t;
     // Ramp digital steering at the physics rate, independent of key repeat
     // or render FPS. Unwind faster on release and when crossing the centre.
     const dir=(keys.right?1:0)-(keys.left?1:0);
@@ -262,21 +286,28 @@ export class Race{
     const input=analog?limit(hand||this.buttonAxis||keys.drag||0,-1,1):limit((lanes[this.lane]-this.x)*.43,-1,1);
     this.axis+=(input-this.axis)*(1-Math.exp(-t*(input?15:23)*inertia));
     const stress=limit((this.speed-15)/32,0,1)*this.axis;
-    const wasDrifting=this.drifting;
-    this.drifting=!!keys.drift&&!keys.brake&&this.speed>12&&Math.abs(this.axis)>.17;
+    const wasDrifting=this.drifting,handbrake=!!keys.drift&&!keys.brake&&this.speed>12;
+    // Weight transfers progressively when the handbrake is held. A short
+    // tap won't instantly kick the car sideways. While countersteering,
+    // cancel the existing slip before entering a new slide direction.
+    this.drifting=handbrake&&(Math.abs(this.axis)>.17||wasDrifting&&Math.abs(this.slip)>.23);
     if(this.drifting&&!wasDrifting)this.events.push('drift');
-    if(this.drifting)this.speed=Math.max(0,this.speed-(2.4+Math.abs(this.axis)*3.6)*t);
-    const slide=this.drifting?Math.sign(this.axis)*limit(.36+Math.abs(this.axis)*.8,0,.94):
+    const driftTarget=this.drifting?limit((this.speed-9)/24,0,1)*limit(.45+.65*Math.abs(this.axis),0,1):0;
+    this.driftPower+=(driftTarget-this.driftPower)*(1-Math.exp(-t*(this.drifting?5.8:4.9)));
+    if(this.driftPower>.01)this.speed=Math.max(0,this.speed-this.driftPower*(2.1+Math.abs(this.axis)*3.2)*t);
+    this.d+=(oldSpeed+this.speed)*.5*t;
+    const opposing=Math.abs(this.slip)>.18&&Math.abs(this.axis)>.18&&this.slip*this.axis<0;
+    const slide=this.drifting?(opposing?0:Math.sign(this.axis||this.slip)*limit(.28+Math.abs(this.axis)*.87,0,.94)*this.driftPower):
       stress*limit(((keys.brake?.87:.12)+(nitro?.14:0)+Math.abs(input-this.axis)*.51)/traction,0,1);
-    this.slip+=(slide-this.slip)*(1-Math.exp(-t*(this.drifting?7:keys.brake?12:6)*traction));
-    const yaw=this.drifting?-this.slip*.52:-this.slip*.18;
-    this.driftYaw+=(yaw-this.driftYaw)*(1-Math.exp(-t*(this.drifting?8:5.5)));
+    this.slip+=(slide-this.slip)*(1-Math.exp(-t*(opposing?9:this.drifting?6.1:keys.brake?12:6)*traction));
+    const yaw=-this.slip*(.18+.35*this.driftPower);
+    this.driftYaw+=(yaw-this.driftYaw)*(1-Math.exp(-t*(this.drifting?7.4:5.5)));
     if(analog){
       // Steering is continuous in road coordinates. No snap to lane centres.
       // Grip controls both peak lateral force and recovery from oversteer.
       const limitV=Math.min(this.speed*.56,(10.7+.56*this.tier)*Math.sqrt(traction));
-      const want=this.axis*limitV*(1-.29*Math.abs(this.slip))+(this.drifting?this.slip*3.3:0);
-      const rate=(input?12:18)*inertia*traction*(1-.43*Math.abs(this.slip))*(this.drifting?.43:1);
+      const want=this.axis*limitV*(1-.30*Math.abs(this.slip)-.12*this.driftPower)+this.slip*2.6*this.driftPower;
+      const rate=(input?12:18)*inertia*traction*(1-.43*Math.abs(this.slip))*(1-.55*this.driftPower);
       this.vel+=(want-this.vel)*(1-Math.exp(-t*rate));
     }else{
       const dx=lanes[this.lane]-this.x;
@@ -300,6 +331,29 @@ export class Race{
     this.cameraX+=(this.x-this.cameraX)*(1-Math.exp(-t*9.4));
     this.cameraSpeed+=(this.speed-this.cameraSpeed)*(1-Math.exp(-t*3.3));
     this.cameraBoost+=(Number(nitro)-this.cameraBoost)*(1-Math.exp(-t*6));
+    const speedVisual=limit(this.speed/55,0,1);
+    const look=roadRot(this.d,24,this.route);
+    const bump=gradeAt(this.d+2.8,this.route)-gradeAt(this.d-2.8,this.route);
+    const lean=limit(-look*.11+this.vel*.004+this.slip*.054,-.095,.095)*speedVisual;
+    const cameraYawTarget=limit(look*.16+this.driftYaw*.095-this.axis*.024,-.105,.105)*speedVisual;
+    const pitch=limit(bump*.35-this.cameraBoost*.016,-.035,.035)*speedVisual;
+    const approach=(from,to,rate)=>from+(to-from)*(1-Math.exp(-t*rate));
+    this.cameraYaw=approach(this.cameraYaw,cameraYawTarget,4.2);
+    this.cameraRoll=approach(this.cameraRoll,lean,4.4);
+    this.cameraPitch=approach(this.cameraPitch,pitch,4.5);
+    this.chassisPitch=approach(this.chassisPitch,limit(bump*1.25+(keys.brake?.026:-.006*this.cameraBoost),-.10,.10)*speedVisual,8);
+    // Tiny suspension unloading at a fast crest. It is not an airborne/
+    // invulnerability mechanic; the tires/collision envelope remain on road.
+    this.chassisLift=approach(this.chassisLift,limit(-bump*.85*speedVisual,0,.105),9);
+    if(this.drifting&&this.speed>14){
+      this.skidClock+=t;
+      if(this.skidClock>=.065){
+        this.skidClock-=.065;
+        this.skids.push({d:this.d,x:this.x,yaw:this.driftYaw,length:limit(this.speed*.066,.65,3.9),time:this.time});
+        if(this.skids.length>36)this.skids.shift();
+      }
+    }else this.skidClock=0;
+    while(this.skids.length&&this.time-this.skids[0].time>2.5)this.skids.shift();
   }
   advance(t,keys){
     this.time+=t;

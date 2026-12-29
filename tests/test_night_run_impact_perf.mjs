@@ -36,7 +36,7 @@ try{
   const layer=canvas(fx.width,fx.height),ctx=layer.getContext();
   const overlay=new Weather(layer);
   overlay.resize(fx.width,fx.height);
-  assert.equal(overlay.glows.size,10);
+  assert.equal(overlay.glows.size,12);
   const initialGradients=ctx.gradients;
   const g={condition:'rain',route:routes[0],d:0,speed:40,slip:.7,gap:10,boost:true,impact:0,pulse:.4,playerNumber:0};
   overlay.draw(g,1/60,6,false,false);

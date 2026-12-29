@@ -1,8 +1,8 @@
 import {finishKey,rearLayout} from './coachwork.js?v=31';
 import {drawCredit} from './credit.js?v=31';
 import {pad,vehicle,rasterCar,visualKey} from './race-model.js?v=31';
-import {neon,haze,glassTower,signTile,bitumen,panorama,cameraSpec} from './city.js?v=31';
-import {bend,limit,rise} from './sim.js?v=31';
+import {neon,haze,glassTower,signTile,bitumen,panorama,cameraSpec,curveChevron} from './city.js?v=31';
+import {bend,limit,rise,curveWarning,landmarkAt} from './sim.js?v=31';
 import {getCar} from './car-catalog.js?v=31';
 import {paletteFor,lighting} from './map-palette.js?v=31';
 
@@ -19,7 +19,7 @@ export class Lite {
   constructor(canvas){
     this.c=canvas.getContext('2d',{alpha:false});
     this.palette=null;this.selectPalette('neon');this.ground=bitumen().map;
-    this.mirror=pad(512,256);
+    this.mirror=pad(512,256);this.curveSigns=[-1,1].map(curveChevron);
     this.carId=null;this.selectHero('vortex');
     this.frontTraffic=new Map();
     // Build front/rear sprites from the same compact meshes before driving;
@@ -67,7 +67,8 @@ export class Lite {
     this.selectHero(g.carId,g.tuningVisuals);this.selectPalette(g.route,g.condition);
     const palette=this.palette;
     const c=this.c,w=c.canvas.width,h=c.canvas.height;
-    const {f,back,lift,ox,hy,turn}=cameraSpec(g,w,h,show),d=g.d;
+    g.cameraLite=true;
+    const {f,back,lift,ox,hy,turn,poseTurn}=cameraSpec(g,w,h,show),d=g.d;
     const K=z=>f/(back+z),X=(z,x=0)=>w/2+(bend(d,z,g.route)+x-ox)*K(z),Y=(z,a=0)=>hy+(lift-a-rise(d,z,g.route))*K(z);
     const poly=(x,y,r,b,q,t,a,l,col)=>{
       c.fillStyle=col;c.beginPath();c.moveTo(x,y);c.lineTo(r,b);c.lineTo(q,t);c.lineTo(a,l);c.closePath();c.fill()
@@ -148,6 +149,19 @@ export class Lite {
         if(n%3===0&&stage>=3)haze(c,X(a,6.15*s),Y(a),K(a)*1.25,K(a)*2.42,palette.neon[(n+(s<0?1:0))%6],.32);
       }
     }
+    // The same world-space curve chevrons as the WebGL renderer.
+    for(let station=Math.floor((d+145)/15)*15;station>d+1;station-=15){
+      const z=station-d,dir=curveWarning(station,g.route);
+      if(!dir||landmarkAt(g.route,station)==='tunnel')continue;
+      const x=-dir*8.15,k=K(z),sx=X(z,x),sy=Y(z,1.45);
+      c.fillStyle='#263441';c.fillRect(sx-Math.max(.7,k*.044),Y(z,1.3),Math.max(1,k*.09),1.3*k);
+      c.drawImage(this.curveSigns[dir<0?0:1],sx-k*.66,sy-k*.365,k*1.32,k*.73);
+    }
+    if(stage>=2)for(const mark of g.skids||[]){
+      const z=mark.d-d;if(z>1||z< -back+.45)continue;
+      const end=z+mark.length*.8;
+      for(const side of [-1,1])strip(z,end,mark.x+side*.72,.145,'#12182188',.032);
+    }
     const fin=g.remaining;
     if(fin<160){
       for(let i=-8;i<8;i++)for(let j=0;j<2;j++)strip(fin+j,fin+j+1,i,1,(i+j)%2?'#eef3ff':'#161d32');
@@ -155,17 +169,17 @@ export class Lite {
       c.textAlign='center';c.fillStyle='#13182b';c.font='italic 900 '+K(fin)*1.45+'px sans-serif';
       c.fillText('FINISH',X(fin),Y(fin,5.16));
     }
-    const pose=angles.reduce((best,angle,i)=>Math.abs(angle-turn)<Math.abs(angles[best]-turn)?i:best,3);
+    const pose=angles.reduce((best,angle,i)=>Math.abs(angle-poseTurn)<Math.abs(angles[best]-poseTurn)?i:best,3);
     const car=(x,z,img,hero=false,damaged=false,spin=0,incoming=false)=>{
       if(!img||z<=-back+2.9||z>175)return;
-      const scale=K(z),cx=X(z,x),base=Y(z-1.73),u=scale*(hero?3.54:3.07),v=u*.69;
+      const scale=K(z),cx=X(z,x),base=Y(z-1.73,hero?g.chassisLift||0:0),u=scale*(hero?3.54:3.07),v=u*.69;
       if(cx< -u||cx>w+u)return;
       if(stage>=3){
         c.save();c.globalAlpha=.33;c.translate(cx,base);c.scale(1,-1);
         c.drawImage(img,-u/2,-v*.816,u,v);c.restore()
       }
       haze(c,cx,base-v*.04,u*.53,v*.23,'#020519',.99);
-      c.save();c.translate(cx,base);c.rotate(spin*.18+(hero?(g.impactSide||1)*Math.sin(g.impact*13)*g.impact*.045:0));c.drawImage(img,-u/2,-v*.809,u,v);c.restore();
+      c.save();c.translate(cx,base);c.rotate(spin*.18+(hero?((g.impactSide||1)*Math.sin(g.impact*13)*g.impact*.045-g.slip*.028):0));c.drawImage(img,-u/2,-v*.809,u,v);c.restore();
       if(damaged&&Math.sin(g.time*7)>-.15)for(const s of [-1,1])haze(c,cx+u*.36*s,base-v*.29,u*.22,u*.15,'#ffb526',.99);
       for(const s of [-1,1]){
         const a=hero?this.mounts?.[pose][s===1?1:0]:null;
@@ -178,7 +192,8 @@ export class Lite {
         }
         if(hero&&g.boost&&(!a||a.jet)){
           const nozzle=cx+u*(a?a.jet.x:.098*s),jetBase=base-(a?(a.jet.y-.08)*v:0);
-          haze(c,nozzle,jetBase,u*.12,u*.29,'#16baff',1);haze(c,nozzle,jetBase-.08*v,u*.036,u*.13,'#cfffff',1)
+          const flame=.76+.24*Math.sin(g.time*32+s*.7);
+          haze(c,nozzle,jetBase,u*.14*flame,u*.36*flame,'#16baff',1);haze(c,nozzle,jetBase-.08*v,u*.054,u*.17*flame,'#cfffff',1)
         }
       }
     };

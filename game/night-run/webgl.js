@@ -2,8 +2,8 @@ import {finishKey,rearLayout} from './coachwork.js?v=31';
 import {drawCredit} from './credit.js?v=31';
 import * as T from '../../game2/three.module.js';
 import {pad,tex,vehicle,paintMaps,visualKey} from './race-model.js?v=31';
-import {neon,haze,signTile,bitumen,cameraSpec} from './city.js?v=31';
-import {pathAt,derivative,structures,limit} from './sim.js?v=31';
+import {neon,haze,signTile,bitumen,cameraSpec,curveChevron} from './city.js?v=31';
+import {pathAt,derivative,structures,limit,curveWarning,landmarkAt} from './sim.js?v=31';
 import {getCar} from './car-catalog.js?v=31';
 import {District,facade} from './district.js?v=31';
 import {horizon,reflections} from './horizon.js?v=31';
@@ -265,6 +265,9 @@ export class Metro {
     this.towers=neon.map(()=>batch(cube,basic({}),24));
     this.signs=neon.map(()=>batch(flat,basic({}),20));
     this.rail=batch(cube,basic({color:0x273353}),220);
+    this.curveSigns=[-1,1].map(dir=>batch(flat,basic({map:tex(curveChevron(dir))}),20));
+    this.curvePosts=batch(cube,basic({color:0x263441}),40);
+    this.skidMarks=batch(new T.PlaneGeometry(1,1).rotateX(-Math.PI/2),basic({color:0x121821,transparent:true,opacity:.5,depthWrite:false}),76);
     this.line=neon.slice(0,3).map(co=>batch(cube,basic({color:co}),70));
     this.lights=batch(cube,basic({color:0xffe0af}),156);
     this.district=new District(batch,cube,flat);
@@ -334,7 +337,7 @@ export class Metro {
     // Build the compact patrol mesh before the chase. Other traffic meshes
     // still stream in on sight. Submit each collision-specific batch once
     // during the countdown to upload instancing buffers/material programs.
-    this.impactBatches=[...this.fleet(5),this.amber,this.blue,this.red,this.tail,this.jet,this.white];
+    this.impactBatches=[...this.fleet(5),this.amber,this.blue,this.red,this.tail,this.jet,this.white,...this.curveSigns,this.curvePosts,this.skidMarks];
     this.impactReady=false;
     try{renderer.initTexture?.(sparkMap)}catch{}
   }
@@ -402,14 +405,16 @@ export class Metro {
   }
   draw(g,stage,show,brake){
     this.selectHero(g.carId,g.tuningVisuals);this.selectPalette(g.route,g.condition);
-    const {x:w,y:h}=this.res,d=g.d,{f,back,lift,ox,hy,turn}=cameraSpec(g,w,h,show);
+    const {x:w,y:h}=this.res,d=g.d,{f,back,lift,ox,hy,turn,yaw:camYaw,roll:camRoll,pitch:camPitch}=cameraSpec(g,w,h,show);
     const cam=this.cam,ref=this.ref;
     cam.aspect=w/h;cam.fov=360/Math.PI*Math.atan(h*.5/f);
-    cam.position.set(ox,lift,back);cam.updateProjectionMatrix();cam.projectionMatrix.elements[9]=hy*2/h-1;
-    ref.copy(cam);ref.position.y=-lift;ref.projectionMatrix.elements[9]*=-1;
+    cam.position.set(ox,lift,back);cam.rotation.set(camPitch,camYaw,camRoll,'YXZ');
+    cam.updateProjectionMatrix();cam.projectionMatrix.elements[9]=hy*2/h-1;
+    ref.copy(cam);ref.position.y=-lift;ref.rotation.x=-camPitch;ref.rotation.z=-camRoll;ref.projectionMatrix.elements[9]*=-1;
     const viewHeight=hy/h;
     this.sky.repeat.set(Math.min(.97,w/h*.39),1/viewHeight);
     this.sky.offset.set((1-this.sky.repeat.x)*(.5+Math.sin(derivative(d,g.route))*.35),1-1/viewHeight);
+    this.sky.center.set(0,0);this.sky.rotation=-camRoll*.35;
     const u=this.roadU;u.stage.value=this.grade.uniforms.stage.value=stage;
     u.player.value=g.x;u.distanceM.value=d;u.beam.value=brake?2:1;
     const path=pathAt(g.route,d);
@@ -426,6 +431,21 @@ export class Metro {
       a.updateMatrix();m.setMatrixAt(m.count++,a.matrix);
     }
     this.district.draw(this,g,stage,path,put);
+    // Preview bends on the outside shoulder with a small repeated row of
+    // reflective chevrons. They are scenery, never obstacles.
+    const first=Math.floor((d+9)/15)*15;
+    for(let station=first;station<d+150;station+=15){
+      const z=station-d,dir=curveWarning(station,g.route);
+      if(!dir||z<1||landmarkAt(g.route,station)==='tunnel')continue;
+      const x=-dir*8.15,yaw=path.yaw(z);
+      put(this.curveSigns[dir<0?0:1],x,1.45,z,1.32,.73,1,yaw,path.pitch(z));
+      put(this.curvePosts,x,.66,z,.09,1.3,.09,yaw,path.pitch(z));
+    }
+    if(stage>=2)for(const mark of g.skids||[]){
+      const z=mark.d-d;if(z>1||z< -back+.35)continue;
+      const yaw=path.yaw(z)+mark.yaw*.65;
+      for(const side of [-1,1])put(this.skidMarks,mark.x+side*.72,.027,z,.15,1,mark.length,yaw,path.pitch(z));
+    }
     this.spec.distanceM.value=g.d;this.spec.focusX.value=g.x;
     this.spec.illum.value=this.sun.intensity<.6?.66:this.palette.night?.82:1.17;
     this.r.shadowMap.enabled=stage>=5&&!this.palette.night;
@@ -477,7 +497,8 @@ export class Metro {
       }
     }
     this.pbr.glass.uniforms.alpha.value=this.detail>=4?.59+.123*(g.tuningVisuals?.tint||0):1;
-    this.hero.position.x=g.x;this.hero.rotation.y=turn;this.hero.rotation.z=-g.vel*.002+(g.impactSide||1)*Math.sin(g.impact*13)*g.impact*.05;
+    this.hero.position.set(g.x,g.chassisLift||0,0);
+    this.hero.rotation.set(g.chassisPitch||0,turn,-g.vel*.002-(g.slip||0)*.033+(g.impactSide||1)*Math.sin(g.impact*13)*g.impact*.05,'YXZ');
     for(const m of this.hero.children)m.material=stage>=2?this.pbr[m.userData.key]:this.pbr.flat;
     put(this.contact,g.x,.019,0,2.73,1,Math.max(4.26,(this.mounts?.z||2.22)*2.24),turn);
     put(this.shade,g.x,.021,0,4.24,1,7.42);put(this.shade,g.x,.023,-.38,3.39,1,6.45);
@@ -486,7 +507,12 @@ export class Metro {
       const a=this.mounts;
       const x=g.x+s*(a?.x??.59)+turn*(a?.z??2.18);
       if(stage>=4&&(brake||this.palette.night))put(this.tail,x,a?.h??.69,-(a?.z??2.36)-.117,brake?.83:.58,brake?.33:.19);
-      if(g.boost&&(!a?.one||s===1))put(this.jet,a?x+s*(a.jetX-a.x):x-s*.34,a?.jetY??.29,a?-a.z-.08:-2.44,.72,.82);
+      if(g.boost&&(!a?.one||s===1)){
+        const nozzle=a?x+s*(a.jetX-a.x):x-s*.34,y=(a?.jetY??.29)+(g.chassisLift||0),z=a?-a.z-.08:-2.44;
+        const flame=.72+.25*Math.sin(g.time*32+s*.7);
+        put(this.jet,nozzle,y,z,.90*flame,1.12*flame);
+        if(stage>=3)put(this.white,nozzle,y+.04,z-.16,.26,.42*flame);
+      }
       this.rim[s<0?0:1].position.set(g.x+s*2.8,1.8,Math.sin(g.d*.12)*3);
     }
     if(!this.impactReady){

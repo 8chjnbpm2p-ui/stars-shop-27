@@ -1,6 +1,6 @@
 import {openAtlas} from './route-map.js?v=21';
 import {bindWheel} from './controls.js?v=21';
-import {Race,limit,routes} from './sim.js?v=21';
+import {Race,limit,routes} from './sim.js?v=22';
 import {Weather} from './city.js?v=21';
 import {Lite} from './lite.js?v=21';
 import {Metro} from './webgl.js?v=21';
@@ -24,7 +24,7 @@ const strings={
   ranking:t('Рейтинг','Reyting'),garage:t('Гараж','Garaj'),config:t('Настройки','Sozlamalar'),parts:t('Тюнинг','Sozlash'),slots:t('5 слотов','5 bo‘lim'),rotate:t('Проведи пальцем, чтобы повернуть','Aylantirish uchun suring'),turn:t('Руль','Rul'),gas:t('Газ','Gaz'),brake:t('Тормоз','Tormoz'),boost:t('Нитро','Nitro')
 };
 for(const n of document.querySelectorAll('[data-l]'))n.textContent=strings[n.dataset.l];
-if(lang)for(const [id,v] of Object.entries({garageBack:'Orqaga',garagePrev:'Oldingi mashina',garageNext:'Keyingi mashina',garageCarSelect:'Mashina tanlash',raceSound:'Ovoz',garageOpen:'Garaj',mapSelect:'Yo‘lni tanlash',exit:'O‘yinlar',sound:'Ovoz',config:'Sozlamalar',help:'Qo‘llanma',prev:'Oldingi yo‘l',next:'Keyingi yo‘l',pause:'Pauza',left:'Chapga',right:'O‘ngga',wheel:'Rul',gas:'Gaz',brake:'Tormoz',boost:'Nitro',labClose:'Orqaga',before:'Oldingi effekt',after:'Keyingi effekt'}))el(id).ariaLabel=v;
+if(lang)for(const [id,v] of Object.entries({garageBack:'Orqaga',garagePrev:'Oldingi mashina',garageNext:'Keyingi mashina',raceSound:'Ovoz',garageOpen:'Garaj',mapSelect:'Yo‘lni tanlash',exit:'O‘yinlar',sound:'Ovoz',config:'Sozlamalar',help:'Qo‘llanma',prev:'Oldingi yo‘l',next:'Keyingi yo‘l',pause:'Pauza',left:'Chapga',right:'O‘ngga',wheel:'Rul',gas:'Gaz',brake:'Tormoz',boost:'Nitro',labClose:'Orqaga',before:'Oldingi effekt',after:'Keyingi effekt'}))el(id).ariaLabel=v;
 const storage='mirohodec:night-run:v1:';
 function read(key,def=0){try{const v=JSON.parse(localStorage.getItem(storage+key));return typeof v===typeof def?v:def}catch{return def}}
 function save(key,v){try{localStorage.setItem(storage+key,JSON.stringify(v))}catch{}}
@@ -86,13 +86,10 @@ document.querySelector('.steer').classList.toggle('arrows',arrows);
 let reduced=read('calm',matchMedia('(prefers-reduced-motion:reduce)').matches);
 let view='home',pausedFrom='',race,painter,weather,stage=6,world=el('world');
 let scale=1,frames=0,elapsed=0,last=0,task=0,msgUntil=0,count=0,endTimer=0;
-const input={brake:false,boost:false,gas:false,axis:null},held=new Map();
+const input={brake:false,boost:false,gas:false,left:false,right:false,axis:0,drag:0},held=new Map();
 const driving=()=>view==='run'||view==='count';
 const releaseWheel=bindWheel(el('wheel'),input,()=>!arrows&&driving());
 let swipe=null;
-function changeLane(direction){
-  releaseWheel();input.axis=null;race.steer(direction)
-}
 let sound,gain,motor,volume,music;
 function soundStart(){
   if(muted)return;
@@ -136,8 +133,8 @@ function menu(){
 function track(s){route=(route+s+routes.length)%routes.length;save('track',route);menu()}
 function loseKeys(){
   held.clear();releaseWheel();swipe=null;
-  if(input.axis!==null)input.axis=0;
-  for(const k of ['brake','boost','gas']){input[k]=false;el(k).classList.remove('held')}
+  input.axis=0;input.drag=0;
+  for(const k of ['brake','boost','gas','left','right']){input[k]=false;el(k).classList.remove('held')}
 }
 function schedule(){
   if(!task&&['count','run','lab'].includes(view)&&!document.hidden)task=requestAnimationFrame(tick)
@@ -197,7 +194,6 @@ function svgIcon(name){
   const n=document.createElementNS('http://www.w3.org/2000/svg','svg');
   const use=document.createElementNS('http://www.w3.org/2000/svg','use');use.setAttribute('href','#'+name);n.append(use);n.setAttribute('aria-hidden','true');return n
 }
-let garageFilter='all';
 const newParts={wheels:'partWheels',brakes:'brakes',spoiler:'partSpoiler',paint:'partPaint',interior:'partSeat',tint:'partTint'};
 function garageTuning(show){
   el('garageScreen').classList.toggle('tuning',show);
@@ -248,13 +244,9 @@ function markCurrent(car){
   }
 }
 
-const visibleCars=()=>cars.filter(c=>garageFilter==='all'||(garageFilter==='mine'?garage.owned.includes(c.id):c.tier===Number(garageFilter)));
 function fillGarage(){
-  const stock=visibleCars(),select=el('garageCarSelect');
-  select.replaceChildren();
-  if(!stock.some(c=>c.id===garageCurrent))garageCurrent=stock[0].id;
-  for(const car of stock)select.append(new Option(carName(car),car.id));
-  populateStrip(stock);
+  if(!cars.some(c=>c.id===garageCurrent))garageCurrent=garage.equipped;
+  populateStrip(cars);
   renderGarage(false);
 }
 function garageMenu(){
@@ -265,12 +257,6 @@ function garageMenu(){
   el('zoomOut').ariaLabel=t('Отдалить','Uzoqlashtirish');
   el('closeParts').ariaLabel=t('Закрыть','Yopish');
   el('garageStrip').ariaLabel=t('Автомобили','Avtomobillar');
-  garageFilter='all';
-  const filter=el('garageClass');
-  filter.ariaLabel=t('Класс автомобиля','Avtomobil toifasi');
-  filter.replaceChildren(new Option(t('Все классы','Barchasi'),'all'),new Option(t('Мои машины','Mening mashinalarim'),'mine'));
-  classes.forEach((label,i)=>filter.append(new Option(label[lang],String(i))));
-  filter.onchange=()=>{garageFilter=filter.value;fillGarage()};
   fillGarage();
   requestAnimationFrame(()=>{
     if(view!=='garage')return;
@@ -290,7 +276,7 @@ function showGarageFallback(){
   box.hidden=false;box.replaceChildren(previewImage(car))
 }
 function moveGarage(step){
-  const stock=visibleCars(),i=stock.findIndex(c=>c.id===garageCurrent);
+  const stock=cars,i=stock.findIndex(c=>c.id===garageCurrent);
   garageCurrent=stock[(Math.max(0,i)+step+stock.length)%stock.length].id;renderGarage(false)
 }
 const partIcons={...newParts,engine:'partEngine',transmission:'partTransmission',suspension:'partSuspension',tires:'partTires',bodyKit:'partBodyKit'};
@@ -308,8 +294,8 @@ function renderGarage(preserveScroll=true){
   const car=cars.find(c=>c.id===garageCurrent)||cars[0];garageCurrent=car.id;
   const owned=garage.owned.includes(car.id),tuning=garage.parts[car.id]||normalizeTuning();
   el('garageBalance').textContent=creditFmt(garage.credits);
-  el('garageCarSelect').value=car.id;markCurrent(car);
-  const stock=visibleCars(),stats=tuningStats(car.id,tuning);
+  el('garageName').textContent=carName(car);markCurrent(car);
+  const stock=cars,stats=tuningStats(car.id,tuning);
   el('garageOrdinal').textContent=classes[car.tier][lang]+' · '+(stock.indexOf(car)+1)+' / '+stock.length;
   el('garageMass').textContent=stats.weight+t(' кг',' kg');
   const action=el('garageEquip');action.disabled=owned&&garage.equipped===car.id||!owned&&garage.credits<car.price;
@@ -319,7 +305,7 @@ function renderGarage(preserveScroll=true){
       if(garage.credits<car.price)return;
       garage.credits-=car.price;garage.owned.push(car.id);garage.parts[car.id]=normalizeTuning();
     }
-    garage.equipped=car.id;saveGarage();const option=[...el('garageCarSelect').options].find(o=>o.value===car.id);if(option)option.textContent=carName(car);renderGarage()
+    garage.equipped=car.id;saveGarage();renderGarage()
   };
   const list=el('garageParts'),scroll=preserveScroll?list.scrollTop:0;list.replaceChildren();
   const measures=document.createElement('div');measures.className='garage-specs';
@@ -371,7 +357,7 @@ function renderGarage(preserveScroll=true){
   if(garageRenderer){try{garageRenderer.setCar(car.id,carFinish(car,tuning));el('garageFallback').hidden=true}catch{showGarageFallback()}}
   else if(!el('garageFallback').hidden)showGarageFallback();
 }
-function carDetail(id){if(view!=='garage')garageMenu();garageFilter=el('garageClass').value='all';garageCurrent=id;fillGarage()}
+function carDetail(id){if(view!=='garage')garageMenu();garageCurrent=id;fillGarage()}
 function settings(){
   const p=panel('options',t('Настройки','Sozlamalar'));
   const modes=[t('Авто','Avto'),t('Высокая','Yuqori'),t('Низкая','Past'),t('Средняя','O‘rta'),t('Ультра','Ultra')];
@@ -396,7 +382,7 @@ function settings(){
 function help(){
   const p=panel('help',t('Как играть','Qanday o‘ynash kerak'));
   p.text(t('Доберись до финиша, пока патруль не догнал тебя. Рядом с мигалкой виден отрыв в метрах. Удары и торможение сокращают отрыв.','Patrul yetib olmasidan marraga yeting. Sirena yonida oraliq masofa metrda ko‘rsatiladi. To‘qnashuv va tormoz masofani qisqartiradi.'));
-  p.text(t('Держи газ справа. Вращай руль или тяни за его центр. Автогаз и стрелки включаются в настройках. Обгоняй вплотную и собирай голубые молнии, чтобы пополнить нитро.','O‘ngdagi gazni bosing. Rulni burang yoki markazidan torting. Sozlamalarda avtomatik gaz va strelkalar bor. Yaqindan o‘tib keting va nitro uchun moviy chaqmoqlarni yig‘ing.'));
+  p.text(t('Держи газ справа. Вращай руль или тяни за его центр. В режиме стрелок удерживай кнопку для поворота. Автогаз и стрелки включаются в настройках. Обгоняй вплотную и собирай голубые молнии, чтобы пополнить нитро.','O‘ngdagi gazni bosing. Rulni burang yoki markazidan torting. Strelkani ushlab tursangiz, mashina asta buriladi. Sozlamalarda avtomatik gaz va strelkalar bor. Yaqindan o‘tib keting va nitro uchun moviy chaqmoqlarni yig‘ing.'));
   p.text(t('Удерживай молнию для ускорения. На ПК используй ← → или A и D, ↑ или W для газа, ↓ для тормоза, пробел для нитро и Esc для паузы.','Tezlanish uchun chaqmoqni bosib turing. Kompyuterda ← → yoki A va D, gaz ↑ yoki W, tormoz ↓, nitro probel, pauza Esc.'));
   p.button(backLabel,toHome,true)
 }
@@ -802,7 +788,7 @@ window.addEventListener('blur',()=>{if(onlineKind==='friend')loseKeys();else pau
 window.addEventListener('resize',()=>{garageRenderer?.resize();if(painter){size();if(race&&view!=='home')paint(0)}});
 function pedal(id,key,pressed){
   if(pressed)held.set(key,id);else held.delete(key);
-  for(const v of ['brake','boost','gas']){
+  for(const v of ['brake','boost','gas','left','right']){
     input[v]=Array.from(held.values()).includes(v);el(v).classList.toggle('held',input[v])
   }
 }
@@ -811,29 +797,29 @@ for(const id of ['gas','brake','boost','left','right']){
   b.onpointerdown=e=>{
     if(view!=='run'&&view!=='count')return;
     e.preventDefault();b.setPointerCapture(e.pointerId);
-    if(id==='left'||id==='right')changeLane(id==='left'?-1:1);
-    else pedal(id,e.pointerId,true)
+    pedal(id,e.pointerId,true)
   };
   b.onlostpointercapture=b.onpointercancel=b.onpointerup=e=>pedal(id,e.pointerId,false)
 }
 el('screen').addEventListener('pointerdown',e=>{
-  if(view==='run'&&!e.target.closest('button'))swipe={id:e.pointerId,x:e.clientX}
+  if(view==='run'&&!swipe&&!e.target.closest('button'))swipe={id:e.pointerId,x:e.clientX}
 });
 window.addEventListener('pointermove',e=>{
   if(view!=='run'||e.pointerId!==swipe?.id)return;
   const x=e.clientX-swipe.x;
-  if(Math.abs(x)>Math.max(38,Math.min(78,innerWidth*.16))){changeLane(x);swipe.x=e.clientX}
+  input.drag=limit(x/Math.max(105,innerWidth*.19),-.7,.7)
 });
-for(const event of ['pointerup','pointercancel'])window.addEventListener(event,e=>{if(e.pointerId===swipe?.id)swipe=null});
+for(const event of ['pointerup','pointercancel'])window.addEventListener(event,e=>{if(e.pointerId===swipe?.id){swipe=null;input.drag=0}});
 window.addEventListener('keydown',e=>{
   const k=e.code;
   if(e.target?.matches?.('input,textarea'))return;
   if(k==='Escape'||k==='KeyP'){if(!e.repeat)back();return}
   const dir=['ArrowLeft','KeyA'].includes(k)?-1:['ArrowRight','KeyD'].includes(k)?1:0;
+  if(dir&&driving())e.preventDefault();
   if(dir&&!e.repeat){
     if(view==='home')track(dir);
     if(view==='lab')labStep(dir);
-    if(view==='run'||view==='count')changeLane(dir);
+    if(driving())pedal(dir<0?'left':'right',k,true);
   }
   if(view==='home'&&k==='Enter'&&!e.repeat&&!e.target.closest('button')){e.preventDefault();start()}
   if(view!=='run'&&view!=='count')return;
@@ -848,7 +834,7 @@ document.addEventListener('pointerdown',()=>{if(!muted&&['lobby','count','run'].
 document.addEventListener('contextmenu',e=>e.preventDefault());
 el('prev').onclick=()=>track(-1);el('next').onclick=()=>track(1);
 el('exit').hidden=!embedded;el('exit').onclick=back;
-el('garageOpen').onclick=garageMenu;el('garageBack').onclick=garageBack;el('garagePrev').onclick=()=>moveGarage(-1);el('garageNext').onclick=()=>moveGarage(1);el('garageCarSelect').onchange=e=>{garageCurrent=e.target.value;renderGarage(false)};el('mapSelect').onclick=maps;el('help').onclick=help;el('config').onclick=settings;el('sound').onclick=soundChange;el('raceSound').onclick=soundChange;
+el('garageOpen').onclick=garageMenu;el('garageBack').onclick=garageBack;el('garagePrev').onclick=()=>moveGarage(-1);el('garageNext').onclick=()=>moveGarage(1);el('mapSelect').onclick=maps;el('help').onclick=help;el('config').onclick=settings;el('sound').onclick=soundChange;el('raceSound').onclick=soundChange;
 el('tuneToggle').onclick=()=>garageTuning(el('tuningPanel').hidden);
 el('closeParts').onclick=()=>garageTuning(false);
 el('zoomIn').onclick=()=>garageRenderer?.setZoom(garageRenderer.zoom*1.18);

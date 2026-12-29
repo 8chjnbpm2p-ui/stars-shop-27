@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#080d1d">
 <title>Night Run · Mirohodec</title>
-<link rel="stylesheet" href="./race.css?v=21">
-<link rel="stylesheet" href="./cockpit.css?v=21">
-<link rel="stylesheet" href="./studio.css?v=21">
+<link rel="stylesheet" href="./race.css?v=22">
+<link rel="stylesheet" href="./cockpit.css?v=22">
+<link rel="stylesheet" href="./studio.css?v=22">
 <link rel="stylesheet" href="./atlas.css?v=21">
 </head>
 <body data-mode="home">
@@ -70,9 +70,8 @@
    </div>
    <header class="bay-header">
      <button id="garageBack" class="icon" aria-label="Назад"><svg><use href="#arrow"/></svg></button>
-     <div class="bay-name"><select id="garageCarSelect" aria-label="Выбрать машину"></select><small id="garageOrdinal"></small></div>
+     <div class="bay-name"><strong id="garageName" aria-live="polite"></strong><small id="garageOrdinal"></small></div>
      <div class="garage-balance"><svg aria-hidden="true"><use href="#credit"/></svg><b id="garageBalance">0 CR</b></div>
-     <select id="garageClass" aria-label="Класс автомобиля"></select>
    </header>
    <div id="garageStats"></div>
    <div id="bayTools" class="bay-tools">
@@ -149,5 +148,5 @@
  </div>
 </main>
 <noscript>Включите JavaScript для игры.</noscript>
-<script type="module" src="./drive.js?v=21"></script>
+<script type="module" src="./drive.js?v=22"></script>
 </body></html>

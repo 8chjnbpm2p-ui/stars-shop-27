@@ -19,7 +19,8 @@
 #hud .touch{display:flex;align-items:flex-end}
 #hud .touch button{touch-action:none;-webkit-touch-callout:none;user-select:none}
 #hud .bottom{position:static;justify-content:space-between;align-items:flex-end}
-#hud .steer{gap:8px}
+#hud .steer{gap:8px;flex-wrap:nowrap;justify-content:flex-start}
+#hud .steer.arrows button.held{background:#228da199;border-color:#91f2ff;box-shadow:inset 0 0 14px #b7faff44}
 #hud .steer button:not(#wheel){width:var(--pedal);height:calc(var(--pedal)*1.12);border:1px solid #ffffff73}
 #hud #wheel{width:var(--wheel);height:var(--wheel);border-radius:50%;background:none;box-shadow:none;transform:none}
 #hud #wheel svg{width:100%;height:100%;filter:drop-shadow(0 3px 5px #0008);pointer-events:none;will-change:transform}

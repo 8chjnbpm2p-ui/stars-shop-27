@@ -142,7 +142,7 @@ export class Race{
     this.lane=this.playerNumber===2?2:1;this.x=lanes[this.lane];this.vel=0;this.speed=24;this.d=0;this.time=0;
     // Rolling start. Steering and gear changes evolve at the fixed physics
     // substep rate and are independent of renderer and screen refresh rate.
-    this.axis=0;this.slip=0;this.gear=3;this.rpm=5060;this.shiftTime=0;
+    this.axis=0;this.buttonAxis=0;this.slip=0;this.gear=3;this.rpm=5060;this.shiftTime=0;
     this.mass=Number.isFinite(options.stats?.weight)?limit(options.stats.weight,700,2450):1450;
     this.brakes=Number.isFinite(options.brakes)?limit(options.brakes,1,1.22):1;
     this.tier=Number.isInteger(options.tier)?limit(options.tier,0,3):0;
@@ -228,8 +228,19 @@ export class Race{
     }
     this.speed=limit(this.speed,0,maxSpeed);
     this.d+=(oldSpeed+this.speed)*.5*t;
-    const analog=Number.isFinite(keys.axis);
-    const input=analog?limit(keys.axis,-1,1):limit((lanes[this.lane]-this.x)*.43,-1,1);
+    // Ramp digital steering at the physics rate, independent of key repeat
+    // or render FPS. Unwind faster on release and when crossing the centre.
+    const dir=(keys.right?1:0)-(keys.left?1:0);
+    const analog=Number.isFinite(keys.axis)||'left' in keys||'right' in keys||!!keys.drag;
+    const lock=.72-.13*limit((this.speed-25)/41,0,1);
+    const target=dir*lock;
+    const unwind=!dir||this.buttonAxis*dir<0;
+    // Don't keep winding up for an extra frame after a short tap ends.
+    if(unwind)this.buttonAxis=limit(this.buttonAxis,-Math.abs(this.axis),Math.abs(this.axis));
+    const slew=t*(unwind?6.6:2.12);
+    this.buttonAxis+=limit(target-this.buttonAxis,-slew,slew);
+    const hand=Number.isFinite(keys.axis)?keys.axis:0;
+    const input=analog?limit(hand||this.buttonAxis||keys.drag||0,-1,1):limit((lanes[this.lane]-this.x)*.43,-1,1);
     this.axis+=(input-this.axis)*(1-Math.exp(-t*(input?15:23)*inertia));
     const stress=limit((this.speed-15)/32,0,1)*this.axis;
     const slide=stress*limit(((keys.brake?.87:.12)+(nitro?.14:0)+Math.abs(input-this.axis)*.51)/traction,0,1);

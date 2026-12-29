@@ -2,7 +2,7 @@
 :root{color-scheme:dark;--gold:#ffca19;--blue:#48edff;--t:max(env(safe-area-inset-top,0px),var(--inset-top,0px));--b:max(env(safe-area-inset-bottom,0px),var(--inset-bottom,0px));--l:max(env(safe-area-inset-left,0px),var(--inset-left,0px));--r:max(env(safe-area-inset-right,0px),var(--inset-right,0px));--pad:clamp(13px,3vw,38px);--card:rgba(9,17,36,.82);font:500 16px/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;color:#fff}
 *{box-sizing:border-box;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;touch-action:none}
 html,body,#screen,.layer,#art,canvas{position:absolute;inset:0;width:100%;height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
-body{background:#050b19}
+html,body{background:#050b19;-webkit-text-size-adjust:100%;text-size-adjust:100%}
 [hidden]{display:none!important}canvas{pointer-events:none}svg{width:23px;height:23px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;stroke-linecap:round;vertical-align:middle}
 .flip{transform:scaleX(-1)}
 button{display:inline-flex;justify-content:center;align-items:center;gap:8px;color:inherit;font:inherit;padding:0;cursor:pointer;border:0;background:none;transition:background-color .13s ease,transform .1s ease}
@@ -177,7 +177,7 @@ div.nr-health .nr-heart[data-alive=false]:not(.shatter) .heart-full{opacity:0}
 .garage-parts *{touch-action:pan-y}.garage-parts button,.garage-parts select{touch-action:manipulation}.tune-part{display:grid;gap:7px;flex:none;padding:10px;border:1px solid #a4c4ef26;background:linear-gradient(150deg,#1d2b45,#101b32);border-radius:13px}.tune-heading{display:flex;align-items:center;gap:9px}.tune-heading>i{flex:none;width:36px;height:36px;border-radius:10px;display:grid;place-items:center;background:#263a58;color:var(--blue)}.tune-heading>i svg{width:23px;height:23px}.tune-heading>div{flex:1;min-width:0;display:grid;gap:1px}.tune-heading strong{font-size:14px;line-height:1.15;display:block}.tune-heading small{font-size:11px;color:#bccce5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tune-heading>b{color:var(--gold);font-size:13px;white-space:nowrap}
 .tune-levels{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}.tune-levels i{height:5px;border-radius:5px;background:#38465d}.tune-levels i.owned{background:#6681a5}.tune-levels i.installed{background:linear-gradient(90deg,#2bbee8,#9af7ff);box-shadow:0 0 7px #48edff30}
 .tune-mods,.tune-lock{font-size:11px;line-height:1.35;color:#a8bedc;margin:0}.tune-lock{border:1px solid #d5b45b48;padding:7px 9px;border-radius:10px;color:#f5d875}.tune-actions{display:grid;grid-template-columns:minmax(0,1fr) minmax(74px,auto);gap:6px;min-width:0}
-.tune-actions select,#garageCarSelect{min-width:0;max-width:100%;font:650 12px system-ui;color:#e8f1ff;background:#0a142a;border:1px solid #b4cdff4a;border-radius:9px;padding:7px 5px;user-select:auto;-webkit-user-select:auto;touch-action:manipulation;min-height:36px}
+.tune-actions select{min-width:0;max-width:100%;font:650 12px system-ui;color:#e8f1ff;background:#0a142a;border:1px solid #b4cdff4a;border-radius:9px;padding:7px 5px;user-select:auto;-webkit-user-select:auto;touch-action:manipulation;min-height:36px}
 .tune-buy{min-height:36px;padding:6px 8px;border-radius:9px;background:var(--gold);color:#152030;font-weight:850;white-space:nowrap;font-size:12px}.tune-buy:disabled{opacity:.48;filter:none;background:#a98c3f}
 .garage-preview{display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;gap:8px;min-width:0;min-height:0;padding:12px 12px 9px;background:linear-gradient(180deg,#17263cc9,#080f22d9);border:1px solid #afcef333;border-radius:18px}
 .garage-model-title{display:flex;align-items:baseline;gap:8px;padding-inline:3px}.garage-model-title strong{font-size:clamp(19px,2.4vw,27px);font-weight:900;letter-spacing:-.035em}.garage-model-title small{color:#b4c7e4;font-size:12px;margin-left:auto;white-space:nowrap}
@@ -235,18 +235,15 @@ div.nr-health .nr-heart[data-alive=false]:not(.shatter) .heart-full{opacity:0}
 .rank-note{font-size:11px!important;opacity:.66;line-height:1.25}.rank-source{display:inline-block;margin-left:6px;padding:2px 5px;border:1px solid #879cb44d;border-radius:6px;color:#9eacc4;font-size:9px;font-weight:600;white-space:nowrap;vertical-align:middle}.rank-row>span{min-width:0;overflow-wrap:anywhere}
 /* The long native picker must also work in embedded Chromium without
    a platform system-ui font. Price lives on the action, not in this field. */
-#garageCarSelect,.tune-actions select{font-family:Arial,sans-serif}
+.tune-actions select{font-family:Arial,sans-serif}
 
-#garageClass{position:absolute;z-index:1;top:7px;left:8px;border:1px solid #8faacb52;background:#091528c9;border-radius:12px;max-width:44%;font:600 11px Arial,sans-serif;color:#eaf5ff;padding:5px 6px;cursor:pointer;touch-action:manipulation;user-select:auto}
-#garageClass option{background:#0e1c30}
 #garageOrdinal{font:600 10px Arial,sans-serif;color:#d4e4f9;padding:6px 8px;top:8px}
-#garageCarSelect{font-weight:bold;font-size:clamp(11px,2.9vw,14px);text-align:center;width:100%}
 #garageEquip{font-size:clamp(11px,2.8vw,13px);padding-inline:8px}
 #garageMass{font:600 12px Arial,sans-serif;color:#acd5eb}
 .garage-specs{display:grid;grid-template-columns:repeat(5,1fr);gap:2px;font:normal 10px Arial,sans-serif;color:#a8bdd8;text-align:center;padding:6px 0;line-height:1.35}
 .garage-specs b{display:block;color:#effaff;font-size:14px;font-variant-numeric:tabular-nums}
 @media(max-width:390px),(orientation:landscape) and (max-height:480px){
-  #garageClass,#garageOrdinal{font-size:10px;top:4px;padding:4px}
+  #garageOrdinal{font-size:10px;top:4px;padding:4px}
   .garage-specs{font-size:9px}.garage-specs b{font-size:12px}
 }
 @container (max-width:450px){
@@ -256,5 +253,5 @@ div.nr-health .nr-heart[data-alive=false]:not(.shatter) .heart-full{opacity:0}
 .garage-preview{container-type:inline-size}
 @media (orientation:landscape) and (max-height:405px){
   .garage-selector{grid-template-columns:auto minmax(85px,1fr) auto auto}#garageEquip{grid-column:auto;width:auto}
-  #garageCarSelect,#garageEquip{font-size:11px}
+  #garageEquip{font-size:11px}
 }

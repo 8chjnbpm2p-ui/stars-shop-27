@@ -13,6 +13,25 @@ assert(light.x>heavy.x);assert(dry.x>wet.x);
 assert(dry.x>-1.8&&dry.x<1.8&&dry.cameraX<dry.x);
 run(dry,{axis:0,gas:true},90);
 assert(Math.abs(dry.vel)<.01&&Math.abs(dry.x+1.8)>.2&&Math.abs(dry.x-1.8)>.2);
+// Digital taps make small corrections. A hold builds steering gradually,
+// then settles wherever released, even if that is between lane centres.
+const nudge=vehicle(),origin=nudge.x;
+run(nudge,{right:true,gas:true},9);
+assert(nudge.axis>0&&nudge.axis<.18&&nudge.x>origin&&nudge.x-origin<.12);
+run(nudge,{right:false,gas:true},55);
+assert(nudge.x-origin>.04&&nudge.x-origin<.35&&Math.abs(nudge.vel)<.01);
+const hold=run(vehicle(),{right:true,gas:true},32),peak=hold.axis;
+assert(peak>.45&&peak<.75&&hold.x-origin<2);
+run(hold,{right:false,gas:true},1);
+assert(hold.axis>0&&hold.axis<peak);
+run(hold,{left:true,gas:true},26);
+assert(hold.axis<0&&hold.vel<0);
+assert.equal(run(vehicle(),{left:true,right:true},42).x,origin);
+const digitalSlow=vehicle(),digitalFast=vehicle();
+for(const keys of [{right:true},{right:false},{left:true},{left:false}]){
+  run(digitalSlow,keys,9,1/30);run(digitalFast,keys,27);
+  for(const key of ['buttonAxis','axis','x','vel'])assert(Math.abs(digitalSlow[key]-digitalFast[key])<1e-6,key);
+}
 const advanced=vehicle({brakes:1.22}),base=vehicle();
 run(advanced,{gas:true,brake:true,boost:true,axis:.8},25);
 run(base,{gas:false,brake:true,boost:false,axis:.8},25);

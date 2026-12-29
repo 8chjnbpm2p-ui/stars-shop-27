@@ -139,12 +139,19 @@
   }
   window.addEventListener('message',ev=>{
     if(!frame||ev.origin!==location.origin||ev.source!==frame.contentWindow)return;
+    if(ev.data?.type==='night-run:progress'&&loader){
+      const progress=Math.min(100,Math.max(0,Number(ev.data.progress)||0));
+      const label=loader.querySelector('.nr-load-label'),bar=loader.querySelector('.nr-load-line i');
+      label.textContent=(uz()?'Garaj va avtomobillar · ':'Гараж и автомобили · ')+progress+'%';
+      bar.style.animation='none';bar.style.width=progress+'%';bar.style.transform='none';
+      bar.style.background='linear-gradient(90deg,#52e4ff,#ffce24)';
+    }
     if(ev.data?.type==='night-run:ready')hideLoader();
     if(ev.data?.type==='night-run:exit')requestClose()
   });
   function openRace(invitedRoom='',trusted=false){
     if(frame)return;
-    const url=new URL('game.html?v=36',base);
+    const url=new URL('game.html?v=37',base);
     url.searchParams.set('lang',uz()?'uz':'ru');
     if(/^NR[0-9A-F]{8}$/.test(invitedRoom))url.searchParams.set('nr_room',invitedRoom);
     frame=document.createElement('iframe');

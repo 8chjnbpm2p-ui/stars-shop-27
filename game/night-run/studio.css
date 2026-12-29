@@ -33,6 +33,7 @@
 .model-tile{flex:none;position:relative;height:var(--slot);width:calc(var(--slot)*1.5);display:grid;justify-items:center;align-content:end;gap:0;scroll-snap-align:center;overflow:hidden;padding:5px;border-radius:11px;color:white;line-height:1.1;border:1px solid #93aac133;background:radial-gradient(ellipse at 50% 35%,#51677a 0,#263241 41%,#141e2c 80%)}
 .model-tile[aria-pressed=true]{border-color:#ffd350;box-shadow:inset 0 0 0 1px #ffd350;background:radial-gradient(ellipse at 50% 39%,#817045,#332d25 78%)}
 .model-tile img{position:absolute;top:-12%;width:99%;height:91%;object-fit:contain;pointer-events:none;filter:drop-shadow(0 4px 5px #010613aa)}
+.model-tile img.imported-thumb{top:0;width:70%;height:65%;object-fit:contain}
 .model-tile strong,.model-tile span{max-width:100%;position:relative;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:clamp(10px,2.6vh,14px);text-shadow:0 2px 3px #000}
 .model-tile span{color:#ffda62;font-size:clamp(9px,2.35vh,12px);font-weight:680;margin-top:3px}
 .model-tile.owned span{color:#85eed8}

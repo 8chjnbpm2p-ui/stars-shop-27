@@ -1,11 +1,11 @@
-import {workshop} from './workshop.js?v=36';
-import {finishKey,finishLevels} from './coachwork.js?v=36';
+import {workshop} from './workshop.js?v=37';
+import {finishKey,finishLevels} from './coachwork.js?v=37';
 import * as T from '../../game2/three.module.js';
-import {pad,tex,paintMaps,rasterCar,normalizeVisuals,visualKey} from './garage.js?v=36';
-import {showroomVehicle} from './showroom-model.js?v=36';
-import {getCar} from './car-catalog.js?v=36';
-import {graphicsProfile,displayMetrics,drawingBufferSize} from './graphics-quality.js?v=36';
-import {importedMeshReady,importedMeshStatus,preloadImportedVehicle} from './imported-vehicle.js?v=36';
+import {pad,tex,paintMaps,rasterCar,normalizeVisuals,visualKey} from './garage.js?v=37';
+import {showroomVehicle} from './showroom-model.js?v=37';
+import {getCar} from './car-catalog.js?v=37';
+import {graphicsProfile,displayMetrics,drawingBufferSize} from './graphics-quality.js?v=37';
+import {importedMeshReady,importedMeshStatus,preloadImportedVehicle} from './imported-vehicle.js?v=37';
 
 const clamp=(v,lo,hi)=>Math.min(hi,Math.max(lo,v));
 const tau=Math.PI*2;
@@ -217,15 +217,18 @@ export class GarageView{
     this.meshes=[];this.rasters.clear();this.highPose=null;this.bounds=null;
   }
   _buildCar(){
-    const lod=this.mode==='lite'?0:2,ready=importedMeshReady(this.carId,lod);
-    const status=importedMeshStatus(this.carId,lod);
+    const desired=this.mode==='lite'?0:2;
+    const lod=[desired,...(desired===2?[1,0]:[])].find(l=>importedMeshReady(this.carId,l));
+    const ready=lod!==undefined,status=importedMeshStatus(this.carId,desired);
+    this.displayedLOD=lod;
     this.canvas.dataset.modelState=status;
+    this.canvas.dataset.modelLod=ready?String(lod):'';
     this.canvas.dataset.modelSource=ready?'imported':status==='procedural'?'procedural':status==='unavailable'?'unavailable':'loading';
     // Never render the legacy shell for a car with a licensed mesh.
     // The stage shows its current static preview until the real mesh arrives.
     if(!ready&&status!=='procedural'){if(this.contact)this.contact.visible=false;return;}
     if(this.contact)this.contact.visible=true;
-    this.meshes=showroomVehicle(this.carId,{...this.visuals,showroom:true,lite:this.mode==='lite',allowImported:ready});
+    this.meshes=showroomVehicle(this.carId,{...this.visuals,showroom:true,showroomLOD:lod,lite:this.mode==='lite',allowImported:ready});
     this.bounds=modelBounds(this.meshes);
     if(this.mode==='webgl'){
       this.materials.glass.opacity=.38+.143*(this.visuals.tint||0);
@@ -248,9 +251,9 @@ export class GarageView{
     load.then(ready=>{
       if(this.disposed||id!==this.carId||signature!==this.signature||lod!==(this.mode==='lite'?0:2))return;
       this.canvas.dataset.modelState=importedMeshStatus(id,lod);
-      if(ready&&this.canvas.dataset.modelSource!=='imported'){
+      if(ready&&this.displayedLOD!==lod){
         this._clearCar();this._buildCar();this._invalidate();
-      }else if(!ready){this.canvas.dataset.modelSource='unavailable';this._invalidate()}
+      }else if(!ready&&this.canvas.dataset.modelSource!=='imported'){this.canvas.dataset.modelSource='unavailable';this._invalidate()}
     });
   }
   setCar(id,visuals={}){

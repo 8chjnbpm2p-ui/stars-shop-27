@@ -1,8 +1,8 @@
 // Same-origin loader for offline-converted, licensed meshes. No arbitrary
 // remote GLB parsing, third-party network traffic, or browser mesh decimation.
 import * as T from '../../game2/three.module.js';
-import {paintColorFor} from './paint-palette.js?v=36';
-import {importedCarManifest} from './imported-car-manifest.js?v=36';
+import {paintColorFor} from './paint-palette.js?v=37';
+import {importedCarManifest} from './imported-car-manifest.js?v=37';
 export const importedRoles=Object.freeze(['coat','glass','carbon','flat','rubber','alloy','trim','interior','lens','light']);
 export const importedBudgets=Object.freeze([4500,18000,48000]);
 const roleSet=new Set(importedRoles),cache=new Map(),pending=new Map(),failed=new Set();
@@ -67,7 +67,11 @@ function retain(k,data){
   // Decoded arrays are immutable by convention; independent BufferGeometry
   // wrappers can release GPU resources while this bounded CPU cache remains.
   cache.delete(k);cache.set(k,data);
-  while(cache.size>8)cache.delete(cache.keys().next().value);
+  // Keep all compact garage meshes resident (42 x <=4500 triangles).
+  // Full-quality meshes use a separate bounded LRU; they cannot evict the
+  // compact models needed for instant car switching on mobile.
+  const high=[...cache.keys()].filter(k=>!k.endsWith(':0'));
+  while(high.length>8)cache.delete(high.shift());
 }
 export function importedMeshStatus(id,lod){
   const k=key(id,lod);
@@ -116,7 +120,7 @@ export function importedVehicle(car,visuals={},lod=1){
 export function importedLOD(visuals={}){
   // The driver's Ultra graphics still use the game-ready LOD, not the
   // showroom mesh. Low-power raster and preview use the compact LOD.
-  return visuals?.lite?0:visuals?.driving?1:visuals?.showroom?2:1;
+  return visuals?.lite?0:visuals?.driving?1:visuals?.showroom?(Number.isInteger(visuals.showroomLOD)&&visuals.showroomLOD>=0&&visuals.showroomLOD<=2?visuals.showroomLOD:2):1;
 }
 
 export function importedModelCredits(){

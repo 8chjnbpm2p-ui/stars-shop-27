@@ -1,7 +1,7 @@
-import {finishKey} from './coachwork.js?v=36';
-import {getCar} from './car-catalog.js?v=36';
-import {vehicle,visualKey,rasterCar} from './garage.js?v=36';
-import {importedMeshReady} from './imported-vehicle.js?v=36';
+import {finishKey} from './coachwork.js?v=37';
+import {getCar} from './car-catalog.js?v=37';
+import {vehicle,visualKey,rasterCar} from './garage.js?v=37';
+import {importedMeshReady} from './imported-vehicle.js?v=37';
 
 export function showroomVehicle(type,carOrVisuals,visuals){
   const named=typeof carOrVisuals==='string',raw=named?visuals:carOrVisuals??visuals;

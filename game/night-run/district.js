@@ -1,6 +1,6 @@
 import * as T from '../../game2/three.module.js';
-import {pad,tex} from './race-model.js?v=36';
-import {randomSource,landmarkAt,structures} from './sim.js?v=36';
+import {pad,tex} from './race-model.js?v=37';
+import {randomSource,landmarkAt,structures} from './sim.js?v=37';
 
 // Vertex-coloured tree crowns. A single indexed draw batch per species, with
 // independently bent branches, fronds, sunlit faces and bark in the same mesh.

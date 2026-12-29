@@ -1,7 +1,7 @@
 <!doctype html><meta charset="utf-8"><script type="module">
-import {preloadImportedVehicle} from '../../game/night-run/imported-vehicle.js?v=36';
-import {showroomVehicle,garagePreviewAngle} from '../../game/night-run/showroom-model.js?v=36';
-import {rasterCar} from '../../game/night-run/garage.js?v=36';
+import {preloadImportedVehicle} from '../../game/night-run/imported-vehicle.js?v=37';
+import {showroomVehicle,garagePreviewAngle} from '../../game/night-run/showroom-model.js?v=37';
+import {rasterCar} from '../../game/night-run/garage.js?v=37';
 window.renderThumb=async(id)=>{
  if(!await preloadImportedVehicle(id,2))throw Error('Cannot load '+id);
  const meshes=showroomVehicle(id,{lite:false});

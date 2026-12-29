@@ -40,7 +40,7 @@ for(let i=0;i<routes.length;i++){
 const r=new Race(0,{carId:'test',stats:{speed:99,accel:NaN,grip:5,nitro:0,armor:1.2}});
 assert.equal(r.carId,'test');assert.equal(r.stats.speed,1.18);assert.equal(r.stats.accel,1);assert.equal(r.stats.grip,1.25);
 
-assert.equal(new Race().carId,'vortex');
+assert.equal(new Race().carId,'matiz');
 const pickup=new Race(0),coin=pickup.coins[0];
 pickup.d=coin.z-1;pickup.x=coin.x;pickup.lane=lanes.indexOf(coin.x);
 pickup.step(.05);

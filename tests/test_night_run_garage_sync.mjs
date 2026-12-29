@@ -29,6 +29,20 @@ assert.equal(JSON.parse(record)[0],2);
 assert.equal(decodeGarage(record).garage.ownerBonus2026b,true);
 assert.throws(()=>decodeGarage('{"version":1}'));
 assert.throws(()=>encodeGarage(maximum,0,'abcdefghijklmnop'));
+
+// Matiz is the default on new accounts. Old accounts keep their owned cars.
+const fresh=normalizeGarage();
+assert.deepEqual(fresh.owned,['matiz']);assert.equal(fresh.equipped,'matiz');
+assert.equal(cars.find(c=>c.id==='matiz').price,0);assert.equal(cars.find(c=>c.id==='vortex').price,850);
+const newRaw=encodeGarage({credits:25},1,'new_matiz_000001');
+assert.equal(JSON.parse(newRaw)[0],3);assert.deepEqual(decodeGarage(newRaw).garage.owned,['matiz']);
+const oldRaw=JSON.stringify([1,1,'old_vortex_00001',400,'vortex',3,[['vortex','0000000000',1,0]]]);
+const migrated=decodeGarage(oldRaw).garage;
+assert.equal(migrated.credits,400);assert.equal(migrated.equipped,'vortex');
+assert.deepEqual(migrated.owned,['matiz','vortex']);assert(migrated.ownerBonus2026&&migrated.ownerBonus2026b);
+assert(emptyGarage(normalizeGarage({owned:['vortex'],equipped:'vortex'})));
+assert.throws(()=>decodeGarage(newRaw.replace('[3,','[1,')));
+
 const f=fixture(),phoneStore=storage(),tabletStore=storage();
 const legacy={credits:3210,ownerBonus2026:true,owned:['vortex','jesko','bolide'],equipped:'jesko',
   parts:{jesko:{unlocked:{engine:4,paint:3},installed:{engine:3,paint:2}}},paints:{jesko:[0,2,3]}};

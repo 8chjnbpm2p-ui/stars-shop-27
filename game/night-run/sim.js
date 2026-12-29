@@ -1,6 +1,7 @@
 // All distances are metres, times seconds, velocities metres per second.
 // This module owns the rules, never reads the DOM, and runs identically on both renderers.
-import {drivingPerformance,performanceProfiles} from './performance.js?v=29';
+import {DEFAULT_CAR_ID} from './car-catalog.js?v=31';
+import {drivingPerformance,performanceProfiles} from './performance.js?v=31';
 export const lanes=[-5.4,-1.8,1.8,5.4];
 export const routes=[
   // IDs 0–2 are stable: their records and original lengths remain valid.
@@ -148,7 +149,7 @@ export class Race{
   constructor(id=0,options={}){
     this.id=Number.isInteger(id)&&routes[id]?id:0;this.route=routes[this.id];this.random=randomSource(this.route.seed);
     this.condition=conditionsFor(this.route,options?.condition);
-    this.carId=typeof options?.carId==='string'&&/^[a-z0-9_-]{1,32}$/.test(options.carId)?options.carId:'vortex';
+    this.carId=typeof options?.carId==='string'&&/^[a-z0-9_-]{1,32}$/.test(options.carId)?options.carId:DEFAULT_CAR_ID;
     this.stats=normalizeStats(options?.stats);this.performance=options.carId&&Object.hasOwn(performanceProfiles,this.carId)?drivingPerformance(this.carId,this.stats,this.route):null;this.tuningVisuals=options?.tuningVisuals&&typeof options.tuningVisuals==='object'?{...options.tuningVisuals}:{};
     this.playerNumber=options.playerNumber===1||options.playerNumber===2?options.playerNumber:0;
     this.duel=!!this.playerNumber;this.pursued=!this.duel||options.pursued!==false;

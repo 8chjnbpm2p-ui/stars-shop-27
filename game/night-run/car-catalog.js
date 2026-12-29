@@ -1,9 +1,9 @@
 // Original garage designs. Prices and upgrades use only earned in-game credits.
-export const DEFAULT_CAR_ID='vortex';
+export const DEFAULT_CAR_ID='matiz';
 const car=(id,ru,uz,price,color,kind,values)=>({id,name:[ru,uz],price,color,kind,
   stats:Object.fromEntries(['speed','accel','grip','nitro','armor'].map((k,i)=>[k,values[i]]))});
 export const cars=[
-  car('vortex','Vortex','Vortex',0,'#ffbe08','classic',[1,1,1,1,1]),
+  car('vortex','Vortex','Vortex',850,'#ffbe08','classic',[1,1,1,1,1]),
   car('ember','Ember','Ember',450,'#f25c23','hatch',[.98,1.07,1.10,1.01,.97]),
   car('frost','Frost','Frost',700,'#4c91f8','rally',[1.01,1.08,1.12,1,1.04]),
   car('onyx','Onyx','Onyx',950,'#3f4658','muscle',[1.07,1.04,.97,1.05,1.07]),
@@ -50,7 +50,7 @@ function add(id,name,tier,price,kg,color,speed,accel,grip,nitro,armor){
   const values=[speed,accel,grip,nitro,armor].map(n=>n/100);
   cars.push({...car(id,name,name,price,color,'collection',values),tier,kg});
 }
-add('matiz','Daewoo Matiz',0,280,810,'#55dab8',96,104,106,101,94);
+add('matiz','Daewoo Matiz',0,0,810,'#55dab8',96,104,106,101,94);
 add('cobalt','Chevrolet Cobalt',0,390,1170,'#e5efff',99,101,103,101,102);
 add('golf','VW Golf GTI Mk7',0,610,1360,'#fa263b',101,106,108,102,99);
 add('mx5','Mazda MX-5 NA',1,740,970,'#ffb90c',100,108,112,102,96);

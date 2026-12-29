@@ -3,8 +3,8 @@
  * The former levels map one-to-one onto this inventory; owned parts remain free
  * to reinstall. Weight modifiers are relative fractions; final weight is kg.
  */
-import {cars,getCar,DEFAULT_CAR_ID,upgradeCost} from './car-catalog.js?v=29';
-import {paintPalette} from './paint-palette.js?v=29';
+import {cars,getCar,DEFAULT_CAR_ID,upgradeCost} from './car-catalog.js?v=31';
+import {paintPalette} from './paint-palette.js?v=31';
 
 const keys=['speed','accel','grip','nitro','armor','weight'];
 const caps={speed:1.18,accel:1.25,grip:1.25,nitro:1.25,armor:1.25};

@@ -1,8 +1,8 @@
-import {finishLevels,finishKey} from './coachwork.js?v=29';
-import {collectionCar} from "./collection.js?v=29";
+import {finishLevels,finishKey} from './coachwork.js?v=31';
+import {collectionCar} from "./collection.js?v=31";
 import * as T from '../../game2/three.module.js';
-import {randomSource,limit} from './sim.js?v=29';
-import {getCar} from './car-catalog.js?v=29';
+import {randomSource,limit} from './sim.js?v=31';
+import {getCar} from './car-catalog.js?v=31';
 
 export function pad(w,h){
   const c=document.createElement('canvas');c.width=w;c.height=h;return c;

@@ -3,14 +3,15 @@
  * verification detect conflicts; divergent copies are never silently combined.
  * All gameplay saves stay local while offline. Only one compact cloud key.
  */
-import {cars,DEFAULT_CAR_ID} from './car-catalog.js?v=29';
-import {allSlots} from './tuning.js?v=29';
-import {progressiveTuning,ownedPaints} from './garage-style.js?v=29';
-import {maxPaint} from './paint-palette.js?v=29';
+import {cars,DEFAULT_CAR_ID} from './car-catalog.js?v=31';
+import {allSlots} from './tuning.js?v=31';
+import {progressiveTuning,ownedPaints} from './garage-style.js?v=31';
+import {maxPaint} from './paint-palette.js?v=31';
 
 export const CLOUD_KEY='night_run_garage_v1';
 const maxCR=1e9, maxCloud=4096;
 const ids=new Set(cars.map(c=>c.id));
+const LEGACY_STARTER='vortex';
 const upgradeSlots=allSlots.filter(s=>s!=='paint');
 const int=(n,lo,hi)=>Number.isFinite(n)?Math.max(lo,Math.min(hi,Math.floor(n))):lo;
 const flag=n=>Number.isSafeInteger(n)&&n>=0;
@@ -32,14 +33,17 @@ const canonical=g=>{
   ])];
 };
 export const sameGarage=(a,b)=>JSON.stringify(canonical(a))===JSON.stringify(canonical(b));
-export const emptyGarage=g=>sameGarage(g,{});
+// A pristine old install may have an automatic free Vortex. It is never
+// treated as genuine progress competing with an established cloud garage.
+export const emptyGarage=g=>sameGarage(g,{})||sameGarage(g,{owned:[LEGACY_STARTER],equipped:LEGACY_STARTER});
 export const summaryGarage=g=>{const v=normalizeGarage(g);return {credits:v.credits,cars:v.owned.length,bonus:v.ownerBonus2026}};
 export function encodeGarage(raw,rev,operation){
   if(!Number.isSafeInteger(rev)||rev<1||typeof operation!=='string'||!/^\w{12,64}$/.test(operation))throw Error('invalid revision');
   const save=canonical(raw);
-  // Original saves still use v1. As soon as a new color is owned, emit v2;
-  // older clients reject that format instead of truncating expanded colors.
-  const version=save[3].some(entry=>entry[2]>63||entry[3]>5)?2:1;
+  // v3 distinguishes a Matiz-only starter from old clients that required a
+  // Vortex. Those clients reject instead of assigning it for free. Legacy
+  // profiles retain their Vortex and their v1/v2 compatibility.
+  const version=!save[3].some(entry=>entry[0]===LEGACY_STARTER)?3:save[3].some(entry=>entry[2]>63||entry[3]>5)?2:1;
   const result=JSON.stringify([version,rev,operation,...save]);
   if(result.length>maxCloud)throw Error('garage cloud record too large');
   return result;
@@ -48,7 +52,7 @@ export function decodeGarage(value){
   if(value===''||value===null||value===undefined)return null;
   if(typeof value!=='string'||value.length>maxCloud)throw Error('invalid cloud garage');
   const data=JSON.parse(value);
-  if(!Array.isArray(data)||data.length!==7||![1,2].includes(data[0])||!Number.isSafeInteger(data[1])||data[1]<1||typeof data[2]!=='string'||!/^\w{12,64}$/.test(data[2]))throw Error('invalid cloud header');
+  if(!Array.isArray(data)||data.length!==7||![1,2,3].includes(data[0])||!Number.isSafeInteger(data[1])||data[1]<1||typeof data[2]!=='string'||!/^\w{12,64}$/.test(data[2]))throw Error('invalid cloud header');
   const [version,rev,operation,credits,equipped,bonus,entries]=data;
   const colorMax=version===1?5:maxPaint,maskMax=2**(colorMax+1)-1;
   if(!flag(credits)||credits>maxCR||!ids.has(equipped)||![0,1,2,3].includes(bonus)||!Array.isArray(entries)||entries.length<1||entries.length>ids.size)throw Error('invalid cloud garage');
@@ -65,7 +69,7 @@ export function decodeGarage(value){
     if(paints[id].length>1){unlock.paint=Math.max(...paints[id]);install.paint=installedPaint}
     owned.push(id);parts[id]={unlocked:unlock,installed:install};
   }
-  if(!owned.includes(DEFAULT_CAR_ID)||!owned.includes(equipped))throw Error('invalid cloud selection');
+  if(!owned.includes(version===3?DEFAULT_CAR_ID:LEGACY_STARTER)||!owned.includes(equipped))throw Error('invalid cloud selection');
   return {rev,operation,garage:normalizeGarage({credits,equipped,ownerBonus2026:Boolean(bonus&1),ownerBonus2026b:Boolean(bonus&2),owned,parts,paints})};
 }
 const normalizeRaw=v=>v==null?'':v;

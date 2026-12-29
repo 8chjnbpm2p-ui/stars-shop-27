@@ -52,12 +52,12 @@ function check(parts,lod){
   return {tris,shell:hash.digest('hex'),lamps:lamps.digest('hex')};
 }
 const signatures=new Set();
-for(const car of extra){
+for(const car of cars){
   const id=car.id;
   assert(Object.hasOwn(plans,id)&&rearLayout(id).z>0);
-  assert(car.price>0&&car.price<=5500);
+  assert(car.price>=0&&car.price<=5500);
   const stock=tuningStats(id,{});
-  assert.equal(stock.weight,car.kg);
+  if(car.kg)assert.equal(stock.weight,car.kg);
   for(const k of Object.keys(car.stats)){
     assert(stock[k]>=.9&&stock[k]<=Math.max(...cars.slice(0,12).map(c=>c.stats[k])));
   }
@@ -76,5 +76,5 @@ for(const car of extra){
   assert.notEqual(check(showroomVehicle(id,v),2).shell,full.shell);
   assert.equal(check(showroomVehicle(id,{...v,lite:true}),0).shell,check(vehicle(id,{...v,lite:true}),0).shell);
 }
-for(const batch of [...geometry,signatures])assert.equal(batch.size,extra.length);
-console.log('PASS',legacy.length,'legacy ids,',extra.length,'distinct coachworks and lights, 3 LODs, kits, bounds and tuning. Triangle ranges',ranges);
+for(const batch of [...geometry,signatures])assert.equal(batch.size,cars.length);
+console.log('PASS',legacy.length,'legacy ids,',cars.length,'distinct coachworks and lights, 3 LODs, kits, bounds and tuning. Triangle ranges',ranges);

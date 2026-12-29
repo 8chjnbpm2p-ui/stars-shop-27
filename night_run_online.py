@@ -263,6 +263,37 @@ def validate_offline_record(record):
     return (track, float(d) if track == 2 else float(TRACKS[track]), float(t)), None
 
 
+# Bounded display data announced once in the lobby. These values never
+# participate in validation, pursuit, leaderboard writes, or garage balances.
+MODELS = frozenset((
+    "vortex ember frost onyx titan nomad mirage pulse specter sable aurora comet "
+    "matiz cobalt golf mx5 yaris civic a110 mustang challenger r34 supra m4 m5 rs6 "
+    "r35 amg r8 c8 viper gt3 huracan aventador 720s sf90 revuelto laferrari p1 "
+    "chiron jesko bolide"
+).split())
+FINISH_LIMITS = {
+    "bodykit": 3, "spoiler": 3, "wheels": 3, "cooling": 5, "gear": 5,
+    "stance": 5, "rubber": 5, "paint": 5, "interior": 3, "tint": 3, "brakes": 5,
+}
+
+
+def vehicle_view(value):
+    """Return a known car ID and a compact, validated list of fitted options."""
+    if not isinstance(value, dict):
+        value = {}
+    model = value.get("carId")
+    if not isinstance(model, str) or model not in MODELS:
+        return {"carId": "vortex", "tuningVisuals": {}}
+    visual = value.get("tuningVisuals")
+    chosen = {}
+    if isinstance(visual, dict):
+        for key, highest in FINISH_LIMITS.items():
+            level = visual.get(key)
+            if type(level) is int and 1 <= level <= highest:
+                chosen[key] = level
+    return {"carId": model, "tuningVisuals": chosen}
+
+
 def validate_progress(packet, player, elapsed, track, finish=False):
     """Validate bounds and monotonically plausible progress in game time."""
     if not isinstance(packet, dict):
@@ -487,20 +518,22 @@ def install_night_run(app, verify, allowed_origin, public_key, store):
         await asyncio.gather(*(send(p["ws"], data) for p in list(room["players"].values()) if p is not omit))
 
     async def room_state(room):
-        players = [{"id": p["id"], "name": p["name"], "role": p["role"]} for p in room["players"].values()]
+        players = [{"id": p["id"], "name": p["name"], "role": p["role"], "vehicle": p["vehicle"]}
+                   for p in room["players"].values()]
         # Deliver the guest's room state before showing the host a ready room.
         # Otherwise a fast host could start before the guest receives its room.
         for p in sorted(room["players"].values(), key=lambda p: p["role"] != "guest"):
             await send(p["ws"], {"type": "room", "code": room["code"], "track": room["track"],
-                                 "role": p["role"], "id": p["id"], "phase": room["phase"], "players": players})
+                                 "role": p["role"], "id": p["id"], "phase": room["phase"], "players": players,
+                                 "condition": room["condition"]})
 
-    def new_player(ws, user, role):
+    def new_player(ws, user, role, vehicle):
         uid = user['id']
         rid = racer_id(uid)
         # The lobby stays pseudonymous; public display names are for rankings.
         name = racer_name(rid)
         return {"id": rid, "uid": uid, "name": name, "identity": public_identity(user), "role": role, "ws": ws,
-                "finished": False, "last_progress": 0.0, "invalid": 0,
+                "vehicle": vehicle_view(vehicle), "finished": False, "last_progress": 0.0, "invalid": 0,
                 "state": {"id": rid, "name": name, "role": role,
                           "d": 0., "x": 1.8 if role == "guest" else -1.8, "speed": 24., "time": 0., "done": ""}}
 
@@ -589,8 +622,11 @@ def install_night_run(app, verify, allowed_origin, public_key, store):
                 code = "NR" + secrets.token_hex(4).upper()
                 while code in rooms:
                     code = "NR" + secrets.token_hex(4).upper()
-                player = new_player(ws, user, "host")
-                room = {"code": code, "track": track, "phase": "wait", "mode": mode,
+                player = new_player(ws, user, "host", auth.get("vehicle"))
+                condition = auth.get("condition")
+                if condition not in ("day", "sunset", "night", "rain"):
+                    condition = "auto"
+                room = {"code": code, "track": track, "phase": "wait", "mode": mode, "condition": condition,
                         "players": {player["id"]: player}, "created": time.monotonic(), "start_mono": None,
                         "target_id": None, "pursuit_revision": 0}
                 rooms[code] = room
@@ -604,7 +640,7 @@ def install_night_run(app, verify, allowed_origin, public_key, store):
                     await error(ws, "full", "Комната уже заполнена.")
                     return ws
                 room = candidate
-                player = new_player(ws, user, "guest")
+                player = new_player(ws, user, "guest", auth.get("vehicle"))
                 room["players"][player["id"]] = player
             else:
                 await error(ws, "mode", "Неизвестный режим.")

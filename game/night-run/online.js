@@ -49,7 +49,8 @@ export async function leaderboard(track){
   }finally{clearTimeout(timer)}
 }
 export class NightRunOnline{
-  constructor({onEvent=()=>{}}={}){
+  constructor({onEvent=()=>{},vehicle,condition}={}){
+    this.vehicle=vehicle;this.condition=condition;
     this.onEvent=onEvent;this.ws=null;this.timer=0;this.pingTimer=0;this.pending=null;
     this.id=null;this.code=null;this.track=null;this.role=null;this.phase='idle';this.players=[];
     this.last=0;this.finished=false;this.targetId=null;this.pursuitRevision=0;
@@ -89,7 +90,7 @@ export class NightRunOnline{
         if(this.ws!==ws)return;
         const raw=initData();
         if(!raw){fail('Открой игру через Telegram заново.','auth');return}
-        this.send({type:'auth',initData:raw,mode,...(mode==='join'?{code:arg}:{track:arg})});
+        this.send({type:'auth',initData:raw,mode,vehicle:this.vehicle,condition:this.condition,...(mode==='join'?{code:arg}:{track:arg})});
       };
       ws.onmessage=e=>{
         if(this.ws!==ws||typeof e.data!=='string')return;

@@ -108,7 +108,7 @@ export function collectionCar(car,kit,lod){
   const rearEnd=z=>curve(R+arch+.015,L,z);
   const width=z=>W*(1-(1-taper)*.74*frontEnd(z)-(long?.072:soft?.123:square?.071:.097)*rearEnd(z)-I*sideRamp(z))
       +.012*(hump(z,F,.41)+hump(z,R,.42));
-  const noseRadius=min((L+F-arch)*.45,soft?.199:square?.138:.171);
+  const noseRadius=min((L+F-arch)*(id==='chiron'?.64:.45),id==='chiron'?.294:soft?.199:square?.138:.171);
   const tailRadius=min((L-R-arch)*.532,soft?.194:square?.131:is('720s','p1','chiron')?.264:mid?.212:.16);
   // Elliptical returns become tangent to the side skin at |x| = 1.
   const radial=x=>1-sqrt(max(0,1-x*x*x*x));
@@ -499,9 +499,20 @@ export function collectionCar(car,kit,lod){
       flank([[p-.193,h-.214],[p-.157,h-.048],[p-.108,h-.017],[p+.012,h-.001],[p-.014,h-.197],[p-.038,h-.231]],black,'trim',.013);
       rail(ring(11,x0,rear).map(z=>side(z,.257,.006)),.047,coal,'trim',4);
     }else if(id==='chiron'){
-      flank([[.06,.225],[.85,.24],[1.05,.706],[.82,.855],[.593,.609]],0x09122b);
-      const cShape=[wind(-.102,s*.985),wind(.153,s*.986),wind(.358,s*.984),wind(.535,s*.988),wind(.689,s*.988),[s*.813,1.013,.797],side(.901,.926,.026),side(.937,.791,.037),side(.91,.659,.046),side(.834,.476,.05),side(.713,.354,.053),side(.52,.253,.055),side(.17,.205,.071),side(-.43,.177,.077)];
-      rail(cShape,.049,chrome,'alloy',8);
+      flank([[.12,.233],[.68,.249],[.86,.39],[.972,.694],[.84,.794],[.592,.609]],0x09122b,'trim',.007);
+      // The C-shaped metallic inlay hugs the glass, body shoulder and rocker.
+      // Bridge the glass/body seam with a smooth interpolation, no hard-coded
+      // elevated block and no centimetres of clearance from the side skin.
+      const roofEdge=z=>{const p=wind(z,s*.992);return [p[0]+s*.007,p[1]+.003,p[2]]};
+      const shoulder=(z,f)=>{
+        const a=wind(z,s*.998),b=base(z,s);
+        return a.map((v,i)=>mix(v,b[i],f)+(i===0?s*.007:i===1?.006:0))
+      };
+      const cShape=[...[-.102,.046,.196,.344,.48,.588].map(roofEdge),
+        shoulder(.69,.38),shoulder(.791,.76),top(s*.94,.865,.007),
+        side(.936,topY(.936,1)-.028,.008),side(.949,.735,.008),side(.913,.615,.008),side(.835,.471,.008),
+        side(.720,.352,.008),side(.531,.264,.008),side(.313,.221,.008),side(.043,.204,.008),side(-.232,.194,.008),side(-.43,.191,.008)];
+      rail(cShape,.022,chrome,'alloy',med?6:4);
     }else if(id==='r8'){
       flank([[.456,.249],[.807,.21],[1.04,.707],[.93,.867],[.546,.764]],coal,'carbon',.032);
       flank([[.37,.293],[.571,.341],[.734,.705],[.378,.643]]);

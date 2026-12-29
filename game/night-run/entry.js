@@ -32,43 +32,26 @@
   new MutationObserver(translate).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
   const api=window.Telegram?.WebApp;
   const events=['safeAreaChanged','contentSafeAreaChanged','fullscreenChanged','viewportChanged'];
-  let frame,hadBack,swipes,nativeColors,oldViewport,scrollPosition;
-  const viewport=document.querySelector('meta[name="viewport"]');
-  const surface='#070c1c';
-  // The shop refreshes its own chrome on each Telegram viewport event.
-  // Reapply the game surface afterwards, only while this iframe is open.
-  function paintNative(){
-    if(!frame)return;
-    for(const [method,,key] of nativeColors||[]){
-      try{if(api?.[key]!==surface)api?.[method]?.(surface)}catch{}
-    }
-  }
+  let frame,oldOverflow,hadBack,swipes,nativeColors;
   function sync(){
     if(!frame)return;
     const vv=window.visualViewport;
-    // WKWebView can report an inset visual rectangle for several frames
-    // during rotation. Fill the layout viewport. Only follow the smaller
-    // visual viewport for an on-screen keyboard or an actual zoom.
-    const editing=frame.contentDocument?.activeElement?.matches('input,textarea');
-    const follow=vv&&(editing||vv.scale>1.01);
-    const w=Math.ceil(follow?vv.width:Math.max(innerWidth,vv?.width||0));
-    const h=Math.ceil(follow?vv.height:Math.max(innerHeight,vv?.height||0));
-    frame.style.setProperty('left',(follow?Math.max(0,vv.offsetLeft):0)+'px','important');
-    frame.style.setProperty('top',(follow?Math.max(0,vv.offsetTop):0)+'px','important');
+    const w=Math.ceil(Math.max(1,vv?.width||innerWidth)),h=Math.ceil(Math.max(1,vv?.height||innerHeight));
+    frame.style.setProperty('left',Math.max(0,vv?.offsetLeft||0)+'px','important');
+    frame.style.setProperty('top',Math.max(0,vv?.offsetTop||0)+'px','important');
     frame.style.setProperty('width',w+'px','important');
     frame.style.setProperty('height',h+'px','important');
-    const root=frame?.contentDocument?.documentElement;
+    let root;try{root=frame?.contentDocument?.documentElement}catch{return;}
     if(!root)return;
     for(const side of ['top','bottom','left','right']){
-      const size=(Number(api?.safeAreaInset?.[side])||0)+(Number(api?.contentSafeAreaInset?.[side])||0);
+      const size=(api?.safeAreaInset?.[side]||0)+(api?.contentSafeAreaInset?.[side]||0);
       root.style.setProperty('--inset-'+side,Math.max(0,Number(size)||0)+'px');
     }
   }
-  function syncLater(){
-    if(!frame)return;
-    sync();paintNative();requestAnimationFrame(()=>{sync();paintNative()});
-    setTimeout(sync,160);setTimeout(sync,450)
-  }
+  function syncLater(){sync();requestAnimationFrame(sync);setTimeout(sync,160);setTimeout(sync,450)}
+  const paintNative = color => {
+    for(const [method,previous] of nativeColors||[])if(previous)try{api?.[method]?.(color)}catch{}
+  };
   function back(){
     if(frame?.contentWindow?.nightRunBack)frame.contentWindow.nightRunBack();
     else close()
@@ -76,7 +59,7 @@
   function close(){
     if(!frame)return;
     const old=frame;frame=null;old.remove();
-    if(viewport&&oldViewport!=null)viewport.content=oldViewport;
+    document.body.style.overflow=oldOverflow;
     document.documentElement.classList.remove('night-run-open');
     window.removeEventListener('resize',syncLater);
     window.removeEventListener('orientationchange',syncLater);
@@ -89,7 +72,6 @@
       if(!hadBack)api?.BackButton?.hide();
       if(swipes)api?.enableVerticalSwipes?.();
     }catch{}
-    window.scrollTo(...scrollPosition);
     card.focus({preventScroll:true})
   }
   window.addEventListener('message',ev=>{
@@ -97,33 +79,18 @@
   });
   function openRace(invitedRoom='',trusted=false){
     if(frame)return;
-    const url=new URL('game.html?v=22',base);
+    const url=new URL('game.html?v=23',base);
     url.searchParams.set('lang',uz()?'uz':'ru');
     if(/^NR[0-9A-F]{8}$/.test(invitedRoom))url.searchParams.set('nr_room',invitedRoom);
     frame=document.createElement('iframe');
-    frame.id='nightRunFrame';frame.title='Night Run';frame.allow='fullscreen';frame.allowFullscreen=true;frame.src=url.href;
+    frame.id='nightRunFrame';frame.title='Night Run';frame.allow='fullscreen';frame.src=url.href;
     frame.style.cssText='display:block!important;position:fixed!important;inset:0 auto auto 0!important;width:100vw!important;height:100dvh!important;min-width:0!important;min-height:0!important;max-width:none!important;max-height:none!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;transform:none!important;z-index:2147483646;background:#070c1c;box-sizing:border-box';
-    scrollPosition=[scrollX,scrollY];oldViewport=viewport?.content;
-    if(viewport)viewport.content='width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover,user-scalable=no';
+    oldOverflow=document.body.style.overflow;document.body.style.overflow='hidden';
     if(!document.querySelector('#nightRunViewportStyle')){
-      const style=document.createElement('style');style.id='nightRunViewportStyle';style.textContent=`
-      html.night-run-open,html.night-run-open body.game-mode,html.night-run-open body:has(>#nightRunFrame){
-        background:#070c1c!important;--amber-paper:#070c1c!important;overflow:hidden!important;
-        overscroll-behavior:none!important;margin:0!important;padding:0!important;
-        width:100%!important;max-width:none!important;height:100%!important;
-        transform:none!important;filter:none!important;contain:none!important;zoom:1!important;
-      }
-      html.night-run-open body{position:fixed!important;inset:0!important}
-      html.night-run-open body>:not(#nightRunFrame){visibility:hidden!important;pointer-events:none!important}
-      html.night-run-open body::before,html.night-run-open body::after{display:none!important}
-    `;document.head.appendChild(style);
+      const style=document.createElement('style');style.id='nightRunViewportStyle';style.textContent='html.night-run-open,html.night-run-open body{background:#070c1c!important;overflow:hidden!important;overscroll-behavior:none!important;margin:0!important;padding:0!important}html.night-run-open body>.app,html.night-run-open body>.bottom-nav{visibility:hidden!important}';document.head.appendChild(style);
     }
     document.documentElement.classList.add('night-run-open');
-    const dark=document.documentElement.dataset.appearance==='dark';
-    const paper=dark?'#171719':'#faf9f6';
-    nativeColors=[['setBackgroundColor',api?.backgroundColor||paper,'backgroundColor'],
-      ['setHeaderColor',api?.headerColor||paper,'headerColor'],
-      ['setBottomBarColor',api?.bottomBarColor||(dark?'#222226':'#fffdfa'),'bottomBarColor']];
+    nativeColors=[['setBackgroundColor',api?.backgroundColor],['setHeaderColor',api?.headerColor],['setBottomBarColor',api?.bottomBarColor]];paintNative('#070c1c');
     frame.onload=()=>{syncLater();frame?.contentWindow?.focus()};
     document.body.appendChild(frame);syncLater();
     window.addEventListener('resize',syncLater);
@@ -134,13 +101,7 @@
     hadBack=api?.BackButton?.isVisible;
     swipes=api?.isVerticalSwipesEnabled&&api?.isVersionAtLeast?.('7.7');
     try{
-      if(trusted&&!api?.isFullscreen){
-        api?.expand?.();
-        if(api?.isVersionAtLeast?.('8.0')&&api.requestFullscreen)api.requestFullscreen();
-        else if(typeof requestStarsFullscreen==='function')requestStarsFullscreen(true);
-      }
-    }catch{}
-    try{
+      if(trusted&&typeof requestStarsFullscreen==='function')requestStarsFullscreen(true);
       api?.BackButton?.onClick(back);api?.BackButton?.show();
       if(swipes)api.disableVerticalSwipes();
     }catch{}

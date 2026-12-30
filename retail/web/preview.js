@@ -93,16 +93,16 @@
         const value=esc(recipient[name]||"");
         const caption=esc(meta.labels[name]||label);
         if(type==="select")return `<label><span>${caption}</span><select data-recipient="${name}"><option value="">${t("Выберите","Tanlang")}</option>${gameServers.map(o=>`<option ${recipient[name]===o?"selected":""}>${o}</option>`).join("")}</select></label>`;
-        return `<label><span>${caption}</span><input data-recipient="${name}" inputmode="${type}" maxlength="33" autocomplete="off" placeholder="${esc(meta.placeholders[name]||"")}" value="${value}"></label>`;
+        return `<label><span>${caption}</span><input data-recipient="${name}" inputmode="${type}" maxlength="33" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="${esc(meta.placeholders[name]||"")}" value="${value}"></label>`;
       }).join("");
       const remember=recipientStoreKey&&gameIdFields[cat];
       return `<section class="s27-recipient-group" data-recipient-group="${cat}">
-        <div class="s27-recipient-top"><span class="s27-recipient-icon" aria-hidden="true">${meta.tag}</span><b>${meta.name}</b>${remember?`<button type="button" class="s27-recipient-reset" data-recipient-reset="${cat}">${t("Очистить","Tozalash")}</button>`:""}</div>
+        <div class="s27-recipient-top"><span class="s27-recipient-icon" aria-hidden="true"><img src="./retail/web/${cat}.svg" alt=""></span><b>${meta.name}</b>${remember?`<button type="button" class="s27-recipient-reset" data-recipient-reset="${cat}">${t("Очистить","Tozalash")}</button>`:""}</div>
         <div class="s27-recipient-fields${fields.length>1?" s27-recipient-pair":""}">${inputs}</div>
         ${remember?`<small class="s27-recipient-hint" data-recipient-hint="${cat}">${remembered[cat]?t("ID сохранён на этом устройстве","ID ushbu qurilmada saqlandi"):t("ID запомнится на этом устройстве","ID ushbu qurilmada saqlanadi")}</small>`:""}
       </section>`;
     }).join("");
-    return groups?`<div class="mwItem s27-cart-recipient"><div class="s27-recipient-heading"><strong>${t("Получатель","Qabul qiluvchi")}</strong><small>${t("Проверьте данные перед оплатой","To‘lovdan oldin ma’lumotlarni tekshiring")}</small></div>${groups}</div>`:"";
+    return groups?`<div class="mwItem s27-cart-recipient"><div class="s27-recipient-heading"><span class="s27-recipient-person" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="3.5"/><path d="M5 20v-1a7 7 0 0 1 14 0v1"/></svg></span><div><strong>${t("Получатель","Qabul qiluvchi")}</strong><small>${t("Проверьте данные перед оплатой","To‘lovdan oldin ma’lumotlarni tekshiring")}</small></div></div>${groups}</div>`:"";
   }
   function checkoutId(){
     let id="";try{id=sessionStorage.getItem(requestKey)||""}catch{}
@@ -249,9 +249,9 @@
         </div>
       </article>`;
     }).join("");
-    cartPanel.innerHTML=list?`<div class="s27-cart-list">${list}</div>${recipientForm()}<div class="mwItem s27-cart-summary"><div class="mwRow"><span>${t("Итого","Jami")}</span><strong>${esc(priceText(cartTotal()))}</strong></div>
+    cartPanel.innerHTML=list?`<div class="s27-cart-list">${list}</div>${recipientForm()}<div class="mwItem s27-cart-summary"><div class="mwRow"><div class="s27-summary-caption"><span>${t("Итого","Jami")}</span><small>${esc(numberLabel(cartCount()))}</small></div><strong>${esc(priceText(cartTotal()))}</strong></div>
       ${payError?`<p role="alert">${esc(payError)}</p>`:""}
-      <button type="button" class="s27wallet-close s27-cart-checkout" data-cart-action="pay" ${paying?"disabled":""}>${paying?t("Оплата…","To‘lanmoqda…"):t("Оплатить ","To‘lash ")+esc(priceText(cartTotal()))}</button></div>`:
+      <button type="button" class="s27wallet-close s27-cart-checkout" data-cart-action="pay" ${paying?"disabled":""}>${paying?t("Оплата…","To‘lanmoqda…"):t("Оплатить ","To‘lash ")+esc(priceText(cartTotal()))}<svg class="s27-checkout-arrow" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h13m-5-5 5 5-5 5"/></svg></button></div>`:
       `<div class="s27-cart-empty">${bag}<h3>${t("Корзина пуста","Savat bo‘sh")}</h3><p>${t("Добавьте товары из каталога","Katalogdan mahsulot qo‘shing")}</p></div>`;
   }
   let flying=0;

@@ -56,8 +56,8 @@
   }
   function itemArt(item){
     if(item.cat==="tg"){
-      return item.group==="Stars"?'<img alt="" src="./design/amber/art/logo.svg">':
-        '<svg viewBox="0 0 120 120" aria-hidden="true"><use href="#purchase-emblem-premium"/></svg>';
+      const emblem=item.group==="Stars"?"gold":"premium";
+      return '<svg class="purchase-emblem purchase-emblem-'+emblem+'" viewBox="0 0 120 120" aria-hidden="true"><use href="#purchase-emblem-'+emblem+'"/></svg>';
     }
     const section=(gameTabs[item.cat]||[]).find(tab=>tab[0]===item.group);
     return gameArt(item.cat,section?.[4]||"gift",item.name,item.group);

@@ -52,14 +52,57 @@
     ml:[["ml_id","Mobile Legends Player ID","numeric"],["ml_zone","Mobile Legends Zone ID","numeric"]],
     gi:[["gi_uid","Genshin UID","numeric"],["gi_server",t("Сервер Genshin","Genshin serveri"),"select"]]
   };
+  // Remember only editable game IDs on this device, scoped to the current Telegram account.
+  // This is a local UI preference; it never creates orders or changes payment state.
+  const gameIdFields={ml:["ml_id","ml_zone"],gi:["gi_uid","gi_server"]};
+  const gameServers=["Asia","Europe","America","TW/HK/MO"];
+  const tgUserId=String(window.Telegram?.WebApp?.initDataUnsafe?.user?.id||"");
+  const recipientStoreKey=/^\d{1,20}$/.test(tgUserId)?"s27-recipient-v1:"+tgUserId:"";
+  const remembered={};
+  const validRecipient=(name,value)=>typeof value==="string"&&(name==="gi_server"?gameServers.includes(value):/^\d{1,33}$/.test(value));
+  try{
+    if(recipientStoreKey){
+      const saved=JSON.parse(localStorage.getItem(recipientStoreKey)||"{}");
+      for(const [cat,fields] of Object.entries(gameIdFields)){
+        if(fields.every(name=>validRecipient(name,saved?.[cat]?.[name])))remembered[cat]=Object.fromEntries(fields.map(name=>[name,saved[cat][name]]));
+      }
+    }
+  }catch{}
+  function persistRecipient(cat){
+    const fields=gameIdFields[cat];
+    if(!fields||!recipientStoreKey)return;
+    if(fields.every(name=>validRecipient(name,recipient[name])))remembered[cat]=Object.fromEntries(fields.map(name=>[name,recipient[name]]));
+    else delete remembered[cat];
+    let stored=false;
+    try{localStorage.setItem(recipientStoreKey,JSON.stringify(remembered));stored=true}catch{}
+    const hint=cartPanel?.querySelector('[data-recipient-hint="'+cat+'"]');
+    if(hint)hint.textContent=!stored?t("Не удалось сохранить ID","ID saqlanmadi"):remembered[cat]?t("ID сохранён на этом устройстве","ID ushbu qurilmada saqlandi"):t("ID запомнится на этом устройстве","ID ushbu qurilmada saqlanadi");
+  }
+  const recipientMeta={
+    tg:{tag:"@",name:"Telegram",labels:{username:t("Имя пользователя","Foydalanuvchi nomi")},placeholders:{username:"username"}},
+    pubg:{tag:"PUBG",name:"PUBG Mobile",labels:{pubg_id:"Player ID"},placeholders:{pubg_id:"ID"}},
+    ml:{tag:"ML",name:"Mobile Legends",labels:{ml_id:"Player ID",ml_zone:"Zone ID"},placeholders:{ml_id:t("Введите ID","ID kiriting"),ml_zone:t("ID зоны","Zona ID")}},
+    gi:{tag:"GI",name:"Genshin Impact",labels:{gi_uid:"UID",gi_server:t("Сервер","Server")},placeholders:{gi_uid:t("Введите UID","UID kiriting")}}
+  };
   function recipientForm(){
     const cats=[...new Set([...cart.keys()].map(key=>catalog.get(key).cat))];
-    const inputs=cats.flatMap(cat=>recipientFields[cat]||[]).map(([name,label,type])=>{
-      const value=esc(recipient[name]||"");
-      if(type==="select")return `<label>${esc(label)}<select data-recipient="${name}"><option value="">—</option>${["Asia","Europe","America","TW/HK/MO"].map(o=>`<option ${recipient[name]===o?"selected":""}>${o}</option>`).join("")}</select></label>`;
-      return `<label>${esc(label)}<input data-recipient="${name}" inputmode="${type}" maxlength="33" autocomplete="off" value="${value}"></label>`;
+    const groups=cats.map(cat=>{
+      const fields=recipientFields[cat],meta=recipientMeta[cat];if(!fields||!meta)return "";
+      if(remembered[cat])for(const [name] of fields)if(recipient[name]===undefined)recipient[name]=remembered[cat][name]||"";
+      const inputs=fields.map(([name,label,type])=>{
+        const value=esc(recipient[name]||"");
+        const caption=esc(meta.labels[name]||label);
+        if(type==="select")return `<label><span>${caption}</span><select data-recipient="${name}"><option value="">${t("Выберите","Tanlang")}</option>${gameServers.map(o=>`<option ${recipient[name]===o?"selected":""}>${o}</option>`).join("")}</select></label>`;
+        return `<label><span>${caption}</span><input data-recipient="${name}" inputmode="${type}" maxlength="33" autocomplete="off" placeholder="${esc(meta.placeholders[name]||"")}" value="${value}"></label>`;
+      }).join("");
+      const remember=recipientStoreKey&&gameIdFields[cat];
+      return `<section class="s27-recipient-group" data-recipient-group="${cat}">
+        <div class="s27-recipient-top"><span class="s27-recipient-icon" aria-hidden="true">${meta.tag}</span><b>${meta.name}</b>${remember?`<button type="button" class="s27-recipient-reset" data-recipient-reset="${cat}">${t("Очистить","Tozalash")}</button>`:""}</div>
+        <div class="s27-recipient-fields${fields.length>1?" s27-recipient-pair":""}">${inputs}</div>
+        ${remember?`<small class="s27-recipient-hint" data-recipient-hint="${cat}">${remembered[cat]?t("ID сохранён на этом устройстве","ID ushbu qurilmada saqlandi"):t("ID запомнится на этом устройстве","ID ushbu qurilmada saqlanadi")}</small>`:""}
+      </section>`;
     }).join("");
-    return inputs?`<div class="mwItem s27-cart-recipient"><strong>${t("Получатель","Qabul qiluvchi")}</strong>${inputs}</div>`:"";
+    return groups?`<div class="mwItem s27-cart-recipient"><div class="s27-recipient-heading"><strong>${t("Получатель","Qabul qiluvchi")}</strong><small>${t("Проверьте данные перед оплатой","To‘lovdan oldin ma’lumotlarni tekshiring")}</small></div>${groups}</div>`:"";
   }
   function checkoutId(){
     let id="";try{id=sessionStorage.getItem(requestKey)||""}catch{}
@@ -263,9 +306,26 @@
     if(button.dataset.cartAction==="remove"){cart.delete(key);forgetCheckoutId();payError="";updateCart();return}
     changeCart(key,button.dataset.cartAction==="plus"?1:-1);
   });
-  cartPanel?.addEventListener("input",event=>{
+  function updateRecipientInput(event){
     const name=event.target.dataset?.recipient;
-    if(name)recipient[name]=event.target.value.trim();
+    if(!name)return;
+    recipient[name]=event.target.value.trim();
+    const cat=event.target.closest("[data-recipient-group]")?.dataset.recipientGroup;
+    if(cat)persistRecipient(cat);
+  }
+  cartPanel?.addEventListener("input",updateRecipientInput);
+  cartPanel?.addEventListener("change",updateRecipientInput);
+  cartPanel?.addEventListener("click",event=>{
+    const reset=event.target.closest("button[data-recipient-reset]");
+    if(!reset||paying)return;
+    const cat=reset.dataset.recipientReset;
+    if(!gameIdFields[cat])return;
+    for(const name of gameIdFields[cat]){
+      recipient[name]="";
+      const field=cartPanel.querySelector('[data-recipient="'+name+'"]');if(field)field.value="";
+    }
+    persistRecipient(cat);
+    cartPanel.querySelector('[data-recipient="'+gameIdFields[cat][0]+'"]')?.focus();
   });
   function buttons(id){
     return [...(id==="tg"?shopPage:root).querySelectorAll(id==="tg"?"#shopStarsCategory button[data-display],#shopPremiumCategory button[data-display]":"button[data-display]")];

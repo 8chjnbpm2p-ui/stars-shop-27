@@ -1,0 +1,13 @@
+{
+  "r8": {
+    "author": "arthurlondais",
+    "license": "CC-BY-4.0",
+    "source": "https://sketchfab.com/3d-models/audi-r8-v10-tfsi-2016-d9210cbde65543b2b67b708ad5d7218f",
+    "attribution": "Original vehicle by arthurlondais, CC BY 4.0. Offline meshoptimizer LOD conversion, paint roles, badges and plates omitted.",
+    "lods": {
+      "0": "assets/imported/r8/lod0.nrmesh.json.gz",
+      "1": "assets/imported/r8/lod1.nrmesh.json.gz",
+      "2": "assets/imported/r8/lod2.nrmesh.json.gz"
+    }
+  }
+}

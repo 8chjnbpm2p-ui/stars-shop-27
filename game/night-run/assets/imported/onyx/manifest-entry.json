@@ -1,0 +1,13 @@
+{
+  "onyx": {
+    "author": "Evan",
+    "license": "CC-BY-4.0",
+    "source": "https://sketchfab.com/3d-models/muscle-car-mustang-alpha-645373d49e5e4ee5adabe92178f33d67",
+    "attribution": "Original vehicle by Evan, CC BY 4.0. Offline meshoptimizer LOD conversion, paint roles, badges and plates omitted.",
+    "lods": {
+      "0": "assets/imported/onyx/lod0.nrmesh.json.gz",
+      "1": "assets/imported/onyx/lod1.nrmesh.json.gz",
+      "2": "assets/imported/onyx/lod2.nrmesh.json.gz"
+    }
+  }
+}

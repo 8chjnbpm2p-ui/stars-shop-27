@@ -1,0 +1,13 @@
+{
+  "ember": {
+    "author": "Daniel Zhabotinsky",
+    "license": "CC-BY-4.0",
+    "source": "https://sketchfab.com/3d-models/milano-95-low-poly-model-122a22d210234596ad23623588d0d166",
+    "attribution": "Original vehicle by Daniel Zhabotinsky, CC BY 4.0. Offline meshoptimizer LOD conversion, paint roles, badges and plates omitted.",
+    "lods": {
+      "0": "assets/imported/ember/lod0.nrmesh.json.gz",
+      "1": "assets/imported/ember/lod1.nrmesh.json.gz",
+      "2": "assets/imported/ember/lod2.nrmesh.json.gz"
+    }
+  }
+}

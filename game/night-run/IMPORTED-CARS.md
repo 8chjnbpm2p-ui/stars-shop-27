@@ -61,9 +61,13 @@ stock imported model does not have those variants.
    the asset folder and add the generated manifest-entry.json object to
    imported-car-manifest.js. Manifest entries must name verified source, author,
    license, attribution, and exact local file path. The game accepts only the
-   expected assets/imported/<id>/lod<n>.nrmesh.json and allowed licenses
+   expected assets/imported/<id>/lod<n>.nrmesh.json (or the explicit gzip-compressed .nrmesh.json.gz variant) and allowed licenses
    (CC0-1.0, CC-BY-4.0, CC-BY-3.0, or OWNED as described above).
    Credits are surfaced in the game's Settings when a manifest entry is present.
+   v38 uses explicit gzip files for new models to reduce initial download volume.
+   The decoded JSON schema and triangle budgets are identical. The loader uses
+   native DecompressionStream when available and the bundled MIT fflate fallback
+   otherwise; the decompressed mesh remains subject to the 9 MB limit.
 
 6. Verify model data source in the real game: garageCanvas and world canvas
    expose data-model-source="imported" only when a decoded imported mesh is

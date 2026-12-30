@@ -98,5 +98,126 @@ export const importedCarManifest=Object.freeze({
       "1": "assets/imported/sable/lod1.nrmesh.json",
       "2": "assets/imported/sable/lod2.nrmesh.json"
     }
+  },
+  "ember": {
+    "author": "Daniel Zhabotinsky",
+    "license": "CC-BY-4.0",
+    "source": "https://sketchfab.com/3d-models/milano-95-low-poly-model-122a22d210234596ad23623588d0d166",
+    "attribution": "Original vehicle by Daniel Zhabotinsky, CC BY 4.0. Offline meshoptimizer LOD conversion, paint roles, badges and plates omitted.",
+    "lods": {
+      "0": "assets/imported/ember/lod0.nrmesh.json.gz",
+      "1": "assets/imported/ember/lod1.nrmesh.json.gz",
+      "2": "assets/imported/ember/lod2.nrmesh.json.gz"
+    }
+  },
+  "nomad": {
+    "author": "Daniel Zhabotinsky",
+    "license": "CC-BY-4.0",
+    "source": "https://sketchfab.com/3d-models/conquer-89-pickup-low-poly-model-6c48c94be8974dc7a5932f697c0ba68f",
+    "attribution": "Original vehicle by Daniel Zhabotinsky, CC BY 4.0. Offline meshoptimizer LOD conversion, paint roles, badges and plates omitted.",
+    "lods": {
+      "0": "assets/imported/nomad/lod0.nrmesh.json.gz",
+      "1": "assets/imported/nomad/lod1.nrmesh.json.gz",
+      "2": "assets/imported/nomad/lod2.nrmesh.json.gz"
+    }
+  },
+  "titan": {
+    "author": "Daniel Zhabotinsky",
+    "license": "CC-BY-4.0",
+    "source": "https://sketchfab.com/3d-models/urban-10-low-poly-model-2866efdfa943484391ef8313768e074d",
+    "attribution": "Original vehicle by Daniel Zhabotinsky, CC BY 4.0. Offline meshoptimizer LOD conversion, paint roles, badges and plates omitted.",
+    "lods": {
+      "0": "assets/imported/titan/lod0.nrmesh.json.gz",
+      "1": "assets/imported/titan/lod1.nrmesh.json.gz",
+      "2": "assets/imported/titan/lod2.nrmesh.json.gz"
+    }
+  },
+  "frost": {
+    "author": "Daniel Zhabotinsky",
+    "license": "CC-BY-4.0",
+    "source": "https://sketchfab.com/3d-models/generic-group-b-hatchback-d78bdfc34e024ac7926853f9ae863190",
+    "attribution": "Original vehicle by Daniel Zhabotinsky, CC BY 4.0. Offline meshoptimizer LOD conversion, paint roles, badges and plates omitted.",
+    "lods": {
+      "0": "assets/imported/frost/lod0.nrmesh.json.gz",
+      "1": "assets/imported/frost/lod1.nrmesh.json.gz",
+      "2": "assets/imported/frost/lod2.nrmesh.json.gz"
+    }
+  },
+  "onyx": {
+    "author": "Evan",
+    "license": "CC-BY-4.0",
+    "source": "https://sketchfab.com/3d-models/muscle-car-mustang-alpha-645373d49e5e4ee5adabe92178f33d67",
+    "attribution": "Original vehicle by Evan, CC BY 4.0. Offline meshoptimizer LOD conversion, paint roles, badges and plates omitted.",
+    "lods": {
+      "0": "assets/imported/onyx/lod0.nrmesh.json.gz",
+      "1": "assets/imported/onyx/lod1.nrmesh.json.gz",
+      "2": "assets/imported/onyx/lod2.nrmesh.json.gz"
+    }
+  },
+  "comet": {
+    "author": "ALIEEEN",
+    "license": "CC-BY-4.0",
+    "source": "https://sketchfab.com/3d-models/free-lamborghini-sesto-elemento-d96a03102e744dccae648c381a734d1c",
+    "attribution": "Original vehicle by ALIEEEN, CC BY 4.0. Offline meshoptimizer LOD conversion, paint roles, badges and plates omitted.",
+    "lods": {
+      "0": "assets/imported/comet/lod0.nrmesh.json.gz",
+      "1": "assets/imported/comet/lod1.nrmesh.json.gz",
+      "2": "assets/imported/comet/lod2.nrmesh.json.gz"
+    }
+  },
+  "specter": {
+    "author": "ALIEEEN",
+    "license": "CC-BY-4.0",
+    "source": "https://sketchfab.com/3d-models/free-lamborghini-countach-2021-cf4e16b74ef7499abbdf591c665fc0ee",
+    "attribution": "Original vehicle by ALIEEEN, CC BY 4.0. Offline meshoptimizer LOD conversion, paint roles, badges and plates omitted.",
+    "lods": {
+      "0": "assets/imported/specter/lod0.nrmesh.json.gz",
+      "1": "assets/imported/specter/lod1.nrmesh.json.gz",
+      "2": "assets/imported/specter/lod2.nrmesh.json.gz"
+    }
+  },
+  "mirage": {
+    "author": "lazercar",
+    "license": "CC-BY-4.0",
+    "source": "https://sketchfab.com/3d-models/acura-nsx-roadster-b7e30d408f7a44d19c4a53411b642e1a",
+    "attribution": "Original vehicle by lazercar, CC BY 4.0. Offline meshoptimizer LOD conversion, paint roles, badges and plates omitted.",
+    "lods": {
+      "0": "assets/imported/mirage/lod0.nrmesh.json.gz",
+      "1": "assets/imported/mirage/lod1.nrmesh.json.gz",
+      "2": "assets/imported/mirage/lod2.nrmesh.json.gz"
+    }
+  },
+  "r35": {
+    "author": "PolyTigr/TGRRRR",
+    "license": "CC-BY-4.0",
+    "source": "https://sketchfab.com/3d-models/nissan-gt-r-2008-red-c8cd27c3c8cf4e2d86da031f1e98f8c8",
+    "attribution": "Original vehicle by PolyTigr/TGRRRR, CC BY 4.0. Offline meshoptimizer LOD conversion, paint roles, badges and plates omitted.",
+    "lods": {
+      "0": "assets/imported/r35/lod0.nrmesh.json.gz",
+      "1": "assets/imported/r35/lod1.nrmesh.json.gz",
+      "2": "assets/imported/r35/lod2.nrmesh.json.gz"
+    }
+  },
+  "r8": {
+    "author": "arthurlondais",
+    "license": "CC-BY-4.0",
+    "source": "https://sketchfab.com/3d-models/audi-r8-v10-tfsi-2016-d9210cbde65543b2b67b708ad5d7218f",
+    "attribution": "Original vehicle by arthurlondais, CC BY 4.0. Offline meshoptimizer LOD conversion, paint roles, badges and plates omitted.",
+    "lods": {
+      "0": "assets/imported/r8/lod0.nrmesh.json.gz",
+      "1": "assets/imported/r8/lod1.nrmesh.json.gz",
+      "2": "assets/imported/r8/lod2.nrmesh.json.gz"
+    }
+  },
+  "challenger": {
+    "author": "preslav.petkov0606",
+    "license": "CC-BY-4.0",
+    "source": "https://sketchfab.com/3d-models/dodge-challenger-srt-hellcat-2015-94208b77d32a4934afd88f52615fd4b8",
+    "attribution": "Original vehicle by preslav.petkov0606, CC BY 4.0. Offline meshoptimizer LOD conversion, paint roles, badges and plates omitted.",
+    "lods": {
+      "0": "assets/imported/challenger/lod0.nrmesh.json.gz",
+      "1": "assets/imported/challenger/lod1.nrmesh.json.gz",
+      "2": "assets/imported/challenger/lod2.nrmesh.json.gz"
+    }
   }
 });

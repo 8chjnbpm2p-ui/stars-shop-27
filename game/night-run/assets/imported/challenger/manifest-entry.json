@@ -1,0 +1,13 @@
+{
+  "challenger": {
+    "author": "preslav.petkov0606",
+    "license": "CC-BY-4.0",
+    "source": "https://sketchfab.com/3d-models/dodge-challenger-srt-hellcat-2015-94208b77d32a4934afd88f52615fd4b8",
+    "attribution": "Original vehicle by preslav.petkov0606, CC BY 4.0. Offline meshoptimizer LOD conversion, paint roles, badges and plates omitted.",
+    "lods": {
+      "0": "assets/imported/challenger/lod0.nrmesh.json.gz",
+      "1": "assets/imported/challenger/lod1.nrmesh.json.gz",
+      "2": "assets/imported/challenger/lod2.nrmesh.json.gz"
+    }
+  }
+}

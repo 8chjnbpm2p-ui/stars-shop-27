@@ -1,0 +1,13 @@
+{
+  "frost": {
+    "author": "Daniel Zhabotinsky",
+    "license": "CC-BY-4.0",
+    "source": "https://sketchfab.com/3d-models/generic-group-b-hatchback-d78bdfc34e024ac7926853f9ae863190",
+    "attribution": "Original vehicle by Daniel Zhabotinsky, CC BY 4.0. Offline meshoptimizer LOD conversion, paint roles, badges and plates omitted.",
+    "lods": {
+      "0": "assets/imported/frost/lod0.nrmesh.json.gz",
+      "1": "assets/imported/frost/lod1.nrmesh.json.gz",
+      "2": "assets/imported/frost/lod2.nrmesh.json.gz"
+    }
+  }
+}

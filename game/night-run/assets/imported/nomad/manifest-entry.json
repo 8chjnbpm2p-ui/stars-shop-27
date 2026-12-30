@@ -1,0 +1,13 @@
+{
+  "nomad": {
+    "author": "Daniel Zhabotinsky",
+    "license": "CC-BY-4.0",
+    "source": "https://sketchfab.com/3d-models/conquer-89-pickup-low-poly-model-6c48c94be8974dc7a5932f697c0ba68f",
+    "attribution": "Original vehicle by Daniel Zhabotinsky, CC BY 4.0. Offline meshoptimizer LOD conversion, paint roles, badges and plates omitted.",
+    "lods": {
+      "0": "assets/imported/nomad/lod0.nrmesh.json.gz",
+      "1": "assets/imported/nomad/lod1.nrmesh.json.gz",
+      "2": "assets/imported/nomad/lod2.nrmesh.json.gz"
+    }
+  }
+}

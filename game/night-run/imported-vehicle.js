@@ -1,8 +1,8 @@
 // Same-origin loader for offline-converted, licensed meshes. No arbitrary
 // remote GLB parsing, third-party network traffic, or browser mesh decimation.
 import * as T from '../../game2/three.module.js';
-import {paintColorFor} from './paint-palette.js?v=37';
-import {importedCarManifest} from './imported-car-manifest.js?v=37';
+import {paintColorFor} from './paint-palette.js?v=38';
+import {importedCarManifest} from './imported-car-manifest.js?v=38';
 export const importedRoles=Object.freeze(['coat','glass','carbon','flat','rubber','alloy','trim','interior','lens','light']);
 export const importedBudgets=Object.freeze([4500,18000,48000]);
 const roleSet=new Set(importedRoles),cache=new Map(),pending=new Map(),failed=new Set();
@@ -17,7 +17,8 @@ export function approvedAsset(id,lod,manifest=importedCarManifest){
   if(!entry||!allowedLicenses.has(entry.license)||typeof entry.author!=='string'||!entry.author.trim()||
     typeof entry.source!=='string'||!(/^https:\/\//.test(entry.source)||entry.license==='OWNED'&&entry.source.startsWith('user-provided:'))||typeof entry.attribution!=='string'||!entry.attribution.trim())return null;
   // Relative, ASCII-only local path designated for the exact model and LOD.
-  if(path!=='assets/imported/'+id+'/lod'+lod+'.nrmesh.json')return null;
+  const expected='assets/imported/'+id+'/lod'+lod+'.nrmesh.json';
+  if(path!==expected&&path!==expected+'.gz')return null;
   return path;
 }
 export function importedPreviewAsset(id){return approvedAsset(id,0)?'assets/imported/'+id+'/preview.webp':null;}
@@ -90,7 +91,24 @@ export function preloadImportedVehicle(id,lod){
       if(!r.ok)throw Error('Mesh not available');
       const length=Number(r.headers.get('content-length'));
       if(Number.isFinite(length)&&length>9000000)throw Error('Mesh file over budget');
-      const body=await r.text();if(body.length>9000000)throw Error('Mesh file over budget');
+      let body;
+      if(path.endsWith('.gz')){
+        const bytes=new Uint8Array(await r.arrayBuffer());if(bytes.byteLength>9000000)throw Error('Mesh file over budget');
+        if(bytes[0]===31&&bytes[1]===139){
+          // Bundles are explicit gzip files, not dependent on server Content-Encoding.
+          if(typeof DecompressionStream==='function'){
+            const reader=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip')).getReader();
+            let total=0,chunks=[];while(true){const {done,value}=await reader.read();if(done)break;
+              total+=value.byteLength;if(total>9000000){await reader.cancel();throw Error('Inflated mesh over budget')}chunks.push(value)}
+            body=await new Blob(chunks).text();
+          }else{
+            const {gunzipSync}=await import('./vendor/fflate.js?v=38');
+            const decoded=gunzipSync(bytes);if(decoded.length>9000000)throw Error('Inflated mesh over budget');
+            body=new TextDecoder().decode(decoded);
+          }
+        }else body=new TextDecoder().decode(bytes);
+      }else body=await r.text();
+      if(body.length>9000000)throw Error('Mesh file over budget');
       const data=decodeImportedMesh(JSON.parse(body),id,lod);retain(k,data);return true;
     }catch{failed.add(k);return false}
     finally{pending.delete(k)}

@@ -1,0 +1,13 @@
+{
+  "titan": {
+    "author": "Daniel Zhabotinsky",
+    "license": "CC-BY-4.0",
+    "source": "https://sketchfab.com/3d-models/urban-10-low-poly-model-2866efdfa943484391ef8313768e074d",
+    "attribution": "Original vehicle by Daniel Zhabotinsky, CC BY 4.0. Offline meshoptimizer LOD conversion, paint roles, badges and plates omitted.",
+    "lods": {
+      "0": "assets/imported/titan/lod0.nrmesh.json.gz",
+      "1": "assets/imported/titan/lod1.nrmesh.json.gz",
+      "2": "assets/imported/titan/lod2.nrmesh.json.gz"
+    }
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "specter": {
+    "author": "ALIEEEN",
+    "license": "CC-BY-4.0",
+    "source": "https://sketchfab.com/3d-models/free-lamborghini-countach-2021-cf4e16b74ef7499abbdf591c665fc0ee",
+    "attribution": "Original vehicle by ALIEEEN, CC BY 4.0. Offline meshoptimizer LOD conversion, paint roles, badges and plates omitted.",
+    "lods": {
+      "0": "assets/imported/specter/lod0.nrmesh.json.gz",
+      "1": "assets/imported/specter/lod1.nrmesh.json.gz",
+      "2": "assets/imported/specter/lod2.nrmesh.json.gz"
+    }
+  }
+}

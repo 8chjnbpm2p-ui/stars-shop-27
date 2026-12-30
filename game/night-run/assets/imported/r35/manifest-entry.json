@@ -1,0 +1,13 @@
+{
+  "r35": {
+    "author": "PolyTigr/TGRRRR",
+    "license": "CC-BY-4.0",
+    "source": "https://sketchfab.com/3d-models/nissan-gt-r-2008-red-c8cd27c3c8cf4e2d86da031f1e98f8c8",
+    "attribution": "Original vehicle by PolyTigr/TGRRRR, CC BY 4.0. Offline meshoptimizer LOD conversion, paint roles, badges and plates omitted.",
+    "lods": {
+      "0": "assets/imported/r35/lod0.nrmesh.json.gz",
+      "1": "assets/imported/r35/lod1.nrmesh.json.gz",
+      "2": "assets/imported/r35/lod2.nrmesh.json.gz"
+    }
+  }
+}

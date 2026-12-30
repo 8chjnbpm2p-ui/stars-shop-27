@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import {gunzipSync} from 'node:zlib';
 import {importedCarManifest} from '../game/night-run/imported-car-manifest.js';
 import {approvedAsset,decodeImportedMesh,importedBudgets,importedLOD,importedMeshStatus,preloadImportedVehicle,importedPreviewAsset} from '../game/night-run/imported-vehicle.js';
 const pack=(values,type)=>{
@@ -35,9 +36,16 @@ assert.equal(importedMeshStatus('fixture',0),'procedural');assert.equal(await pr
 console.log('PASS licensed path checks, synthetic packed geometry, dimensions, materials, LOD budgets and fallback');
 
 for(const id of Object.keys(importedCarManifest)){
+ for(let lod=0;lod<3;lod++){
+   const path=approvedAsset(id,lod);assert(path);
+   let payload=fs.readFileSync(new URL('../game/night-run/'+path,import.meta.url));
+   if(path.endsWith('.gz'))payload=gunzipSync(payload);
+   assert(payload.length<=9000000);
+   assert(decodeImportedMesh(JSON.parse(payload),id,lod).triangles<=importedBudgets[lod]);
+ }
  const preview=importedPreviewAsset(id);assert.equal(preview,'assets/imported/'+id+'/preview.webp');
  const file=new URL('../game/night-run/'+preview,import.meta.url);const b=fs.readFileSync(file);
  assert.equal(b.toString('ascii',0,4),'RIFF');assert.equal(b.toString('ascii',8,12),'WEBP');
 }
 assert.equal(importedPreviewAsset('fixture'),null);
-console.log('PASS same-car static WebP thumbnail for each installed imported car');
+console.log('PASS all raw/gzip LOD packages and same-car static WebP thumbnail for each installed imported car');

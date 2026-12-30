@@ -1,7 +1,7 @@
 // All distances are metres, times seconds, velocities metres per second.
 // This module owns the rules, never reads the DOM, and runs identically on both renderers.
-import {DEFAULT_CAR_ID} from './car-catalog.js?v=37';
-import {drivingPerformance,performanceProfiles} from './performance.js?v=37';
+import {DEFAULT_CAR_ID} from './car-catalog.js?v=38';
+import {drivingPerformance,performanceProfiles} from './performance.js?v=38';
 export const lanes=[-5.4,-1.8,1.8,5.4];
 export const routes=[
   // IDs 0–2 are stable: their records and original lengths remain valid.

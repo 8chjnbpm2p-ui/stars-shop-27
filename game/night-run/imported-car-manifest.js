@@ -219,5 +219,27 @@ export const importedCarManifest=Object.freeze({
       "1": "assets/imported/challenger/lod1.nrmesh.json.gz",
       "2": "assets/imported/challenger/lod2.nrmesh.json.gz"
     }
+  },
+  "aventador": {
+    "author": "Arion Digital",
+    "license": "CC-BY-4.0",
+    "source": "https://sketchfab.com/3d-models/lamborghini-aventador-888e37a3641d4f7b94bc1a39396e2441",
+    "attribution": "Lamborghini Aventador by Arion Digital, CC BY 4.0. Adapted vertex colors from author atlas, paint material classification and offline LOD conversion.",
+    "lods": {
+      "0": "assets/imported/aventador/lod0.nrmesh.json.gz",
+      "1": "assets/imported/aventador/lod1.nrmesh.json.gz",
+      "2": "assets/imported/aventador/lod2.nrmesh.json.gz"
+    }
+  },
+  "p1": {
+    "author": "hartwelkisaka; optimized derivative by freaxnx01",
+    "license": "CC-BY-4.0",
+    "source": "https://sketchfab.com/3d-models/mclaren-p1-e791b5aee5c6497c83994f4e5f1db84b",
+    "attribution": "McLaren P1 by hartwelkisaka, CC BY 4.0. Uses attributed derivative by freaxnx01 (https://github.com/freaxnx01/game-rhyflitzer/blob/main/assets/mclaren.LICENSE.md); decompressed, converted, paint roles and optimized LODs.",
+    "lods": {
+      "0": "assets/imported/p1/lod0.nrmesh.json.gz",
+      "1": "assets/imported/p1/lod1.nrmesh.json.gz",
+      "2": "assets/imported/p1/lod2.nrmesh.json.gz"
+    }
   }
 });

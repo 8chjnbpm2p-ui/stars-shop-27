@@ -1,8 +1,8 @@
 // Same-origin loader for offline-converted, licensed meshes. No arbitrary
 // remote GLB parsing, third-party network traffic, or browser mesh decimation.
 import * as T from '../../game2/three.module.js';
-import {paintColorFor} from './paint-palette.js?v=38';
-import {importedCarManifest} from './imported-car-manifest.js?v=38';
+import {paintColorFor} from './paint-palette.js?v=39';
+import {importedCarManifest} from './imported-car-manifest.js?v=39';
 export const importedRoles=Object.freeze(['coat','glass','carbon','flat','rubber','alloy','trim','interior','lens','light']);
 export const importedBudgets=Object.freeze([4500,18000,48000]);
 const roleSet=new Set(importedRoles),cache=new Map(),pending=new Map(),failed=new Set();
@@ -102,7 +102,7 @@ export function preloadImportedVehicle(id,lod){
               total+=value.byteLength;if(total>9000000){await reader.cancel();throw Error('Inflated mesh over budget')}chunks.push(value)}
             body=await new Blob(chunks).text();
           }else{
-            const {gunzipSync}=await import('./vendor/fflate.js?v=38');
+            const {gunzipSync}=await import('./vendor/fflate.js?v=39');
             const decoded=gunzipSync(bytes);if(decoded.length>9000000)throw Error('Inflated mesh over budget');
             body=new TextDecoder().decode(decoded);
           }

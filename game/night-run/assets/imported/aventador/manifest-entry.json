@@ -1,0 +1,13 @@
+{
+  "aventador": {
+    "author": "Arion Digital",
+    "license": "CC-BY-4.0",
+    "source": "https://sketchfab.com/3d-models/lamborghini-aventador-888e37a3641d4f7b94bc1a39396e2441",
+    "attribution": "Lamborghini Aventador by Arion Digital, CC BY 4.0. Adapted vertex colors from author atlas, paint material classification and offline LOD conversion.",
+    "lods": {
+      "0": "assets/imported/aventador/lod0.nrmesh.json.gz",
+      "1": "assets/imported/aventador/lod1.nrmesh.json.gz",
+      "2": "assets/imported/aventador/lod2.nrmesh.json.gz"
+    }
+  }
+}

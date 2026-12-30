@@ -270,3 +270,7 @@ div.nr-health .nr-heart[data-alive=false]:not(.shatter) .heart-full{opacity:0}
 .nr-race-load-line i{display:block;width:38%;height:100%;border-radius:6px;background:linear-gradient(90deg,transparent,#48edff,#ffca19,transparent);animation:nr-race-slide 1.15s ease-in-out infinite}
 @keyframes nr-race-spin{to{transform:rotate(360deg)}}@keyframes nr-race-slide{from{transform:translateX(-100%)}to{transform:translateX(265%)}}
 @media(prefers-reduced-motion:reduce){.nr-race-spinner,.nr-race-load-line i{animation:none}}
+
+/* A defeated friend-racer remains connected; the waiting control is wide and visibly inactive. */
+.result-actions.friend-result{grid-template-columns:repeat(2,minmax(0,1fr))}
+.friend-result #roomAgain:disabled{opacity:.64;cursor:default}

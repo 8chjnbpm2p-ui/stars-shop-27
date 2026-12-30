@@ -71,7 +71,7 @@ export class NightRunOnline{
     this.vehicle=vehicle;this.condition=condition;
     this.onEvent=onEvent;this.ws=null;this.timer=0;this.pingTimer=0;this.pending=null;
     this.id=null;this.code=null;this.track=null;this.role=null;this.phase='idle';this.players=[];
-    this.last=0;this.finished=false;this.targetId=null;this.pursuitRevision=0;
+    this.last=0;this.finished=false;this.targetId=null;this.pursuitRevision=0;this.rematch=false;
   }
   emit(e){try{this.onEvent(e)}catch(err){console.error('Night Run callback failed',err)}}
   acceptPursuit(msg){
@@ -108,7 +108,7 @@ export class NightRunOnline{
         if(this.ws!==ws)return;
         const raw=initData();
         if(!raw){fail('Открой игру через Telegram заново.','auth');return}
-        this.send({type:'auth',initData:raw,mode,vehicle:this.vehicle,condition:this.condition,...(mode==='join'?{code:arg}:{track:arg})});
+        this.send({type:'auth',initData:raw,mode,vehicle:this.vehicle,condition:this.condition,rematch:true,...(mode==='join'?{code:arg}:{track:arg})});
       };
       ws.onmessage=e=>{
         if(this.ws!==ws||typeof e.data!=='string')return;
@@ -118,7 +118,7 @@ export class NightRunOnline{
         if(msg.type==='room'){
           if(!trackValid(msg.track)||!Array.isArray(msg.players)||!['host','guest'].includes(msg.role))return;
           this.id=msg.id;this.code=msg.code;this.track=msg.track;this.role=msg.role;
-          this.players=msg.players;this.phase=msg.phase;
+          this.players=msg.players;this.phase=msg.phase;this.rematch=msg.rematch===true;
           const pending=this.pending;
           if(pending){
             clearTimeout(this.timer);this.timer=0;this.pending=null;
@@ -128,7 +128,7 @@ export class NightRunOnline{
           this.emit(msg);
         }else if(msg.type==='start'){
           if(!trackValid(msg.track)||!Number.isFinite(msg.startAt)||!Number.isFinite(msg.serverNow))return;
-          this.phase='run';this.finished=false;this.last=0;
+          this.phase='run';this.finished=false;this.last=0;this.track=msg.track;
           // Use relative server time rather than trusting device wall clock.
           const delayMs=Math.min(3000,Math.max(0,msg.startAt-msg.serverNow));
           // Start repeats the initial target as fallback. Retain any newer
@@ -140,7 +140,7 @@ export class NightRunOnline{
         }else if(msg.type==='pursuit'){
           if(this.acceptPursuit(msg))this.emit(msg);
         }else if(msg.type==='result'){
-          this.phase='end';this.emit(msg);
+          this.phase='end';this.rematch=msg.rematch===true;this.emit(msg);
         }else if(msg.type==='peer'||msg.type==='ranked'||msg.type==='ranking-error'){
           this.emit(msg);
         }else if(msg.type==='error'){
@@ -154,7 +154,7 @@ export class NightRunOnline{
       ws.onerror=()=>{if(this.ws===ws&&this.pending)fail(errorText)};
       ws.onclose=()=>{
         if(this.ws!==ws)return;
-        const pending=this.pending,wasEnd=this.phase==='end';
+        const pending=this.pending,wasEnd=this.phase==='end'&&!this.rematch;
         this.ws=null;this.pending=null;this.phase='idle';this.targetId=null;this.pursuitRevision=0;
         clearTimeout(this.timer);clearInterval(this.pingTimer);this.timer=this.pingTimer=0;
         if(pending)pending.reject(Error(errorText));
@@ -167,6 +167,7 @@ export class NightRunOnline{
     try{this.ws.send(JSON.stringify(packet));return true}catch{return false}
   }
   start(){return this.role==='host'&&this.phase==='wait'&&this.players.length===2&&this.send({type:'start'})}
+  chooseTrack(track){return this.rematch&&this.role==='host'&&this.phase==='wait'&&trackValid(track)&&this.send({type:'track',track})}
   update(race){
     if(this.phase!=='run'||this.finished||!race||race.done||race.id!==this.track)return false;
     const now=performance.now();if(now-this.last<125)return false;
@@ -183,7 +184,7 @@ export class NightRunOnline{
   }
   close(){
     const ws=this.ws,pending=this.pending;
-    this.ws=null;this.pending=null;this.phase='idle';this.players=[];this.role=null;this.track=null;this.id=null;this.code=null;this.targetId=null;this.pursuitRevision=0;
+    this.ws=null;this.pending=null;this.phase='idle';this.players=[];this.role=null;this.track=null;this.id=null;this.code=null;this.targetId=null;this.pursuitRevision=0;this.rematch=false;
     clearTimeout(this.timer);clearInterval(this.pingTimer);this.timer=this.pingTimer=0;
     if(pending)pending.reject(Error('Соединение отменено.'));
     if(ws){ws.onclose=ws.onopen=ws.onmessage=ws.onerror=null;try{ws.close()}catch{}}

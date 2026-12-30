@@ -80,6 +80,7 @@ class NightRunTest(unittest.IsolatedAsyncioTestCase):
         await host.send_json({"type":"finish","d":18,"x":1.8,"speed":30,"time":.6,"done":"caught"})
         result=await self.packet(host,"result")
         self.assertEqual(result["winner"],h["id"])
+        self.assertFalse(result["rematch"]) # old clients retain one-race behavior
         await self.packet(host,"ranked")
         for track,num in [(0,0),(1,0),(2,2)]:
             resp=await self.client.get('/api/game/night-run/leaderboard/'+str(track),headers={**self.header,"X-Telegram-Init-Data":"one"})
@@ -92,6 +93,51 @@ class NightRunTest(unittest.IsolatedAsyncioTestCase):
         unauth=await self.client.get('/api/game/night-run/leaderboard/2',headers=self.header)
         self.assertEqual(unauth.status,401)
         await host.close();await guest.close()
+    async def test_rematch_same_room_and_new_track_after_elimination(self):
+        host = await self.ws({"initData":"one", "mode":"create", "track":2, "rematch":True})
+        first = await self.packet(host,"room")
+        guest = await self.ws({"initData":"two", "mode":"join", "code":first["code"], "rematch":True})
+        h = await self.packet(host,"room"); g = await self.packet(guest,"room")
+        self.assertTrue(h["rematch"] and g["rematch"])
+        await host.send_json({"type":"start"})
+        start = await self.packet(host,"start"); await self.packet(guest,"start")
+        await asyncio.sleep(3.55)
+        # Host crashes while the guest is still running. Neither socket leaves.
+        await host.send_json({"type":"finish","d":12,"x":1.8,"speed":25,"time":.5,"done":"caught"})
+        self.assertEqual((await self.packet(guest,"peer"))["player"]["done"],"caught")
+        await self.packet(host,"ranked")
+        await guest.send_json({"type":"progress","d":18,"x":5.4,"speed":30,"time":.6,"done":""})
+        self.assertEqual((await self.packet(host,"peer"))["player"]["d"],18)
+        await guest.send_json({"type":"finish","d":20,"x":5.4,"speed":30,"time":.7,"done":"caught"})
+        for ws in (host,guest):
+            end = await self.packet(ws,"result")
+            self.assertTrue(end["rematch"])
+            self.assertEqual(end["winner"],g["id"])
+            room = await self.packet(ws,"room")
+            self.assertEqual((room["code"],room["phase"],len(room["players"])),(first["code"],"wait",2))
+        # Guest cannot change the room map; host can, without reconnecting.
+        await guest.send_json({"type":"track","track":7})
+        await host.send_json({"type":"track","track":4})
+        for ws in (host,guest):
+            room=await self.packet(ws,"room")
+            self.assertEqual(room["track"],4)
+            self.assertEqual(room["code"],first["code"])
+        await host.send_json({"type":"start"})
+        for ws in (host,guest):
+            next_start=await self.packet(ws,"start")
+            self.assertEqual(next_start["track"],4)
+            self.assertGreater(next_start["revision"],start["revision"])
+        await asyncio.sleep(3.55)
+        # Prior finish/distance state was reset; smaller distances are valid.
+        await guest.send_json({"type":"progress","d":2,"x":5.4,"speed":10,"time":.3,"done":""})
+        self.assertEqual((await self.packet(host,"peer"))["player"]["d"],2)
+        await guest.send_json({"type":"finish","d":4,"x":5.4,"speed":15,"time":.4,"done":"caught"})
+        await host.send_json({"type":"finish","d":6,"x":1.8,"speed":20,"time":.5,"done":"caught"})
+        for ws in (host,guest):
+            self.assertEqual((await self.packet(ws,"result"))["winner"],h["id"])
+            self.assertEqual((await self.packet(ws,"room"))["code"],first["code"])
+        await guest.close(); await host.close()
+
     async def test_solo_and_validation(self):
         solo=await self.ws({"initData":"one","mode":"solo","track":0})
         r=await self.packet(solo,"room");self.assertEqual(len(r["players"]),1)

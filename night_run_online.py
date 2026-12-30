@@ -525,22 +525,39 @@ def install_night_run(app, verify, allowed_origin, public_key, store):
         for p in sorted(room["players"].values(), key=lambda p: p["role"] != "guest"):
             await send(p["ws"], {"type": "room", "code": room["code"], "track": room["track"],
                                  "role": p["role"], "id": p["id"], "phase": room["phase"], "players": players,
-                                 "condition": room["condition"]})
+                                 "condition": room["condition"], "rematch": can_rematch(room)})
 
-    def new_player(ws, user, role, vehicle):
+    def can_rematch(room):
+        return (room["mode"] == "create" and len(room["players"]) == 2
+                and all(p["rematch"] and p["connected"] and not p["ws"].closed
+                        for p in room["players"].values()))
+
+    def reset_player(player):
+        player.update(finished=False, saved=False, last_progress=0.0, invalid=0,
+                      state={"id": player["id"], "name": player["name"], "role": player["role"],
+                             "d": 0., "x": 5.4 if player["role"] == "guest" else 1.8,
+                             "speed": 0., "time": 0., "done": ""})
+
+    def new_player(ws, user, role, vehicle, rematch=False):
         uid = user['id']
         rid = racer_id(uid)
         # The lobby stays pseudonymous; public display names are for rankings.
         name = racer_name(rid)
         return {"id": rid, "uid": uid, "name": name, "identity": public_identity(user), "role": role, "ws": ws,
-                "vehicle": vehicle_view(vehicle), "finished": False, "last_progress": 0.0, "invalid": 0,
+                "vehicle": vehicle_view(vehicle), "finished": False, "saved": False,
+                "connected": True, "rematch": rematch, "last_progress": 0.0, "invalid": 0,
                 "state": {"id": rid, "name": name, "role": role,
-                          "d": 0., "x": 1.8 if role == "guest" else -1.8, "speed": 24., "time": 0., "done": ""}}
+                          "d": 0., "x": 5.4 if role == "guest" else 1.8, "speed": 0., "time": 0., "done": ""}}
 
     async def begin(room):
         # Reserve start synchronously. In friend races send the initial pursuit
         # before the countdown begins, so both clients already know their role.
         room["phase"] = "starting"
+        room["created"] = time.monotonic()
+        room["result_sent"] = False
+        room["target_id"] = None  # preserve monotonic pursuit_revision across races
+        for player in room["players"].values():
+            reset_player(player)
         initial = pursuit_update(room)
         if initial:
             await publish(room, initial)
@@ -566,6 +583,16 @@ def install_night_run(app, verify, allowed_origin, public_key, store):
         except Exception as exc:
             LOGGER.warning("Night Run record could not be saved (%s)", type(exc).__name__)
             await send(player["ws"], {"type": "ranking-error", "message": "Leaderboard unavailable"})
+
+    async def reopen_room(room):
+        # Do not let a new race change track/player state until both scores are
+        # persisted and the preceding result was delivered to both clients.
+        if (room["phase"] != "end" or not room.get("result_sent") or not can_rematch(room)
+                or not all(p["saved"] for p in room["players"].values())):
+            return
+        room["phase"] = "wait"
+        room["created"] = time.monotonic()
+        await room_state(room)
 
     async def relay(request):
         if request.headers.get("Origin") != allowed_origin:
@@ -622,7 +649,7 @@ def install_night_run(app, verify, allowed_origin, public_key, store):
                 code = "NR" + secrets.token_hex(4).upper()
                 while code in rooms:
                     code = "NR" + secrets.token_hex(4).upper()
-                player = new_player(ws, user, "host", auth.get("vehicle"))
+                player = new_player(ws, user, "host", auth.get("vehicle"), auth.get("rematch") is True)
                 condition = auth.get("condition")
                 if condition not in ("day", "sunset", "night", "rain"):
                     condition = "auto"
@@ -640,7 +667,7 @@ def install_night_run(app, verify, allowed_origin, public_key, store):
                     await error(ws, "full", "Комната уже заполнена.")
                     return ws
                 room = candidate
-                player = new_player(ws, user, "guest", auth.get("vehicle"))
+                player = new_player(ws, user, "guest", auth.get("vehicle"), auth.get("rematch") is True)
                 room["players"][player["id"]] = player
             else:
                 await error(ws, "mode", "Неизвестный режим.")
@@ -680,6 +707,11 @@ def install_night_run(app, verify, allowed_origin, public_key, store):
                         await error(ws, "waiting", "Сначала дождись друга.")
                     else:
                         await begin(room)
+                elif kind == "track" and room["phase"] == "wait" and player["role"] == "host":
+                    selected = track_id(packet.get("track"))
+                    if selected is not None and can_rematch(room):
+                        room["track"] = selected
+                        await room_state(room)
                 elif kind in ("progress", "finish") and room["phase"] == "run":
                     finish = kind == "finish"
                     if not finish and now - player["last_progress"] < .08:
@@ -710,15 +742,20 @@ def install_night_run(app, verify, allowed_origin, public_key, store):
                     if change:
                         await publish(room, change)
                     if result:
+                        result["rematch"] = can_rematch(room)
                         await publish(room, result)
+                        room["result_sent"] = True
                     if finish:
                         await save_result(room, player)
+                        player["saved"] = True
+                        await reopen_room(room)
                 elif kind == "leave":
                     break
         except (asyncio.TimeoutError, ConnectionError):
             pass
         finally:
             if room and player:
+                player["connected"] = False
                 if room["phase"] == "wait" and player["role"] == "guest":
                     room["players"].pop(player["id"], None)
                     if room["players"]:

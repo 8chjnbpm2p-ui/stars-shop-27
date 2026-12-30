@@ -1,8 +1,8 @@
-import {pad,vehicle,rasterCar} from './race-model.js?v=39';
-import {limit,randomSource,bend,roadRot,rise,landmarkAt} from './sim.js?v=39';
-import {paletteFor} from './map-palette.js?v=39';
-import {plans} from './coachwork.js?v=39';
-import {getCar} from './car-catalog.js?v=39';
+import {pad,vehicle,rasterCar} from './race-model.js?v=40';
+import {limit,randomSource,bend,roadRot,rise,landmarkAt} from './sim.js?v=40';
+import {paletteFor} from './map-palette.js?v=40';
+import {plans} from './coachwork.js?v=40';
+import {getCar} from './car-catalog.js?v=40';
 
 export const neon=['#24dcff','#fb3679','#ffad43','#63a5ff','#b37bff','#2bf5cc'];
 export function haze(c,x,y,rx,ry,col,a=1){

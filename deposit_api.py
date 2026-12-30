@@ -1,19 +1,5 @@
-"""Balance top-up API and admin Telegram callbacks for Mini App."""
+"""Balance top-up tables for Mini App deposits."""
 from __future__ import annotations
-
-import logging
-import secrets
-from datetime import datetime, timedelta, timezone
-
-from aiohttp import web
-from telegram import InlineKeyboardButton, InlineKeyboardMarkup, Update
-from telegram.ext import CallbackQueryHandler, ContextTypes
-
-logger = logging.getLogger(__name__)
-
-DEPOSIT_TTL_SEC = 600
-DEPOSIT_MIN = 1000
-DEPOSIT_MAX = 1_000_000
 
 
 def ensure_deposit_tables(conn):

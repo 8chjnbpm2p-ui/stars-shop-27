@@ -55,6 +55,12 @@
     const [cmd,arg]=raw.includes(":")?[raw.slice(0,raw.indexOf(":")),raw.slice(raw.indexOf(":")+1)]:[raw,""];
     const id=arg;
     if(cmd==="practice-copy"){void copyPractice(target);return}
+    if(cmd==="practice-amount"){
+      const input=modal.querySelector("#practiceAmount");
+      const value=Number(arg);
+      if(input&&amountPresets.includes(value))syncAmount(input,value);
+      return;
+    }
     run(async()=>{
       busy=true;try{
         if(cmd==="close"){modal.close();return}
@@ -72,14 +78,19 @@
       finally{busy=false}
     });
   });
+  modal.addEventListener("input",e=>{
+    if(e.target.id==="practiceAmount")syncAmount(e.target);
+  });
   modal.addEventListener("submit",e=>{
     e.preventDefault();
     if(e.target.id==="practiceSettings"||e.target.id==="practiceCreate"){
       const admin=e.target.id==="practiceSettings";
+      const amountInput=admin?null:modal.querySelector("#practiceAmount");
+      if(!admin&&(!amountInput||!syncAmount(amountInput))){amountInput?.reportValidity();return;}
       run(async()=>{
         try{
           if(admin)await depositApi("/settings",{details:modal.querySelector("#practiceDetails").value});
-          else await depositApi("/create",{amount:Number(modal.querySelector("#practiceAmount").value)});
+          else await depositApi("/create",{amount:readAmount(amountInput)});
           await practice(admin?"admin":"buyer",admin?"Реквизиты сохранены на сервере.":"");
         }catch(err){await practice(admin?"admin":"buyer",err.message)}
       });

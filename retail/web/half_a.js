@@ -128,6 +128,43 @@
       setTimeout(()=>{if(target.isConnected)target.textContent=t("Скопировать","Nusxalash")},1800);
     }else if(status)status.textContent=t("Не удалось скопировать. Выделите текст вручную.","Nusxalab bo‘lmadi. Matnni qo‘lda belgilang.");
   }
+  const amountPresets=[10000,50000,100000,200000,500000,1000000];
+  const formatAmount=value=>String(value).replace(/\B(?=(\d{3})+(?!\d))/g," ");
+  const readAmount=input=>Number(input.value.replace(/\s/g,""));
+  function amountForm(){
+    return `<form id="practiceCreate">
+      <label>${t("Сумма (сум)","Summa (so‘m)")}
+        <input id="practiceAmount" type="text" inputmode="numeric" autocomplete="off" value="100 000" required>
+      </label>
+      <div aria-label="${t("Быстрый выбор суммы","Summani tez tanlash")}" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:4px 0 8px">
+        ${amountPresets.map(value=>`<button type="button" data-mini="practice-amount:${value}" aria-pressed="${value===100000}" class="s27wallet-close ${value===100000?"":"mwLite"}" style="font-size:13px;white-space:nowrap;padding:11px 3px;min-width:0">${formatAmount(value)}</button>`).join("")}
+      </div>
+      <button class="s27wallet-close" type="submit">${t("Продолжить","Davom etish")}</button>
+    </form>`;
+  }
+  function syncAmount(input, preset){
+    const raw=preset===undefined?input.value.replace(/\s/g,""):String(preset);
+    const caret=input.selectionStart??input.value.length;
+    const digitsBefore=input.value.slice(0,caret).replace(/\s/g,"").length;
+    const numeric=/^\d+$/.test(raw);
+    if(numeric){
+      input.value=formatAmount(raw);
+      if(preset===undefined){
+        let pos=0,count=0;
+        while(pos<input.value.length&&count<digitsBefore){if(input.value[pos]!==" ")count++;pos++}
+        input.setSelectionRange(pos,pos);
+      }
+    }
+    const value=numeric?Number(raw):NaN;
+    const valid=Number.isSafeInteger(value)&&value>=1000&&value<=1000000&&value%1000===0;
+    input.setCustomValidity(input.value&&!valid?t("Введите сумму от 1 000 до 1 000 000, кратную 1 000.","1 000 dan 1 000 000 gacha, 1 000 ga karrali summa kiriting."):"");
+    modal.querySelectorAll('[data-mini^="practice-amount:"]').forEach(button=>{
+      const selected=valid&&Number(button.dataset.mini.split(":")[1])===value;
+      button.setAttribute("aria-pressed",String(selected));
+      button.classList.toggle("mwLite",!selected);
+    });
+    return valid;
+  }
   function renderDeposit(view,s,message){
     clearInterval(practiceTick);
     const w=s.waiting||(s.orders||[]).find(o=>o.status==="waiting");
@@ -145,7 +182,7 @@
       const expiresAt=w?(Date.parse(w.expires_at||w.expiresAt)||0):0;
       body='<div class="s27wallet-hero"><small>Баланс</small><strong>'+esc(moneyUZS(s.balance||0))+'</strong></div>'+
        (w?'<h3>Ожидание оплаты</h3>'+waitingCard(w)+
-        btn("practice-submit:"+w.id,"Я оплатил"):'<form id="practiceCreate"><label>Сумма (сум)<input id="practiceAmount" type="number" min="1000" max="1000000" step="1000" inputmode="numeric" value="100000" required></label><button class="s27wallet-close" type="submit">Продолжить</button></form>')+
+        btn("practice-submit:"+w.id,"Я оплатил"):amountForm())+
        '<h3>Мои заявки</h3>'+history(s.orders||[],false);
     }
     show(t("Пополнение баланса","Balansni to‘ldirish"),top+(message?'<p role="status">'+esc(message)+'</p>':"")+body+btn("wallet","Назад",true));

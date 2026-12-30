@@ -241,5 +241,38 @@ export const importedCarManifest=Object.freeze({
       "1": "assets/imported/p1/lod1.nrmesh.json.gz",
       "2": "assets/imported/p1/lod2.nrmesh.json.gz"
     }
+  },
+  "m4": {
+    "author": "SRT Performance",
+    "license": "CC-BY-4.0",
+    "source": "https://sketchfab.com/3d-models/bmw-m4-competition-m-package-5c0a2dafb1ad408d9fc9eeef9aee531b",
+    "attribution": "BMW M4 Competition M Package by SRT Performance, CC BY 4.0. Attributed original source copy https://github.com/lukaizj/car-mod-saas/blob/main/public/models/ATTRIBUTION.md. Adapted paint and LODs, separable badges omitted.",
+    "lods": {
+      "0": "assets/imported/m4/lod0.nrmesh.json.gz",
+      "1": "assets/imported/m4/lod1.nrmesh.json.gz",
+      "2": "assets/imported/m4/lod2.nrmesh.json.gz"
+    }
+  },
+  "civic": {
+    "author": "shindedhirendra780",
+    "license": "CC-BY-4.0",
+    "source": "https://sketchfab.com/3d-models/honda-civic-type-r-770a5c9b025449f59769d8cd27d915bb",
+    "attribution": "Honda Civic Type-R by shindedhirendra780, CC BY 4.0. Adapted paint roles, per-object LOD simplification and separable badges omitted.",
+    "lods": {
+      "0": "assets/imported/civic/lod0.nrmesh.json.gz",
+      "1": "assets/imported/civic/lod1.nrmesh.json.gz",
+      "2": "assets/imported/civic/lod2.nrmesh.json.gz"
+    }
+  },
+  "huracan": {
+    "author": "SDC PERFORMANCE",
+    "license": "CC-BY-4.0",
+    "source": "https://sketchfab.com/3d-models/huracan-black-panthertm-f61f211f21c442e68fb4a1fc0cc0d6ea",
+    "attribution": "Huracan Black-Panther by SDC PERFORMANCE, CC BY 4.0. Adapted paint roles and per-object LOD simplification.",
+    "lods": {
+      "0": "assets/imported/huracan/lod0.nrmesh.json.gz",
+      "1": "assets/imported/huracan/lod1.nrmesh.json.gz",
+      "2": "assets/imported/huracan/lod2.nrmesh.json.gz"
+    }
   }
 });

@@ -138,3 +138,11 @@ Challenger, R8 and Huracán remain on their previous models pending further visu
 ## Imported garage thumbnails
 
 Every installed mesh also includes a same-origin `assets/imported/<id>/preview.webp`, 400×260 transparent, generated from that exact model's showroom LOD and factory paint from a front three-quarter angle. The thumbnail is generated offline, not from the older procedural vehicle. Serve the repository locally and use `tools/night-run-meshopt/thumbnail-build.html` with `window.renderThumb(id)` to rebuild a preview. A selected imported model displays only its own preview while the showroom mesh is loading.
+
+## v44 reviewed models
+
+- Honda Civic Type-R: [shindedhirendra780](https://sketchfab.com/3d-models/honda-civic-type-r-770a5c9b025449f59769d8cd27d915bb), CC BY 4.0, original source SHA-256 `60138235dfa65d02f81697ca43a0fb0ccd6c1f671aac370c1d5e041b03bb9f8a`. The author describes the original as a Blender model for games and personal projects. Per-object LODs, body paint and wheel classifications: 4,288 / 17,846 / 43,521 triangles.
+- BMW M4 Competition M Package: SRT Performance, CC BY 4.0, [archived attribution and file integrity](https://github.com/lukaizj/car-mod-saas/blob/main/public/models/ATTRIBUTION.md), original GLB SHA-256 `913ac951ba2645777c91393b86aed2def2433a807e57e626b203908aa474b8fb`. Adapted paint and material roles; separable badges omitted. LODs inspected in WebGL garage.
+- Lamborghini Huracán Black-Panther widebody: [SDC PERFORMANCE](https://sketchfab.com/3d-models/huracan-black-panthertm-f61f211f21c442e68fb4a1fc0cc0d6ea), CC BY 4.0, original GLB SHA-256 `948a7f101398ffa0e2b44d9690f66455bdbbe6aa19a8b3a93b987e20d879cbf6`. Artist's custom-body work, recolorable coat and dark rubber, deterministic LODs 4,316 / 17,434 / 44,813 triangles.
+
+All three models were reviewed from six angles in the WebGL garage. Existing vehicle ids, economy and physics remain unchanged.

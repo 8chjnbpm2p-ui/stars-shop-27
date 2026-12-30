@@ -1,4 +1,4 @@
-import {Race,limit} from './sim.js?v=42';
+import {Race,limit} from './sim.js?v=44';
 
 // A renderer-only reconstruction. The existing relay supplies authoritative
 // position, speed, time and the other player's car. It does NOT send NPCs,

@@ -99,16 +99,31 @@
     const initials=name.trim().split(/\s+/).slice(0,2).map(x=>Array.from(x)[0]||"").join("").toUpperCase()||"@";
     return `<div class="s27-tg-profile"><span class="s27-tg-profile-avatar">${photo?`<img data-avatar-fallback="${recipientAvatar("tg")}" src="${esc(photo)}" alt="" referrerpolicy="no-referrer">`:esc(initials)}</span><div class="s27-tg-profile-text"><b>${esc(name)}</b><small>@${esc(nick)}</small></div><span class="s27-tg-profile-badge">${tgProfile?t("Найден","Topildi"):t("Ваш профиль","Profilingiz")}</span></div>`;
   }
+  function telegramProducts(){
+    const groups=new Set([...cart.keys()].map(k=>catalog.get(k)).filter(x=>x.cat==="tg").map(x=>x.group));
+    return {stars:groups.has("Stars"),premium:groups.has("Подписка")};
+  }
+  function premiumNotice(){
+    if(!telegramProducts().premium)return "";
+    const own=window.Telegram?.WebApp?.initDataUnsafe?.user;
+    if(ownTelegramProfile()&&own?.is_premium===true)return t("У этого аккаунта уже есть Premium. Подарочная подписка может быть недоступна до окончания текущей.","Bu akkauntda Premium bor. Sovg‘a obunasi joriy obuna tugamaguncha mavjud bo‘lmasligi mumkin.");
+    return t("Если у получателя уже активен Premium, подарочная подписка может не активироваться до его окончания. Проверка ника не подтверждает доступность подписки.","Qabul qiluvchida Premium faol bo‘lsa, sovg‘a obunasi u tugamaguncha faollashmasligi mumkin. Username tekshiruvi obuna mavjudligini tasdiqlamaydi.");
+  }
   function telegramCheckMarkup(){
-    return `<div class="s27-tg-recipient-profile" data-tg-recipient-profile>${telegramProfileMarkup()}</div>
+    const types=telegramProducts();
+    return `<div class="s27-tg-product-tags">${types.stars?`<span class="s27-tg-product-tag stars"><img src="./design/amber/art/s0.webp" alt="">Stars</span>`:""}${types.premium?`<span class="s27-tg-product-tag premium"><img src="./retail/web/premium-3.webp" alt="">Premium</span>`:""}</div>
+      <div class="s27-tg-recipient-caption"><strong>${t("Получатель","Qabul qiluvchi")}</strong>${types.stars&&types.premium?`<small>${t("Один аккаунт для Stars и Premium","Stars va Premium uchun bitta akkaunt")}</small>`:""}</div>
+      <div class="s27-tg-recipient-profile" data-tg-recipient-profile>${telegramProfileMarkup()}</div>
       <div class="s27-tg-recipient-input"><label for="s27CartTelegramName">${t("Имя пользователя","Foydalanuvchi nomi")}</label>
       <div class="s27-tg-check-row"><input id="s27CartTelegramName" data-recipient="username" inputmode="text" maxlength="33" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="username" value="${esc(recipient.username||"")}"><button type="button" class="s27-tg-check-btn" data-tg-recipient-check ${tgCheckBusy?"disabled":""}>${tgCheckBusy?t("Проверяем…","Tekshirilmoqda…"):t("Проверить","Tekshirish")}</button></div>
-      <small data-tg-check-message role="status" ${tgCheckError?'data-error="true"':""}>${esc(tgCheckMessage)}</small></div>`;
+      <small data-tg-check-message role="status" ${tgCheckError?'data-error="true"':""}>${esc(tgCheckMessage)}</small></div>
+      ${types.premium?`<div class="s27-premium-note" data-premium-note><span aria-hidden="true">!</span><div><b>Premium</b><small data-premium-note-text>${esc(premiumNotice())}</small></div></div>`:""}`;
   }
   function paintTelegramCheck(){
     const profile=cartPanel?.querySelector("[data-tg-recipient-profile]");if(profile)profile.innerHTML=telegramProfileMarkup();
     const status=cartPanel?.querySelector("[data-tg-check-message]");if(status){status.textContent=tgCheckMessage;status.dataset.error=String(tgCheckError);}
     const button=cartPanel?.querySelector("[data-tg-recipient-check]");if(button){button.disabled=tgCheckBusy;button.textContent=tgCheckBusy?t("Проверяем…","Tekshirilmoqda…"):t("Проверить","Tekshirish");}
+    const premium=cartPanel?.querySelector("[data-premium-note-text]");if(premium)premium.textContent=premiumNotice();
   }
   function resetTelegramCheck(){
     if(tgLookupName!==tgName(recipient.username)){
@@ -154,7 +169,7 @@
         ${remember?`<small class="s27-recipient-hint" data-recipient-hint="${cat}">${remembered[cat]?t("ID сохранён на этом устройстве","ID ushbu qurilmada saqlandi"):t("ID запомнится на этом устройстве","ID ushbu qurilmada saqlanadi")}</small>`:""}
       </section>`;
     }).join("");
-    return groups?`<div class="mwItem s27-cart-recipient"><div class="s27-recipient-heading"><span class="s27-recipient-person" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="3.5"/><path d="M5 20v-1a7 7 0 0 1 14 0v1"/></svg></span><div><strong>${t("Получатель","Qabul qiluvchi")}</strong><small>${t("Проверьте данные перед оплатой","To‘lovdan oldin ma’lumotlarni tekshiring")}</small></div></div>${groups}</div>`:"";
+    return groups?`<div class="mwItem s27-cart-recipient">${groups}</div>`:"";
   }
   function checkoutId(){
     let id="";try{id=sessionStorage.getItem(requestKey)||""}catch{}

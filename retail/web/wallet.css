@@ -226,3 +226,20 @@ html[data-appearance=dark] #mwOrders .s27-recipient-group{--rec-color:#ebd9ab;--
 html.s27-recipient-editing #orderPanel:not(.hidden) .s27-cart-summary,
 html.s27-recipient-editing:has(#orderPanel:not(.hidden)) .bottom-nav{display:none!important}
 html.s27-recipient-editing #s27CartPanel:has(.s27-cart-summary){padding-bottom:16px!important}
+
+/* Category-first recipient layout, with a clear shared Telegram recipient. */
+#mwOrders .s27-cart-recipient{display:grid;gap:12px;padding:0;border:0;background:transparent;box-shadow:none}
+#mwOrders .s27-cart-recipient .s27-recipient-group{padding:13px;gap:12px;border-radius:18px}
+#mwOrders .s27-tg-product-tags{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+#mwOrders .s27-tg-product-tag{display:inline-flex;align-items:center;gap:6px;padding:5px 9px 5px 5px;border-radius:11px;font-size:12px;font-weight:700;line-height:1;background:#fff1c5;color:#805b10;border:1px solid #f1dba3}
+#mwOrders .s27-tg-product-tag.premium{background:#efeaff;border-color:#ddd1fb;color:#6951a6}
+#mwOrders .s27-tg-product-tag img{width:22px;height:22px;object-fit:contain}
+#mwOrders .s27-tg-recipient-caption{display:grid;gap:3px;min-width:0}
+#mwOrders .s27-tg-recipient-caption strong{font-size:14px;line-height:1.2}
+#mwOrders .s27-tg-recipient-caption small{font-size:11px;line-height:1.3}
+#mwOrders .s27-premium-note{display:flex;align-items:flex-start;gap:8px;padding:10px;background:#f6f0ff;border:1px solid #e4d8fb;border-radius:12px;color:#674b9d}
+#mwOrders .s27-premium-note>span{display:grid;place-items:center;flex:0 0 22px;height:22px;border-radius:50%;background:#e2d6fc;color:#674b9d;font-weight:800;font-size:12px}
+#mwOrders .s27-premium-note>div{display:grid;gap:3px;min-width:0}
+#mwOrders .s27-premium-note b{font-size:12px}
+#mwOrders .s27-premium-note small{line-height:1.4;font-size:11px;color:inherit}
+html[data-appearance=dark] #mwOrders .s27-premium-note{background:#3b304c;color:#d8c6ff;border-color:#66527f}

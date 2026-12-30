@@ -5,10 +5,10 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#080d1d">
 <title>Night Run · Mirohodec</title>
-<link rel="stylesheet" href="./race.css?v=40">
-<link rel="stylesheet" href="./cockpit.css?v=40">
-<link rel="stylesheet" href="./studio.css?v=40">
-<link rel="stylesheet" href="./atlas.css?v=40">
+<link rel="stylesheet" href="./race.css?v=41">
+<link rel="stylesheet" href="./cockpit.css?v=41">
+<link rel="stylesheet" href="./studio.css?v=41">
+<link rel="stylesheet" href="./atlas.css?v=41">
 </head>
 <body data-mode="home">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -142,6 +142,10 @@
      <div class="keys"><span><kbd>←</kbd><kbd>→</kbd> <b data-l="turn"></b></span><span><kbd>SPACE</kbd> <b data-l="boost"></b></span><span><kbd>C</kbd> <b data-l="drift"></b></span></div>
    </div>
  </div>
+ <section id="spectator" class="layer" hidden aria-label="Режим наблюдения">
+   <div class="nr-spectate-top"><div class="nr-spectate-card"><span id="spectatorTitle"></span><strong id="spectatorCar"></strong><small id="spectatorSignal"></small></div><div class="nr-spectate-card nr-spectate-telemetry"><strong id="spectatorSpeed">—</strong><span id="spectatorDistance">—</span><span id="spectatorTime">—</span></div></div>
+   <div class="nr-spectate-bottom"><small id="spectatorHint"></small><div><button id="spectatorBack" class="soft"></button><button id="spectatorExit" class="soft"></button></div></div>
+ </section>
  <div id="count" hidden></div>
  <div id="panels" class="layer" hidden><section id="box" role="dialog" aria-modal="true" aria-labelledby="panelTitle"></section></div>
  <div id="lab" class="layer" hidden>
@@ -152,5 +156,5 @@
  </div>
 </main>
 <noscript>Включите JavaScript для игры.</noscript>
-<script type="module" src="./drive.js?v=40"></script>
+<script type="module" src="./drive.js?v=41"></script>
 </body></html>

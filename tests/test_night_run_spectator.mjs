@@ -1,0 +1,25 @@
+import assert from 'node:assert/strict';
+import {Race} from '../game/night-run/sim.js';
+import {createSpectatorScene,followSpectator} from '../game/night-run/spectator.js';
+const own=new Race(2,{carId:'matiz',playerNumber:1});
+own.d=12;own.time=.8;own.credits=25;own.done='caught';
+const spectator=createSpectatorScene(2,{carId:'r34',tuningVisuals:{paint:2}},2,'night');
+assert.notEqual(spectator,own);assert.equal(spectator.carId,'r34');assert.equal(spectator.playerNumber,2);assert.equal(spectator.tuningVisuals.paint,2);
+assert.equal(spectator.condition,'night');
+assert(!followSpectator(spectator,{d:NaN,x:3,speed:45,time:10},.016,0));
+assert(followSpectator(spectator,{d:150,x:5.4,speed:50,time:5,done:''},.016,2));
+assert.equal(spectator.d,159,'prediction capped at 180ms');
+assert.equal(spectator.x,5.4);
+for(let f=0;f<80;f++)followSpectator(spectator,{d:250,x:-2,speed:55,time:7,done:''},1/60,.1);
+assert(Math.abs(spectator.d-255.5)<.2);assert(Math.abs(spectator.x+2)<.01);assert(Math.abs(spectator.cameraX+2)<.01);
+assert.equal(spectator.credits,0);assert.equal(spectator.score,0);assert.equal(spectator.crashes,0);assert.deepEqual(spectator.cells,[]);assert.deepEqual(spectator.coins,[]);assert.deepEqual(spectator.policeCars,[]);
+assert.equal(own.d,12);assert.equal(own.credits,25);assert.equal(own.done,'caught');assert.equal(own.time,.8);
+// Long-distance/endless jump does not accumulate unbounded render traffic.
+followSpectator(spectator,{d:80000,x:1,speed:70,time:1200,done:''},.016,.1);
+assert(spectator.cars.length<30);assert(spectator.cars.every(c=>c.z>=spectator.d-24&&c.z<=spectator.d+420));
+assert(followSpectator(spectator,{d:80020,x:3,speed:15,time:1201,done:'caught'},.016,2));
+assert.equal(spectator.d,80020);assert.equal(spectator.x,3);
+const finite=createSpectatorScene(0,{carId:'chiron'},1,'auto');
+followSpectator(finite,{d:2395,x:1.8,speed:70,time:40,done:''},.016,.18);
+assert.equal(finite.d,2400);
+console.log('Spectator follows bounded remote motion, preserves local result, and never simulates race rewards.');

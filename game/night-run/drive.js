@@ -1,24 +1,25 @@
-import {openAtlas} from './route-map.js?v=40';
-import {bindWheel} from './controls.js?v=40';
-import {Race,limit,routes} from './sim.js?v=40';
-import {drivingPerformance,orderGarageCars} from './performance.js?v=40';
+import {openAtlas} from './route-map.js?v=41';
+import {bindWheel} from './controls.js?v=41';
+import {Race,limit,routes} from './sim.js?v=41';
+import {createSpectatorScene,followSpectator} from './spectator.js?v=41';
+import {drivingPerformance,orderGarageCars} from './performance.js?v=41';
 let garageOrder=Object.freeze(orderGarageCars(cars));
-import {Weather} from './city.js?v=40';
-import {Lite} from './lite.js?v=40';
-import {Metro} from './webgl.js?v=40';
-import {qualityOrder,graphicsProfile,displayMetrics,drawingBufferSize,effectsBufferSize} from './graphics-quality.js?v=40';
+import {Weather} from './city.js?v=41';
+import {Lite} from './lite.js?v=41';
+import {Metro} from './webgl.js?v=41';
+import {qualityOrder,graphicsProfile,displayMetrics,drawingBufferSize,effectsBufferSize} from './graphics-quality.js?v=41';
 
-import {cars,classes} from './car-catalog.js?v=40';
-import {slots,normalizeTuning,tuningStats,partCost,getPart,tuningVisuals,purchasePart} from './tuning.js?v=40';
-import {progressiveTuning,ownedPaints,paintCost,applyPaint,paintColors} from './garage-style.js?v=40';
-import {visiblePaintLevels,legacyRelayPaint,factoryDuplicate} from './paint-palette.js?v=40';
-import {GarageView} from './garage-view.js?v=40';
-import {carPreview,garagePreviewAngle} from './showroom-model.js?v=40';
-import {NightRunMusic} from './music.js?v=40';
-import {NightRunOnline,leaderboard,hasTelegramAuth,telegramAccountId,syncOfflineRecords,telegramGarageCloud} from './online.js?v=40';
-import {RecordSync} from './record-sync.js?v=40';
-import {GarageSync,normalizeGarage,CLOUD_KEY,summaryGarage} from './garage-sync.js?v=40';
-import {preloadImportedVehicle,importedMeshStatus,importedModelCredits,importedPreviewAsset} from './imported-vehicle.js?v=40';
+import {cars,classes} from './car-catalog.js?v=41';
+import {slots,normalizeTuning,tuningStats,partCost,getPart,tuningVisuals,purchasePart} from './tuning.js?v=41';
+import {progressiveTuning,ownedPaints,paintCost,applyPaint,paintColors} from './garage-style.js?v=41';
+import {visiblePaintLevels,legacyRelayPaint,factoryDuplicate} from './paint-palette.js?v=41';
+import {GarageView} from './garage-view.js?v=41';
+import {carPreview,garagePreviewAngle} from './showroom-model.js?v=41';
+import {NightRunMusic} from './music.js?v=41';
+import {NightRunOnline,leaderboard,hasTelegramAuth,telegramAccountId,syncOfflineRecords,telegramGarageCloud} from './online.js?v=41';
+import {RecordSync} from './record-sync.js?v=41';
+import {GarageSync,normalizeGarage,CLOUD_KEY,summaryGarage} from './garage-sync.js?v=41';
+import {preloadImportedVehicle,importedMeshStatus,importedModelCredits,importedPreviewAsset} from './imported-vehicle.js?v=41';
 
 const el=id=>document.getElementById(id);
 const nrQuery=new URLSearchParams(location.search);
@@ -84,7 +85,7 @@ function renderPreviewTo(img,car,paintOverride=null){
 function previewImage(car,paintOverride=null){
   const img=document.createElement('img');img.className='vehicle-preview';img.alt=carName(car);
   const state=importedMeshStatus(car.id,0),preview=importedPreviewAsset(car.id);
-  if(preview&&state!=='ready'){img.src='./'+preview+'?v=40';img.hidden=false}else renderPreviewTo(img,car,paintOverride);
+  if(preview&&state!=='ready'){img.src='./'+preview+'?v=41';img.hidden=false}else renderPreviewTo(img,car,paintOverride);
   if(state!=='procedural'&&state!=='ready')preloadImportedVehicle(car.id,0).then(ready=>{
     if(ready&&img.isConnected&&view==='garage')renderPreviewTo(img,car,paintOverride);
   });
@@ -179,7 +180,7 @@ function loseKeys(){
   for(const k of ['boost','drift','left','right']){input[k]=false;el(k).classList.remove('held')}
 }
 function schedule(){
-  if(!task&&['count','run','lab'].includes(view)&&!document.hidden)task=requestAnimationFrame(tick)
+  if(!task&&['count','run','lab','spectate'].includes(view)&&!document.hidden)task=requestAnimationFrame(tick)
 }
 let clearAtlas;
 function mode(name){
@@ -194,11 +195,12 @@ function mode(name){
   el('home').inert=name!=='home';
   el('hud').hidden=!['run','count','pause','end','wreck'].includes(name);
   el('hud').inert=!['run','count'].includes(name);
+  el('spectator').hidden=name!=='spectate';
   el('count').hidden=name!=='count';
   el('lab').hidden=name!=='lab';
   el('panels').hidden=!['options','help','pause','end','select-mode','lobby','connect','ranking','maps'].includes(name);
   if(volume&&name!=='run')volume.gain.value=0;
-  if(['count','run'].includes(name)&&!muted)music?.start();else music?.pause();
+  if(['count','run','spectate'].includes(name)&&!muted)music?.start();else music?.pause();
   if(name!=='run')loseKeys();
   if(name==='home')menu();
   if(['home','garage','end'].includes(name))garageSync.schedule(180,true);
@@ -268,7 +270,7 @@ function populateStrip(stock){
   for(const car of stock){
     const b=document.createElement('button');b.dataset.id=car.id;b.className='model-tile';
     const image=document.createElement('img');image.alt='';image.decoding='async';
-    image.draggable=false;const importedPreview=importedPreviewAsset(car.id);image.classList.toggle('imported-thumb',Boolean(importedPreview));image.dataset.preview='./'+(importedPreview||'assets/cars/'+car.id+'.webp')+'?v=40';
+    image.draggable=false;const importedPreview=importedPreviewAsset(car.id);image.classList.toggle('imported-thumb',Boolean(importedPreview));image.dataset.preview='./'+(importedPreview||'assets/cars/'+car.id+'.webp')+'?v=41';
     const info=document.createElement('span'),name=document.createElement('strong');
     const grade=document.createElement('small');grade.textContent=['C','B','A','S'][car.tier];grade.dataset.tier=car.tier;grade.title=classes[car.tier][lang];
     name.textContent=carName(car);b.append(image,grade,name,info);cells.append(b);
@@ -357,7 +359,7 @@ function renderGarage(preserveScroll=true){
   el('garageName').textContent=carName(car);markCurrent(car);
   const stageLoading=el('garageModelLoading'), preview=importedPreviewAsset(car.id);
   const stageImage=stageLoading.querySelector('img');
-  if(preview){const url='./'+preview+'?v=40';if(stageImage.getAttribute('src')!==url)stageImage.src=url;}else stageImage.removeAttribute('src');
+  if(preview){const url='./'+preview+'?v=41';if(stageImage.getAttribute('src')!==url)stageImage.src=url;}else stageImage.removeAttribute('src');
   stageLoading.querySelector('.garage-loading-label').textContent=t('Загрузка автомобиля…','Avtomobil yuklanmoqda…');
   stageLoading.querySelector('.garage-unavailable-label').textContent=t('Модель не загрузилась','Model yuklanmadi');
   const stock=garageOrder,stats=tuningStats(car.id,tuning);
@@ -626,14 +628,15 @@ function warmRaceRenderer(){
   if(typeof requestIdleCallback==='function')requestIdleCallback(run,{timeout:800});else setTimeout(run,350);
 }
 function paint(dt){
-  race.cameraCalm=reduced;race.cameraLite=!!painter?.lite;
+  const scene=view==='spectate'&&spectatorScene?spectatorScene:race;
+  scene.cameraCalm=reduced;scene.cameraLite=!!painter?.lite;
   const k=view==='lab'?stage:quality===0?adaptiveStage:(painter.profile?.stage??raceQuality(painter.lite).stage);
-  try{painter.draw(race,k,view==='lab',input.brake)}
+  try{painter.draw(scene,k,view==='lab',view==='spectate'?false:input.brake)}
   catch(err){
     if(painter.lite)throw err;
-    fallback();painter.draw(race,k,view==='lab',input.brake);
+    fallback();painter.draw(scene,k,view==='lab',view==='spectate'?false:input.brake);
   }
-  weather.draw(race,dt,k,painter.lite||scale<.8,reduced)
+  weather.draw(scene,dt,k,painter.lite||scale<.8,reduced)
 }
 function labOpen(){
   stage=1;race=new Race(route,raceOptions());race.d=38;race.cars[0].x=5.4;race.cars[0].z=61;race.cells[0].z=54;
@@ -671,10 +674,10 @@ function display(){
 }
 
 let online=null,onlineKind='',onlineStartAt=0,soloConnectTimer=0,countEndsAt=0,connectionEpoch=0,friendRoom=null,peerState=null,peerSeenAt=0,pursuitTarget=null;
-let onlineRanked=false,netLost=false;
+let onlineRanked=false,netLost=false,spectatorScene=null;
 function leaveOnline(){
   clearTimeout(soloConnectTimer);soloConnectTimer=0;
-  connectionEpoch++;const previous=online;online=null;onlineKind='';friendRoom=null;peerState=null;peerSeenAt=0;pursuitTarget=null;onlineRanked=false;onlineStartAt=0;netLost=false;
+  spectatorScene=null;connectionEpoch++;const previous=online;online=null;onlineKind='';friendRoom=null;peerState=null;peerSeenAt=0;pursuitTarget=null;onlineRanked=false;onlineStartAt=0;netLost=false;
   try{previous?.close()}catch{}
 }
 let displayedHealth=-1;
@@ -712,7 +715,7 @@ function showCountdown(value){
   ],{duration:Math.min(500,Math.max(220,countTotal*270)),easing:'cubic-bezier(.18,.72,.32,1)'});
 }
 function launchRace(delayMs=2100){
-  prefetchRaceCar(garage.equipped);
+  spectatorScene=null;prefetchRaceCar(garage.equipped);
   clearTimeout(soloConnectTimer);soloConnectTimer=0;
   soundStart();init();
   const number=onlineKind==='friend'?(online?.role==='guest'?2:1):0;
@@ -873,11 +876,12 @@ function onlineEvent(e){
       friendRoom=e;
       if(['lobby','connect','maps'].includes(view))roomView(e);
       if(view==='end')refreshRoomResult();
+      if(view==='spectate'&&e.phase==='wait')showRaceResult();
     }
     return;
   }
   if(e.type==='start'){
-    if(!['connect','lobby','end'].includes(view))return;
+    if(!['connect','lobby','end','spectate'].includes(view))return;
     peerState=null;peerSeenAt=0;netLost=false;
     if(e.targetId!==undefined)pursuitTarget=e.targetId;
     if(Number.isInteger(e.track)&&routes[e.track])route=e.track;
@@ -895,11 +899,11 @@ function onlineEvent(e){
     return;
   }
   if(e.type==='result'){
-    const r=el('onlineResult');if(r)r.textContent=e.winner===online?.id?t('Победа в гонке!','Poygada g‘alaba!'):e.winner?t('Друг победил','Do‘st g‘olib'):t('Гонка завершена','Poyga tugadi');refreshRoomResult(e.rematch===true);return;
+    const r=el('onlineResult');if(r)r.textContent=e.winner===online?.id?t('Победа в гонке!','Poygada g‘alaba!'):e.winner?t('Друг победил','Do‘st g‘olib'):t('Гонка завершена','Poyga tugadi');if(view==='spectate')showRaceResult();refreshRoomResult(e.rematch===true);return;
   }
   if(e.type==='closed'||e.type==='error'){
     if(['connect','lobby','maps'].includes(view)){onlineFailed();return}
-    if(['count','run','pause','end','wreck'].includes(view)){netLost=true;refreshRoomResult();onlineRanked=false;const r=el('onlineResult');if(r)r.textContent=t('Связь потеряна','Aloqa uzildi');const status=el('rankStatus');if(status)status.textContent=t('Локально','Mahalliy');if(race){race.peer=null;race.duel=false;race.playerNumber=0;race.pursued=true}}
+    if(['count','run','pause','end','wreck','spectate'].includes(view)){netLost=true;if(view==='spectate')showRaceResult();refreshRoomResult();onlineRanked=false;const r=el('onlineResult');if(r)r.textContent=t('Связь потеряна','Aloqa uzildi');const status=el('rankStatus');if(status)status.textContent=t('Локально','Mahalliy');if(race){race.peer=null;race.duel=false;race.playerNumber=0;race.pursued=true}}
   }
 }
 async function showRanking(){
@@ -944,7 +948,42 @@ function resume(){
   if(pausedFrom==='count')countEndsAt=performance.now()+Math.max(0,count)*1000;
   soundStart();mode(pausedFrom)
 }
+function canWatchFriend(){return onlineKind==='friend'&&!netLost&&online?.phase==='run'&&!!race?.done&&!peerState?.done}
+function showRaceResult(){
+  if(!race?.done)return;
+  mode('end');refreshRoomResult();if(painter)paint(0);
+}
+function beginSpectate(){
+  if(!canWatchFriend())return;
+  const other=(friendRoom?.players||[]).find(p=>p.id!==online?.id);
+  const number=peerState?.playerNumber||(online?.role==='host'?2:1);
+  const vehicle=peerState?.vehicle||other?.vehicle;
+  if(!spectatorScene){
+    spectatorScene=createSpectatorScene(route,vehicle,number,friendRoom?.condition||climate);
+    if(vehicle?.carId)prefetchRaceCar(vehicle.carId);
+  }
+  el('spectatorTitle').textContent=t('Наблюдение','Kuzatuv')+' · P'+number;
+  el('spectatorCar').textContent=vehicle?.carId?t('Машина: ','Mashina: ')+carName(cars.find(c=>c.id===spectatorScene.carId)):t('Машина друга · модель не передана','Do‘st mashinasi · model yuborilmagan');
+  el('spectatorBack').textContent=t('Результаты','Natijalar');
+  el('spectatorExit').textContent=t('Покинуть комнату','Xonadan chiqish');
+  el('spectatorHint').textContent=t('Позиция друга в реальном времени · трафик приблизительный','Do‘stning jonli holati · taxminiy tirbandlik');
+  mode('spectate');spectateFrame(0);paint(0);
+}
+function spectateFrame(dt){
+  const reported=peerState?.vehicle;
+  if(reported?.carId&&reported.carId!==spectatorScene.carId){
+    spectatorScene=createSpectatorScene(route,reported,peerState.playerNumber,friendRoom?.condition||climate);prefetchRaceCar(reported.carId);
+  }
+  if(reported?.carId)hudText('spectatorCar',t('Машина: ','Mashina: ')+carName(cars.find(c=>c.id===spectatorScene.carId)));
+  const age=peerSeenAt?(performance.now()-peerSeenAt)/1000:0;
+  const followed=followSpectator(spectatorScene,peerState,dt,age);
+  hudText('spectatorSpeed',followed?Math.round(peerState.speed*3.6)+' '+strings.kmh:'—');
+  hudText('spectatorDistance',followed?Math.floor(peerState.d)+metre:'—');
+  hudText('spectatorTime',followed?duration(peerState.time):'—');
+  hudText('spectatorSignal',(!followed||!peerSeenAt||age>1.5)?t('Ждём данные друга…','Do‘st ma’lumoti kutilmoqda…'):peerState.done?t('Друг завершил гонку','Do‘st poygani tugatdi'):t('Эфир','Jonli'));
+}
 function refreshRoomResult(pendingRematch=false){
+  const watch=el('watchFriend');if(watch)watch.hidden=!canWatchFriend();
   const b=el('roomAgain');if(!b)return;
   const active=!netLost&&online?.phase==='run',waiting=!netLost&&(pendingRematch||online?.rematch)&&online?.phase==='end';
   const sameRoom=!netLost&&online?.phase==='wait'&&friendRoom;
@@ -980,6 +1019,7 @@ function finish(){
   const resultActions=document.createElement('div');resultActions.className='result-actions'+(friend?' friend-result':'');p.page.append(resultActions);
   const resultButton=(icon,label,fn,primary=false)=>{const b=document.createElement('button');b.className=primary?'result-action primary-home':'result-action';b.append(svgIcon(icon),document.createTextNode(label));b.onclick=fn;resultActions.append(b);return b};
   if(friend){
+    const watch=resultButton('go',t('Наблюдать за другом','Do‘stni kuzatish'),beginSpectate,true);watch.id='watchFriend';
     resultButton('go',t('В комнату','Xonaga qaytish'),()=>{},true).id='roomAgain';refreshRoomResult();
     resultButton('arrow',t('Покинуть комнату','Xonadan chiqish'),toHome);
   }else{
@@ -987,7 +1027,8 @@ function finish(){
     resultButton('garageCar',t('Гараж','Garaj'),garageMenu);
     resultButton('arrow',mainLabel,toHome);
   }
-  ping(win?450:150,win?1020:42,.56)
+  ping(win?450:150,win?1020:42,.56);
+  if(!win&&canWatchFriend())beginSpectate();
 }
 function notice(text,warn=false){
   const msg=el('event');msg.textContent=text;msg.className=warn?'on bad':'on';msgUntil=race.time+1.08
@@ -1018,6 +1059,9 @@ function tick(now){
       if(e==='drift')notice(t('Дрифт','Drift'));
     }
     race.events.length=0;display();
+  }else if(view==='spectate'){
+    if(!canWatchFriend()){showRaceResult();return}
+    spectateFrame(dt);paint(dt);schedule();return;
   }else if(view==='lab')race.time+=Math.min(dt,.1);
   else return;
   // Ignore shader compilation and isolated long frames. Keep WebGL active
@@ -1046,6 +1090,7 @@ function back(){
   else if(view==='count'||view==='run'){if(onlineKind==='friend'&&!netLost)toHome();else pause()}
   else if(view==='home'&&embedded)parent.postMessage({type:'night-run:exit'},location.origin);
   else if(view==='lab')settings();
+  else if(view==='spectate')showRaceResult();
   else if(view==='maps'&&onlineKind==='friend'&&friendRoom)roomView(friendRoom);
   else if(view==='end'&&onlineKind==='friend'&&!netLost){if(online?.phase==='wait'&&friendRoom)roomView(friendRoom);else if(online?.phase==='run')return;else toHome()}
   else if(view==='garage')garageBack();
@@ -1054,7 +1099,7 @@ function back(){
 window.nightRunBack=back;
 window.nightRunFlushGarage=()=>garageSync.flush(); // parent may allow a bounded final upload before removing iframe
 window.addEventListener('pagehide',()=>{garageSync.close();records.close();disposeGarage();leaveOnline();music?.dispose();music=null;sound?.close().catch(()=>{});sound=motor=volume=gain=crashBuffer=null});
-document.addEventListener('visibilitychange',()=>{if(document.hidden){if(onlineKind==='friend'){loseKeys();music?.pause()}else pause();last=0}else{records.schedule(100,true);garageSync.schedule(100,true);if(view==='run'&&!muted)music?.start();schedule()}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){if(onlineKind==='friend'){loseKeys();music?.pause()}else pause();last=0}else{records.schedule(100,true);garageSync.schedule(100,true);if(['run','spectate'].includes(view)&&!muted)music?.start();schedule()}});
 window.addEventListener('online',()=>{records.schedule(100,true);garageSync.schedule(100,true)});
 window.addEventListener('pageshow',e=>{if(e.persisted){records.resume();garageSync.resume()}});
 window.addEventListener('focus',()=>garageSync.schedule(100,true));
@@ -1117,6 +1162,7 @@ el('zoomOut').onclick=()=>garageRenderer?.setZoom(garageRenderer.zoom/1.18);
 el('garageStrip').addEventListener('wheel',e=>{
   if(Math.abs(e.deltaY)>Math.abs(e.deltaX)){e.preventDefault();e.currentTarget.scrollLeft+=e.deltaY}
 },{passive:false});
+el('spectatorBack').onclick=showRaceResult;el('spectatorExit').onclick=toHome;
 el('start').onclick=start;el('pause').onclick=pause;el('ranking').onclick=showRanking;
 el('garageSyncNotice').onclick=garageCloudPanel;
 el('before').onclick=()=>labStep(-1);el('after').onclick=()=>labStep(1);
@@ -1135,7 +1181,7 @@ async function prepareGarageAssets(){
   });
   if(importIds.includes(selected))for(const lod of [0,1,2])jobs.push(()=>preloadImportedVehicle(selected,lod));
   for(const id of importIds)if(id!==selected)jobs.push(()=>preloadImportedVehicle(id,0));
-  for(const car of cars)jobs.push(()=>warmImage('./'+(importedPreviewAsset(car.id)||'assets/cars/'+car.id+'.webp')+'?v=40'));
+  for(const car of cars)jobs.push(()=>warmImage('./'+(importedPreviewAsset(car.id)||'assets/cars/'+car.id+'.webp')+'?v=41'));
   let next=0,done=0;
   function report(){
     const progress=Math.round(done*100/Math.max(1,jobs.length));

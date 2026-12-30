@@ -274,3 +274,11 @@ div.nr-health .nr-heart[data-alive=false]:not(.shatter) .heart-full{opacity:0}
 /* A defeated friend-racer remains connected; the waiting control is wide and visibly inactive. */
 .result-actions.friend-result{grid-template-columns:repeat(2,minmax(0,1fr))}
 .friend-result #roomAgain:disabled{opacity:.64;cursor:default}
+
+#watchFriend{grid-column:1/-1}
+#spectator{display:flex;flex-direction:column;justify-content:space-between;pointer-events:none;padding:calc(var(--t) + var(--pad)) calc(var(--r) + var(--pad)) calc(var(--b) + var(--pad)) calc(var(--l) + var(--pad));background:linear-gradient(180deg,#040a1ab5,transparent 28%,transparent 76%,#040a1ad5)}
+.nr-spectate-top,.nr-spectate-bottom>div{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.nr-spectate-card{display:grid;gap:4px;padding:10px 15px;max-width:60%;border-radius:14px;background:#081324b8;border:1px solid #5ecbff45;box-shadow:0 6px 22px #0005;font-size:13px;font-weight:700}
+.nr-spectate-card>strong{font:italic 700 clamp(20px,3vw,34px)/1 Pace,Impact,sans-serif}.nr-spectate-card>span:first-child{color:#ffdc61;text-transform:uppercase;letter-spacing:.08em}.nr-spectate-card>small{color:#92e9ff;font-weight:800}.nr-spectate-telemetry{text-align:right}
+.nr-spectate-bottom{display:grid;gap:8px;align-self:stretch}.nr-spectate-bottom>small{align-self:center;justify-self:center;text-align:center;color:#e3edf8;font-weight:700;text-shadow:0 2px 6px #000}.nr-spectate-bottom button{pointer-events:auto;background:#0a1325c9;padding:7px 16px;font-size:14px;font-weight:800}.nr-spectate-bottom #spectatorBack{border-color:#ffcd4b;color:#ffdc61}
+@media(max-height:510px) and (orientation:landscape){#spectator{--pad:9px}.nr-spectate-card{padding:7px 10px;gap:3px;font-size:11px}.nr-spectate-bottom{gap:4px}.nr-spectate-bottom button{min-height:36px;font-size:12px}.nr-spectate-bottom>small{font-size:10px}}

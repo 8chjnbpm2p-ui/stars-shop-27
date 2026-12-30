@@ -1,15 +1,16 @@
-import {finishKey,rearLayout} from './coachwork.js?v=41';
-import {drawCredit} from './credit.js?v=41';
+import {wheelTransform} from './wheel-motion.js?v=42';
+import {finishKey,rearLayout} from './coachwork.js?v=42';
+import {drawCredit} from './credit.js?v=42';
 import * as T from '../../game2/three.module.js';
-import {pad,tex,vehicle,paintMaps,visualKey} from './race-model.js?v=41';
-import {neon,haze,signTile,bitumen,cameraSpec,curveChevron} from './city.js?v=41';
-import {pathAt,derivative,structures,limit,curveWarning,landmarkAt} from './sim.js?v=41';
-import {getCar} from './car-catalog.js?v=41';
-import {District,facade} from './district.js?v=41';
-import {horizon,reflections} from './horizon.js?v=41';
-import {paletteFor,lighting} from './map-palette.js?v=41';
-import {resolveSamples} from './graphics-quality.js?v=41';
-import {importedMeshReady,importedRearLayout} from './imported-vehicle.js?v=41';
+import {pad,tex,vehicle,paintMaps,visualKey} from './race-model.js?v=42';
+import {neon,haze,signTile,bitumen,cameraSpec,curveChevron} from './city.js?v=42';
+import {pathAt,derivative,structures,limit,curveWarning,landmarkAt} from './sim.js?v=42';
+import {getCar} from './car-catalog.js?v=42';
+import {District,facade} from './district.js?v=42';
+import {horizon,reflections} from './horizon.js?v=42';
+import {paletteFor,lighting} from './map-palette.js?v=42';
+import {resolveSamples} from './graphics-quality.js?v=42';
+import {importedMeshReady,importedRearLayout} from './imported-vehicle.js?v=42';
 
 const groundVertex=`
  varying vec2 vRoad;
@@ -296,8 +297,8 @@ export class Metro {
     this.vehicles=[];
     this.fleet=index=>{
       if(!this.vehicles[index]){
-        this.vehicles[index]=vehicle(index===5?6:index).map(({geo})=>{
-          const car=batch(geo,this.pbr.traffic,16);car.castShadow=true;return car
+        this.vehicles[index]=vehicle(index===5?6:index,{driving:true}).map(({geo,wheel})=>{
+          const car=batch(geo,this.pbr.traffic,16);car.castShadow=true;car.userData.wheel=wheel;return car
         })
       }
       return this.vehicles[index];
@@ -334,7 +335,7 @@ export class Metro {
     this.receiver.receiveShadow=true;this.receiver.position.y=.017;this.receiver.frustumCulled=false;
     scene.add(this.receiver);
     for(const obj of this.towers)obj.castShadow=true;
-    this.dummy=new T.Object3D();
+    this.dummy=new T.Object3D();this.wheelMatrix=new T.Matrix4();
     // Build the compact patrol mesh before the chase. Other traffic meshes
     // still stream in on sight. Submit each collision-specific batch once
     // during the countdown to upload instancing buffers/material programs.
@@ -345,8 +346,8 @@ export class Metro {
   selectHero(id,visuals,allowImported=false){
     const key=getCar(id).id,signature=key+':'+visualKey(visuals)+finishKey(visuals)+':'+Number(allowImported);if(signature===this.heroSignature)return;
     for(const part of [...this.hero.children]){this.hero.remove(part);part.geometry.dispose()}
-    for(const {geo,key:material} of vehicle(key,{...visuals,driving:true,lite:this.detail===2,showroom:this.detail===6,allowImported})){
-      const part=new T.Mesh(geo,this.pbr[material]);part.userData.key=material;part.castShadow=true;this.hero.add(part);
+    for(const {geo,key:material,wheel} of vehicle(key,{...visuals,driving:true,lite:this.detail===2,showroom:this.detail===6,allowImported})){
+      const part=new T.Mesh(geo,this.pbr[material]);part.userData.key=material;part.userData.wheel=wheel;part.castShadow=true;this.hero.add(part);
     }
     this.carId=key;this.heroSignature=signature;this.mounts=allowImported?(importedRearLayout(key,this.detail===2?0:1)||rearLayout(key)):rearLayout(key);
     this.r.domElement.dataset.modelSource=allowImported?'imported':'procedural';
@@ -361,10 +362,15 @@ export class Metro {
     const car=this.opponent;
     for(const m of [...car.children]){car.remove(m);m.geometry.dispose()}
     this.pbr.peerWindow.uniforms.alpha.value=this.detail>=4?.59+.123*(opts?.tint||0):1;
-    for(const {geo,key:material} of vehicle(key,{...opts,driving:true,lite:this.detail<5,allowImported:this.opponentImported})){
-      const part=new T.Mesh(geo,this.pbr[material==='glass'?'peerWindow':material]);part.castShadow=true;car.add(part);
+    for(const {geo,key:material,wheel} of vehicle(key,{...opts,driving:true,lite:this.detail<5,allowImported:this.opponentImported})){
+      const part=new T.Mesh(geo,this.pbr[material==='glass'?'peerWindow':material]);part.userData.wheel=wheel;part.castShadow=true;car.add(part);
     }
     this.opponentSignature=signature;
+  }
+  rollWheels(car,distance){
+    for(const part of car.children){const w=part.userData.wheel;if(!w)continue;
+      const roll=wheelTransform(w,distance);part.rotation.x=roll.angle;part.position.set(0,roll.y,roll.z);
+    }
   }
   selectPalette(route,condition){
     const p=lighting(route,condition);if(p.key===this.palette.key)return;
@@ -433,11 +439,13 @@ export class Metro {
     }
     this.pos.needsUpdate=true;
     for(const m of this.meshes)m.count=0;
-    const a=this.dummy;
-    function put(m,x,y,z,width,height,length=1,yaw=0,pitch=0){
+    const a=this.dummy,wm=this.wheelMatrix;
+    function put(m,x,y,z,width,height,length=1,yaw=0,pitch=0,distance=0){
       if(m.count>=m.instanceMatrix.count)return;
       a.position.set(x+path.x(z),y+path.y(z),-z);a.scale.set(width,height,length);a.rotation.set(pitch,yaw,0,'YXZ');
-      a.updateMatrix();m.setMatrixAt(m.count++,a.matrix);
+      a.updateMatrix();
+      if(m.userData.wheel){const roll=wheelTransform(m.userData.wheel,distance);wm.makeRotationX(roll.angle).setPosition(0,roll.y,roll.z);a.matrix.multiply(wm)}
+      m.setMatrixAt(m.count++,a.matrix);
     }
     this.district.draw(this,g,stage,path,put);
     // Preview bends on the outside shoulder with a small repeated row of
@@ -474,7 +482,7 @@ export class Metro {
     for(const obj of g.cars){
       const z=obj.z-d;if(z< -5||z>159)continue;
       const incoming=obj.flow===-1;
-       const yaw=path.yaw(z)+(obj.spin||0)+(incoming?Math.PI:0),index=obj.type===6?5:limit(Number(obj.type)||0,0,4);for(const mesh of this.fleet(index))put(mesh,obj.x,0,z,1,1,1,yaw,path.pitch(z));
+       const yaw=path.yaw(z)+(obj.spin||0)+(incoming?Math.PI:0),index=obj.type===6?5:limit(Number(obj.type)||0,0,4);for(const mesh of this.fleet(index))put(mesh,obj.x,0,z,1,1,1,yaw,path.pitch(z),incoming?-obj.z:obj.z);
       if((obj.wreck||obj.hit)&&Math.sin(g.time*7)>-.15){
         for(const s of [-1,1])put(this.amber,obj.x+s*.9,.76,z-1.6,1.22,.7);
       }
@@ -485,7 +493,7 @@ export class Metro {
     for(const obj of g.policeCars||[]){
       const z=obj.z-d;if(obj.active===false||obj.z>g.policeCeiling||z< -6||z>=0||!Number.isFinite(obj.x))continue;
       const yaw=path.yaw(z)+(obj.spin||0);
-      for(const mesh of this.fleet(5))put(mesh,obj.x,0,z,1,1,1,yaw,path.pitch(z));
+      for(const mesh of this.fleet(5))put(mesh,obj.x,0,z,1,1,1,yaw,path.pitch(z),obj.z);
       put(this.shade,obj.x,.021,z,3.54,1,6.5);
       if(stage>=3){
         const flash=Math.sin(g.time*12+obj.z*.1)>0;
@@ -502,6 +510,7 @@ export class Metro {
         this.opponent.visible=true;
         this.opponent.position.set(peer.x+path.x(z),path.y(z),-z);
         this.opponent.rotation.set(path.pitch(z),path.yaw(z),0,'YXZ');
+        this.rollWheels(this.opponent,peer.d);
         put(this.shade,peer.x,.021,z,3.52,1,6.5);
       }
     }
@@ -509,6 +518,7 @@ export class Metro {
     this.hero.position.set(g.x,g.chassisLift||0,0);
     this.hero.rotation.set(g.chassisPitch||0,turn,-g.vel*.002-(g.slip||0)*.033+(g.impactSide||1)*Math.sin(g.impact*13)*g.impact*.05,'YXZ');
     for(const m of this.hero.children)m.material=stage>=2?this.pbr[m.userData.key]:this.pbr.flat;
+    this.rollWheels(this.hero,d);
     put(this.contact,g.x,.019,0,2.73,1,Math.max(4.26,(this.mounts?.z||2.22)*2.24),turn);
     put(this.shade,g.x,.021,0,4.24,1,7.42);put(this.shade,g.x,.023,-.38,3.39,1,6.45);
     this.tail.material.opacity=brake?.36:.088;

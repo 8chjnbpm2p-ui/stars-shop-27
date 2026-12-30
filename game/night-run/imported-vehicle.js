@@ -1,8 +1,9 @@
 // Same-origin loader for offline-converted, licensed meshes. No arbitrary
 // remote GLB parsing, third-party network traffic, or browser mesh decimation.
 import * as T from '../../game2/three.module.js';
-import {paintColorFor} from './paint-palette.js?v=41';
-import {importedCarManifest} from './imported-car-manifest.js?v=41';
+import {splitRollingGroups} from './wheel-motion.js?v=42';
+import {paintColorFor} from './paint-palette.js?v=42';
+import {importedCarManifest} from './imported-car-manifest.js?v=42';
 export const importedRoles=Object.freeze(['coat','glass','carbon','flat','rubber','alloy','trim','interior','lens','light']);
 export const importedBudgets=Object.freeze([4500,18000,48000]);
 const roleSet=new Set(importedRoles),cache=new Map(),pending=new Map(),failed=new Set();
@@ -102,7 +103,7 @@ export function preloadImportedVehicle(id,lod){
               total+=value.byteLength;if(total>9000000){await reader.cancel();throw Error('Inflated mesh over budget')}chunks.push(value)}
             body=await new Blob(chunks).text();
           }else{
-            const {gunzipSync}=await import('./vendor/fflate.js?v=41');
+            const {gunzipSync}=await import('./vendor/fflate.js?v=42');
             const decoded=gunzipSync(bytes);if(decoded.length>9000000)throw Error('Inflated mesh over budget');
             body=new TextDecoder().decode(decoded);
           }
@@ -120,10 +121,11 @@ export function importedVehicle(car,visuals={},lod=1){
   const k=key(car.id,lod),data=cache.get(k);if(!data)return null;
   retain(k,data);
   const tint=new T.Color(paintColorFor(car.color,visuals.paint)),drop=Math.max(0,Math.min(5,Number(visuals.stance)||0))*.0048;
-  return data.groups.map(g=>{
+  const groups=visuals.driving?splitRollingGroups(car.id,data.groups):data.groups;
+  return groups.map(g=>{
     const geo=new T.BufferGeometry();
     let positions=g.position,colors=g.color;
-    if(drop&&!g.wheel){positions=positions.slice();for(let i=1;i<positions.length;i+=3)positions[i]-=drop}
+    if(drop&&!g.originalWheel&&!g.wheel){positions=positions.slice();for(let i=1;i<positions.length;i+=3)positions[i]-=drop}
     if(g.role==='coat'){
       colors=colors.slice();
       for(let i=0;i<colors.length;i+=3){colors[i]*=tint.r;colors[i+1]*=tint.g;colors[i+2]*=tint.b;}
@@ -132,7 +134,7 @@ export function importedVehicle(car,visuals={},lod=1){
     geo.setAttribute('normal',new T.BufferAttribute(g.normal,3));
     geo.setAttribute('uv',new T.BufferAttribute(g.uv,2));
     geo.setAttribute('color',new T.BufferAttribute(colors,3));
-    return {key:g.role,geo};
+    return {key:g.role,geo,wheel:visuals.driving?g.wheel:null};
   });
 }
 export function importedLOD(visuals={}){

@@ -1,9 +1,10 @@
-import {finishLevels,finishKey} from './coachwork.js?v=41';
-import {collectionCar} from "./collection.js?v=41";
+import {wheelTransform} from './wheel-motion.js?v=42';
+import {finishLevels,finishKey} from './coachwork.js?v=42';
+import {collectionCar} from "./collection.js?v=42";
 import * as T from '../../game2/three.module.js';
-import {randomSource,limit} from './sim.js?v=41';
-import {getCar} from './car-catalog.js?v=41';
-import {importedVehicle,importedLOD} from './imported-vehicle.js?v=41';
+import {randomSource,limit} from './sim.js?v=42';
+import {getCar} from './car-catalog.js?v=42';
+import {importedVehicle,importedLOD} from './imported-vehicle.js?v=42';
 
 export function pad(w,h){
   const c=document.createElement('canvas');c.width=w;c.height=h;return c;
@@ -56,21 +57,21 @@ export function vehicle(type,carOrVisuals,visuals){
   const raw=typeof carOrVisuals==='string'?visuals:carOrVisuals??visuals,opts=normalizeVisuals(raw);
   const car=typeof type==='string'?getCar(type):null;
   if(car){
-    const kit={...opts,...finishLevels(raw),driving:raw?.driving===true,allowImported:raw?.allowImported};
+    const kit={...opts,...finishLevels(raw),driving:raw?.driving===true,animateWheels:raw?.animateWheels,allowImported:raw?.allowImported};
     const imported=importedVehicle(car,kit,importedLOD(raw));
     if(imported)return imported;
     return collectionCar(car,kit,raw?.lite?0:raw?.showroom?2:1);
   }
   const index=Number.isInteger(type)&&traffic[type]?type:5;
-  if(index===5)return collectionCar(getCar('vortex'),{...opts,...finishLevels(raw)},1);
+  if(index===5)return collectionCar(getCar('vortex'),{...opts,...finishLevels(raw),driving:raw?.driving===true},1);
   return collectionCar({...getCar(traffic[index]),color:colors[index]},{
-    bodykit:0,spoiler:0,wheels:0,traffic:true,patrol:index===6
+    bodykit:0,spoiler:0,wheels:0,traffic:true,patrol:index===6,driving:raw?.driving===true
   },0);
 }
 
 // Project the same meshes to a small depth buffer on clients without WebGL.
 // Cached poses keep the per-frame work independent of triangle count.
-export function rasterCar(meshes,angle,high=true,front=false,zoom=1,pitch){
+export function rasterCar(meshes,angle,high=true,front=false,zoom=1,pitch,wheelDistance=0){
   const studioRaster=typeof high==='number',w=studioRaster?Math.round(limit(high,160,1024)):high?480:220,h=Math.round(w*.69),out=pad(w,h),ctx=out.getContext('2d');
   const depth=new Float32Array(w*h).fill(1e5),image=ctx.createImageData(w,h),pix=image.data;
   const cs=Math.cos(angle),sn=Math.sin(angle),dist=6.55;
@@ -82,16 +83,17 @@ export function rasterCar(meshes,angle,high=true,front=false,zoom=1,pitch){
     const k=zc*cp+ya*sp;
     return [w*.5+w*1.93*zoom*dx/k,h*(zoom===1?.338:.44)+w*1.93*zoom*(ya*cp-zc*sp)/k,k];
   }
-  for(const {key,geo} of meshes){
+  for(const {key,geo,wheel} of meshes){
     const data=geo.attributes.position.array,rgb=geo.attributes.color.array;
+    const roll=wheel&&wheelDistance?wheelTransform(wheel,wheelDistance):null,rc=roll?Math.cos(roll.angle):1,rs=roll?Math.sin(roll.angle):0;
     for(let i=0;i<data.length;i+=9){
-      const p=j=>project(data[j],data[j+1],data[j+2]);
+      const p=j=>roll?project(data[j],data[j+1]*rc-data[j+2]*rs+roll.y,data[j+1]*rs+data[j+2]*rc+roll.z):project(data[j],data[j+1],data[j+2]);
       const a=p(i),b=p(i+3),c=p(i+6);
       const den=(b[1]-c[1])*(a[0]-c[0])+(c[0]-b[0])*(a[1]-c[1]);
       if(Math.abs(den)<.0001)continue;
       const l=Math.max(0,Math.floor(Math.min(a[0],b[0],c[0]))),r=Math.min(w,Math.ceil(Math.max(a[0],b[0],c[0])));
       const u=Math.max(0,Math.floor(Math.min(a[1],b[1],c[1]))),d=Math.min(h,Math.ceil(Math.max(a[1],b[1],c[1])));
-      const normal=geo.attributes.normal.array,ny=Math.abs(normal[i+1]),nx=Math.abs(normal[i]);
+      const normal=geo.attributes.normal.array,ny=Math.abs(normal[i+1]*rc-normal[i+2]*rs),nx=Math.abs(normal[i]);
       const light=key==='light'?1.18:.68+ny*.37-nx*.15;
       const channels=[0,1,2].map(k=>255*Math.pow(rgb[i+k],.455));
       // Only the showroom raster interpolates smooth normals / highlights.

@@ -2,9 +2,9 @@
 // LOD 2: trimmed interior and running gear. LOD 1: exterior. LOD 0: silhouette,
 // optical signatures and kit. All batches are transient, never one mesh per part.
 import * as T from '../../game2/three.module.js';
-import {plans} from './coachwork.js?v=41';
-import {optics} from './optics.js?v=41';
-import {paintColorFor} from './paint-palette.js?v=41';
+import {plans} from './coachwork.js?v=42';
+import {optics} from './optics.js?v=42';
+import {paintColorFor} from './paint-palette.js?v=42';
 
 const {sin,cos,abs,sqrt,pow,PI,min,max,exp}=Math, TAU=2*PI;
 const mix=(a,b,f)=>a+(b-a)*f, clamp=f=>min(1,max(0,f));
@@ -13,7 +13,7 @@ const curve=(a,b,t)=>{const f=clamp((t-a)/(b-a));return f*f*(3-2*f)};
 const black=0x080b11,coal=0x171c25,steel=0x87929f,chrome=0xe1eafd,ice=0xe4faff,red=0xff1027;
 const ring=(n,begin=0,end=TAU)=>Array.from({length:n+1},(_,i)=>mix(begin,end,i/n));
 
-function builder(lod,plan,drop,traffic){
+function builder(lod,plan,drop,traffic,animate){
   let rolling=false;
   const {L,N,D,W}=plan;
   const groups={},colors=new Map();
@@ -21,7 +21,9 @@ function builder(lod,plan,drop,traffic){
     if(traffic||lod<2&&!['coat','carbon','glass','light'].includes(key))key='flat';
     if(!colors.has(color))colors.set(color,new T.Color(color));
     const col=colors.get(color);
-    const g=groups[key]??={xyz:[],rgb:[],uv:[],points:new Map()};
+    const wheel=animate&&rolling&&typeof rolling==='object'?rolling:null;
+    const groupKey=wheel?key+':'+wheel.side+':'+wheel.z:key;
+    const g=groups[groupKey]??={key,wheel,xyz:[],rgb:[],uv:[],points:new Map()};
     for(const v of [a,b,c]){
       if(smooth){
         if(!g.points.has(v))g.points.set(v,[]);
@@ -64,7 +66,7 @@ function builder(lod,plan,drop,traffic){
     }
   }
   function finish(){
-    return Object.entries(groups).map(([key,b])=>{
+    return Object.values(groups).map(b=>{
       const geo=new T.BufferGeometry();
       for(const [att,buffer,n] of [['position',b.xyz,3],['color',b.rgb,3],['uv',b.uv,2]])
         geo.setAttribute(att,new T.Float32BufferAttribute(buffer,n));
@@ -79,7 +81,7 @@ function builder(lod,plan,drop,traffic){
         v.normalize();
         for(const i of offsets)v.toArray(norm,i);
       }
-      return {key,geo};
+      return {key:b.key,geo,wheel:b.wheel};
     });
   }
   return {tri,quad,join,fill,block,rail,finish,runningGear:on=>{rolling=on}};
@@ -91,7 +93,7 @@ export function collectionCar(car,kit,lod){
   const {L,W,H,F,R,r,N,B,D,A,U,V,C,K,T:taper,I,S,E,G}=plan;
   const {bodykit:skirt,spoiler:wing,wheels}=kit, hi=lod===2, med=lod>0;
   const {cooling=0,gear=0,stance=0,rubber=0}=kit;
-  const {tri,quad,join,fill,block,rail,finish,runningGear}=builder(lod,plan,stance*.0048,kit.traffic);
+  const {tri,quad,join,fill,block,rail,finish,runningGear}=builder(lod,plan,stance*.0048,kit.traffic,kit.driving&&kit.animateWheels!==false);
   const is=(...names)=>names.includes(id);
   const open=is('mx5','mirage'), long=is('rs6','golf','yaris','matiz','ember','pulse','titan');
   const saloon=is('m5','cobalt','rs6','golf','matiz','civic','frost','titan','nomad','pulse');
@@ -566,7 +568,7 @@ export function collectionCar(car,kit,lod){
   const spokes=[S,6,10,5][wheels],split=wheels? wheels===3 : is('m4','m5','rs6','golf','r8','huracan','sf90','laferrari','bolide','p1','c8','pulse','comet');
   const brake=[null,0x46c2ed,0x6be382,0xe66121,0xb054ff,0xf5c428][kit.brakes]||[null,0x3de4fc,0xe87736,0x61fd77,0x815aff,0xff3038][gear]|| (is('bolide','r34','r35','chiron')?0x45baff:is('p1','sf90','jesko','gt3','aventador')?0xffac16:0xec3032);
   for(const s of [-1,1])for(const z of [F,R]){
-    runningGear(true);
+    runningGear({side:s,y:r,z,radius:r});
     const outside=W-.029+.006*skirt;
     const tread=(z===R&&tier>=2?.306:.235)-(tier===0?.04:0);
     const rad=r*min(.853,(tier===0||open?.634:tier>=2?.774:.729)+.025*wheels);
@@ -593,7 +595,10 @@ export function collectionCar(car,kit,lod){
         const p=pt(-.046,rad*.683,ang);
         tri(p,pt(-.046,rad*.734,ang+.05),pt(-.046,rad*.695,ang+.101),coal);
       }
+      const caliper={side:s,y:r,z,radius:r};
+      runningGear(true); // caliper is fixed to the suspension
       block(s*(outside-.037),r,z+(z===R?-1:1)*rad*.708,.023,rad*.93,rad*.255,brake,'trim');
+      runningGear(caliper);
     }
     for(let j=0;j<spokes;j++){
       const a=TAU*j/spokes;

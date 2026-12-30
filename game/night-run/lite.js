@@ -1,15 +1,17 @@
-import {finishKey,rearLayout} from './coachwork.js?v=41';
-import {drawCredit} from './credit.js?v=41';
-import {pad,vehicle,rasterCar,visualKey} from './race-model.js?v=41';
-import {neon,haze,glassTower,signTile,bitumen,panorama,cameraSpec,curveChevron} from './city.js?v=41';
-import {bend,limit,rise,curveWarning,landmarkAt} from './sim.js?v=41';
-import {getCar} from './car-catalog.js?v=41';
-import {paletteFor,lighting} from './map-palette.js?v=41';
-import {importedMeshReady,importedRearLayout} from './imported-vehicle.js?v=41';
+import {finishKey,rearLayout} from './coachwork.js?v=42';
+import {drawCredit} from './credit.js?v=42';
+import {pad,vehicle,rasterCar,visualKey} from './race-model.js?v=42';
+import {neon,haze,glassTower,signTile,bitumen,panorama,cameraSpec,curveChevron} from './city.js?v=42';
+import {bend,limit,rise,curveWarning,landmarkAt} from './sim.js?v=42';
+import {getCar} from './car-catalog.js?v=42';
+import {paletteFor,lighting} from './map-palette.js?v=42';
+import {importedMeshReady,importedRearLayout} from './imported-vehicle.js?v=42';
 
 // Perspective fallback for iOS WebViews with WebGL disabled or a lost context.
 // The car frames are projected from our actual meshes, not separate artwork.
 const angles=[-.56,-.28,-.13,0,.13,.28,.56];
+const phaseDistances=[0,.11,.22];
+const phaseIndex=d=>Math.floor(Math.max(0,d)/.11)%phaseDistances.length;
 // Use the same perspective as rasterCar for the lamp and jet centres.
 function projectMount(x,y,z,angle){
   const cs=Math.cos(angle),sn=Math.sin(angle),d=6.55-(z*cs-x*sn),h=2.32-y;
@@ -40,7 +42,7 @@ export class Lite {
   selectHero(id,visuals,allowImported=false){
     const key=getCar(id).id,signature=key+':'+visualKey(visuals)+finishKey(visuals)+':'+Number(allowImported);if(signature===this.heroSignature)return;
     const player=vehicle(key,{...visuals,lite:true,driving:true,allowImported});
-    try{this.poses=angles.map(a=>rasterCar(player,a))}finally{for(const {geo} of player)geo.dispose()}
+    try{this.poses=angles.map(a=>{const base=rasterCar(player,a);return a===0?[base,base,base]:[base,...phaseDistances.slice(1).map(d=>rasterCar(player,a,true,false,1,undefined,d))]})}finally{for(const {geo} of player)geo.dispose()}
     this.carId=key;this.heroSignature=signature;const a=allowImported?(importedRearLayout(key,0)||rearLayout(key)):rearLayout(key);
     this.c.canvas.dataset.modelSource=allowImported?'imported':'procedural';
     this.mounts=a?angles.map(angle=>[-1,1].map(s=>({
@@ -233,6 +235,6 @@ export class Lite {
         haze(c,cx+u*.29,cy,u*.7,u*.35,'#168bff',flash?.98:.35);
       }
     }
-    car(g.x,0,this.poses[pose],true);
+    car(g.x,0,this.poses[pose][phaseIndex(d)],true);
   }
 }

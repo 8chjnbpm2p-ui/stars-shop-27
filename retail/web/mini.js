@@ -68,6 +68,42 @@
       <p class="s27wallet-notice">${t("Тестовая среда. Реальные платежи и баланс не затрагиваются.","Sinov muhiti. Haqiqiy to‘lovlar va balans o‘zgarmaydi.")}</p>
     </section>`;
   }
+
+  // Local educational simulator, separated from every real payment method.
+  let practiceLocal, practiceTick;
+  function practiceState(action="get",data={}){
+    if(!practiceLocal){let storage;try{storage=localStorage}catch{}practiceLocal=new window.S27PracticeWallet.Local(storage)}
+    return practiceLocal.call(action,data);
+  }
+  const practiceEntry=()=>'<section class="mwSiteMethods"><h3>'+t("Учебный режим","O‘quv rejimi")+'</h3>'+
+      btn("practice",t("Учебное пополнение","O‘quv to‘ldirish"),true)+'</section>';
+  function practice(view="buyer",message=""){
+    clearInterval(practiceTick);
+    const s=practiceState(),w=s.orders.find(o=>o.status==="waiting");
+    const status={waiting:"Ожидает",review:"На проверке",credited:"Зачислено",rejected:"Отклонено",expired:"Истекло"};
+    const history=(list,admin)=>list.map(o=>'<article class="mwItem">'+row(moneyUZS(o.amount),status[o.status]||"—")+
+       '<small>'+esc(o.id)+'</small>'+(admin&&o.status==="review"?btn("practice-approve:"+o.id,"Подтвердить")+btn("practice-reject:"+o.id,"Отклонить",true):"")+'</article>').join("")||'<p>Заявок пока нет.</p>';
+    const top='<div class="mwPair">'+btn("practice","Покупатель",view==="admin")+btn("practice-admin","Админ",view!=="admin")+'</div>'+
+      '<p class="s27wallet-notice">Учебный режим · без реальных денег</p>';
+    let body;
+    if(view==="admin"){
+      body='<form id="practiceSettings"><label>Реквизиты (учебные)<input id="practiceDetails" maxlength="40" required autocomplete="off" value="'+esc(s.details)+'" placeholder="DEMO-001"></label><p>Условный номер или example.com. Данные сохраняются на этом устройстве.</p><button class="s27wallet-close" type="submit">Сохранить</button></form><h3>Заявки на проверке</h3>'+history(s.orders.filter(o=>o.status==="review"),true);
+    }else{
+      body='<div class="s27wallet-hero"><small>Учебный баланс</small><strong>'+esc(moneyUZS(s.balance))+'</strong></div>'+
+       (w?'<h3>Ожидание подтверждения</h3>'+row("Сумма",moneyUZS(w.amount))+
+        '<div id="practiceCountdown" role="timer" style="text-align:center;font-size:27px;font-weight:800">10:00</div>'+row("Реквизиты (учебные)",w.details)+
+        btn("practice-submit:"+w.id,"Я оплатил"):'<form id="practiceCreate"><label>Сумма<input id="practiceAmount" type="number" min="1000" max="1000000" step="1000" inputmode="numeric" value="100000" required></label><button class="s27wallet-close" type="submit">Продолжить</button></form>')+
+       '<h3>Мои заявки</h3>'+history(s.orders,false);
+    }
+    show("Учебное пополнение",top+(message?'<p role="status">'+esc(message)+'</p>':"")+body+btn("wallet","Назад",true));
+    if(w&&view==="buyer"){
+      const update=()=>{const c=modal.querySelector("#practiceCountdown");if(!modal.open||!c){clearInterval(practiceTick);return}
+        const left=Math.max(0,Math.ceil((w.expiresAt-Date.now())/1000));
+        c.textContent=String(Math.floor(left/60)).padStart(2,"0")+":"+String(left%60).padStart(2,"0");
+        if(!left){clearInterval(practiceTick);practice("buyer","Время истекло.");}};
+      practiceTick=setInterval(update,250);update();
+    }
+  }
   async function wallet(page=0){
     const title=t("Кошелёк","Hamyon");
     show(title,`<p role="status">${t("Проверяем баланс…","Balans tekshirilmoqda…")}</p>`);
@@ -80,7 +116,7 @@
       items.map(r=>`<article class="mwItem">${row(badge(r.kind||r.state),num(r.amount)+" UZS")}<small>${date(r.created)} · ${esc(r.kind==="purchase"?r.ref.slice(0,10):(r.ref||r.id))}</small></article>`).join("")+
       (!data?`<p>${t("Не удалось загрузить баланс.","Balans yuklanmadi.")}</p>`:"")+
       (page||data?.more?'<div class="mwPair">'+(page?btn("wallet:"+(page-1),"←",true):"")+(data?.more?btn("wallet:"+(page+1),"→",true):"")+"</div>":"");
-    show(title,html+paymentMethods()+`<a class="s27wallet-close" style="display:block;text-align:center;text-decoration:none;box-sizing:border-box" href="${balanceSite}" target="_blank" rel="noopener noreferrer" data-mini="balance-site">${t("Баланс на сайте","Saytdagi balans")}</a>`);
+    show(title,html+paymentMethods()+practiceEntry()+`<a class="s27wallet-close" style="display:block;text-align:center;text-decoration:none;box-sizing:border-box" href="${balanceSite}" target="_blank" rel="noopener noreferrer" data-mini="balance-site">${t("Баланс на сайте","Saytdagi balans")}</a>`);
   }
   function recipient(p){
     selected=p;attempt=nonce();
@@ -125,6 +161,16 @@
     ev.preventDefault();
     const [cmd,id]=(b===open?"wallet":b.dataset.mini||"buy").split(":");
     if(cmd==="close"){modal.close();return}
+    if(cmd==="practice"||cmd==="practice-admin"||cmd.startsWith("practice-")){
+      const admin=cmd==="practice-admin"||cmd==="practice-approve"||cmd==="practice-reject";
+      try{
+        if(cmd==="practice-submit")practiceState("submit",{id});
+        if(cmd==="practice-approve")practiceState("approve",{id});
+        if(cmd==="practice-reject")practiceState("reject",{id});
+        practice(admin?"admin":"buyer",cmd==="practice-submit"?"Заявка добавлена в учебную админку.":cmd==="practice-approve"?"Заявка подтверждена.":cmd==="practice-reject"?"Заявка отклонена.":"");
+      }catch(e){practice(admin?"admin":"buyer",e.message)}
+      return;
+    }
     if(cmd==="xolis-test"){
       if(!telegramMode())window.location.assign(new URL("./xolis-test.html",window.location.href).href);
       return;
@@ -161,6 +207,14 @@
   });
   modal.addEventListener("submit",e=>{
     e.preventDefault();
+    if(e.target.id==="practiceSettings"||e.target.id==="practiceCreate"){
+      const admin=e.target.id==="practiceSettings";
+      try{
+        practiceState(admin?"settings":"create",admin?{details:modal.querySelector("#practiceDetails").value}:{amount:Number(modal.querySelector("#practiceAmount").value)});
+        practice(admin?"admin":"buyer",admin?"Сохранено.":"");
+      }catch(err){practice(admin?"admin":"buyer",err.message)}
+      return;
+    }
     if(e.target.id!=="miniRecipient")return;
     const fields=Object.fromEntries(new FormData(e.target)), rev=generation;
     run(async()=>{
@@ -168,7 +222,7 @@
       if(rev===generation&&modal.open)confirm(o);
     });
   });
-  modal.addEventListener("close",()=>{if(!modal.open){++generation;modal.replaceChildren();clearTimeout(voucherTimer)}});
+  modal.addEventListener("close",()=>{if(!modal.open){++generation;modal.replaceChildren();clearTimeout(voucherTimer);clearInterval(practiceTick)}});
   const refresh=()=>{if(!document.hidden&&!busy&&!modal.open&&!el("orderPanel").classList.contains("hidden"))orders()};
   document.addEventListener("visibilitychange",()=>{if(document.hidden&&modal.querySelector("code"))modal.close();else refresh()});
   setInterval(refresh,15000);

@@ -190,3 +190,15 @@ html[data-appearance=dark] #mwOrders .s27-recipient-group{--rec-color:#ebd9ab;--
 #mwOrders .s27-checkout-arrow{position:absolute;right:14px;width:19px;height:19px;pointer-events:none}
 #mwOrders .s27-cart-checkout:disabled .s27-checkout-arrow{display:none}
 #mwOrders .s27-cart-summary button.s27-cart-checkout:disabled{background:#4e4843;border:1px solid #68605a;color:#d9d0c2;box-shadow:none}
+
+/* Cart-only saved-player avatars and informational balance preview. */
+#mwOrders [data-recipient-group] .s27-recipient-icon{border-radius:50%;width:42px;height:42px;flex:0 0 42px;padding:0;background:var(--rec-light);box-shadow:0 2px 6px #3c291112}
+#mwOrders .s27-recipient-icon img{object-fit:cover;width:100%;height:100%;padding:0}
+#mwOrders .s27-cart-balance-note[hidden]{display:none!important}
+#mwOrders .s27-cart-balance-note{display:flex;align-items:center;gap:9px;padding:8px 10px;min-width:0;background:#fff0d71a;border:1px solid #ffc96f75;border-radius:11px;color:#ffe3a5}
+#mwOrders .s27-cart-balance-note>span{display:grid;place-items:center;width:22px;height:22px;flex:0 0 22px;border-radius:50%;background:#ffcf72;color:#4b321c;font-size:14px;font-weight:800}
+#mwOrders .s27-cart-balance-note>div{display:grid;gap:2px;min-width:0}
+#mwOrders .s27-cart-balance-note strong{font-size:12px;font-weight:750}
+#mwOrders .s27-cart-balance-note small{font-size:11px;color:#f9d9a8;line-height:1.2}
+#mwOrders #s27CartPanel:has(.s27-cart-balance-note:not([hidden])){padding-bottom:181px}
+#mwOrders #s27CartPanel:has(.s27-cart-summary [role=alert]):has(.s27-cart-balance-note:not([hidden])){padding-bottom:215px}

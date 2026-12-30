@@ -54,7 +54,7 @@
   };
   // Remember only editable game IDs on this device, scoped to the current Telegram account.
   // This is a local UI preference; it never creates orders or changes payment state.
-  const gameIdFields={ml:["ml_id","ml_zone"],gi:["gi_uid","gi_server"]};
+  const gameIdFields={pubg:["pubg_id"],ml:["ml_id","ml_zone"],gi:["gi_uid","gi_server"]};
   const gameServers=["Asia","Europe","America","TW/HK/MO"];
   const tgUserId=String(window.Telegram?.WebApp?.initDataUnsafe?.user?.id||"");
   const recipientStoreKey=/^\d{1,20}$/.test(tgUserId)?"s27-recipient-v1:"+tgUserId:"";
@@ -80,10 +80,18 @@
   }
   const recipientMeta={
     tg:{tag:"@",name:"Telegram",labels:{username:t("Имя пользователя","Foydalanuvchi nomi")},placeholders:{username:"username"}},
-    pubg:{tag:"PUBG",name:"PUBG Mobile",labels:{pubg_id:"Player ID"},placeholders:{pubg_id:"ID"}},
+    pubg:{tag:"PUBG",name:"PUBG Mobile",labels:{pubg_id:"Player ID"},placeholders:{pubg_id:t("Введите ID","ID kiriting")}},
     ml:{tag:"ML",name:"Mobile Legends",labels:{ml_id:"Player ID",ml_zone:"Zone ID"},placeholders:{ml_id:t("Введите ID","ID kiriting"),ml_zone:t("ID зоны","Zona ID")}},
     gi:{tag:"GI",name:"Genshin Impact",labels:{gi_uid:"UID",gi_server:t("Сервер","Server")},placeholders:{gi_uid:t("Введите UID","UID kiriting")}}
   };
+  function recipientAvatar(cat){
+    const fallback="./retail/web/"+cat+"-studio.webp";
+    const own=window.Telegram?.WebApp?.initDataUnsafe?.user;
+    if(cat==="tg"&&own?.username&&String(recipient.username||"").replace(/^@/,"").toLowerCase()===String(own.username).toLowerCase()){
+      try{const photo=new URL(own.photo_url);if(photo.protocol==="https:")return {src:photo.href,fallback};}catch{}
+    }
+    return {src:fallback,fallback};
+  }
   function recipientForm(){
     const cats=[...new Set([...cart.keys()].map(key=>catalog.get(key).cat))];
     const groups=cats.map(cat=>{
@@ -96,8 +104,9 @@
         return `<label><span>${caption}</span><input data-recipient="${name}" inputmode="${type}" maxlength="33" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="${esc(meta.placeholders[name]||"")}" value="${value}"></label>`;
       }).join("");
       const remember=recipientStoreKey&&gameIdFields[cat];
+      const avatar=recipientAvatar(cat);
       return `<section class="s27-recipient-group" data-recipient-group="${cat}">
-        <div class="s27-recipient-top"><span class="s27-recipient-icon" aria-hidden="true"><img src="./retail/web/${cat}.svg" alt=""></span><b>${meta.name}</b>${remember?`<button type="button" class="s27-recipient-reset" data-recipient-reset="${cat}">${t("Очистить","Tozalash")}</button>`:""}</div>
+        <div class="s27-recipient-top"><span class="s27-recipient-icon" aria-hidden="true"><img data-recipient-avatar="${cat}" data-avatar-fallback="${esc(avatar.fallback)}" src="${esc(avatar.src)}" referrerpolicy="no-referrer" alt=""></span><b>${meta.name}</b>${remember?`<button type="button" class="s27-recipient-reset" data-recipient-reset="${cat}">${t("Очистить","Tozalash")}</button>`:""}</div>
         <div class="s27-recipient-fields${fields.length>1?" s27-recipient-pair":""}">${inputs}</div>
         ${remember?`<small class="s27-recipient-hint" data-recipient-hint="${cat}">${remembered[cat]?t("ID сохранён на этом устройстве","ID ushbu qurilmada saqlandi"):t("ID запомнится на этом устройстве","ID ushbu qurilmada saqlanadi")}</small>`:""}
       </section>`;
@@ -215,6 +224,32 @@
       <button type="button" data-cart-action="plus" data-cart-key="${encoded}" aria-label="${t("Увеличить количество","Ko‘paytirish")}" ${n>=99?"disabled":""}>+</button>
       </div>`;
   }
+  // Display-only balance preview from the existing signed read-only state endpoint.
+  // Never disable payment or replace its server-side checks; no money is moved here.
+  let cartPreviewBalance=null,cartBalanceCheckedAt=0,cartBalancePending=false;
+  function isCartVisible(){
+    return !!cartPanel&&!cartPanel.hidden&&!document.getElementById("orderPanel")?.classList.contains("hidden");
+  }
+  function paintCartBalance(){
+    const el=cartPanel?.querySelector("[data-cart-balance-note]");if(!el)return;
+    const missing=cartPreviewBalance===null?0:cartTotal()-cartPreviewBalance;
+    el.hidden=missing<=0;
+    el.querySelector("strong").textContent=t("Недостаточно средств","Mablag‘ yetarli emas");
+    el.querySelector("small").textContent=missing>0?t("Не хватает ","Yetishmaydi: ")+priceText0(missing):"";
+  }
+  async function refreshCartBalance(force=false){
+    if(!isCartVisible()||!cart.size||paying||cartBalancePending)return;
+    const raw=window.Telegram?.WebApp?.initData;
+    if(!raw||(!force&&Date.now()-cartBalanceCheckedAt<12000))return;
+    cartBalancePending=true;
+    try{
+      const res=await fetch(API_BASE.replace(/\/$/,"")+"/api/deposit/state",{method:"GET",headers:{"X-Telegram-Init-Data":raw,"Content-Type":"application/json"},credentials:"omit",cache:"no-store",redirect:"error"});
+      if(!res.ok)throw Error("state unavailable");
+      const data=await res.json();
+      cartPreviewBalance=Number.isSafeInteger(data.balance)&&data.balance>=0?data.balance:null;
+    }catch{cartPreviewBalance=null}
+    finally{cartBalancePending=false;cartBalanceCheckedAt=Date.now();paintCartBalance()}
+  }
   function updateCart(){
     try{sessionStorage.setItem(cartKey,JSON.stringify([...cart]))}catch{}
     const count=cartCount();
@@ -250,9 +285,12 @@
       </article>`;
     }).join("");
     cartPanel.innerHTML=list?`<div class="s27-cart-list">${list}</div>${recipientForm()}<div class="mwItem s27-cart-summary"><div class="mwRow"><div class="s27-summary-caption"><span>${t("Итого","Jami")}</span><small>${esc(numberLabel(cartCount()))}</small></div><strong>${esc(priceText(cartTotal()))}</strong></div>
+      <div class="s27-cart-balance-note" data-cart-balance-note role="status" hidden><span aria-hidden="true">!</span><div><strong></strong><small></small></div></div>
       ${payError?`<p role="alert">${esc(payError)}</p>`:""}
       <button type="button" class="s27wallet-close s27-cart-checkout" data-cart-action="pay" ${paying?"disabled":""}>${paying?t("Оплата…","To‘lanmoqda…"):t("Оплатить ","To‘lash ")+esc(priceText(cartTotal()))}<svg class="s27-checkout-arrow" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h13m-5-5 5 5-5 5"/></svg></button></div>`:
       `<div class="s27-cart-empty">${bag}<h3>${t("Корзина пуста","Savat bo‘sh")}</h3><p>${t("Добавьте товары из каталога","Katalogdan mahsulot qo‘shing")}</p></div>`;
+    if(!cart.size){cartPreviewBalance=null;cartBalanceCheckedAt=0;}
+    paintCartBalance();void refreshCartBalance();
   }
   let flying=0;
   function flyToCart(card,item){
@@ -312,9 +350,17 @@
     recipient[name]=event.target.value.trim();
     const cat=event.target.closest("[data-recipient-group]")?.dataset.recipientGroup;
     if(cat)persistRecipient(cat);
+    if(cat==="tg"){
+      const img=cartPanel.querySelector('[data-recipient-avatar="tg"]');
+      const avatar=recipientAvatar("tg");if(img&&img.getAttribute("src")!==avatar.src)img.src=avatar.src;
+    }
   }
   cartPanel?.addEventListener("input",updateRecipientInput);
   cartPanel?.addEventListener("change",updateRecipientInput);
+  cartPanel?.addEventListener("error",event=>{
+    const img=event.target;
+    if(img?.dataset?.avatarFallback&&img.getAttribute("src")!==img.dataset.avatarFallback)img.src=img.dataset.avatarFallback;
+  },true);
   cartPanel?.addEventListener("click",event=>{
     const reset=event.target.closest("button[data-recipient-reset]");
     if(!reset||paying)return;
@@ -520,12 +566,14 @@
   window.StarsRetail={show(page){
     ++generation;
     if(page==="shop")home();
-    if(page==="orders" && wallet){selectCartView("cart");updateCart();wallet.orders();return;}
+    if(page==="orders" && wallet){selectCartView("cart");cartBalanceCheckedAt=0;updateCart();wallet.orders();return;}
     if(page==="orders"){setOrderTab("active");loadOrders();}
   }};
   // Old purchase controls are hidden by CSS and disabled, preventing accidental use.
   document.querySelectorAll("#shopPage> :not(#s27Store) button,#purchasePanel button,#paymentPanel button").forEach(b=>b.disabled=true);
   setupCartHead();
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden)void refreshCartBalance(true)});
+  document.getElementById("s27WalletDialog")?.addEventListener("close",()=>void refreshCartBalance(true));
   const launch=new URLSearchParams(window.location.search);
   const first=launch.get("section"), tab=Number(launch.get("tab")||0);
   if(first && Object.hasOwn(brands,first) && Number.isInteger(tab) && tab>=0 &&

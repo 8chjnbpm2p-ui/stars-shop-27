@@ -619,7 +619,41 @@
   // Old purchase controls are hidden by CSS and disabled, preventing accidental use.
   document.querySelectorAll("#shopPage> :not(#s27Store) button,#purchasePanel button,#paymentPanel button").forEach(b=>b.disabled=true);
   setupCartHead();
-  document.addEventListener("visibilitychange",()=>{if(!document.hidden)void refreshCartBalance(true)});
+  // On mobile, keep the recipient fields unobstructed while the software keyboard is open.
+  const cartTouch=()=>matchMedia("(any-pointer: coarse)").matches||/^(ios|android)$/i.test(window.Telegram?.WebApp?.platform||"");
+  const isRecipientField=el=>!!el?.matches?.("#s27CartPanel .s27-cart-recipient :is(input,select)");
+  const viewportHeight=()=>{
+    const h=[window.visualViewport?.height,window.innerHeight,window.Telegram?.WebApp?.viewportHeight].filter(v=>Number.isFinite(v)&&v>0);
+    return h.length?Math.min(...h):window.innerHeight;
+  };
+  let cartStableHeight=viewportHeight(),cartFieldEditing=false,cartKeyboardShrunk=false;
+  function showCartKeyboardEditing(active){
+    cartFieldEditing=active;
+    document.documentElement.classList.toggle("s27-recipient-editing",active);
+    if(!active)cartKeyboardShrunk=false;
+  }
+  function beginCartKeyboardEditing(event){
+    if(!cartTouch()||!isRecipientField(event.target)||!isCartVisible())return;
+    if(!cartFieldEditing){cartStableHeight=Math.max(cartStableHeight,viewportHeight());cartKeyboardShrunk=false;}
+    showCartKeyboardEditing(true);
+  }
+  function syncCartKeyboardViewport(){
+    const height=viewportHeight();
+    if(!isCartVisible()||!isRecipientField(document.activeElement)){
+      showCartKeyboardEditing(false);cartStableHeight=Math.max(cartStableHeight,height);return;
+    }
+    if(!cartFieldEditing)return;
+    if(cartStableHeight-height>100)cartKeyboardShrunk=true;
+    if(cartKeyboardShrunk&&cartStableHeight-height<45){showCartKeyboardEditing(false);cartStableHeight=height;}
+  }
+  cartPanel?.addEventListener("focusin",beginCartKeyboardEditing);
+  cartPanel?.addEventListener("pointerdown",beginCartKeyboardEditing);
+  cartPanel?.addEventListener("focusout",()=>setTimeout(syncCartKeyboardViewport,0));
+  window.visualViewport?.addEventListener("resize",syncCartKeyboardViewport);
+  window.addEventListener("resize",syncCartKeyboardViewport);
+  window.addEventListener("orientationchange",()=>{showCartKeyboardEditing(false);cartStableHeight=viewportHeight();});
+  try{window.Telegram?.WebApp?.onEvent?.("viewportChanged",syncCartKeyboardViewport)}catch{}
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden){syncCartKeyboardViewport();void refreshCartBalance(true)}});
   document.getElementById("s27WalletDialog")?.addEventListener("close",()=>void refreshCartBalance(true));
   const launch=new URLSearchParams(window.location.search);
   const first=launch.get("section"), tab=Number(launch.get("tab")||0);

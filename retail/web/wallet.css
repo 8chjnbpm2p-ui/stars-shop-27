@@ -221,3 +221,8 @@ html[data-appearance=dark] #mwOrders .s27-recipient-group{--rec-color:#ebd9ab;--
 #mwOrders button.s27-tg-check-btn:disabled{opacity:.55}
 #mwOrders [data-tg-check-message]{color:var(--rec-color);font-size:11px;line-height:1.3;overflow-wrap:anywhere}
 #mwOrders [data-tg-check-message][data-error=true]{color:#ad3b30}
+
+/* Only the cart's fixed controls disappear while editing a recipient on touch devices. */
+html.s27-recipient-editing #orderPanel:not(.hidden) .s27-cart-summary,
+html.s27-recipient-editing:has(#orderPanel:not(.hidden)) .bottom-nav{display:none!important}
+html.s27-recipient-editing #s27CartPanel:has(.s27-cart-summary){padding-bottom:16px!important}

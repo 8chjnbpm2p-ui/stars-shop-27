@@ -1,6 +1,12 @@
-/* Telegram Mini App. UZS is a read-only statement. Invoices are issued by the bot in XTR. */
-(()=>{
-  "use strict";
-  const demo = document.currentScript.dataset.fixture === "local" && location.hostname==="127.0.0.1";
-  const el = id=>document.getElementById(id);
-  const modal=el("s27WalletDialog");
+(function(){
+  var base = document.currentScript && document.currentScript.src ? document.currentScript.src.replace(/[^/]+$/, '') : './retail/web/';
+  function load(url){
+    var xhr = new XMLHttpRequest();
+    xhr.open('GET', url, false);
+    xhr.send(null);
+    if(xhr.status < 200 || xhr.status >= 300) throw new Error('load failed '+url);
+    return xhr.responseText;
+  }
+  var code = load(base+'mini_part_0.js') + load(base+'mini_part_1.js');
+  (0, eval)(code);
+})();

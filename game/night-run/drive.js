@@ -481,11 +481,29 @@ function ownerBonus(){
       const latest=garageSync.current();
       if(latest[bonusKey])throw Error(t('Промокод уже использован.','Promokod ishlatilgan.'));
       latest.credits=validInt(latest.credits+100000,0,1e9);latest[bonusKey]=true;
-      garage=latest;saveGarage();field.value='';msg.className='promo-success';msg.textContent=t('Начислено +100 000 CR.','+100 000 CR qo‘shildi.');field.disabled=true;
-      await garageSync.flush();return;
+      garage=latest;saveGarage();field.value='';field.disabled=true;
+      // Do not announce success until the existing cloud save confirms it.
+      const confirmed=await garageSync.flush();
+      if(confirmed){msg.className='promo-success';msg.textContent=t('Начислено +100 000 CR.','+100 000 CR qo‘shildi.')}
+      else{msg.className='promo-error';msg.textContent=t('Облачное подтверждение пока недоступно. Не вводи код повторно; синхронизируй гараж.','Bulut tasdig‘i hozircha mavjud emas. Kodni qayta kiritmang; garajni sinxronlang.')}
+      return;
     }catch(e){msg.className='promo-error';msg.textContent=e.message||t('Не удалось начислить.','Mukofot berilmadi.')}
     button.disabled=false;
   },true);
+  // The entry stays visible even when both previously issued codes are used.
+  // Guest/offline states explain what is needed rather than hiding the form.
+  if(!telegramAccountId()||!hasTelegramAuth()){
+    field.disabled=button.disabled=true;msg.className='promo-error';
+    msg.textContent=t('Открой игру через Telegram, чтобы активировать промокод.','Promokodni faollashtirish uchun Telegram orqali o‘yinni oching.');
+  }else if(!garageSync.cloud){
+    field.disabled=button.disabled=true;msg.className='promo-error';
+    msg.textContent=t('Облачный гараж недоступен. Обнови Telegram и открой игру снова.','Bulutli garaj mavjud emas. Telegramni yangilang va o‘yinni qayta oching.');
+  }else if(garageSync.conflict||garageSync.status==='offline'){
+    msg.className='promo-error';
+    msg.textContent=t('Проверь состояние облачного гаража. Для активации нужна синхронизация.','Bulutli garajni tekshiring. Faollashtirish uchun sinxronlash kerak.');
+  }else if(garage.ownerBonus2026&&garage.ownerBonus2026b){
+    msg.textContent=t('Ранее выданные коды уже использованы. Повторно награда не начисляется.','Avval berilgan kodlar ishlatilgan. Mukofot qayta berilmaydi.');
+  }
   field.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();button.click()}});
   p.button(backLabel,settings);
 }
@@ -565,11 +583,9 @@ function settings(){
     arrows=!arrows;save('arrows',arrows);document.querySelector('.steer').classList.toggle('arrows',arrows);settings()
   }),'partTires');
   decorate(control,p.pick(t('Звук','Ovoz'),muted?t('Выкл.','O‘chiq'):t('Вкл.','Yoqiq'),()=>{soundChange();settings()}),muted?'quiet':'vol');
+  const promo=decorate(control,p.pick(t('Промокоды','Promokodlar'),t('Ввести','Kiritish'),ownerBonus),'credit');promo.id='promoOpen';promo.classList.add('nr-promo-entry');
   if(hasTelegramAuth()){
     const sync=decorate(control,p.pick(t('Облачный гараж','Bulutli garaj'),garageSyncLabel(garageSync.status),garageCloudPanel),'garageCar');sync.id='garageSyncOpen';
-    if(!garage.ownerBonus2026||!garage.ownerBonus2026b){
-      const promo=decorate(control,p.button(t('Промокоды','Promokodlar'),ownerBonus),'credit');promo.id='promoOpen';promo.classList.add('nr-promo-entry');
-    }
   }
   if(importedModelCredits().length)decorate(control,p.button(t('Авторы 3D-моделей','3D model mualliflari'),modelCredits),'question');
   p.button(backLabel,toHome,true).classList.add('nr-settings-back');

@@ -13,6 +13,7 @@ from contextlib import closing
 from menu_messages import show_private_menu
 from cart_routes import admin_keyboard, admin_text, pending_orders
 from deposit_routes import deposit_keyboard, deposit_text
+from money_db import money_db
 from telegram import InlineKeyboardButton as B, InlineKeyboardMarkup as K, ForceReply
 from telegram.ext import CommandHandler, CallbackQueryHandler, MessageHandler, ApplicationHandlerStop, filters
 
@@ -164,13 +165,13 @@ def install_channel_admin(app, db, admin_id, *, wallet=None):
                    [B("← В панель владельца", callback_data="ca:owner_home")]]
         await show_private_menu(m, context, db, "\n".join(lines), reply_markup=K(buttons), edit=edit)
         if not stats:
-            with closing(db()) as c:
+            with closing(money_db(db)()) as c:
                 waiting = pending_orders(c)
             for order in waiting:
                 await m.reply_text(admin_text(order), reply_markup=admin_keyboard(order["id"]), parse_mode="HTML")
 
     async def shop_payments(m, context, *, edit=False):
-        with closing(db()) as c:
+        with closing(money_db(db)()) as c:
             rows = [dict(r) for r in c.execute("SELECT * FROM deposits WHERE status='review' ORDER BY created_at LIMIT 10").fetchall()]
         head = "💳 Пополнения\n" + (f"Ожидают проверки (показано: {len(rows)}). Заявки ниже." if rows else "Ожидающих заявок нет.")
         refresh = K([[B("🔄 Обновить", callback_data="ca:owner_payments")], [B("← В панель владельца", callback_data="ca:owner_home")]])

@@ -137,7 +137,7 @@ def decide_order(db, order_id, actor_id, accept):
         order = get_order(conn, order_id)
         if changed and not accept:
             conn.execute("INSERT INTO user_balances(user_id,balance) VALUES(?,?) "
-                         "ON CONFLICT(user_id) DO UPDATE SET balance=balance+excluded.balance",
+                         "ON CONFLICT(user_id) DO UPDATE SET balance=user_balances.balance+excluded.balance",
                          (order["user_id"], order["total"]))
         return order, changed
 
@@ -173,6 +173,7 @@ def pending_orders(conn, limit=10):
 
 
 def install_cart_routes(web_app, *, db, admin_id, get_webapp_user, read_json, get_telegram_app):
+    """db is the money database chosen by the caller."""
     try:
         catalog = load_catalog()
     except Exception:

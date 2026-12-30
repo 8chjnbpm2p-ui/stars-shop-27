@@ -6,6 +6,7 @@ from aiohttp import web
 from telegram import InlineKeyboardButton, InlineKeyboardMarkup, Update
 from telegram.ext import CallbackQueryHandler, ContextTypes
 from cart_routes import install_cart_routes, money
+from money_db import money_db
 
 logger = logging.getLogger(__name__)
 TTL, MIN_A, MAX_A = 600, 1000, 1_000_000
@@ -26,6 +27,8 @@ def deposit_keyboard(dep_id):
     return InlineKeyboardMarkup([[InlineKeyboardButton("✅ Подтвердить", callback_data=f"dep_yes_{dep_id}"), InlineKeyboardButton("❌ Отклонить", callback_data=f"dep_no_{dep_id}")]])
 
 def install_deposit_routes(web_app, *, db, admin_id, get_webapp_user, read_json, get_telegram_app):
+    db = money_db(db)
+
     def expire(conn, now=None):
         now = now or _now()
         conn.execute("UPDATE deposits SET status='expired' WHERE status='waiting' AND expires_at<=?", (_iso(now),))
@@ -46,7 +49,7 @@ def install_deposit_routes(web_app, *, db, admin_id, get_webapp_user, read_json,
         return int(r["balance"]) if r else 0
 
     def credit(conn, uid, amount):
-        conn.execute("INSERT INTO user_balances(user_id,balance) VALUES(?,?) ON CONFLICT(user_id) DO UPDATE SET balance=balance+excluded.balance", (uid, int(amount)))
+        conn.execute("INSERT INTO user_balances(user_id,balance) VALUES(?,?) ON CONFLICT(user_id) DO UPDATE SET balance=user_balances.balance+excluded.balance", (uid, int(amount)))
         return balance(conn, uid)
 
     def rowd(row):

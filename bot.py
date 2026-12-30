@@ -16,7 +16,8 @@ _src = _src.replace(
     "from gift_metadata import gift_metadata\n",
     "from gift_metadata import gift_metadata\n"
     "from deposit_api import ensure_deposit_tables\n"
-    "from deposit_routes import install_deposit_routes, register_deposit_handler\n",
+    "from deposit_routes import install_deposit_routes, register_deposit_handler\n"
+    "from recipient_lookup import install_cart_recipient_lookup\n",
     1,
 )
 
@@ -59,6 +60,7 @@ _route_repl = (
     "        get_telegram_app=lambda: telegram_app,\n"
     "    )\n"
     "    register_deposit_handler(telegram_app, deposit_action)\n"
+    "    install_cart_recipient_lookup(web_app, get_webapp_user=get_webapp_user)\n"
     "\n"
     '    web_app.router.add_get(\n'
     '        "/health",\n'

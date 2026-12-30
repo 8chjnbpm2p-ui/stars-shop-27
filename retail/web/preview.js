@@ -125,11 +125,8 @@
     if(!raw){tgCheckMessage=t("Откройте магазин в Telegram.","Do‘konni Telegram orqali oching.");tgCheckError=true;paintTelegramCheck();return;}
     tgCheckBusy=true;tgCheckMessage="";paintTelegramCheck();
     try{
-      const telegramItems=[...cart.keys()].map(k=>catalog.get(k)).filter(x=>x.cat==="tg");
-      const premium=telegramItems.length&&telegramItems.every(x=>x.group==="Подписка");
-      const months=premium?Number(telegramItems[0].name.match(/\d+/)?.[0]):null;
-      // Existing read-only recipient lookup; never calls cart checkout or creates a payment.
-      const res=await fetch(API_BASE.replace(/\/$/,"")+"/api/recipient/check",{method:"POST",credentials:"omit",cache:"no-store",redirect:"error",headers:{"Content-Type":"application/json","X-Telegram-Init-Data":raw},body:JSON.stringify({username,product:premium?"PREMIUM":"STARS",months})});
+      // The authenticated server checks the username using YuPay's non-purchase validation endpoint.
+      const res=await fetch(API_BASE.replace(/\/$/,"")+"/api/cart/recipient-check",{method:"POST",credentials:"omit",cache:"no-store",redirect:"error",headers:{"Content-Type":"application/json","X-Telegram-Init-Data":raw},body:JSON.stringify({username})});
       const data=await res.json().catch(()=>({}));
       if(generation!==tgCheckSeq||username!==tgName(recipient.username))return;
       if(!res.ok||data.eligible!==true||tgName(data.username)!==username)throw Error(data.error||t("Не удалось проверить получателя.","Qabul qiluvchi tekshirilmadi."));

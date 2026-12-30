@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import logging
+from urllib.parse import urlsplit
 
 from money_db import database_url, money_db
 
@@ -15,12 +16,21 @@ def ensure_deposit_tables(sqlite_conn):
     try:
         with money_db(None)() as conn:
             conn.execute("BEGIN IMMEDIATE")
-            _create(conn)
+            # The app's database role may not create tables: skip if the owner already did.
+            found = conn.execute(
+                "SELECT to_regclass('deposit_settings') IS NOT NULL AND to_regclass('deposits') IS NOT NULL "
+                "AND to_regclass('user_balances') IS NOT NULL AND to_regclass('cart_orders') IS NOT NULL AS ok"
+            ).fetchone()["ok"]
+            if found not in (True, "t"):
+                _create(conn)
         logger.warning("money storage: PostgreSQL ready")
     except Exception as error:
         # The rest of the bot keeps working; payment requests fail until this is fixed.
         logger.error("money storage: PostgreSQL UNAVAILABLE (%s)", type(error).__name__)
         _log_privileges()
+        host = urlsplit(database_url()).hostname or ""
+        logger.error("money storage: provider=%s; run money_setup.sql as the database owner",
+                     ".".join(host.split(".")[-2:]))
 
 
 def _log_privileges():

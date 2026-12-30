@@ -16,6 +16,8 @@ class _Postgres:
         from psycopg.rows import dict_row
         self.conn = psycopg.connect(dsn, connect_timeout=5, sslmode="require",
                                     row_factory=dict_row, prepare_threshold=None)
+        # Tables made by money_setup.sql. SET LOCAL also works through a connection pooler.
+        self.conn.execute("SET LOCAL search_path TO s27_money, public")
 
     def execute(self, query, params=()):
         if query == "BEGIN IMMEDIATE":

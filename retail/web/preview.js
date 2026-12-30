@@ -56,8 +56,18 @@
   }
   function itemArt(item){
     if(item.cat==="tg"){
-      const emblem=item.group==="Stars"?"gold":"premium";
-      return '<svg class="purchase-emblem purchase-emblem-'+emblem+'" viewBox="0 0 120 120" aria-hidden="true"><use href="#purchase-emblem-'+emblem+'"/></svg>';
+      // Use the exact WebP artwork already displayed on each Telegram package card.
+      const n=Number(String(item.name).match(/\d+/)?.[0]);
+      const smallStars={50:"s0",100:"s1",250:"s2",500:"s3"};
+      const largeStars=[1000,2000,5000,10000,15000];
+      const premium=[3,6,12];
+      let src="";
+      if(item.group==="Stars"){
+        if(smallStars[n])src="./design/amber/art/"+smallStars[n]+".webp";
+        else if(largeStars.includes(n))src="./retail/web/stars-"+n+".webp";
+      }else if(premium.includes(n))src="./retail/web/premium-"+n+".webp";
+      if(src)return '<img alt="" src="'+esc(src)+'">';
+      return '<img alt="" src="./design/amber/art/logo.svg">';
     }
     const section=(gameTabs[item.cat]||[]).find(tab=>tab[0]===item.group);
     return gameArt(item.cat,section?.[4]||"gift",item.name,item.group);

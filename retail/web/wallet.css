@@ -98,3 +98,28 @@ html[data-appearance=dark] #s27Store .r-game-pack-art{background:linear-gradient
 .s27-cart-flight{position:fixed;z-index:99999;width:60px;height:60px;border-radius:15px;background:#fff0c4;border:2px solid #ffc33d;box-shadow:0 7px 20px #37290f44;display:grid;place-items:center;pointer-events:none;will-change:transform,opacity}
 html[data-appearance=dark] .s27-cart-thumb{background:#34312b;border-color:#464239}
 @media(max-width:360px){#s27Store .r-game-pack{padding:9px}.s27-cart-item{grid-template-columns:52px minmax(0,1fr);gap:9px}.s27-cart-thumb{width:52px;height:52px}.s27-cart-list{padding-inline:10px}#mwOrders .s27-list-step{width:99px;grid-template-columns:30px 1fr 30px}.s27-cart-line> b{font-size:12px}}
+
+/* Telegram package cards originally used a fixed square action slot. Use the
+   approved full-width cart action row on Stars and Premium as on game cards. */
+#shopPage.r-telegram .products :is(.star-pack,.premium-plan){
+  grid-template-columns:minmax(0,1fr);
+  grid-template-rows:var(--amber-art-h) minmax(20px,auto) auto 40px;
+  height:auto;min-height:0;row-gap:5px;align-content:start;padding:10px 10px 12px;overflow:hidden
+}
+#shopPage.r-telegram .products :is(.star-pack,.premium-plan) .amount{
+  grid-column:1/-1;grid-row:2;align-self:start;font-size:clamp(14px,4vw,17px);margin:0;line-height:1.18
+}
+#shopPage.r-telegram .products :is(.star-pack,.premium-plan) .price{
+  grid-column:1/-1;grid-row:3;align-self:start;margin:0;font-size:clamp(12px,3.5vw,14px);font-weight:700;line-height:1.2
+}
+#shopPage.r-telegram .products :is(.star-pack,.premium-plan) button.primary-button.s27-cart-add{
+  grid-column:1/-1;grid-row:4;align-self:center;width:100%;height:40px;min-height:40px;
+  padding:0 5px;font-size:clamp(11px,3.2vw,13px);line-height:1.1;font-weight:750;display:flex;
+  align-items:center;justify-content:center;gap:5px;border-radius:12px;white-space:nowrap
+}
+#shopPage.r-telegram .products :is(.star-pack,.premium-plan) button.primary-button.s27-cart-add::before{display:none!important;content:none!important}
+#shopPage.r-telegram .products :is(.star-pack,.premium-plan) .s27-card-step{
+  grid-column:1/-1;grid-row:4;align-self:center;width:100%;height:40px;margin:0
+}
+#shopPage.r-telegram .products :is(.star-pack,.premium-plan) button.s27-cart-add[hidden],
+#shopPage.r-telegram .products :is(.star-pack,.premium-plan) .s27-card-step[hidden]{display:none!important}

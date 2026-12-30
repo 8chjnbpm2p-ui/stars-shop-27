@@ -307,5 +307,16 @@ export const importedCarManifest=Object.freeze({
       "1": "assets/imported/matiz/lod1.nrmesh.json.gz",
       "2": "assets/imported/matiz/lod2.nrmesh.json.gz"
     }
+  },
+  "laferrari": {
+    "author": "SC / XENVOR creations",
+    "license": "CC-BY-4.0",
+    "source": "https://sketchfab.com/3d-models/ferrari-laferrari-f75b682bb0de4a14b3b6c1f52862ca48",
+    "attribution": "Ferrari LaFerrari by SC (XENVOR creations), CC BY 4.0. Original licensed source via TexVerse-1K; material-role mapping and offline LOD conversion; separable badges and extra brakes omitted; duplicate rear overlay surfaces cleaned.",
+    "lods": {
+      "0": "assets/imported/laferrari/lod0.nrmesh.json.gz",
+      "1": "assets/imported/laferrari/lod1.nrmesh.json.gz",
+      "2": "assets/imported/laferrari/lod2.nrmesh.json.gz"
+    }
   }
 });

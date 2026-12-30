@@ -1,11 +1,11 @@
-import {workshop} from './workshop.js?v=46';
-import {finishKey,finishLevels} from './coachwork.js?v=46';
+import {workshop} from './workshop.js?v=47';
+import {finishKey,finishLevels} from './coachwork.js?v=47';
 import * as T from '../../game2/three.module.js';
-import {pad,tex,paintMaps,rasterCar,normalizeVisuals,visualKey} from './garage.js?v=46';
-import {showroomVehicle} from './showroom-model.js?v=46';
-import {getCar} from './car-catalog.js?v=46';
-import {graphicsProfile,displayMetrics,drawingBufferSize} from './graphics-quality.js?v=46';
-import {importedMeshReady,importedMeshStatus,preloadImportedVehicle} from './imported-vehicle.js?v=46';
+import {pad,tex,paintMaps,rasterCar,normalizeVisuals,visualKey} from './garage.js?v=47';
+import {showroomVehicle} from './showroom-model.js?v=47';
+import {getCar} from './car-catalog.js?v=47';
+import {graphicsProfile,displayMetrics,drawingBufferSize} from './graphics-quality.js?v=47';
+import {importedMeshReady,importedMeshStatus,preloadImportedVehicle} from './imported-vehicle.js?v=47';
 
 const clamp=(v,lo,hi)=>Math.min(hi,Math.max(lo,v));
 const tau=Math.PI*2;
@@ -218,12 +218,16 @@ export class GarageView{
   }
   _buildCar(){
     const desired=this.mode==='lite'?0:2;
-    const lod=[desired,...(desired===2?[1,0]:[])].find(l=>importedMeshReady(this.carId,l));
+    // Keep the exact full-quality preview visible until the matching LOD is ready.
+    const lod=importedMeshReady(this.carId,desired)?desired:undefined;
     const ready=lod!==undefined,status=importedMeshStatus(this.carId,desired);
     this.displayedLOD=lod;
     this.canvas.dataset.modelState=status;
     this.canvas.dataset.modelLod=ready?String(lod):'';
-    this.canvas.dataset.modelSource=ready?'imported':status==='procedural'?'procedural':status==='unavailable'?'unavailable':'loading';
+    // Reveal the stage only after a completed draw of the desired mesh.
+    this.drawSource=ready?'imported':status==='procedural'?'procedural':null;
+    this.canvas.dataset.modelSource=status==='unavailable'?'unavailable':'loading';
+    this.canvas.dataset.modelCar=this.carId;
     // Never render the legacy shell for a car with a licensed mesh.
     // The stage shows its current static preview until the real mesh arrives.
     if(!ready&&status!=='procedural'){if(this.contact)this.contact.visible=false;return;}
@@ -354,7 +358,8 @@ export class GarageView{
     }
     if(this.dirty&&this.width&&this.height){
       this.dirty=false;
-      try{if(this.mode==='webgl')this._drawWebGL();else this._drawLite()}
+      try{if(this.mode==='webgl')this._drawWebGL();else this._drawLite();
+        if(this.drawSource&&this.meshes.length)this.canvas.dataset.modelSource=this.drawSource;}
       catch(e){if(this.mode==='webgl')this._toLite();else throw e}
     }
     if(this.dirty||this.pointer===null&&Math.abs(this.velocity)>.012){

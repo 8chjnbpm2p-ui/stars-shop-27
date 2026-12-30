@@ -1,11 +1,11 @@
-import {finishKey,rearLayout} from './coachwork.js?v=46';
-import {drawCredit} from './credit.js?v=46';
-import {pad,vehicle,rasterCar,visualKey} from './race-model.js?v=46';
-import {neon,haze,glassTower,signTile,bitumen,panorama,cameraSpec,curveChevron} from './city.js?v=46';
-import {bend,limit,rise,curveWarning,landmarkAt} from './sim.js?v=46';
-import {getCar} from './car-catalog.js?v=46';
-import {paletteFor,lighting} from './map-palette.js?v=46';
-import {importedMeshReady,importedRearLayout} from './imported-vehicle.js?v=46';
+import {finishKey,rearLayout} from './coachwork.js?v=47';
+import {drawCredit} from './credit.js?v=47';
+import {pad,vehicle,rasterCar,visualKey} from './race-model.js?v=47';
+import {neon,haze,glassTower,signTile,bitumen,panorama,cameraSpec,curveChevron} from './city.js?v=47';
+import {pathAt,limit,curveWarning,landmarkAt} from './sim.js?v=47';
+import {getCar} from './car-catalog.js?v=47';
+import {paletteFor,lighting} from './map-palette.js?v=47';
+import {importedMeshReady,importedRearLayout} from './imported-vehicle.js?v=47';
 
 // Perspective fallback for iOS WebViews with WebGL disabled or a lost context.
 // The car frames are projected from our actual meshes, not separate artwork.
@@ -78,7 +78,8 @@ export class Lite {
     const c=this.c,w=c.canvas.width,h=c.canvas.height;
     g.cameraLite=true;
     const {f,back,lift,ox,hy,turn,poseTurn}=cameraSpec(g,w,h,show),d=g.d;
-    const K=z=>f/(back+z),X=(z,x=0)=>w/2+(bend(d,z,g.route)+x-ox)*K(z),Y=(z,a=0)=>hy+(lift-a-rise(d,z,g.route))*K(z);
+    const path=pathAt(g.route,d);
+    const K=z=>f/(back+z),X=(z,x=0)=>w/2+(path.x(z)+x-ox)*K(z),Y=(z,a=0)=>hy+(lift-a-path.y(z))*K(z);
     const poly=(x,y,r,b,q,t,a,l,col)=>{
       c.fillStyle=col;c.beginPath();c.moveTo(x,y);c.lineTo(r,b);c.lineTo(q,t);c.lineTo(a,l);c.closePath();c.fill()
     };

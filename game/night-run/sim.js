@@ -1,7 +1,7 @@
 // All distances are metres, times seconds, velocities metres per second.
 // This module owns the rules, never reads the DOM, and runs identically on both renderers.
-import {DEFAULT_CAR_ID} from './car-catalog.js?v=46';
-import {drivingPerformance,performanceProfiles} from './performance.js?v=46';
+import {DEFAULT_CAR_ID} from './car-catalog.js?v=47';
+import {drivingPerformance,performanceProfiles} from './performance.js?v=47';
 export const lanes=[-5.4,-1.8,1.8,5.4];
 export const routes=[
   // IDs 0–2 are stable: their records and original lengths remain valid.
@@ -132,11 +132,22 @@ export function curveWarning(station,route=routes[0]){
 export function pathAt(route,s){
   const origin=curve(s,route),gradient=derivative(s,route);
   const h=elevation(s,route),slope=gradeAt(s,route);
+  // Geometry, barriers, windows and every instanced prop sample the
+  // same road stations many times in one frame. Memoize exact metre values
+  // per sampler (never round positions or retain the previous frame).
+  const once=sample=>{
+    const cache=new Map();
+    return z=>{
+      let value=cache.get(z);
+      if(value===undefined){value=sample(z);cache.set(z,value)}
+      return value;
+    };
+  };
   return {
-    x:z=>(curve(s+z,route)-origin-z*gradient)*.92,
-    y:z=>elevation(s+z,route)-h-z*slope,
-    yaw:z=>Math.atan((gradient-derivative(s+z,route))*.92),
-    pitch:z=>Math.atan(gradeAt(s+z,route)-slope)
+    x:once(z=>(curve(s+z,route)-origin-z*gradient)*.92),
+    y:once(z=>elevation(s+z,route)-h-z*slope),
+    yaw:once(z=>Math.atan((gradient-derivative(s+z,route))*.92)),
+    pitch:once(z=>Math.atan(gradeAt(s+z,route)-slope))
   };
 }
 export function structures(route){

@@ -1,9 +1,9 @@
 // Same-origin loader for offline-converted, licensed meshes. No arbitrary
 // remote GLB parsing, third-party network traffic, or browser mesh decimation.
 import * as T from '../../game2/three.module.js';
-import {splitRollingGroups} from './wheel-motion.js?v=46';
-import {paintColorFor} from './paint-palette.js?v=46';
-import {importedCarManifest} from './imported-car-manifest.js?v=46';
+import {splitRollingGroups} from './wheel-motion.js?v=47';
+import {paintColorFor} from './paint-palette.js?v=47';
+import {importedCarManifest} from './imported-car-manifest.js?v=47';
 export const importedRoles=Object.freeze(['coat','glass','carbon','flat','rubber','alloy','trim','interior','lens','light']);
 export const importedBudgets=Object.freeze([4500,18000,48000]);
 const roleSet=new Set(importedRoles),cache=new Map(),pending=new Map(),failed=new Set();
@@ -69,11 +69,12 @@ function retain(k,data){
   // Decoded arrays are immutable by convention; independent BufferGeometry
   // wrappers can release GPU resources while this bounded CPU cache remains.
   cache.delete(k);cache.set(k,data);
-  // Keep all compact garage meshes resident (42 x <=4500 triangles).
-  // Full-quality meshes use a separate bounded LRU; they cannot evict the
-  // compact models needed for instant car switching on mobile.
+  // Bounded separate caches: don't retain every compact mesh on mobile.
+  // The garage's static image is independent of decoded geometry.
+  const compact=[...cache.keys()].filter(k=>k.endsWith(':0'));
   const high=[...cache.keys()].filter(k=>!k.endsWith(':0'));
-  while(high.length>8)cache.delete(high.shift());
+  while(compact.length>12)cache.delete(compact.shift());
+  while(high.length>6)cache.delete(high.shift());
 }
 export function importedMeshStatus(id,lod){
   const k=key(id,lod);
@@ -87,7 +88,7 @@ export function preloadImportedVehicle(id,lod){
   if(pending.has(k))return pending.get(k);
   const promise=Promise.resolve().then(async()=>{
     try{
-      const url=new URL(path,import.meta.url);
+      const url=new URL(path,import.meta.url);const version=new URL(import.meta.url).searchParams.get('v');if(version)url.searchParams.set('v',version);
       const r=await fetch(url,{credentials:'same-origin',redirect:'error'});
       if(!r.ok)throw Error('Mesh not available');
       const length=Number(r.headers.get('content-length'));
@@ -103,7 +104,7 @@ export function preloadImportedVehicle(id,lod){
               total+=value.byteLength;if(total>9000000){await reader.cancel();throw Error('Inflated mesh over budget')}chunks.push(value)}
             body=await new Blob(chunks).text();
           }else{
-            const {gunzipSync}=await import('./vendor/fflate.js?v=46');
+            const {gunzipSync}=await import('./vendor/fflate.js?v=47');
             const decoded=gunzipSync(bytes);if(decoded.length>9000000)throw Error('Inflated mesh over budget');
             body=new TextDecoder().decode(decoded);
           }

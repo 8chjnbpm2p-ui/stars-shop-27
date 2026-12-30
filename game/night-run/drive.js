@@ -1,25 +1,25 @@
-import {openAtlas} from './route-map.js?v=46';
-import {bindWheel} from './controls.js?v=46';
-import {Race,limit,routes} from './sim.js?v=46';
-import {createSpectatorScene,followSpectator} from './spectator.js?v=46';
-import {drivingPerformance,orderGarageCars} from './performance.js?v=46';
+import {openAtlas} from './route-map.js?v=47';
+import {bindWheel} from './controls.js?v=47';
+import {Race,limit,routes} from './sim.js?v=47';
+import {createSpectatorScene,followSpectator} from './spectator.js?v=47';
+import {drivingPerformance,orderGarageCars} from './performance.js?v=47';
 let garageOrder=Object.freeze(orderGarageCars(cars));
-import {Weather} from './city.js?v=46';
-import {Lite} from './lite.js?v=46';
-import {Metro} from './webgl.js?v=46';
-import {qualityOrder,graphicsProfile,displayMetrics,drawingBufferSize,effectsBufferSize} from './graphics-quality.js?v=46';
+import {Weather} from './city.js?v=47';
+import {Lite} from './lite.js?v=47';
+import {Metro} from './webgl.js?v=47';
+import {qualityOrder,graphicsProfile,displayMetrics,drawingBufferSize,effectsBufferSize} from './graphics-quality.js?v=47';
 
-import {cars,classes} from './car-catalog.js?v=46';
-import {slots,normalizeTuning,tuningStats,partCost,getPart,tuningVisuals,purchasePart} from './tuning.js?v=46';
-import {progressiveTuning,ownedPaints,paintCost,applyPaint,paintColors} from './garage-style.js?v=46';
-import {visiblePaintLevels,legacyRelayPaint,factoryDuplicate} from './paint-palette.js?v=46';
-import {GarageView} from './garage-view.js?v=46';
-import {carPreview,garagePreviewAngle} from './showroom-model.js?v=46';
-import {NightRunMusic} from './music.js?v=46';
-import {NightRunOnline,leaderboard,hasTelegramAuth,telegramAccountId,syncOfflineRecords,telegramGarageCloud} from './online.js?v=46';
-import {RecordSync} from './record-sync.js?v=46';
-import {GarageSync,normalizeGarage,CLOUD_KEY,summaryGarage} from './garage-sync.js?v=46';
-import {preloadImportedVehicle,importedMeshStatus,importedModelCredits,importedPreviewAsset} from './imported-vehicle.js?v=46';
+import {cars,classes} from './car-catalog.js?v=47';
+import {slots,normalizeTuning,tuningStats,partCost,getPart,tuningVisuals,purchasePart} from './tuning.js?v=47';
+import {progressiveTuning,ownedPaints,paintCost,applyPaint,paintColors} from './garage-style.js?v=47';
+import {visiblePaintLevels,legacyRelayPaint,factoryDuplicate} from './paint-palette.js?v=47';
+import {GarageView} from './garage-view.js?v=47';
+import {carPreview,garagePreviewAngle} from './showroom-model.js?v=47';
+import {NightRunMusic} from './music.js?v=47';
+import {NightRunOnline,leaderboard,hasTelegramAuth,telegramAccountId,syncOfflineRecords,telegramGarageCloud} from './online.js?v=47';
+import {RecordSync} from './record-sync.js?v=47';
+import {GarageSync,normalizeGarage,CLOUD_KEY,summaryGarage} from './garage-sync.js?v=47';
+import {preloadImportedVehicle,importedModelCredits,importedPreviewAsset} from './imported-vehicle.js?v=47';
 
 const el=id=>document.getElementById(id);
 const nrQuery=new URLSearchParams(location.search);
@@ -84,11 +84,9 @@ function renderPreviewTo(img,car,paintOverride=null){
 }
 function previewImage(car,paintOverride=null){
   const img=document.createElement('img');img.className='vehicle-preview';img.alt=carName(car);
-  const state=importedMeshStatus(car.id,0),preview=importedPreviewAsset(car.id);
-  if(preview&&state!=='ready'){img.src='./'+preview+'?v=46';img.hidden=false}else renderPreviewTo(img,car,paintOverride);
-  if(state!=='procedural'&&state!=='ready')preloadImportedVehicle(car.id,0).then(ready=>{
-    if(ready&&img.isConnected&&view==='garage')renderPreviewTo(img,car,paintOverride);
-  });
+  const preview=importedPreviewAsset(car.id);
+  // The imported preview is the exact high-quality model, not a compact fallback.
+  if(preview){img.src='./'+preview+'?v=47';img.hidden=false;}else renderPreviewTo(img,car,paintOverride);
   return img;
 }
 const duration=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0')+'.'+Math.floor(s*10%10);
@@ -270,12 +268,12 @@ function populateStrip(stock){
   for(const car of stock){
     const b=document.createElement('button');b.dataset.id=car.id;b.className='model-tile';
     const image=document.createElement('img');image.alt='';image.decoding='async';
-    image.draggable=false;const importedPreview=importedPreviewAsset(car.id);image.classList.toggle('imported-thumb',Boolean(importedPreview));image.dataset.preview='./'+(importedPreview||'assets/cars/'+car.id+'.webp')+'?v=46';
+    image.draggable=false;image.loading='lazy';const importedPreview=importedPreviewAsset(car.id);image.classList.toggle('imported-thumb',Boolean(importedPreview));image.dataset.preview='./'+(importedPreview||'assets/cars/'+car.id+'.webp')+'?v=47';
     const info=document.createElement('span'),name=document.createElement('strong');
     const grade=document.createElement('small');grade.textContent=['C','B','A','S'][car.tier];grade.dataset.tier=car.tier;grade.title=classes[car.tier][lang];
     name.textContent=carName(car);b.append(image,grade,name,info);cells.append(b);
     b.onclick=()=>{if(garageCurrent!==car.id){garageCurrent=car.id;paintPreview=null;renderGarage(false)}};
-    setThumbnail(image);
+    if(garageObserver)garageObserver.observe(image);else setThumbnail(image);
   }
   rail.replaceChildren(cells);rail.scrollLeft=0;
 }
@@ -359,7 +357,10 @@ function renderGarage(preserveScroll=true){
   el('garageName').textContent=carName(car);markCurrent(car);
   const stageLoading=el('garageModelLoading'), preview=importedPreviewAsset(car.id);
   const stageImage=stageLoading.querySelector('img');
-  if(preview){const url='./'+preview+'?v=46';if(stageImage.getAttribute('src')!==url)stageImage.src=url;}else stageImage.removeAttribute('src');
+  const stageCanvas=el('garageCanvas');
+  if(stageCanvas.dataset.modelCar!==car.id){stageCanvas.dataset.modelSource='loading';stageCanvas.dataset.modelCar=car.id;}
+  const url='./'+(preview||'assets/cars/'+car.id+'.webp')+'?v=47';
+  if(stageImage.getAttribute('src')!==url)stageImage.src=url;
   stageLoading.querySelector('.garage-loading-label').textContent=t('Загрузка автомобиля…','Avtomobil yuklanmoqda…');
   stageLoading.querySelector('.garage-unavailable-label').textContent=t('Модель не загрузилась','Model yuklanmadi');
   const stock=garageOrder,stats=tuningStats(car.id,tuning);
@@ -383,12 +384,12 @@ function renderGarage(preserveScroll=true){
     box.textContent=label;value.textContent=amount;box.append(value);measures.append(box)
   }
   el('garageStats').replaceChildren(measures);
-  if(!owned){const note=document.createElement('p');note.className='tune-lock';
+  if(garagePanel&&!owned){const note=document.createElement('p');note.className='tune-lock';
     const missing=Math.max(0,car.price-garage.credits);
     note.textContent=missing?t('Не хватает ','Yana kerak ')+creditFmt(missing):t('Купи машину для тюнинга','Tuning uchun mashinani sotib oling');list.append(note)
   }
   if(garagePanel==='paint')renderPaintPanel(list,car,owned,tuning);
-  else for(const [slot,meta] of Object.entries(slots)){
+  else if(garagePanel==='tuning') for(const [slot,meta] of Object.entries(slots)){
     if(slot==='paint')continue;
     const installed=tuning.installed[slot]||0,unlocked=tuning.unlocked[slot]||0,max=meta.max||5;
     const item=document.createElement('article');item.className='tune-part'+(owned&&unlocked===0?' tune-stock':'');
@@ -1184,34 +1185,26 @@ el('garageSyncNotice').onclick=garageCloudPanel;
 el('before').onclick=()=>labStep(-1);el('after').onclick=()=>labStep(1);
 el('labClose').onclick=settings;
 menu();soundIcon();
-// The outer cinematic loader reflects real asset preparation, not merely
-// module initialization. Compact geometry for ALL imported cars and every
-// catalog thumbnail are loaded before entering; selected car gets race and
-// showroom detail as well. Heavy meshes for other cars upgrade seamlessly.
-el('garageOpen').disabled=true;
+// Only the equipped car's race assets are critical at launch. Garage previews
+// are lazy-loaded in the visible rail; full 3D is requested on selection.
+el('garageOpen').disabled=false;
 async function prepareGarageAssets(){
-  const jobs=[],selected=garage.equipped;
-  const importIds=cars.filter(c=>importedPreviewAsset(c.id)).map(c=>c.id);
-  const warmImage=src=>new Promise(resolve=>{
-    const im=new Image();im.onload=im.onerror=()=>resolve();im.src=src;
-  });
-  if(importIds.includes(selected))for(const lod of [0,1,2])jobs.push(()=>preloadImportedVehicle(selected,lod));
-  for(const id of importIds)if(id!==selected)jobs.push(()=>preloadImportedVehicle(id,0));
-  for(const car of cars)jobs.push(()=>warmImage('./'+(importedPreviewAsset(car.id)||'assets/cars/'+car.id+'.webp')+'?v=46'));
-  let next=0,done=0;
-  function report(){
+  const selected=garage.equipped;
+  const jobs=importedPreviewAsset(selected)?[0,1].map(lod=>preloadImportedVehicle(selected,lod)):[];
+  document.documentElement.dataset.assetProgress='0';
+  if(embedded)try{parent.postMessage({type:'night-run:progress',progress:0},location.origin)}catch{}
+  let done=0;
+  await Promise.all(jobs.map(async job=>{try{await job}catch{}done++;
     const progress=Math.round(done*100/Math.max(1,jobs.length));
     document.documentElement.dataset.assetProgress=String(progress);
     if(embedded)try{parent.postMessage({type:'night-run:progress',progress},location.origin)}catch{}
-  }
-  report();
-  async function worker(){while(next<jobs.length){const job=jobs[next++];try{await job()}catch{}done++;report()}}
-  await Promise.all(Array.from({length:4},worker));
+  }));
 }
 const garagePreparation=prepareGarageAssets();
 let initTimeout;
-Promise.race([garagePreparation,new Promise(resolve=>{initTimeout=setTimeout(resolve,15000)})]).finally(()=>{
+Promise.race([garagePreparation,new Promise(resolve=>{initTimeout=setTimeout(resolve,7000)})]).finally(()=>{
   clearTimeout(initTimeout);
+  document.documentElement.dataset.assetProgress='100';
   el('start').disabled=false;el('garageOpen').disabled=false;
   if(embedded)try{parent.postMessage({type:'night-run:ready'},location.origin)}catch{}
 });

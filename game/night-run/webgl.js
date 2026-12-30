@@ -1,16 +1,16 @@
-import {wheelTransform} from './wheel-motion.js?v=46';
-import {finishKey,rearLayout} from './coachwork.js?v=46';
-import {drawCredit} from './credit.js?v=46';
+import {wheelTransform} from './wheel-motion.js?v=47';
+import {finishKey,rearLayout} from './coachwork.js?v=47';
+import {drawCredit} from './credit.js?v=47';
 import * as T from '../../game2/three.module.js';
-import {pad,tex,vehicle,paintMaps,visualKey} from './race-model.js?v=46';
-import {neon,haze,signTile,bitumen,cameraSpec,curveChevron} from './city.js?v=46';
-import {pathAt,derivative,structures,limit,curveWarning,landmarkAt} from './sim.js?v=46';
-import {getCar} from './car-catalog.js?v=46';
-import {District,facade} from './district.js?v=46';
-import {horizon,reflections} from './horizon.js?v=46';
-import {paletteFor,lighting} from './map-palette.js?v=46';
-import {resolveSamples} from './graphics-quality.js?v=46';
-import {importedMeshReady,importedRearLayout} from './imported-vehicle.js?v=46';
+import {pad,tex,vehicle,paintMaps,visualKey} from './race-model.js?v=47';
+import {neon,haze,signTile,bitumen,cameraSpec,curveChevron} from './city.js?v=47';
+import {pathAt,derivative,structures,limit,curveWarning,landmarkAt} from './sim.js?v=47';
+import {getCar} from './car-catalog.js?v=47';
+import {District,facade} from './district.js?v=47';
+import {horizon,reflections} from './horizon.js?v=47';
+import {paletteFor,lighting} from './map-palette.js?v=47';
+import {resolveSamples} from './graphics-quality.js?v=47';
+import {importedMeshReady,importedRearLayout} from './imported-vehicle.js?v=47';
 
 const groundVertex=`
  varying vec2 vRoad;
@@ -538,11 +538,25 @@ export class Metro {
       // No visible objects: the warm-up instance sits far outside the road
       // frustum, but the real scene/render targets initialize its GPU data.
       for(const m of this.impactBatches)if(m.count===0)put(m,500,0,0,1,1,1);
+    }else if(g.time===0&&!show&&g.introProgress<1){
+      // The countdown can prepare one as-yet unseen traffic type per frame.
+      // Never construct a whole fleet on the first moving frame (and don't
+      // add any invisible traffic to the simulation or consume random draws).
+      const index=[0,1,2,3,4].find(i=>!this.vehicles[i]);
+      if(index!==undefined)for(const m of this.fleet(index))put(m,500,0,0,1,1,1);
     }
     // Empty instance buffers do not need a GPU upload or shader compilation.
     for(const m of this.meshes){
       m.visible=m.count>0;
-      if(m.visible)m.instanceMatrix.needsUpdate=true;
+      if(m.visible){
+        // setMatrixAt writes the first count slots only. Three.js otherwise
+        // re-uploads the full reserved batch capacity even in empty streets.
+        // Clear old ranges too: some meshes aren't submitted in every pass.
+        const matrix=m.instanceMatrix;
+        matrix.clearUpdateRanges();
+        matrix.addUpdateRange(0,m.count*matrix.itemSize);
+        matrix.needsUpdate=true;
+      }
     }
     const r=this.r;
     if(stage>=3&&this.palette.wet){

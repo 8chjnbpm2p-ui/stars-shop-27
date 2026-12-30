@@ -1,14 +1,43 @@
-<!doctype html><meta charset="utf-8"><script type="module">
-import {preloadImportedVehicle} from '../../game/night-run/imported-vehicle.js?v=41';
-import {showroomVehicle,garagePreviewAngle} from '../../game/night-run/showroom-model.js?v=41';
-import {rasterCar} from '../../game/night-run/garage.js?v=41';
+<!doctype html><meta charset="utf-8">
+<style>body{margin:0}canvas{display:block;width:1000px;height:650px}</style><canvas id="car"></canvas>
+<script type="module">
+// Render the exact WebGL showroom model, never a lower LOD or procedural
+// fallback for an imported entry. All module URLs must use the same version.
+import * as T from '../../game2/three.module.js';
+import {GarageView} from '../../game/night-run/garage-view.js?v=47';
+import {preloadImportedVehicle,importedPreviewAsset} from '../../game/night-run/imported-vehicle.js?v=47';
+const g=new GarageView(document.querySelector('#car'),'vortex',4);
+g.stop();
+const capture=()=>{
+ const c=document.createElement('canvas');c.width=g.width;c.height=g.height;
+ const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(g.canvas,0,0);
+ return x.getImageData(0,0,c.width,c.height);
+};
 window.renderThumb=async(id)=>{
- if(!await preloadImportedVehicle(id,2))throw Error('Cannot load '+id);
- const meshes=showroomVehicle(id,{lite:false});
- try{for(const {key,geo} of meshes)if(key==='glass'){const col=geo.attributes.color.array;for(let i=0;i<col.length;i+=3){col[i]=.025;col[i+1]=.045;col[i+2]=.07}}
- const c=rasterCar(meshes,garagePreviewAngle,440,false,.48,.26),x=c.getContext('2d'),p=x.getImageData(0,0,c.width,c.height).data;
- let l=c.width,r=0,t=c.height,b=0;for(let y=0;y<c.height;y++)for(let i=0;i<c.width;i++)if(p[(y*c.width+i)*4+3]){l=Math.min(i,l);r=Math.max(i,r);t=Math.min(y,t);b=Math.max(y,b)}
- if(r<=l||b<=t)throw Error('Empty thumbnail '+id);const w=r-l+1,h=b-t+1,scale=Math.min(382/w,235/h),o=document.createElement('canvas');o.width=400;o.height=260;let q=o.getContext('2d');q.imageSmoothingQuality='high';q.drawImage(c,l,t,w,h,(400-w*scale)/2,(260-h*scale)/2,w*scale,h*scale);return o.toDataURL('image/webp',.9);
- }finally{for(const {geo} of meshes)geo.dispose()}
+ const imported=Boolean(importedPreviewAsset(id));
+ if(imported&&!await preloadImportedVehicle(id,2))throw Error('Cannot load '+id);
+ g.setCar(id,{});g.resize(1000,650);
+ if(g.mode!=='webgl'||g.carId!==id||!g.meshes.length||imported&&g.displayedLOD!==2)
+  throw Error('Wrong preview geometry '+id);
+ // Match the showroom camera/materials; suppress the workshop environment and
+ // reconstruct a transparent cutout from black/white backgrounds.
+ g.yaw=2.31;g.pitch=.235;g.zoom=1;
+ for(const child of g.scene.children)child.visible=Boolean(child===g.car||child.isLight);
+ g.scene.background=new T.Color(0x000000);g._drawWebGL();const black=capture();
+ g.scene.background=new T.Color(0xffffff);g._drawWebGL();const white=capture();
+ const c=document.createElement('canvas');c.width=g.width;c.height=g.height;
+ const x=c.getContext('2d'),out=x.createImageData(c.width,c.height),n=out.data,p=black.data,q=white.data;
+ let l=c.width,r=-1,t=c.height,b=-1;
+ for(let i=0;i<n.length;i+=4){
+  const alpha=Math.max(0,Math.min(255,255-Math.round(((q[i]-p[i])+(q[i+1]-p[i+1])+(q[i+2]-p[i+2]))/3)));
+  if(alpha<8)continue;
+  n[i]=Math.min(255,Math.round(p[i]*255/alpha));n[i+1]=Math.min(255,Math.round(p[i+1]*255/alpha));n[i+2]=Math.min(255,Math.round(p[i+2]*255/alpha));n[i+3]=alpha;
+  const px=(i/4)%c.width,py=Math.floor(i/4/c.width);l=Math.min(l,px);r=Math.max(r,px);t=Math.min(t,py);b=Math.max(b,py);
+ }
+ if(r<=l||b<=t)throw Error('Empty thumbnail '+id);
+ x.putImageData(out,0,0);
+ const w=r-l+1,h=b-t+1,scale=Math.min(382/w,235/h),o=document.createElement('canvas');o.width=400;o.height=260;
+ const ctx=o.getContext('2d');ctx.imageSmoothingQuality='high';ctx.drawImage(c,l,t,w,h,(400-w*scale)/2,(260-h*scale)/2,w*scale,h*scale);
+ return {data:o.toDataURL('image/webp',.91),id,lod:g.displayedLOD??null,source:imported?'imported':'procedural'};
 };
 </script>

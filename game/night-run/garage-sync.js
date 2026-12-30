@@ -3,10 +3,10 @@
  * verification detect conflicts; divergent copies are never silently combined.
  * All gameplay saves stay local while offline. Only one compact cloud key.
  */
-import {cars,DEFAULT_CAR_ID} from './car-catalog.js?v=46';
-import {allSlots} from './tuning.js?v=46';
-import {progressiveTuning,ownedPaints} from './garage-style.js?v=46';
-import {maxPaint} from './paint-palette.js?v=46';
+import {cars,DEFAULT_CAR_ID} from './car-catalog.js?v=47';
+import {allSlots} from './tuning.js?v=47';
+import {progressiveTuning,ownedPaints} from './garage-style.js?v=47';
+import {maxPaint} from './paint-palette.js?v=47';
 
 export const CLOUD_KEY='night_run_garage_v1';
 const maxCR=1e9, maxCloud=4096;

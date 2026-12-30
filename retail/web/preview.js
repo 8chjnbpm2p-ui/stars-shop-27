@@ -43,6 +43,61 @@
   const navBadge=document.getElementById("s27NavCartBadge"),navTarget=document.querySelector("#navOrders .s27-nav-cart-icon");
   const trashIcon='<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7h14m-12 0 1 13h8l1-13M9 7V4h6v3m-5 4v5m4-5v5"/></svg>';
   let cartView="cart",cartHead=null;
+  let paying=false,payError="";
+  const requestKey="s27-checkout-id";
+  const recipient={username:window.Telegram?.WebApp?.initDataUnsafe?.user?.username||""};
+  const recipientFields={
+    tg:[["username","Telegram username","text"]],
+    pubg:[["pubg_id","PUBG ID","numeric"]],
+    ml:[["ml_id","Mobile Legends Player ID","numeric"],["ml_zone","Mobile Legends Zone ID","numeric"]],
+    gi:[["gi_uid","Genshin UID","numeric"],["gi_server",t("Сервер Genshin","Genshin serveri"),"select"]]
+  };
+  function recipientForm(){
+    const cats=[...new Set([...cart.keys()].map(key=>catalog.get(key).cat))];
+    const inputs=cats.flatMap(cat=>recipientFields[cat]||[]).map(([name,label,type])=>{
+      const value=esc(recipient[name]||"");
+      if(type==="select")return `<label>${esc(label)}<select data-recipient="${name}"><option value="">—</option>${["Asia","Europe","America","TW/HK/MO"].map(o=>`<option ${recipient[name]===o?"selected":""}>${o}</option>`).join("")}</select></label>`;
+      return `<label>${esc(label)}<input data-recipient="${name}" inputmode="${type}" maxlength="33" autocomplete="off" value="${value}"></label>`;
+    }).join("");
+    return inputs?`<div class="mwItem s27-cart-recipient"><strong>${t("Получатель","Qabul qiluvchi")}</strong>${inputs}</div>`:"";
+  }
+  function checkoutId(){
+    let id="";try{id=sessionStorage.getItem(requestKey)||""}catch{}
+    if(!id){
+      id=checkoutId.memory||Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,"0")).join("");
+      try{sessionStorage.setItem(requestKey,id)}catch{}
+    }
+    return checkoutId.memory=id;
+  }
+  function forgetCheckoutId(){checkoutId.memory="";try{sessionStorage.removeItem(requestKey)}catch{}}
+  async function pay(){
+    if(paying||!cart.size)return;
+    paying=true;payError="";updateCart();
+    try{
+      const raw=window.Telegram?.WebApp?.initData;
+      if(!raw)throw Error(t("Откройте магазин в Telegram.","Do‘konni Telegram orqali oching."));
+      const items=[...cart].map(([key,qty])=>{const [cat,group,name]=JSON.parse(key);return {cat,group,name,qty}});
+      let res;
+      try{
+        res=await fetch(API_BASE.replace(/\/$/,"")+"/api/cart/checkout",{method:"POST",credentials:"omit",cache:"no-store",redirect:"error",
+          headers:{"X-Telegram-Init-Data":raw,"Content-Type":"application/json"},
+          body:JSON.stringify({request_id:checkoutId(),items,total:cartTotal(),recipient})});
+      }catch{throw Error(t("Нет связи. Нажмите «Оплатить» ещё раз: повторного списания не будет.","Aloqa yo‘q. Yana bosing: pul ikki marta yechilmaydi."))}
+      const data=await res.json().catch(()=>({}));
+      if(data.code==="insufficient"){
+        wallet?.notice(t("Недостаточно средств","Mablag‘ yetarli emas"),
+          t("Баланс","Balans")+": "+priceText0(data.balance)+". "+t("К оплате","To‘lov")+": "+priceText0(data.total)+".",true);
+        return;
+      }
+      if(!res.ok||!data.order_id)throw Error(data.error||t("Не удалось оплатить. Попробуйте ещё раз.","To‘lov amalga oshmadi."));
+      cart.clear();forgetCheckoutId();
+      wallet?.notice(t("Заказ принят, ожидайте выдачи...","Buyurtma qabul qilindi, kuting..."),
+        t("Номер заказа","Buyurtma raqami")+": "+data.order_id+". "+t("Списано","Yechildi")+": "+priceText0(data.total)+".");
+      wallet?.orders();
+    }catch(error){payError=error.message}
+    finally{paying=false;updateCart()}
+  }
+  const priceText0=value=>Number(value||0).toLocaleString("ru-RU")+" сум";
   const numberLabel=n=>document.documentElement.lang==="uz"?n+" ta mahsulot":
     n+" "+(n%100>=11&&n%100<=14?"товаров":n%10===1?"товар":n%10>=2&&n%10<=4?"товара":"товаров");
   function displayCartName(item){
@@ -151,8 +206,9 @@
         </div>
       </article>`;
     }).join("");
-    cartPanel.innerHTML=list?`<div class="s27-cart-list">${list}</div><div class="mwItem s27-cart-summary"><div class="mwRow"><span>${t("Итого","Jami")}</span><strong>${esc(priceText(cartTotal()))}</strong></div>
-      <button type="button" class="s27wallet-close s27-cart-checkout" disabled>${t("Оплата пока недоступна","To‘lov hozircha mavjud emas")}</button></div>`:
+    cartPanel.innerHTML=list?`<div class="s27-cart-list">${list}</div>${recipientForm()}<div class="mwItem s27-cart-summary"><div class="mwRow"><span>${t("Итого","Jami")}</span><strong>${esc(priceText(cartTotal()))}</strong></div>
+      ${payError?`<p role="alert">${esc(payError)}</p>`:""}
+      <button type="button" class="s27wallet-close s27-cart-checkout" data-cart-action="pay" ${paying?"disabled":""}>${paying?t("Оплата…","To‘lanmoqda…"):t("Оплатить ","To‘lash ")+esc(priceText(cartTotal()))}</button></div>`:
       `<div class="s27-cart-empty">${bag}<h3>${t("Корзина пуста","Savat bo‘sh")}</h3><p>${t("Добавьте товары из каталога","Katalogdan mahsulot qo‘shing")}</p></div>`;
   }
   let flying=0;
@@ -178,11 +234,12 @@
     animation.onfinish=finish;animation.oncancel=finish;setTimeout(finish,700);
   }
   function changeCart(key,delta,card=null){
-    const item=catalog.get(key);if(!item)return;
+    const item=catalog.get(key);if(!item||paying)return;
     const before=cart.get(key)||0,n=Math.min(99,Math.max(0,before+delta));
     if(n===before)return;
     if(n>before&&card)flyToCart(card,item);
     if(n)cart.set(key,n);else cart.delete(key);
+    forgetCheckoutId();payError="";
     updateCart();
   }
   shopPage.addEventListener("click",event=>{
@@ -200,9 +257,15 @@
   cartPanel?.addEventListener("click",event=>{
     const button=event.target.closest("button[data-cart-action]");
     if(!button||button.disabled)return;
+    if(button.dataset.cartAction==="pay"){void pay();return}
+    if(paying)return;
     const key=button.dataset.cartKey;
-    if(button.dataset.cartAction==="remove"){cart.delete(key);updateCart();return}
+    if(button.dataset.cartAction==="remove"){cart.delete(key);forgetCheckoutId();payError="";updateCart();return}
     changeCart(key,button.dataset.cartAction==="plus"?1:-1);
+  });
+  cartPanel?.addEventListener("input",event=>{
+    const name=event.target.dataset?.recipient;
+    if(name)recipient[name]=event.target.value.trim();
   });
   function buttons(id){
     return [...(id==="tg"?shopPage:root).querySelectorAll(id==="tg"?"#shopStarsCategory button[data-display],#shopPremiumCategory button[data-display]":"button[data-display]")];

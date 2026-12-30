@@ -11,6 +11,8 @@ from datetime import datetime, timedelta, timezone
 from contextlib import closing
 
 from menu_messages import show_private_menu
+from cart_routes import admin_keyboard, admin_text, pending_orders
+from deposit_routes import deposit_keyboard, deposit_text
 from telegram import InlineKeyboardButton as B, InlineKeyboardMarkup as K, ForceReply
 from telegram.ext import CommandHandler, CallbackQueryHandler, MessageHandler, ApplicationHandlerStop, filters
 
@@ -100,7 +102,7 @@ def install_channel_admin(app, db, admin_id, *, wallet=None):
 
     def owner_keyboard():
         return K([
-            [B("📦 Заказы", callback_data="ca:owner_orders"), B("💳 Пополнения", callback_data="mw:requests:0" if wallet else "ca:owner_payments")],
+            [B("📦 Заказы", callback_data="ca:owner_orders"), B("💳 Пополнения", callback_data="ca:owner_payments")],
             *([[B("Кошелёк UZS · заказы и баланс", callback_data="mw:requests:0")]] if wallet else []),
             [B("📊 Статистика магазина", callback_data="ca:owner_stats")],
             [B("📣 Управление каналом", callback_data="ca:owner_channel")],
@@ -111,7 +113,7 @@ def install_channel_admin(app, db, admin_id, *, wallet=None):
         return K([[B("← В панель владельца", callback_data="ca:owner_home")]])
 
     async def menu(m, context, *, edit=False):
-        await show_private_menu(m, context, db, "👑 Mirohodec Shop\nПанель владельца\n\nЗаказы, кошелёк, статистика и управление каналом.\n" + ("Кошелёк веб-магазина подключён." if wallet else "Приём оплаты пока отключён."), reply_markup=owner_keyboard(), edit=edit)
+        await show_private_menu(m, context, db, "👑 Mirohodec Shop\nПанель владельца\n\nЗаказы, кошелёк, статистика и управление каналом.\n" + ("Кошелёк веб-магазина подключён." if wallet else "Заявки на пополнение и заказы приходят сюда."), reply_markup=owner_keyboard(), edit=edit)
 
     async def channel_menu(m, context, *, edit=False):
         ch = await ensure_channel(app.bot)
@@ -133,7 +135,7 @@ def install_channel_admin(app, db, admin_id, *, wallet=None):
                     "SUCCEEDED":"Выполнены", "FAILED":"Ошибки", "NEEDS_REVIEW":"Требуется проверка",
                     "CANCELLED":"Отменены", "CANCELED":"Отменены"}
         lines = ["📊 Статистика магазина" if stats else "📦 Заказы магазина",
-                 "История прежних заказов · без новых оплат", "", f"Всего: {sum(counts.values())}"]
+                 "История прежних заказов", "", f"Всего: {sum(counts.values())}"]
         if counts:
             lines.extend(f"{statuses.get(key, 'Другой статус')}: {count}" for key, count in counts.items())
         else:
@@ -158,14 +160,23 @@ def install_channel_admin(app, db, admin_id, *, wallet=None):
                     f"Сумма: {int(price):,} сум".replace(",", " "),
                     f"Получатель: {clean_recipient} · ID покупателя: {buyer}",
                     statuses.get(status, str(status)[:40])])
-        lines.extend(["", "Новые оплаченные заказы недоступны до подключения платежей."])
         buttons = [[B("🔄 Обновить", callback_data="ca:owner_stats" if stats else "ca:owner_orders")],
                    [B("← В панель владельца", callback_data="ca:owner_home")]]
         await show_private_menu(m, context, db, "\n".join(lines), reply_markup=K(buttons), edit=edit)
+        if not stats:
+            with closing(db()) as c:
+                waiting = pending_orders(c)
+            for order in waiting:
+                await m.reply_text(admin_text(order), reply_markup=admin_keyboard(order["id"]), parse_mode="HTML")
 
     async def shop_payments(m, context, *, edit=False):
-        await show_private_menu(m, context, db, "💳 Пополнения\nПлатежи ещё не подключены.\n\nЗдесь будут заявки на пополнение и их подтверждение.",
-            reply_markup=owner_back(), edit=edit)
+        with closing(db()) as c:
+            rows = [dict(r) for r in c.execute("SELECT * FROM deposits WHERE status='review' ORDER BY created_at LIMIT 10").fetchall()]
+        head = "💳 Пополнения\n" + (f"Ожидают проверки (показано: {len(rows)}). Заявки ниже." if rows else "Ожидающих заявок нет.")
+        refresh = K([[B("🔄 Обновить", callback_data="ca:owner_payments")], [B("← В панель владельца", callback_data="ca:owner_home")]])
+        await show_private_menu(m, context, db, head, reply_markup=refresh, edit=edit)
+        for row in rows:
+            await m.reply_text(deposit_text(row), reply_markup=deposit_keyboard(row["id"]), parse_mode="HTML")
 
     async def ask(m, context, action, text):
         prompt = await m.reply_text(text, reply_markup=ForceReply(selective=True, input_field_placeholder="Ответь на это сообщение"))

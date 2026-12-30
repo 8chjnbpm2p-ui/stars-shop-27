@@ -123,3 +123,7 @@ html[data-appearance=dark] .s27-cart-thumb{background:#34312b;border-color:#4642
 }
 #shopPage.r-telegram .products :is(.star-pack,.premium-plan) button.s27-cart-add[hidden],
 #shopPage.r-telegram .products :is(.star-pack,.premium-plan) .s27-card-step[hidden]{display:none!important}
+#mwOrders .s27-cart-checkout{min-height:49px;border-radius:13px;text-align:center;font-weight:750}
+#mwOrders .s27-cart-recipient{display:grid;gap:9px;margin-top:10px}
+#mwOrders .s27-cart-recipient label{display:grid;gap:4px;font-size:13px}
+#mwOrders .s27-cart-recipient input,#mwOrders .s27-cart-recipient select{width:100%;box-sizing:border-box;min-height:44px;padding:9px 12px;font-size:16px;border:1px solid var(--amber-edge,#eae7de);border-radius:11px;background:transparent;color:inherit}

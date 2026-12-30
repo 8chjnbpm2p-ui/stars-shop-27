@@ -1,16 +1,29 @@
 """HTTP routes and Telegram handlers for balance top-up."""
 from __future__ import annotations
-import logging, secrets
+import html, logging, secrets
 from datetime import datetime, timedelta, timezone
 from aiohttp import web
 from telegram import InlineKeyboardButton, InlineKeyboardMarkup, Update
 from telegram.ext import CallbackQueryHandler, ContextTypes
+from cart_routes import install_cart_routes, money
 
 logger = logging.getLogger(__name__)
 TTL, MIN_A, MAX_A = 600, 1000, 1_000_000
 
 def _now(): return datetime.now(timezone.utc)
 def _iso(dt): return dt.strftime("%Y-%m-%dT%H:%M:%SZ")
+
+def deposit_text(d):
+    buyer = ("@" + d["username"]) if d["username"] else "без username"
+    status = {"review": "На проверке", "credited": "✅ Зачислено", "rejected": "❌ Отклонено"}.get(d["status"], d["status"])
+    return "\n".join([f"💰 <b>Заявка на пополнение</b> <code>{d['id']}</code>", "",
+        f"<b>Покупатель:</b> {html.escape(buyer)} (<code>{d['user_id']}</code>)",
+        f"<b>Сумма:</b> {money(d['amount'])}",
+        f"<b>Реквизиты:</b> {html.escape(d['details'])}", "",
+        f"<b>Статус:</b> {status}"])
+
+def deposit_keyboard(dep_id):
+    return InlineKeyboardMarkup([[InlineKeyboardButton("✅ Подтвердить", callback_data=f"dep_yes_{dep_id}"), InlineKeyboardButton("❌ Отклонить", callback_data=f"dep_no_{dep_id}")]])
 
 def install_deposit_routes(web_app, *, db, admin_id, get_webapp_user, read_json, get_telegram_app):
     def expire(conn, now=None):
@@ -51,10 +64,8 @@ def install_deposit_routes(web_app, *, db, admin_id, get_webapp_user, read_json,
     async def notify(deposit):
         target, app = admin_id(), get_telegram_app()
         if not target or not app: return
-        text = f"💰 Заявка на пополнение\nID: `{deposit['id']}`\nПользователь: {deposit.get('username') or '—'} (`{deposit['user_id']}`)\nСумма: {deposit['amount']} сум\nРеквизиты: {deposit['details']}\nСтатус: на проверке"
-        kb = InlineKeyboardMarkup([[InlineKeyboardButton("✅ Подтвердить", callback_data=f"dep_yes_{deposit['id']}"), InlineKeyboardButton("❌ Отклонить", callback_data=f"dep_no_{deposit['id']}")]])
         try:
-            await app.bot.send_message(chat_id=target, text=text, reply_markup=kb, parse_mode="Markdown")
+            await app.bot.send_message(chat_id=target, text=deposit_text(deposit), reply_markup=deposit_keyboard(deposit["id"]), parse_mode="HTML")
         except Exception:
             logger.exception("notify admin deposit failed")
 
@@ -67,10 +78,11 @@ def install_deposit_routes(web_app, *, db, admin_id, get_webapp_user, read_json,
             if row["status"] in ("credited", "rejected"): return rowd(row)
             if row["status"] != "review": return {"error": "Заявка ещё не отправлена на проверку.", "status": 400}
             st = "credited" if accept else "rejected"
-            conn.execute("UPDATE deposits SET status=?, decided_at=?, actor_id=? WHERE id=? AND status='review'", (st, _iso(now), actor_id, dep_id))
-            if accept: credit(conn, row["user_id"], row["amount"])
+            changed = conn.execute("UPDATE deposits SET status=?, decided_at=?, actor_id=? WHERE id=? AND status='review'", (st, _iso(now), actor_id, dep_id)).rowcount == 1
+            if accept and changed: credit(conn, row["user_id"], row["amount"])
             row = conn.execute("SELECT * FROM deposits WHERE id=?", (dep_id,)).fetchone()
         deposit = rowd(row)
+        if not changed: return deposit
         try:
             app = get_telegram_app()
             if app:
@@ -164,15 +176,17 @@ def install_deposit_routes(web_app, *, db, admin_id, get_webapp_user, read_json,
         result = await decide(dep_id, query.from_user.id, accept)
         if isinstance(result, dict) and result.get("error"):
             await query.edit_message_text(result["error"]); return
-        mark = "Зачислено" if accept else "Отклонено"
-        await query.edit_message_text(f"{mark} · {result['id']}\nПользователь: {result['user_id']}\nСумма: {result['amount']} сум")
+        await query.edit_message_text(deposit_text(result), parse_mode="HTML")
 
     web_app.router.add_get("/api/deposit/state", api_state)
     web_app.router.add_post("/api/deposit/settings", api_settings)
     web_app.router.add_post("/api/deposit/create", api_create)
     web_app.router.add_post("/api/deposit/submit", api_submit)
     web_app.router.add_post("/api/deposit/decide", api_decide)
-    return admin_action
+    cart_action = install_cart_routes(web_app, db=db, admin_id=admin_id, get_webapp_user=get_webapp_user, read_json=read_json, get_telegram_app=get_telegram_app)
+    return admin_action, cart_action
 
-def register_deposit_handler(telegram_app, admin_deposit_action):
+def register_deposit_handler(telegram_app, actions):
+    admin_deposit_action, cart_action = actions
+    telegram_app.add_handler(CallbackQueryHandler(cart_action, pattern=r"^cart_(yes|no)_C-[a-f0-9]{10}$"))
     telegram_app.add_handler(CallbackQueryHandler(admin_deposit_action, pattern=r"^dep_(yes|no)_"))

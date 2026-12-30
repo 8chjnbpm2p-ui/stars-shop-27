@@ -7,6 +7,6 @@
     if(xhr.status < 200 || xhr.status >= 300) throw new Error('load failed '+url);
     return xhr.responseText;
   }
-  var code = load(base + 'half_a.js?v=41') + '\n' + load(base + 'half_b.js?v=41');
+  var code = load(base + 'half_a.js?v=42') + '\n' + load(base + 'half_b.js?v=42');
   (0, eval)(code);
 })();

@@ -58,7 +58,7 @@
     if(!historyPanel.hasChildNodes())historyPanel.innerHTML=title+`<p role="status">${t("Загрузка…","Yuklanmoqda…")}</p>`;
     const raw=window.Telegram?.WebApp?.initData;
     if(!demo&&!raw){historyPanel.innerHTML=title+`<p role="status">${t("История доступна в Telegram.","Tarix Telegramda mavjud.")}</p>`;return;}
-    const results=await Promise.allSettled([retailHistory(),...(demo?[]:[getHistory("/api/orders?limit=100")])]);
+    const results=await Promise.allSettled([retailHistory(),...(demo?[]:[getHistory("/api/orders?limit=100"),getHistory("/api/cart/orders")])]);
     if(request!==historyRequest)return;
     const entries=new Map();
     const retail=results[0];
@@ -77,6 +77,12 @@
         entries.set(o.id,{...o,name,created:o.created_at,kind:"uzs",voucher:false});
       }
     }
+    const cartResult=results[2];
+    if(cartResult?.status==="fulfilled"){
+      for(const o of cartResult.value.rows){
+        if(o&&typeof o.id==="string")entries.set(o.id,{...o,kind:"uzs",voucher:false});
+      }
+    }
     if(results.every(result=>result.status==="rejected")){
       historyPanel.innerHTML=title+`<p role="alert">${t("Не удалось загрузить историю. Попробуйте обновить.","Tarix yuklanmadi. Yangilang.")}</p>`;
       return;
@@ -85,7 +91,8 @@
       const amount=o.kind==="uzs"?o.price:(o.xtr??o.amount);
       const amountText=Number.isFinite(Number(amount))?num(amount)+(o.kind==="uzs"?" сум":" XTR"):"—";
       const created=Number.isFinite(Date.parse(o.created))?date(o.created)+" · ":"";
-      const state=o.status==="COMPLETED"||o.status==="DONE"?t("Выполнено","Bajarildi"):badge(o.status);
+      const cartState={NEW:t("Принят, ожидайте выдачи","Qabul qilindi"),REJECTED:t("Отклонён, деньги возвращены","Rad etildi, pul qaytarildi")}[o.status];
+      const state=cartState?cartState:o.status==="COMPLETED"||o.status==="DONE"?t("Выполнено","Bajarildi"):badge(o.status);
       return `<article class="mwItem"><strong>${esc(o.name||t("Заказ","Buyurtma"))}</strong>${row(state,amountText)}
         <small>${created}${esc(o.id)}</small>
         ${o.voucher?btn("voucher:"+o.id,t("Код карты","Karta kodi"),true):""}</article>`;
@@ -154,5 +161,6 @@
   const refresh=()=>{if(!document.hidden&&!busy&&!modal.open&&!el("orderPanel").classList.contains("hidden"))orders()};
   document.addEventListener("visibilitychange",()=>{if(document.hidden&&modal.querySelector("code"))modal.close();else refresh()});
   setInterval(refresh,15000);
-  window.MiroWallet={offers,orders,banner,xtr:false};
+  const notice=(title,text,topup=false)=>show(title,`<p role="status">${esc(text)}</p>`+(topup?btn("practice",t("Пополнить баланс","Balansni to‘ldirish")):btn("close",t("Понятно","Tushunarli"))));
+  window.MiroWallet={offers,orders,notice,banner,xtr:false};
 })();

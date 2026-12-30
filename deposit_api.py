@@ -47,3 +47,21 @@ def ensure_deposit_tables(conn):
         )
         """
     )
+    conn.execute(
+        """
+        CREATE TABLE IF NOT EXISTS cart_orders (
+            id TEXT PRIMARY KEY,
+            user_id INTEGER NOT NULL,
+            username TEXT NOT NULL DEFAULT '',
+            request_id TEXT NOT NULL,
+            items TEXT NOT NULL,
+            recipient TEXT NOT NULL,
+            total INTEGER NOT NULL,
+            status TEXT NOT NULL,
+            created_at TEXT NOT NULL,
+            decided_at TEXT,
+            actor_id INTEGER,
+            UNIQUE(user_id, request_id)
+        )
+        """
+    )

@@ -4,7 +4,6 @@ s=p.change(s,'settings',{details:'8600123456789876'},now);assert.equal(s.details
 assert.equal(p.details('https://pay.example/link'),'https://pay.example/link');
 assert.throws(()=>p.details(''));
 assert.throws(()=>p.details('x'.repeat(201)));
-assert.throws(()=>p.change(s,'create',{amount:50000},now)); // no details on empty fresh - wait we set details
 s=p.change(s,'create',{amount:50000},now);const id=s.orders[0].id;
 assert.equal(s.orders[0].expiresAt,now+600000);
 assert.equal(p.change(s,'create',{amount:20000},now).orders.length,1);

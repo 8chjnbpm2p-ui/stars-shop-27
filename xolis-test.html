@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#f8f6f1">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Mirohodec Shop · Xolis TEST</title>
+  <link rel="stylesheet" href="./retail/web/xolis-test.css?v=1">
+  <script src="./retail/web/xolis-mode.js?v=1" defer></script>
+  <script src="./retail/web/xolis-sandbox-core.js?v=1" defer></script>
+  <script src="./retail/web/qrcode-generator.js?v=1" defer></script>
+  <script src="./retail/web/xolis-test.js?v=1" defer></script>
+</head>
+<body>
+<main>
+  <header><a href="./" id="back" aria-label="Назад" class="back">‹</a><b>Mirohodec <span>Shop</span></b><div class="test">TEST</div></header>
+  <aside class="warning"><b>Тестовая среда</b><span>Не переводите реальные деньги. Суммы и подтверждения не меняют настоящий баланс.</span></aside>
+  <section id="blocked" class="panel" hidden><h1>Откройте в браузере</h1><p>В Telegram доступны только платежи в Stars.</p></section>
+  <div id="app" hidden>
+    <div class="tabs" role="tablist" aria-label="Тестовые роли"><button id="buyerTab" type="button" role="tab" aria-selected="true">Покупатель</button><button id="adminTab" type="button" role="tab" aria-selected="false">Админ · тест</button></div>
+    <section id="buyer">
+      <div class="balance"><small>ТЕСТОВЫЙ БАЛАНС</small><strong id="balance">0 сум</strong><span>Не реальные средства</span></div>
+      <section class="panel" id="setup">
+        <h1>Пополнить баланс</h1>
+        <label for="amount" class="label">Сумма</label>
+        <div class="amount"><input id="amount" type="number" inputmode="numeric" min="1000" max="1000000" step="1000" value="100000"><b>UZS</b></div>
+        <div class="presets" id="presets"><button type="button" data-amount="50000">50 000</button><button type="button" data-amount="100000">100 000</button><button type="button" data-amount="250000">250 000</button><button type="button" data-amount="500000">500 000</button><button type="button" data-amount="1000000">1 000 000</button></div>
+        <div class="method"><i aria-hidden="true">X</i><div><b>Xolis</b><small>Оплата по ссылке / QR</small></div><span class="check">✓</span></div>
+        <button class="primary" id="create" type="button">Продолжить</button>
+      </section>
+      <section class="panel" id="wait" hidden>
+        <div class="section-top"><h1>Ожидаем оплату</h1><span class="timer" id="timer" aria-live="off">10:00</span></div>
+        <div class="waiting-amount" id="waitingAmount"></div>
+        <div class="ref" id="reference"></div>
+        <div class="qr" id="qr" aria-label="QR тестовой ссылки"></div>
+        <p class="fine">QR и ссылка используются только для проверки перехода. Реальную оплату не выполняйте.</p>
+        <a class="primary" id="openLink" href="#" target="_blank" rel="noopener noreferrer">Открыть тестовую ссылку ↗</a>
+        <button class="secondary" id="paid" type="button">Я оплатил · тест</button>
+      </section>
+      <section class="panel" id="history"><h2>Мои заявки</h2><div id="orders"></div></section>
+    </section>
+    <section id="admin" hidden>
+      <section class="panel"><h1>Настройки Xolis</h1><p class="fine" id="modeInfo">Локальный тест админки. Настройка не влияет на реальный магазин.</p>
+        <label for="link" class="label">Тестовая платёжная ссылка</label><input id="link" type="url" placeholder="https://example.com/" maxlength="1000" autocomplete="off">
+        <button class="primary" id="save" type="button">Сохранить ссылку</button>
+        <p class="fine">Разрешены HTTPS URL. Для разработки также localhost.</p>
+      </section>
+      <section class="panel"><div class="section-top"><h2>Заявки на проверке</h2><span class="pill" id="pendingCount">0</span></div><div id="queue"></div></section>
+      <section class="panel"><h2>Журнал тестов</h2><div id="adminHistory"></div><button class="secondary" id="reset" type="button">Очистить тестовые данные</button></section>
+    </section>
+  </div>
+  <p id="status" role="status" aria-live="polite"></p>
+</main>
+</body></html>

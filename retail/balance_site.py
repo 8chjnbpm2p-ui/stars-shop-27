@@ -72,11 +72,11 @@ def topup_preview():
             '<div class="amount-options">'+options+'</div></fieldset>'+
             '<button class="payment-button" disabled>Оплатить</button><p class="amount-hint">Приём платежей ещё не подключён.</p></section>')
 
-def signed_page(data):
+def signed_page(data,owner=False):
     labels={"topup":"Пополнение","purchase":"Покупка","refund":"Возврат"}
     items=''.join('<div class="row"><span>'+escape(labels.get(r["kind"],"Операция"))+'</span><b>'+escape(fmt(r["amount"]))+'</b></div>' for r in data["operations"])
     return page('<div class="hero"><span>Баланс</span><strong>'+escape(fmt(data["balance"]))+'</strong></div>'+topup_preview()+'<section class="panel"><h2>Операции</h2>'+
-                  (items or '<p class="muted">Операций пока нет.</p>')+'</section><form method="post" action="/uzs/logout"><button class="secondary">Выйти</button></form>')
+                  (items or '<p class="muted">Операций пока нет.</p>')+'</section><form method="post" action="/uzs/logout"><button class="secondary">Выйти</button></form>'+('<section class="panel"><h2>Xolis · тест</h2><p class="muted">Изолированная админка, без реальной оплаты.</p><a href="/uzs/xolis-test/">Открыть тестирование</a></section>' if owner else ''))
 
 
 class TelegramKeys(PyJWKClient):
@@ -193,8 +193,9 @@ button.addEventListener("click",()=>{
 
 
 class BalanceSite:
-    def __init__(self,ledger,auth,origin=ORIGIN):
+    def __init__(self,ledger,auth,origin=ORIGIN,*,owner=None):
         self.ledger,self.auth,self.origin=ledger,auth,origin
+        self.owner=owner
         self.gate=asyncio.Semaphore(6)
         self.window=-1
         self.count=0
@@ -239,7 +240,7 @@ class BalanceSite:
                         uid=await asyncio.to_thread(self.auth.identity,sid)
                     except Problem:
                         return await self.sign_in_page(request)
-                    return signed_page(await asyncio.to_thread(statement,self.ledger,uid,0))
+                    return signed_page(await asyncio.to_thread(statement,self.ledger,uid,0),owner=uid==self.owner)
                 require(self.auth is not None,"Вход ещё подключается.",503)
                 if path=="/uzs/widget-return":
                     require(isinstance(self.auth,WidgetAuth) and request.content_type=="application/json",
@@ -304,4 +305,14 @@ def install_balance_site(app,env):
             auth=BrowserAuth(SimpleNamespace(tx=ledger.transaction),ORIGIN,client,secret,scope="openid profile")
         else:
             auth=WidgetAuth(SimpleNamespace(tx=ledger.transaction),ORIGIN,client,"",scope="openid profile")
-    BalanceSite(ledger,auth).install(app)
+    owner=None
+    try:
+        actor=int(env.get("ADMIN_CHAT_ID") or "")
+        configured=int(env.get("S27_ADMIN_USER_ID") or actor)
+        if actor>0 and actor==configured:owner=actor
+    except (ValueError,TypeError):
+        pass
+    BalanceSite(ledger,auth,owner=owner).install(app)
+    if auth and owner:
+        from .xolis_sandbox import XolisTestSite
+        XolisTestSite(auth,owner,ORIGIN).install(app)

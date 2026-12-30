@@ -52,13 +52,20 @@
   }
   const moneyUZS=v=>num(v)+" сум";
   const balanceSite="https://starsshopbot27.onrender.com/uzs/";
+  // The context check controls presentation only; never enables real payments.
+  const telegramMode=()=>window.S27XolisMode?.isTelegramContext(window)??true;
   function paymentMethods(){
+    if(telegramMode())return `<section class="mwSiteMethods" aria-label="${t("Оплата","To‘lov")}">
+      <h3>${t("Способы оплаты","To‘lov usullari")}</h3>
+      <div class="s27wallet-method" aria-disabled="true"><i style="--method-color:#e9ae25">⭐</i>
+        <span><b>Telegram Stars</b><small>${t("Оплата цифровых покупок","Raqamli xaridlar uchun")}</small></span></div>
+    </section>`;
     return `<section class="mwSiteMethods" aria-label="${t("Способы оплаты на сайте","Saytdagi to‘lov usullari")}">
       <h3>${t("Способы оплаты на сайте","Saytdagi to‘lov usullari")}</h3>
       <div class="s27wallet-methods">
-        <div class="s27wallet-method" aria-disabled="true"><i style="--method-color:#169d58;overflow:hidden"><img src="https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/1b/6c/de/1b6cdec7-7cf1-bfec-820a-c0c711755b95/AppIcon-0-0-1x_U007emarketing-0-8-0-85-220.png/512x512bb.png" alt="" referrerpolicy="no-referrer" width="44" height="44" style="display:block;width:100%;height:100%;object-fit:cover;border-radius:inherit"></i><span><b>Xolis <small class="mwMethodCurrency">UZS</small></b><small>${t("Оплата по ссылке","Havola orqali to‘lov")}</small></span><em class="mwMethodPending">${t("Не подключён","Ulanmagan")}</em></div>
+        <button type="button" class="s27wallet-method mwCardChoice" data-mini="xolis-test"><i style="--method-color:#169d58">X</i><span><b>Xolis <small class="mwMethodCurrency">UZS</small></b><small>${t("Оплата по ссылке / QR","Havola / QR orqali to‘lov")}</small></span><em class="mwMethodPending">${t("Тест","Sinov")}</em></button>
       </div>
-      <p class="s27wallet-notice">${t("Xolis предназначен для разрешённых продаж на отдельном сайте. Цифровые товары в Telegram оплачиваются в Stars.","Xolis alohida saytdagi ruxsat etilgan savdolar uchun. Telegramdagi raqamli tovarlar Stars bilan to‘lanadi.")}</p>
+      <p class="s27wallet-notice">${t("Тестовая среда. Реальные платежи и баланс не затрагиваются.","Sinov muhiti. Haqiqiy to‘lovlar va balans o‘zgarmaydi.")}</p>
     </section>`;
   }
   async function wallet(page=0){
@@ -118,6 +125,10 @@
     ev.preventDefault();
     const [cmd,id]=(b===open?"wallet":b.dataset.mini||"buy").split(":");
     if(cmd==="close"){modal.close();return}
+    if(cmd==="xolis-test"){
+      if(!telegramMode())window.location.assign(new URL("./xolis-test.html",window.location.href).href);
+      return;
+    }
     if(cmd==="balance-site"){
       if(window.Telegram?.WebApp?.openLink)window.Telegram.WebApp.openLink(balanceSite);
       else window.open(balanceSite,"_blank","noopener,noreferrer");

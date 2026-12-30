@@ -15,8 +15,8 @@ async function run(){
   events.click({target:{closest:()=>get('s27WalletOpen')},preventDefault(){}});
   await new Promise(resolve=>setImmediate(resolve));
   const dialog=get('s27WalletDialog').innerHTML;
-  assert(dialog.includes('Xolis'));
-  assert(dialog.includes('Не подключён'));
+  assert(!dialog.includes('Xolis'));
+  assert(!dialog.includes('xolis-test'));
   assert(dialog.includes('Stars'));
   assert(dialog.includes('15'));
   assert(!dialog.includes('Перевод на карту')&&!dialog.includes('card-menu'));
@@ -37,8 +37,20 @@ async function run(){
   assert.equal(get('paidButton').hidden,true);
   assert.equal(get('paymentSupport').hidden,false);
   assert.equal(legacy.currentPaymentDetails,'');
-  assert(html.includes('mini.js?v=38'));
+  assert(html.includes('mini.js?v=39'));
   assert(!/\b(?:\d[ -]?){13,18}\d\b/.test(html.match(/<script type="text\/plain" id="owner-wallet-code">([\s\S]*?)<\/script>/)[1]));
+  // Normal browser has no Telegram credentials; Xolis is visibly test-only.
+  const browserEvents={},browserIds=new Map();
+  const browserGet=k=>{if(!browserIds.has(k))browserIds.set(k,node(k));return browserIds.get(k)};
+  const browserDoc={...document,getElementById:browserGet,addEventListener:(n,f)=>{browserEvents[n]=f}};
+  const win={S27XolisMode:{isTelegramContext:()=>false},Telegram:{WebApp:{initData:""}}};
+  const browserEnv={...env,window:win,document:browserDoc};
+  vm.runInNewContext(mini,browserEnv);
+  browserEvents.click({target:{closest:()=>browserGet("s27WalletOpen")},preventDefault(){}});
+  await new Promise(resolve=>setImmediate(resolve));
+  const ordinary=browserGet("s27WalletDialog").innerHTML;
+  assert(ordinary.includes("Xolis")&&ordinary.includes('data-mini="xolis-test"')&&ordinary.includes("Тест"));
+  assert(!ordinary.includes("Перевод на карту"));
   console.log('PASS readonly balance retained; no personal transfer, no Xolis checkout, no P2P detail in legacy order');
 }
 run().catch(e=>{console.error(e);process.exitCode=1});

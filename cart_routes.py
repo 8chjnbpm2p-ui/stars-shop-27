@@ -235,6 +235,8 @@ def install_cart_routes(web_app, *, db, admin_id, get_webapp_user, read_json, ge
         except Exception:
             logger.exception("notify buyer order failed")
 
+    import yupay_probe
+    yupay_probe.start()
     web_app.router.add_post("/api/cart/checkout", api_checkout)
     web_app.router.add_get("/api/cart/orders", api_orders)
     return admin_action

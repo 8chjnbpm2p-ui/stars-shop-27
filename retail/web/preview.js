@@ -14,7 +14,7 @@
   };
   const esc = x => String(x).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
   const chevron = '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6" stroke="currentColor" stroke-width="2.3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-  const back = '<button type="button" class="r-back" data-home>← В магазин</button>';
+  const back = '<button type="button" class="r-back" data-home>← Все категории</button>';
   const wallet = window.MiroWallet;
   const t=(a,b)=>document.documentElement.lang==="uz"?b:a;
   let generation=0;
@@ -39,55 +39,156 @@
   }catch{}
   const cartCount=()=>[...cart.values()].reduce((sum,n)=>sum+n,0);
   const cartTotal=()=>[...cart].reduce((sum,[key,n])=>sum+catalog.get(key).price*n,0);
-  const cartBar=()=>`<button type="button" class="s27-cart-jump" data-cart-open><span>🛍 ${t("Корзина","Savat")}</span><strong data-cart-count>${cartCount()}</strong><span data-cart-total>${priceText(cartTotal())}</span></button>`;
+  const cartPanel=document.getElementById("s27CartPanel"),historyPanel=document.getElementById("mwOrderHistory");
+  const navBadge=document.getElementById("s27NavCartBadge"),navTarget=document.querySelector("#navOrders .s27-nav-cart-icon");
+  const trashIcon='<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7h14m-12 0 1 13h8l1-13M9 7V4h6v3m-5 4v5m4-5v5"/></svg>';
+  let cartView="cart",cartHead=null;
+  const numberLabel=n=>document.documentElement.lang==="uz"?n+" ta mahsulot":
+    n+" "+(n%100>=11&&n%100<=14?"товаров":n%10===1?"товар":n%10>=2&&n%10<=4?"товара":"товаров");
+  function displayCartName(item){
+    const n=Number(String(item.name).match(/^\d+/)?.[0]);
+    if(item.cat==="ml"&&item.group==="Алмазы"&&Number.isFinite(n)){
+      const end=n%100>=11&&n%100<=14?"алмазов":n%10===1?"алмаз":n%10>=2&&n%10<=4?"алмаза":"алмазов";
+      return n.toLocaleString("ru-RU")+" "+end;
+    }
+    if(item.cat==="rb")return item.name.replace(/\s+\(карта\)$/,"");
+    return item.name;
+  }
+  function itemArt(item){
+    if(item.cat==="tg"){
+      return item.group==="Stars"?'<img alt="" src="./design/amber/art/logo.svg">':
+        '<svg viewBox="0 0 120 120" aria-hidden="true"><use href="#purchase-emblem-premium"/></svg>';
+    }
+    const section=(gameTabs[item.cat]||[]).find(tab=>tab[0]===item.group);
+    return gameArt(item.cat,section?.[4]||"gift",item.name,item.group);
+  }
+  function selectCartView(view){
+    cartView=view==="history"?"history":"cart";
+    if(cartPanel)cartPanel.hidden=cartView!=="cart";
+    if(historyPanel)historyPanel.hidden=cartView!=="history";
+    cartHead?.querySelectorAll("button[data-cart-tab]").forEach(button=>{
+      const active=button.dataset.cartTab===cartView;
+      button.setAttribute("aria-selected",String(active));
+      button.tabIndex=active?0:-1;
+    });
+  }
+  function setupCartHead(){
+    if(!cartPanel||!historyPanel)return;
+    cartHead=document.createElement("section");cartHead.id="s27CartHead";
+    cartHead.innerHTML=`<div class="s27-cart-heading"><h1>${t("Корзина","Savat")}</h1><span class="s27-cart-total-count" data-cart-heading-count></span></div>
+      <div class="s27-cart-tabs" role="tablist" aria-label="${t("Корзина и заказы","Savat va buyurtmalar")}">
+        <button type="button" role="tab" id="s27CartTab" data-cart-tab="cart" aria-controls="s27CartPanel">${t("Корзина","Savat")}</button>
+        <button type="button" role="tab" id="s27HistoryTab" data-cart-tab="history" aria-controls="mwOrderHistory">${t("История заказов","Buyurtmalar tarixi")}</button>
+      </div>`;
+    cartPanel.before(cartHead);
+    cartPanel.setAttribute("role","tabpanel");cartPanel.setAttribute("aria-labelledby","s27CartTab");
+    historyPanel.setAttribute("role","tabpanel");historyPanel.setAttribute("aria-labelledby","s27HistoryTab");
+    function activate(button,focus=false){
+      if(!button)return;
+      selectCartView(button.dataset.cartTab);
+      if(focus)button.focus();
+      if(cartView==="history")wallet?.orders();
+    }
+    cartHead.addEventListener("click",event=>activate(event.target.closest("button[data-cart-tab]")));
+    cartHead.addEventListener("keydown",event=>{
+      if(!["ArrowLeft","ArrowRight","Home","End"].includes(event.key))return;
+      if(!event.target.closest("button[data-cart-tab]"))return;
+      event.preventDefault();
+      const selected=event.key==="Home"?"cart":event.key==="End"?"history":cartView==="cart"?"history":"cart";
+      activate(cartHead.querySelector('[data-cart-tab="'+selected+'"]'),true);
+    });
+    selectCartView("cart");
+  }
+  function cardStepper(key,n,scope){
+    const encoded=esc(key);
+    return `<div class="s27-cart-step ${scope}">
+      <button type="button" data-cart-action="minus" data-cart-key="${encoded}" aria-label="${t("Уменьшить количество","Kamaytirish")}">−</button>
+      <b data-step-count>${n}</b>
+      <button type="button" data-cart-action="plus" data-cart-key="${encoded}" aria-label="${t("Увеличить количество","Ko‘paytirish")}" ${n>=99?"disabled":""}>+</button>
+      </div>`;
+  }
   function updateCart(){
     try{sessionStorage.setItem(cartKey,JSON.stringify([...cart]))}catch{}
-    document.querySelectorAll("[data-cart-count]").forEach(n=>n.textContent=String(cartCount()));
-    document.querySelectorAll("[data-cart-total]").forEach(n=>n.textContent=cartTotal()?priceText(cartTotal()):"0 сум");
+    const count=cartCount();
+    if(navBadge){navBadge.hidden=!count;navBadge.textContent=count>99?"99+":String(count);}
+    const headingCount=cartHead?.querySelector("[data-cart-heading-count]");
+    if(headingCount){headingCount.hidden=!count;headingCount.textContent=numberLabel(count);}
     document.querySelectorAll("button[data-display]").forEach(button=>{
-      if(!catalog.has(button.dataset.display))return;
-      const n=cart.get(button.dataset.display)||0;
-      button.classList.toggle("s27-added",n>0);
-      button.setAttribute("aria-label",t("В корзину","Savatga")+" · "+catalog.get(button.dataset.display).name+(n?" · "+n:""));
-      if(button.closest("#shopStarsCategory,#shopPremiumCategory"))button.textContent=n?t("В корзине · "+n,"Savatda · "+n):t("В корзину","Savatga");
-      else{
-        let tag=button.querySelector(".s27-cart-qty");
-        if(n&&!tag){tag=document.createElement("span");tag.className="s27-cart-qty";button.append(tag)}
-        if(tag){if(n)tag.textContent=String(n);else tag.remove()}
+      const key=button.dataset.display,item=catalog.get(key);
+      if(!item)return;
+      const n=cart.get(key)||0;
+      button.classList.add("s27-cart-add");
+      button.setAttribute("aria-label",t("В корзину","Savatga")+" · "+item.name);
+      button.innerHTML=bag+"<span>"+t("В корзину","Savatga")+"</span>";
+      let step=button.nextElementSibling;
+      if(!step?.classList.contains("s27-card-step")){
+        button.insertAdjacentHTML("afterend",cardStepper(key,n,"s27-card-step"));
+        step=button.nextElementSibling;
       }
+      step.hidden=!n;button.hidden=!!n;
+      step.querySelector("[data-step-count]").textContent=String(n);
+      step.querySelector('[data-cart-action="plus"]').disabled=n>=99;
     });
-    const panel=document.getElementById("s27CartPanel");
-    if(!panel)return;
+    if(!cartPanel)return;
     const list=[...cart].map(([key,n])=>{
       const item=catalog.get(key),encoded=esc(key);
-      return `<article class="mwItem s27-cart-item"><small>${esc(brands[item.cat][0])} · ${esc(item.group)}</small>
-        <div class="s27-cart-line"><strong>${esc(item.name)}</strong><b>${esc(priceText(item.price*n))}</b></div>
-        <div class="s27-cart-controls"><div class="s27-cart-step"><button type="button" data-cart-action="minus" data-cart-key="${encoded}" aria-label="${t("Уменьшить количество","Kamaytirish")}">−</button><b>${n}</b><button type="button" data-cart-action="plus" data-cart-key="${encoded}" aria-label="${t("Увеличить количество","Ko‘paytirish")}" ${n>=99?"disabled":""}>+</button></div>
-        <button type="button" class="s27-cart-remove" data-cart-action="remove" data-cart-key="${encoded}">${t("Удалить","O‘chirish")}</button></div>
-        </article>`;
+      return `<article class="s27-cart-item">
+        <div class="s27-cart-thumb" data-category="${esc(item.cat)}">${itemArt(item)}</div>
+        <div class="s27-cart-info">
+          <div class="s27-cart-line"><div class="s27-cart-product"><strong>${esc(displayCartName(item))}</strong><small>${esc(brands[item.cat][0])}</small></div><b>${esc(priceText(item.price*n))}</b></div>
+          <div class="s27-cart-controls">${cardStepper(key,n,"s27-list-step")}
+          <button type="button" class="s27-cart-remove" data-cart-action="remove" data-cart-key="${encoded}" aria-label="${t("Удалить","O‘chirish")}">${trashIcon}</button></div>
+        </div>
+      </article>`;
     }).join("");
-    panel.innerHTML=`<div class="mwRow"><h3>${t("Корзина","Savat")} <span class="s27-cart-total-count">${cartCount()}</span></h3></div>`+
-      (list?list+`<div class="mwItem s27-cart-summary"><div class="mwRow"><span>${t("Итого","Jami")}</span><strong>${esc(priceText(cartTotal()))}</strong></div>
-        <small>${t("Предварительная сумма. Оплата пока недоступна.","Taxminiy summa. To‘lov hozircha mavjud emas.")}</small>
-        <button type="button" class="s27wallet-close" disabled>${t("Оплатить","To‘lash")}</button></div>`:
-        `<div class="mwItem"><p>${t("Добавьте товары из разных категорий.","Turli bo‘limlardan mahsulot qo‘shing.")}</p><button type="button" class="s27wallet-close mwLite" data-cart-shop>${t("В магазин","Do‘konga")}</button></div>`);
+    cartPanel.innerHTML=list?`<div class="s27-cart-list">${list}</div><div class="mwItem s27-cart-summary"><div class="mwRow"><span>${t("Итого","Jami")}</span><strong>${esc(priceText(cartTotal()))}</strong></div>
+      <button type="button" class="s27wallet-close s27-cart-checkout" disabled>${t("Оплата пока недоступна","To‘lov hozircha mavjud emas")}</button></div>`:
+      `<div class="s27-cart-empty">${bag}<h3>${t("Корзина пуста","Savat bo‘sh")}</h3><p>${t("Добавьте товары из каталога","Katalogdan mahsulot qo‘shing")}</p></div>`;
   }
-  function changeCart(key,delta){
-    if(!catalog.has(key))return;
-    const n=Math.min(99,Math.max(0,(cart.get(key)||0)+delta));
+  let flying=0;
+  function flyToCart(card,item){
+    if(!card||!navTarget||flying>=4||matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+    const art=card.querySelector(".r-game-pack-art,.pack-art")||card;
+    const from=art.getBoundingClientRect(),to=navTarget.getBoundingClientRect();
+    if(!from.width||!to.width||typeof Element.prototype.animate!=="function")return;
+    const chip=document.createElement("div");
+    chip.className="s27-cart-flight";chip.setAttribute("aria-hidden","true");chip.innerHTML=itemArt(item);
+    const x=from.left+from.width/2-30,y=from.top+from.height/2-30;
+    const dx=to.left+to.width/2-30-x,dy=to.top+to.height/2-30-y;
+    chip.style.left=x+"px";chip.style.top=y+"px";document.body.append(chip);flying++;
+    const animation=chip.animate([
+      {transform:"translate3d(0,0,0) scale(1)",opacity:1,offset:0},
+      {transform:`translate3d(${dx*.4+28}px,${dy*.35-42}px,0) scale(.76)`,opacity:1,offset:.4},
+      {transform:`translate3d(${dx}px,${dy}px,0) scale(.21)`,opacity:.16,offset:1}
+    ],{duration:490,easing:"cubic-bezier(.18,.7,.35,1)",fill:"forwards"});
+    let done=false;
+    const finish=()=>{if(done)return;done=true;chip.remove();flying=Math.max(0,flying-1);
+      navBadge?.animate([{transform:"scale(1)"},{transform:"scale(1.32)"},{transform:"scale(1)"}],{duration:215,easing:"ease-out"});
+    };
+    animation.onfinish=finish;animation.oncancel=finish;setTimeout(finish,700);
+  }
+  function changeCart(key,delta,card=null){
+    const item=catalog.get(key);if(!item)return;
+    const before=cart.get(key)||0,n=Math.min(99,Math.max(0,before+delta));
+    if(n===before)return;
+    if(n>before&&card)flyToCart(card,item);
     if(n)cart.set(key,n);else cart.delete(key);
     updateCart();
   }
   shopPage.addEventListener("click",event=>{
-    const add=event.target.closest("button[data-display]");
-    if(add&&catalog.has(add.dataset.display)&&!add.disabled){
-      event.preventDefault();event.stopPropagation();changeCart(add.dataset.display,1);return;
+    const adjust=event.target.closest("button[data-cart-action]");
+    if(adjust&&adjust.closest(".s27-card-step")&&!adjust.disabled){
+      event.preventDefault();event.stopPropagation();
+      changeCart(adjust.dataset.cartKey,adjust.dataset.cartAction==="plus"?1:-1,adjust.closest(".r-game-pack,.card"));return;
     }
-    if(event.target.closest("[data-cart-open]")){event.preventDefault();event.stopPropagation();showPage("orders");}
+    const card=event.target.closest(".r-game-pack,.card");
+    const add=event.target.closest("button[data-display]")||card?.querySelector("button[data-display]");
+    if(add&&catalog.has(add.dataset.display)&&!add.disabled){
+      event.preventDefault();event.stopPropagation();changeCart(add.dataset.display,1,card);
+    }
   });
-  document.getElementById("s27CartPanel")?.addEventListener("click",event=>{
-    if(event.target.closest("[data-cart-shop]")){showPage("shop");return}
-    const button=event.target.closest("[data-cart-action]");
+  cartPanel?.addEventListener("click",event=>{
+    const button=event.target.closest("button[data-cart-action]");
     if(!button||button.disabled)return;
     const key=button.dataset.cartKey;
     if(button.dataset.cartAction==="remove"){cart.delete(key);updateCart();return}
@@ -114,7 +215,7 @@
     shopPage.classList.remove("r-telegram");
     const titles = {tg:"Telegram",pubg:"PUBG<br>Mobile",ml:"Mobile<br>Legends",gi:"Genshin<br>Impact",rb:"Roblox"};
     const descriptions = {tg:"Stars, Premium<br>и подарки",pubg:"UC, Prime<br>и Royale Pass",ml:"Алмазы<br>и пропуски",gi:"Кристаллы<br>и благословение",rb:"Подарочные карты"};
-    root.innerHTML=(wallet?.banner||'')+cartBar()+'<div class="r-grid s27-claude-grid">'+Object.entries(brands).map(([id,v])=>
+    root.innerHTML=(wallet?.banner||'')+'<div class="r-grid s27-claude-grid">'+Object.entries(brands).map(([id,v])=>
       '<button type="button" class="r-card s27-claude-card" data-id="'+id+'" aria-label="'+esc(v[0]+", "+v[1])+'"><span class="s27-claude-art"><img alt="" class="r-cover" src="./retail/web/'+id+(id==='tg'?'-claude-v2.svg':'-claude-v3.svg')+'" loading="eager"></span><span class="s27-claude-copy"><b>'+titles[id]+'</b><small>'+descriptions[id]+'</small></span>'+(id==="rb"?'<span class="s27-claude-go" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M5 11L11 5M6 5h5v5"/></svg></span>':'')+'</button>'
     ).join("")+'</div>';
     updateCart();
@@ -142,7 +243,7 @@
   let telegramPrepared=false;
   function telegramCategory(){
     shopPage.classList.add("r-telegram");
-    root.innerHTML='<div class="s27-cart-toolbar">'+back+cartBar()+'</div>';
+    root.innerHTML=back;
     if(!telegramPrepared){
       const stars=document.querySelector("#shopStarsCategory .products");
       const existing=[...stars.querySelectorAll(".card")];
@@ -259,7 +360,7 @@
       const score=o=>Number(o.name.match(/\d+/)?.[0])*2+(o.name.includes("Plus")?1:0);
       return score(a)-score(b);
     });
-    root.innerHTML='<div class="s27-cart-toolbar">'+back+cartBar()+'</div>'+
+    root.innerHTML=back+
       '<div class="r-game-view" data-game="'+id+'" data-subsection="'+tabIndex+'"><div class="r-game-hero"><div class="r-game-hero-copy"><small>'+esc(brands[id][0])+'</small><h1>'+esc(title)+'</h1><p>'+esc(subtitle)+'</p></div><div class="r-game-hero-art">'+gameArt(id,kind,undefined,key)+'</div></div>'+
       '<div class="r-game-tabs" role="tablist" aria-label="Тип товара">'+tabs.map((t,i)=>'<button type="button" role="tab" aria-selected="'+String(i===tabIndex)+'" data-game-tab="'+i+'">'+esc(t[1])+'</button>').join("")+'</div>'+
 
@@ -286,11 +387,12 @@
   window.StarsRetail={show(page){
     ++generation;
     if(page==="shop")home();
-    if(page==="orders" && wallet){updateCart();wallet.orders();return;}
+    if(page==="orders" && wallet){selectCartView("cart");updateCart();wallet.orders();return;}
     if(page==="orders"){setOrderTab("active");loadOrders();}
   }};
   // Old purchase controls are hidden by CSS and disabled, preventing accidental use.
   document.querySelectorAll("#shopPage> :not(#s27Store) button,#purchasePanel button,#paymentPanel button").forEach(b=>b.disabled=true);
+  setupCartHead();
   const launch=new URLSearchParams(window.location.search);
   const first=launch.get("section"), tab=Number(launch.get("tab")||0);
   if(first && Object.hasOwn(brands,first) && Number.isInteger(tab) && tab>=0 &&

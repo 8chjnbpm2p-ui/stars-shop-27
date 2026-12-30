@@ -9,7 +9,7 @@
     "Звёзды":"Yulduzlar","Подарки":"Sovg‘alar","Больше возможностей в Telegram.":"Telegramda ko‘proq imkoniyat.",
     "Порадуй близких в Telegram.":"Telegramda yaqinlaringizni xursand qiling.","Купить":"Sotib olish",
     "3 месяца":"3 oy","6 месяцев":"6 oy","12 месяцев":"12 oy",
-    "Заказы":"Buyurtmalar","Поддержка":"Yordam","Профиль":"Profil","Игра":"O‘yin","Наши игры":"O‘yinlarimiz",
+    "Заказы":"Buyurtmalar","Корзина":"Savat","История заказов":"Buyurtmalar tarixi","Все категории":"Barcha bo‘limlar","← Все категории":"← Barcha bo‘limlar","Поддержка":"Yordam","Профиль":"Profil","Игра":"O‘yin","Наши игры":"O‘yinlarimiz",
     "Настройки":"Sozlamalar","Язык":"Til","Гостевой аккаунт":"Mehmon",
     "Пользователь Telegram":"Telegram foydalanuvchisi","Username не указан":"Foydalanuvchi nomi kiritilmagan",
     "← В профиль":"← Profilga","← Назад в профиль":"← Profilga qaytish",

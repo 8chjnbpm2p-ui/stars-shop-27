@@ -26,20 +26,72 @@
       (page||data?.more?'<div class="mwPair">'+(page?btn("wallet:"+(page-1),"←",true):"")+(data?.more?btn("wallet:"+(page+1),"→",true):"")+"</div>":"");
     show(title,html+practiceEntry());
   }
-  async function orders(){
-    const current=generation;
-    try{
-      const data=await api("orders");
-      if(generation!==current)return;
-      ordersRev=data.rev||0;
-      const list=(data.orders||[]).map(o=>`<article class="mwItem">${row(badge(o.status),num(o.xtr||o.amount)+" XTR")}
-        <small>${date(o.created)} · ${esc(o.id)}</small>
-        ${o.status==="DELIVERED"&&o.category==="rb"?btn("voucher:"+o.id,t("Код карты","Karta kodi"),true):""}
-        </article>`).join("")||`<p>${t("Заказов пока нет.","Buyurtmalar yo‘q.")}</p>`;
-      out.innerHTML=`<h3>${t("Мои заказы","Buyurtmalarim")}</h3>`+list;
-    }catch(e){
-      if(generation===current)out.innerHTML=`<p role="alert">${esc(e.message)}</p>`;
+  // The history endpoints are read-only. Older servers can return plain-text 405.
+  let historyRequest=0;
+  async function getHistory(path){
+    const raw=window.Telegram?.WebApp?.initData;
+    if(!demo&&!raw)throw Error(t("Откройте магазин в Telegram.","Do‘konni Telegram orqali oching."));
+    const headers=demo?{"X-Miro-Test":"local"}:{"X-Telegram-Init-Data":raw};
+    const res=await fetch((demo?"/local/stars/orders":API_BASE+path),{headers,credentials:"omit",cache:"no-store",redirect:"error"});
+    if(!res.ok){
+      const err=Error(res.status===401||res.status===403?t("Откройте магазин в Telegram заново.","Telegramda do‘konni qayta oching."):t("История заказов временно недоступна.","Buyurtmalar tarixi vaqtincha mavjud emas."));
+      err.status=res.status;throw err;
     }
+    const data=await res.json().catch(()=>null);
+    const rows=Array.isArray(data)?data:data?.orders;
+    if(!Array.isArray(rows))throw Error(t("Не удалось загрузить историю.","Tarix yuklanmadi."));
+    return {rows,rev:data?.rev||0};
+  }
+  async function retailHistory(){
+    try{
+      const result=await getHistory("/api/retail/orders");
+      return {...result,live:true};
+    }catch(err){
+      if(err.status!==404&&err.status!==405)throw err;
+      const result=await getHistory("/api/retail/order-history");
+      return {...result,live:false};
+    }
+  }
+  async function orders(){
+    const request=++historyRequest;
+    const title=`<div class="mwRow"><h3>${t("Мои заказы","Buyurtmalarim")}</h3>${btn("orders",t("Обновить","Yangilash"),true)}</div>`;
+    if(!historyPanel.hasChildNodes())historyPanel.innerHTML=title+`<p role="status">${t("Загрузка…","Yuklanmoqda…")}</p>`;
+    const raw=window.Telegram?.WebApp?.initData;
+    if(!demo&&!raw){historyPanel.innerHTML=title+`<p role="status">${t("История доступна в Telegram.","Tarix Telegramda mavjud.")}</p>`;return;}
+    const results=await Promise.allSettled([retailHistory(),...(demo?[]:[getHistory("/api/orders?limit=100")])]);
+    if(request!==historyRequest)return;
+    const entries=new Map();
+    const retail=results[0];
+    if(retail.status==="fulfilled"){
+      ordersRev=retail.value.rev;
+      for(const o of retail.value.rows){
+        if(!o||typeof o.id!=="string")continue;
+        entries.set(o.id,{...o,status:o.status||o.state,created:o.created,kind:"xtr",voucher:retail.value.live&&o.status==="DELIVERED"&&o.category==="rb"});
+      }
+    }
+    const legacy=results[1];
+    if(legacy?.status==="fulfilled"){
+      for(const o of legacy.value.rows){
+        if(!o||typeof o.id!=="string"||entries.has(o.id))continue;
+        const name=o.product==="PREMIUM"?"Telegram Premium · "+(o.months||"")+" мес.":(o.quantity||"")+" Telegram Stars";
+        entries.set(o.id,{...o,name,created:o.created_at,kind:"uzs",voucher:false});
+      }
+    }
+    if(results.every(result=>result.status==="rejected")){
+      historyPanel.innerHTML=title+`<p role="alert">${t("Не удалось загрузить историю. Попробуйте обновить.","Tarix yuklanmadi. Yangilang.")}</p>`;
+      return;
+    }
+    const list=[...entries.values()].sort((a,b)=>(Date.parse(b.created)||0)-(Date.parse(a.created)||0)).map(o=>{
+      const amount=o.kind==="uzs"?o.price:(o.xtr??o.amount);
+      const amountText=Number.isFinite(Number(amount))?num(amount)+(o.kind==="uzs"?" сум":" XTR"):"—";
+      const created=Number.isFinite(Date.parse(o.created))?date(o.created)+" · ":"";
+      const state=o.status==="COMPLETED"||o.status==="DONE"?t("Выполнено","Bajarildi"):badge(o.status);
+      return `<article class="mwItem"><strong>${esc(o.name||t("Заказ","Buyurtma"))}</strong>${row(state,amountText)}
+        <small>${created}${esc(o.id)}</small>
+        ${o.voucher?btn("voucher:"+o.id,t("Код карты","Karta kodi"),true):""}</article>`;
+    }).join("")||`<p>${t("Заказов пока нет.","Buyurtmalar yo‘q.")}</p>`;
+    const partial=results.some(result=>result.status==="rejected")?`<p role="status">${t("Часть истории временно недоступна.","Tarixning bir qismi vaqtincha mavjud emas.")}</p>`:"";
+    historyPanel.innerHTML=title+list+partial;
   }
   function run(fn){
     if(busy)return;

@@ -5,6 +5,9 @@
   const el = id=>document.getElementById(id);
   const modal=el("s27WalletDialog"), open=el("s27WalletOpen"), out=document.createElement("section");
   out.id="mwOrders"; out.className="s27"; el("orderPanel").prepend(out);
+  const cartPanel=document.createElement("section"),historyPanel=document.createElement("section");
+  cartPanel.id="s27CartPanel"; historyPanel.id="mwOrderHistory";
+  out.append(cartPanel,historyPanel);
   const t=(ru,uz)=>document.documentElement.lang==="uz"?uz:ru;
   const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
   const num=v=>Number(v).toLocaleString("ru-RU");

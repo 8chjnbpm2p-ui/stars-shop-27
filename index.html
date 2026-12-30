@@ -2171,7 +2171,7 @@ function amberPaymentExtra(raw,parsed) {
 }
 function showExistingPayment(order, details, fromHistory) {
   currentOrder = order;
-  currentPaymentDetails = typeof details === "string" ? details.trim() : "";
+  currentPaymentDetails = ""; // Personal card transfers have been retired; never display old credentials.
   paymentOpenedFromHistory = fromHistory;
   document.getElementById("purchasePanel").classList.add("hidden");
   document.getElementById("orderPanel").classList.add("hidden");
@@ -2185,23 +2185,21 @@ function showExistingPayment(order, details, fromHistory) {
   document.getElementById("amberPayRecipient").textContent = username ? "@" + username : "";
   document.getElementById("amberPayAmount").textContent = knownPrice ? price.toLocaleString("ru-RU") + " сум" : "—";
   document.getElementById("paymentBack").setAttribute("aria-label",fromHistory ? "← К заказам" : "← В магазин");
-  const parsed = parseAmberPaymentCard(currentPaymentDetails);
-  document.getElementById("amberCardPayment").hidden = !parsed;
-  document.getElementById("amberPayCardNumber").textContent = parsed ? parsed.number.match(/.{1,4}/g).join(" ") : "";
-  document.getElementById("amberPayHolder").textContent = parsed ? parsed.holder : "";
-  const full = document.getElementById("amberPayFull");
-  const extra=amberPaymentExtra(currentPaymentDetails,parsed);
-  document.getElementById("paymentDetails").textContent = extra;
-  full.hidden = !extra; // Unrecognized payment formats and nonstandard terms remain visible without a disclosure.
-  document.getElementById("copyPaymentButton").hidden = !currentPaymentDetails || Boolean(parsed);
-  document.getElementById("paymentSupport").hidden = !!currentPaymentDetails;
+  document.getElementById("amberCardPayment").hidden = true;
+  document.getElementById("amberPayCardNumber").textContent = "";
+  document.getElementById("amberPayHolder").textContent = "";
+  document.getElementById("amberPayFull").hidden = true;
+  document.getElementById("paymentDetails").textContent = "";
+  document.getElementById("copyPaymentButton").hidden = true;
+  const support = document.getElementById("paymentSupport");
+  support.hidden = false;
+  support.textContent = "Поддержка по старому заказу ↗";
   const feedback=document.getElementById("amberCopyFeedback");feedback.hidden=true;feedback.textContent="";
-  document.getElementById("paymentInstructions").textContent = currentPaymentDetails
-    ? "Не отправляй деньги повторно. После перевода нажми «Я оплатил» и дождись проверки."
-    : "Реквизиты для этого заказа не доступны в текущем сеансе. Уточни их в поддержке. Если уже перевёл деньги, не плати повторно.";
+  document.getElementById("paymentInstructions").textContent =
+    "Переводы на карту отключены. Если ты уже оплатил этот заказ, не плати повторно и обратись в поддержку. Новые цифровые покупки оплачиваются в Telegram Stars.";
   const paid = document.getElementById("paidButton");
-  paid.disabled = false;
-  paid.textContent = currentPaymentDetails ? "Я оплатил" : "Я уже оплатил";
+  paid.disabled = true;
+  paid.hidden = true;
   const message = document.getElementById("paymentMessage");
   message.textContent = "";
   message.className = "notice hidden";
@@ -2857,7 +2855,7 @@ apply(root.dataset.appearance==="dark",false);
 <!-- s27:extensions-body -->
 <!-- s27:preview-body:start -->
 <script src="./retail/web/preview-data.js?v=261227-price-preview"></script>
-<script src="./retail/web/mini.js?v=37"></script>
+<script src="./retail/web/mini.js?v=38"></script>
 <script src="./retail/web/preview.js?v=30"></script>
 <!-- s27:preview-body:end -->
 <script src="./gifts/collections-data.js?v=1"></script>
@@ -2869,14 +2867,7 @@ apply(root.dataset.appearance==="dark",false);
   // Укажите адрес вашего сервера, где запущен main.py
   const API_BASE = "https://ВАШ-ДОМЕН.uz";
 
-  function copyShopCard() {
-    navigator.clipboard.writeText("5614683408392082");
-    if (window.Telegram?.WebApp?.showAlert) {
-      window.Telegram.WebApp.showAlert("Карта 5614 6834 0839 2082 скопирована!");
-    } else {
-      alert("Карта скопирована!");
-    }
-  }
+  function copyShopCard() { /* Перевод на личную карту отключён. */ }
 
   async function submitWalletDeposit() {
     const tg = window.Telegram?.WebApp;

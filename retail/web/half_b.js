@@ -6,19 +6,23 @@
     }catch(e){show(t("Пополнение баланса","Balansni to‘ldirish"),`<p role="alert">${esc(e.message)}</p>`+btn("wallet","Назад",true));}
   }
   async function wallet(page=0){
-    const current=generation;
     const title=t("Баланс","Balans");
+    show(title,`<p role="status">${t("Загрузка…","Yuklanmoqda…")}</p>`);
+    const current=generation;
     let data=null;try{data=await api("wallet?page="+page)}catch{}
     let dep=null;try{dep=await loadDepositState()}catch{}
     if(generation!==current||!modal.open)return;
-    const mainBalance=data?Number(data.balance)||0:0;
+    if(!data){
+      show(title,`<p>${t("Не удалось загрузить баланс.","Balans yuklanmadi.")}</p>`);
+      return;
+    }
+    const mainBalance=Number(data.balance)||0;
     const depositBalance=dep?Number(dep.balance)||0:0;
     const shown=mainBalance+depositBalance;
-    const items=data?[...data.operations,...data.requests].sort((a,b)=>Date.parse(b.created)-Date.parse(a.created)):[];
+    const items=[...data.operations,...data.requests].sort((a,b)=>Date.parse(b.created)-Date.parse(a.created));
     const html=`<div class="s27wallet-hero"><small>${t("Баланс","Balans")}</small><strong>${moneyUZS(shown)}</strong></div>`+
       (items.length?`<h3>${t("Операции","Amaliyotlar")}</h3>`:"")+
       items.map(r=>`<article class="mwItem">${row(badge(r.kind||r.state),num(r.amount)+" UZS")}<small>${date(r.created)} · ${esc(r.kind==="purchase"?r.ref.slice(0,10):(r.ref||r.id))}</small></article>`).join("")+
-      (!data&&!dep?`<p>${t("Не удалось загрузить баланс.","Balans yuklanmadi.")}</p>`:"")+
       (page||data?.more?'<div class="mwPair">'+(page?btn("wallet:"+(page-1),"←",true):"")+(data?.more?btn("wallet:"+(page+1),"→",true):"")+"</div>":"");
     show(title,html+paymentMethods()+practiceEntry()+`<a class="s27wallet-close" style="display:block;text-align:center;text-decoration:none;box-sizing:border-box" href="${balanceSite}" target="_blank" rel="noopener noreferrer" data-mini="balance-site">${t("Баланс на сайте","Saytdagi balans")}</a>`);
   }

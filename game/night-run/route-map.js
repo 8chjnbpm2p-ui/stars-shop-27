@@ -1,4 +1,4 @@
-import {routes,curve,structures,randomSource,conditionsFor,Race} from './sim.js?v=44';
+import {routes,curve,structures,randomSource,conditionsFor,Race} from './sim.js?v=45';
 
 // The overview and launch sector share the road's bend profile. Icons come
 // from the first actual pickup wave and the repeated structures on that road.

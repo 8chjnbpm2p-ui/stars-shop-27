@@ -274,5 +274,16 @@ export const importedCarManifest=Object.freeze({
       "1": "assets/imported/huracan/lod1.nrmesh.json.gz",
       "2": "assets/imported/huracan/lod2.nrmesh.json.gz"
     }
+  },
+  "revuelto": {
+    "author": "ALIEEEN",
+    "license": "CC-BY-4.0",
+    "source": "https://sketchfab.com/3d-models/free-lamborghini-revuelto-cf52245eb68f48daa909c7ad2a8deaa3",
+    "attribution": "Free Lamborghini Revuelto by ALIEEEN (CC BY 4.0). TexVerse-1K redistribution, adapted LODs and paint roles; separable badges omitted.",
+    "lods": {
+      "0": "assets/imported/revuelto/lod0.nrmesh.json.gz",
+      "1": "assets/imported/revuelto/lod1.nrmesh.json.gz",
+      "2": "assets/imported/revuelto/lod2.nrmesh.json.gz"
+    }
   }
 });

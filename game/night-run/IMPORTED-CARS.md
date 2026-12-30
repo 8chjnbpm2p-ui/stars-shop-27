@@ -146,3 +146,7 @@ Every installed mesh also includes a same-origin `assets/imported/<id>/preview.w
 - Lamborghini Huracán Black-Panther widebody: [SDC PERFORMANCE](https://sketchfab.com/3d-models/huracan-black-panthertm-f61f211f21c442e68fb4a1fc0cc0d6ea), CC BY 4.0, original GLB SHA-256 `948a7f101398ffa0e2b44d9690f66455bdbbe6aa19a8b3a93b987e20d879cbf6`. Artist's custom-body work, recolorable coat and dark rubber, deterministic LODs 4,316 / 17,434 / 44,813 triangles.
 
 All three models were reviewed from six angles in the WebGL garage. Existing vehicle ids, economy and physics remain unchanged.
+
+## v45 reviewed model
+
+- Lamborghini Revuelto: [Free Lamborghini Revuelto](https://sketchfab.com/3d-models/free-lamborghini-revuelto-cf52245eb68f48daa909c7ad2a8deaa3) by ALIEEEN, CC BY 4.0. Source from [TexVerse-1K](https://huggingface.co/datasets/YiboZhang2001/TexVerse-1K) (Zhang et al., 2025, ODC-BY 1.0 for the dataset; individual model licence CC BY 4.0). Source SHA-256 `c1660ab6203c2d2db975f6a02b8fcf6356cc07d97c20092dc7c143b0ccbbb353`; recolorable coat, wheel parts, separable badges omitted and three LODs 4,355 / 16,573 / 42,209 triangles. Preview from actual WebGL imported mesh.

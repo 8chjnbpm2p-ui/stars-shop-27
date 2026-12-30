@@ -1,16 +1,16 @@
-import {wheelTransform} from './wheel-motion.js?v=44';
-import {finishKey,rearLayout} from './coachwork.js?v=44';
-import {drawCredit} from './credit.js?v=44';
+import {wheelTransform} from './wheel-motion.js?v=45';
+import {finishKey,rearLayout} from './coachwork.js?v=45';
+import {drawCredit} from './credit.js?v=45';
 import * as T from '../../game2/three.module.js';
-import {pad,tex,vehicle,paintMaps,visualKey} from './race-model.js?v=44';
-import {neon,haze,signTile,bitumen,cameraSpec,curveChevron} from './city.js?v=44';
-import {pathAt,derivative,structures,limit,curveWarning,landmarkAt} from './sim.js?v=44';
-import {getCar} from './car-catalog.js?v=44';
-import {District,facade} from './district.js?v=44';
-import {horizon,reflections} from './horizon.js?v=44';
-import {paletteFor,lighting} from './map-palette.js?v=44';
-import {resolveSamples} from './graphics-quality.js?v=44';
-import {importedMeshReady,importedRearLayout} from './imported-vehicle.js?v=44';
+import {pad,tex,vehicle,paintMaps,visualKey} from './race-model.js?v=45';
+import {neon,haze,signTile,bitumen,cameraSpec,curveChevron} from './city.js?v=45';
+import {pathAt,derivative,structures,limit,curveWarning,landmarkAt} from './sim.js?v=45';
+import {getCar} from './car-catalog.js?v=45';
+import {District,facade} from './district.js?v=45';
+import {horizon,reflections} from './horizon.js?v=45';
+import {paletteFor,lighting} from './map-palette.js?v=45';
+import {resolveSamples} from './graphics-quality.js?v=45';
+import {importedMeshReady,importedRearLayout} from './imported-vehicle.js?v=45';
 
 const groundVertex=`
  varying vec2 vRoad;

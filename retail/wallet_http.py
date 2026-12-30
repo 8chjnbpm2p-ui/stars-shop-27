@@ -15,6 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 ISSUER = "https://oauth.telegram.org"
 COOKIE = "__Host-mirohodec"
 NONCE = "__Host-miro-login"
+STORE_RETURN = "__Host-miro-store-return"
 STATIC = re.compile(r"(?:retail/web/|design/amber/|gifts/|game2?/)[A-Za-z0-9_./-]+\.(?:js|mjs|css|svg|webp|png|woff2?|html|jpg|json|mp3|ogg)|shop-display\.js|winter-tree-pixabay\.png")
 
 
@@ -190,7 +191,9 @@ class WebWallet:
                 await asyncio.to_thread(self.auth.consume,request.query["state"],verifier)
                 uid=await self.auth.exchange(request.query["code"],verifier)
                 sid=await asyncio.to_thread(self.auth.issue,uid)
-                result=web.Response(status=303,headers={"Location":"/uzs/"})
+                store_return=equal(request.cookies.get(STORE_RETURN,""),digest(verifier+":store"))
+                result=web.Response(status=303,headers={"Location":"/store/" if store_return else "/uzs/"})
+                result.del_cookie(STORE_RETURN,path="/",secure=not self.demo)
                 result.del_cookie(self.nonce,path="/",secure=not self.demo)
                 result.set_cookie(self.cookie,sid,httponly=True,secure=not self.demo,samesite="Strict",path="/",max_age=43200)
             else:
@@ -201,12 +204,18 @@ class WebWallet:
                 data=json.loads(raw)
                 require(type(data) is dict)
                 action=request.match_info["action"]
+                store=request.path.startswith("/store/api/")
                 async with self.limit:
                     if action=="login":
                         self.throttle(action,"site")
                         verifier,url=await asyncio.to_thread(self.auth.begin)
                         result=web.json_response(dict(url=url))
                         result.set_cookie(self.nonce,verifier,httponly=True,samesite="Lax",path="/",secure=not self.demo,max_age=300)
+                        if store:
+                            result.set_cookie(STORE_RETURN,digest(verifier+":store"),httponly=True,
+                                             samesite="Lax",path="/",secure=not self.demo,max_age=300)
+                        else:
+                            result.del_cookie(STORE_RETURN,path="/",secure=not self.demo)
                     elif action=="catalog":
                         self.throttle("catalog","site")
                         require(self.wallet.permitted(), "Продажи приостановлены.", 503)
@@ -221,7 +230,7 @@ class WebWallet:
                     else:
                         uid=await asyncio.to_thread(self.auth.identity,request.cookies.get(self.cookie),action=="logout")
                         self.throttle(action,uid)
-                        out=await asyncio.to_thread(self.dispatch,action,uid,data)
+                        out=await asyncio.to_thread(self.dispatch,action,uid,data,store=store)
                         result=web.json_response(out)
                         if action=="logout":
                             result.del_cookie(self.cookie,path="/",secure=not self.demo)
@@ -237,11 +246,26 @@ class WebWallet:
                                "Referrer-Policy":"no-referrer","X-Content-Type-Options":"nosniff"})
         return result
 
-    def dispatch(self,action,uid,data):
+    def dispatch(self,action,uid,data,*,store=False):
         w=self.wallet
         if action=="account" and set(data)=={"lang"}:
-            return dict(w.account(uid,data["lang"]), instructions=(
-                self.instructions.get(data["lang"],"") if w.permitted() else ""))
+            enabled=w.permitted()
+            result=dict(w.account(uid,data["lang"]), instructions=(
+                self.instructions.get(data["lang"],"") if enabled else ""))
+            if store:
+                result.update(is_admin=uid==w.owner,admin=uid==w.owner,payments_enabled=enabled,orders_enabled=enabled)
+            return result
+        if store and action=="admin-list" and set(data)=={"page"}:
+            return w.admin_topups(uid,data["page"])
+        if store and action=="admin-decide" and set(data)=={"id","accept","amount","reference"}:
+            w.guard(uid)
+            require(isinstance(data["id"],str) and re.fullmatch(r"M[A-F0-9]{14}",data["id"])
+                    and type(data["accept"]) is bool and type(data["amount"]) is int
+                    and isinstance(data["reference"],str)
+                    and re.fullmatch(r"[A-Z0-9]{6,64}",data["reference"]),
+                    "Сверьте сумму и номер банковской операции.",422)
+            return {"state":w.decide(uid,data["id"],data["accept"],
+                              expected_amount=data["amount"],expected_reference=data["reference"])}
         if action=="history" and set(data)=={"page"}:
             return w.history(uid,data["page"])
         if action=="request" and set(data)=={"amount","reference","attempt"}:

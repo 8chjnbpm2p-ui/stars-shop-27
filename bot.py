@@ -3314,12 +3314,15 @@ async def main(*, retail_runtime=None):
     if retail_runtime is not None:
         retail_runtime.install(web_app, telegram_app, polling_installed=True)
 
+    balance_site=None
     if wallet_runtime:
         wallet_runtime.install(web_app, retail_runtime)
     else:
         # Balance viewer is independent of merchant permissions and cannot accept payment.
         from retail.balance_site import install_balance_site
-        install_balance_site(web_app, os.environ)
+        balance_site=install_balance_site(web_app, os.environ)
+    from retail.browser_store import BrowserStore
+    BrowserStore(runtime=wallet_runtime,balance_site=balance_site,owner=admin_id()).install(web_app)
     # Never put OAuth codes or webhook query strings in access logs.
     runner = web.AppRunner(web_app, access_log=None)
 

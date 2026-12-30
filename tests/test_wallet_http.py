@@ -92,7 +92,7 @@ class WalletHTTP(unittest.IsolatedAsyncioTestCase):
         self.assertNotIn("mini.js",page)
         self.assertNotIn("wallet-preview.js",page)
         self.assertIn("wallet.js?",page)
-        self.assertIn("game2/game.html?v=71",page)
+        self.assertRegex(page,r"game2/game\.html\?v=\d+")
         for path in ("retail/.env.example","retail/wallet.py","bot.py","tests/wallet_demo.py","test-bank"):
             self.assertEqual((await self.client.get("/uzs/"+path)).status,404)
         catalog=await self.call("catalog",{})

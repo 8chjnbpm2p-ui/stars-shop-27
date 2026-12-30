@@ -76,7 +76,7 @@ def signed_page(data):
     labels={"topup":"Пополнение","purchase":"Покупка","refund":"Возврат"}
     items=''.join('<div class="row"><span>'+escape(labels.get(r["kind"],"Операция"))+'</span><b>'+escape(fmt(r["amount"]))+'</b></div>' for r in data["operations"])
     return page('<div class="hero"><span>Баланс</span><strong>'+escape(fmt(data["balance"]))+'</strong></div>'+topup_preview()+'<section class="panel"><h2>Операции</h2>'+
-                  (items or '<p class="muted">Операций пока нет.</p>')+'</section><form method="post" action="/uzs/logout"><button class="secondary">Выйти</button></form><p><a href="/store/">Открыть магазин</a></p>')
+                  (items or '<p class="muted">Операций пока нет.</p>')+'</section><form method="post" action="/uzs/logout"><button class="secondary">Выйти</button></form>')
 
 
 class TelegramKeys(PyJWKClient):
@@ -304,6 +304,4 @@ def install_balance_site(app,env):
             auth=BrowserAuth(SimpleNamespace(tx=ledger.transaction),ORIGIN,client,secret,scope="openid profile")
         else:
             auth=WidgetAuth(SimpleNamespace(tx=ledger.transaction),ORIGIN,client,"",scope="openid profile")
-    site=BalanceSite(ledger,auth)
-    site.install(app)
-    return site
+    BalanceSite(ledger,auth).install(app)

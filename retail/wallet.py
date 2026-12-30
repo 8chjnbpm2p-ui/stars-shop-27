@@ -65,28 +65,6 @@ def summary(db, uid):
     return dict(balance=balance(db, uid), cart=cart, uid=uid)
 
 
-def admin_snapshot(tx, page=0):
-    """Owner-only callers supply authenticated access; never reads supplier credentials."""
-    require(type(page) is int and 0 <= page <= 100000,"Проверьте страницу.",400)
-    with tx() as db:
-        out={"more":False}
-        queries={
-            "requests":"""SELECT id,uid,amount,bank_ref,bank_ref AS reference,state,created FROM w_topups
-                        ORDER BY (state='pending') DESC,created DESC,id""",
-            "clients":"""SELECT c.uid,coalesce(sum(e.amount),0)::bigint AS balance FROM w_customers c
-                        LEFT JOIN w_entries e ON e.uid=c.uid GROUP BY c.uid ORDER BY c.created DESC,c.uid""",
-            "orders":"""SELECT id,uid,item->>'name' AS name,state,price,updated AS created
-                        FROM w_lines ORDER BY updated DESC,id""",
-            "log":"SELECT actor,ref,action,created FROM w_audit ORDER BY seq DESC",
-        }
-        for key,query in queries.items():
-            rows=db.execute(query+" LIMIT 21 OFFSET ?",(20*page,)).fetchall()
-            out["more"] |= len(rows)>20
-            out[key]=[dict(r,created=r["created"].isoformat()) if "created" in r else dict(r) for r in rows[:20]]
-        out["net"]=int(db.execute("SELECT coalesce(sum(amount),0) FROM w_entries").fetchone()[0])
-        return out
-
-
 class Wallet:
     def __init__(self, ledger, transport, reviewed, owner, rate, margin, fee, fixed, *, low, permitted):
         require(type(owner) is int and 0 < owner < 2**53)
@@ -137,19 +115,12 @@ class Wallet:
         return (f"Пополнение № {tid}\nКлиент {uid}\n{amount:,} UZS\nОперация {ref}\n"
                 "Сверьте фактическое поступление, номер и сумму в банке. Скриншот не подтверждает оплату.")
 
-    def decide(self, actor, tid, accept, *, expected_amount=None, expected_reference=None):
+    def decide(self, actor, tid, accept):
         self.guard(actor)
         require(type(accept) is bool)
-        require((expected_amount is None and expected_reference is None) or
-                (type(expected_amount) is int and isinstance(expected_reference,str)
-                 and re.fullmatch(r"[A-Z0-9]{6,64}",expected_reference)),
-                "Сверьте сумму и номер банковской операции.",422)
         with self.tx() as db:
             row = db.execute("SELECT * FROM w_topups WHERE id=? FOR UPDATE", (tid,)).fetchone()
             require(row, "Заявка не найдена.", 404)
-            if expected_amount is not None:
-                require(row["amount"]==expected_amount and row["bank_ref"]==expected_reference,
-                        "Сумма или номер операции не совпадают.",409)
             if row["state"] != "pending":
                 return row["state"]
             uid, amount = row["uid"], row["amount"]
@@ -438,10 +409,6 @@ class Wallet:
                     out["more"] = True
                 out[key] = [dict(r,created=r["created"].isoformat()) for r in rows[:20]]
             return out
-
-    def admin_topups(self, actor, page=0):
-        self.guard(actor)
-        return admin_snapshot(self.tx,page)
 
     def dashboard(self, actor, page=0):
         self.guard(actor)

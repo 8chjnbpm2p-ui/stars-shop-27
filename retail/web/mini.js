@@ -7,6 +7,10 @@
     if(xhr.status < 200 || xhr.status >= 300) throw new Error('load failed '+url);
     return xhr.responseText;
   }
-  var code = load(base + 'mini.app.a.js') + load(base + 'mini.app.b.js');
+  var code = '';
+  for (var i = 0; i < 22; i++) {
+    var n = (i < 10 ? '0' : '') + i;
+    code += load(base + 'mini_seg_' + n + '.js');
+  }
   (0, eval)(code);
 })();

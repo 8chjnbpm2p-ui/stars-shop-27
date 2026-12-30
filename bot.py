@@ -69,4 +69,45 @@ if _route_needle not in _src:
     raise RuntimeError("bot bootstrap: health route needle not found")
 _src = _src.replace(_route_needle, _route_repl, 1)
 
+# Disable new Stars purchases without removing settled orders, refunds or history.
+def _disable_stars_checkout(runtime):
+    from retail.providers import Problem
+    shop = runtime.shop
+
+    def closed(*args, **kwargs):
+        raise Problem("Оплата недоступна.", 410)
+
+    shop.quote = closed
+    shop.invoice = closed
+    shop.listing = lambda: []
+    shop._precheck = lambda db, query: False
+
+    send = shop.bot
+
+    def no_new_stars_payments(method, args):
+        if method == "sendInvoice":
+            return False
+        if method == "answerPreCheckoutQuery" and args.get("ok"):
+            args = {**args, "ok": False, "error_message": "Оплата недоступна."}
+        return send(method, args)
+
+    shop.bot = no_new_stars_payments
+
+
+_stars_needle = "    from retail.wallet_runtime import build_wallet\n"
+if _stars_needle not in _src:
+    raise RuntimeError("bot bootstrap: Stars checkout hook not found")
+_src = _src.replace(
+    _stars_needle,
+    "    if retail_runtime is not None:\n"
+    "        _disable_stars_checkout(retail_runtime)\n"
+    + _stars_needle,
+    1,
+)
+_src = _src.replace(
+    "Откройте каталог заново. В Telegram доступна оплата Stars.",
+    "Оплата недоступна.",
+    1,
+)
+
 exec(compile(_src, __file__, "exec"), globals())

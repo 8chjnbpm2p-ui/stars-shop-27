@@ -1,4 +1,4 @@
-/* Telegram Mini App. UZS is a read-only statement. Invoices are issued by the bot in XTR. */
+/* Telegram Mini App. UZS is a read-only statement. New Stars checkout is disabled. */
 (()=>{
   "use strict";
   const demo = document.currentScript.dataset.fixture === "local" && location.hostname==="127.0.0.1";
@@ -45,20 +45,14 @@
     return data;
   }
   async function offers(){
-    const data=await api("catalog");
-    products=data.items.map(x=>({...x,sku:x.id}));
-    return products;
+    return [];
   }
   const moneyUZS=v=>num(v)+" сум";
   const balanceSite="https://starsshopbot27.onrender.com/uzs/";
   // The context check controls presentation only; never enables real payments.
   const telegramMode=()=>window.S27XolisMode?.isTelegramContext(window)??true;
   function paymentMethods(){
-    if(telegramMode())return `<section class="mwSiteMethods" aria-label="${t("Оплата","To‘lov")}">
-      <h3>${t("Способы оплаты","To‘lov usullari")}</h3>
-      <div class="s27wallet-method" aria-disabled="true"><i style="--method-color:#e9ae25">⭐</i>
-        <span><b>Telegram Stars</b><small>${t("Оплата цифровых покупок","Raqamli xaridlar uchun")}</small></span></div>
-    </section>`;
+    if(telegramMode())return "";
     return `<section class="mwSiteMethods" aria-label="${t("Способы оплаты на сайте","Saytdagi to‘lov usullari")}">
       <h3>${t("Способы оплаты на сайте","Saytdagi to‘lov usullari")}</h3>
       <div class="s27wallet-methods">

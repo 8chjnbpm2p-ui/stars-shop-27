@@ -26,22 +26,6 @@
       (page||data?.more?'<div class="mwPair">'+(page?btn("wallet:"+(page-1),"←",true):"")+(data?.more?btn("wallet:"+(page+1),"→",true):"")+"</div>":"");
     show(title,html+paymentMethods()+practiceEntry());
   }
-  function recipient(p){
-    selected=p;attempt=nonce();
-    const fields=p.fields.map(f=>`<label>${esc(f.label)}${f.options?.length?
-      `<select name="${esc(f.key)}" required>${f.options.map(s=>`<option>${esc(s)}</option>`).join("")}</select>`:
-      `<input name="${esc(f.key)}" required inputmode="${f.type==="number"?"numeric":"text"}" maxlength="64" autocomplete="off" autocapitalize="none" spellcheck="false">`}</label>`).join("");
-    show(p.display.name,row(t("Сумма","Narxi"),num(p.xtr)+" XTR")+
-      `<form id="miniRecipient">${fields}<p>${p.category==="rb"?t("Проверьте регион карты. Код появится в заказах.","Karta hududini tekshiring. Kod buyurtmalarda chiqadi."):t("Нужен только публичный ID. Не вводите пароли и коды.","Faqat ochiq ID kerak. Parol va kod kiritmang.")}</p>
-      <button class="s27wallet-close" type="submit">${t("Проверить","Tekshirish")}</button></form>`);
-  }
-  function confirm(o){
-    show(o.display?.name||t("Подтверждение","Tasdiqlash"),
-      row(t("Сумма","Narxi"),num(o.xtr)+" XTR")+
-      row(t("Получатель","Qabul qiluvchi"),Object.values(o.fields||{}).map(esc).join(" · "))+
-      btn("buy:"+o.sku,t("Оплатить Stars","Stars bilan to‘lash"))+
-      btn("shop",t("Назад","Orqaga"),true));
-  }
   async function orders(){
     const current=generation;
     try{
@@ -78,7 +62,6 @@
         if(cmd==="practice-admin"){await practice("admin");return}
         if(cmd==="practice-submit"){await depositApi("/submit",{id:arg});await practice("buyer",t("Подано на проверку.","Tekshiruvga yuborildi."));return}
         if(cmd==="practice-approve"||cmd==="practice-reject"){await depositApi("/decide",{id:arg,accept:cmd==="practice-approve"});await practice("admin",cmd==="practice-approve"?"Заявка подтверждена.":"Отклонена.");return}
-        if(cmd==="buy"){await api("buy",{sku:arg,attempt});await orders();modal.close();return}
         if(cmd==="orders"){await orders();return}
         if(cmd==="shop"){modal.close();return}
         if(cmd==="balance-site"){return}
@@ -101,16 +84,11 @@
       });
       return;
     }
-    if(e.target.id!=="miniRecipient")return;
-    const fields=Object.fromEntries(new FormData(e.target)), rev=generation;
-    run(async()=>{
-      const o=await api("quote",{sku:selected.id,fields,version:selected.version,attempt});
-      if(rev===generation&&modal.open)confirm(o);
-    });
+
   });
   modal.addEventListener("close",()=>{if(!modal.open){++generation;modal.replaceChildren();clearTimeout(voucherTimer);clearInterval(practiceTick)}});
   const refresh=()=>{if(!document.hidden&&!busy&&!modal.open&&!el("orderPanel").classList.contains("hidden"))orders()};
   document.addEventListener("visibilitychange",()=>{if(document.hidden&&modal.querySelector("code"))modal.close();else refresh()});
   setInterval(refresh,15000);
-  window.MiroWallet={offers,orders,banner,xtr:true};
+  window.MiroWallet={offers,orders,banner,xtr:false};
 })();

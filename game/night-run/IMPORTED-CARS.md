@@ -150,3 +150,10 @@ All three models were reviewed from six angles in the WebGL garage. Existing veh
 ## v45 reviewed model
 
 - Lamborghini Revuelto: [Free Lamborghini Revuelto](https://sketchfab.com/3d-models/free-lamborghini-revuelto-cf52245eb68f48daa909c7ad2a8deaa3) by ALIEEEN, CC BY 4.0. Source from [TexVerse-1K](https://huggingface.co/datasets/YiboZhang2001/TexVerse-1K) (Zhang et al., 2025, ODC-BY 1.0 for the dataset; individual model licence CC BY 4.0). Source SHA-256 `c1660ab6203c2d2db975f6a02b8fcf6356cc07d97c20092dc7c143b0ccbbb353`; recolorable coat, wheel parts, separable badges omitted and three LODs 4,355 / 16,573 / 42,209 triangles. Preview from actual WebGL imported mesh.
+
+## v46 reviewed models
+
+The following sources were distributed in [TexVerse-1K](https://huggingface.co/datasets/YiboZhang2001/TexVerse-1K) (Zhang et al., 2025, ODC-BY 1.0 for the collection). Individual assets are under CC BY 4.0.
+
+- Toyota Supra A80: [Toyota Supra](https://sketchfab.com/3d-models/toyota-supra-6cf7f742561048afa59a22d897da8172) by PedroRB. Source license independently checked on the authoritative Sketchfab model API. Source SHA-256 `29e5e811201cdaa0251815936bf6d4c44ecf11dea782828667d95bc6ce66ba15`. Adapted orientation, paint roles, tint, removed display floor, separable badges and duplicate overlay surfaces; three LODs 4,339 / 17,741 / 44,476 triangles. Front, side and rear verified on both WebGL LOD1 and LOD2.
+- Daewoo Matiz 2005: [Matiz by Fratzica](https://sketchfab.com/3d-models/daewoo-matiz-2005-918ee57974854bc19e5480b6999755a1) with the [CC BY adaptation by SketchFabFan](https://sketchfab.com/3d-models/goofy-looking-car-daewoo-matiz-sims4-test-2d021d02917143dca3b4355efe7330e8). Source SHA-256 `3c72c6d10a5e65e4e994cf5b17724fa824df6eefbe07640cfca7b7f5e44f16a2`. Original shape, authored wheel geometry, UV and normal interpolation; adaptive UV sampling and connected-surface simplification avoid cracking adjacent material seams. Three LODs 4,125 / 16,879 / 37,447 triangles and exact-model preview. Compact LOD is intentionally lower detail; all three verified as actual imported WebGL mesh and a local mobile-size Lite race smoke test completed.

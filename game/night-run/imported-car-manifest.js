@@ -285,5 +285,27 @@ export const importedCarManifest=Object.freeze({
       "1": "assets/imported/revuelto/lod1.nrmesh.json.gz",
       "2": "assets/imported/revuelto/lod2.nrmesh.json.gz"
     }
+  },
+  "supra": {
+    "author": "PedroRB",
+    "license": "CC-BY-4.0",
+    "source": "https://sketchfab.com/3d-models/toyota-supra-6cf7f742561048afa59a22d897da8172",
+    "attribution": "Toyota Supra by PedroRB, CC BY 4.0, author license reverified. TexVerse-1K redistribution; adapted orientation, material roles, removed display floor and generated LODs.",
+    "lods": {
+      "0": "assets/imported/supra/lod0.nrmesh.json.gz",
+      "1": "assets/imported/supra/lod1.nrmesh.json.gz",
+      "2": "assets/imported/supra/lod2.nrmesh.json.gz"
+    }
+  },
+  "matiz": {
+    "author": "Fratzica and SketchFabFan",
+    "license": "CC-BY-4.0",
+    "source": "https://sketchfab.com/3d-models/goofy-looking-car-daewoo-matiz-sims4-test-2d021d02917143dca3b4355efe7330e8",
+    "attribution": "Daewoo Matiz 2005 by Fratzica (https://sketchfab.com/3d-models/daewoo-matiz-2005-918ee57974854bc19e5480b6999755a1), adapted by SketchFabFan, both CC BY 4.0. TexVerse-1K redistribution; paint roles and LODs; separable badges omitted.",
+    "lods": {
+      "0": "assets/imported/matiz/lod0.nrmesh.json.gz",
+      "1": "assets/imported/matiz/lod1.nrmesh.json.gz",
+      "2": "assets/imported/matiz/lod2.nrmesh.json.gz"
+    }
   }
 });

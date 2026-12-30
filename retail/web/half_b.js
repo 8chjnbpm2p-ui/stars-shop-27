@@ -24,7 +24,7 @@
       (items.length?`<h3>${t("Операции","Amaliyotlar")}</h3>`:"")+
       items.map(r=>`<article class="mwItem">${row(badge(r.kind||r.state),num(r.amount)+" UZS")}<small>${date(r.created)} · ${esc(r.kind==="purchase"?r.ref.slice(0,10):(r.ref||r.id))}</small></article>`).join("")+
       (page||data?.more?'<div class="mwPair">'+(page?btn("wallet:"+(page-1),"←",true):"")+(data?.more?btn("wallet:"+(page+1),"→",true):"")+"</div>":"");
-    show(title,html+paymentMethods()+practiceEntry());
+    show(title,html+practiceEntry());
   }
   async function orders(){
     const current=generation;
@@ -54,6 +54,7 @@
     const raw=target.getAttribute("data-mini")||"";
     const [cmd,arg]=raw.includes(":")?[raw.slice(0,raw.indexOf(":")),raw.slice(raw.indexOf(":")+1)]:[raw,""];
     const id=arg;
+    if(cmd==="practice-copy"){void copyPractice(target);return}
     run(async()=>{
       busy=true;try{
         if(cmd==="close"){modal.close();return}

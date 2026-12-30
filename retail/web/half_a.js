@@ -85,24 +85,66 @@
     depositCache=data;
     return data;
   }
-  const practiceEntry=()=>'<section class="mwSiteMethods"><h3>'+t("Пополнение","To‘ldirish")+'</h3>'+
-      btn("practice",t("Пополнение баланса","Balansni to‘ldirish"),true)+'</section>';
+  const practiceEntry=()=>btn("practice",t("Пополнить баланс","Balansni to‘ldirish"));
+  const copyField=(label,value,copyValue)=>`<div style="display:grid;gap:6px;min-width:0">
+    <small>${esc(label)}</small>
+    <div style="display:flex;align-items:center;gap:10px;min-width:0">
+      <strong style="font-size:16px;min-width:0;flex:1;overflow-wrap:anywhere;white-space:pre-wrap">${esc(value)}</strong>
+      <button type="button" class="s27wallet-close mwLite" data-mini="practice-copy" data-copy-value="${esc(copyValue)}" style="width:auto;flex-shrink:0;padding:9px 10px;font-size:12px">${t("Скопировать","Nusxalash")}</button>
+    </div>
+  </div>`;
+  function waitingCard(w){
+    return `<article class="mwItem" style="gap:14px;padding:16px;border-color:var(--amber-edge,#eae7de)">
+      ${copyField(t("Сумма","Summa"),moneyUZS(w.amount),String(w.amount))}
+      <div style="height:1px;background:var(--amber-edge,#eae7de)"></div>
+      ${copyField(t("Реквизиты / ссылка","Rekvizitlar / havola"),w.details,w.details)}
+      <div style="border-radius:12px;background:var(--amber-soft,#fff3d5);color:var(--amber-ink,#3c2a0a);padding:10px;text-align:center">
+        <small>${t("Осталось времени","Qolgan vaqt")}</small>
+        <div id="practiceCountdown" role="timer" style="font-size:27px;font-weight:800;font-variant-numeric:tabular-nums">10:00</div>
+      </div>
+      <div role="status" id="practiceCopyStatus" aria-live="polite" style="font-size:13px;text-align:center;min-height:1em"></div>
+    </article>`;
+  }
+  async function copyPractice(target){
+    const value=target.getAttribute("data-copy-value")||"";
+    let copied=false;
+    try{
+      if(!navigator.clipboard?.writeText)throw Error("clipboard");
+      await navigator.clipboard.writeText(value);
+      copied=true;
+    }catch{
+      const input=document.createElement("textarea");
+      input.value=value;input.readOnly=true;
+      input.style.cssText="position:fixed;left:0;top:0;opacity:0;pointer-events:none";
+      modal.append(input);input.focus();input.select();input.setSelectionRange(0,input.value.length);
+      try{copied=document.execCommand("copy")}catch{}
+      input.remove();
+    }
+    if(!target.isConnected)return;
+    const status=modal.querySelector("#practiceCopyStatus");
+    if(copied){
+      target.textContent=t("Скопировано!","Nusxalandi!");
+      if(status)status.textContent=t("Скопировано!","Nusxalandi!");
+      setTimeout(()=>{if(target.isConnected)target.textContent=t("Скопировать","Nusxalash")},1800);
+    }else if(status)status.textContent=t("Не удалось скопировать. Выделите текст вручную.","Nusxalab bo‘lmadi. Matnni qo‘lda belgilang.");
+  }
   function renderDeposit(view,s,message){
     clearInterval(practiceTick);
     const w=s.waiting||(s.orders||[]).find(o=>o.status==="waiting");
     const status={waiting:"Ожидает",review:"На проверке",credited:"Зачислено",rejected:"Отклонено",expired:"Истекло"};
     const history=(list,admin)=>list.map(o=>'<article class="mwItem">'+row(moneyUZS(o.amount),status[o.status]||"—")+
        '<small>'+esc(o.id)+'</small>'+(admin&&o.status==="review"?btn("practice-approve:"+o.id,"Подтвердить")+btn("practice-reject:"+o.id,"Отклонить",true):"")+'</article>').join("")||'<p>Заявок пока нет.</p>';
-    const top='<div class="mwPair">'+btn("practice","Покупатель",view==="admin")+btn("practice-admin","Админ-панель",view!=="admin")+'</div>';
+    // Server checks the signed Telegram user ID against ADMIN_ID; never trust initDataUnsafe for permissions.
+    const isAdmin=s.is_admin===true;
+    if(view==="admin"&&!isAdmin)view="buyer";
+    const top=isAdmin?'<div class="mwPair">'+btn("practice","Покупатель",view==="admin")+btn("practice-admin","Админ-панель",view!=="admin")+'</div>':"";
     let body;
     if(view==="admin"){
-      if(!s.is_admin){show(t("Пополнение баланса","Balansni to‘ldirish"),top+'<p role="alert">Доступ только администратору.</p>'+btn("wallet","Назад",true));return;}
       body='<form id="practiceSettings"><label>Реквизиты / Ссылка для оплаты<input id="practiceDetails" maxlength="200" required autocomplete="off" value="'+esc(s.details||"")+'" placeholder="Номер карты или ссылка на оплату"></label><p>Сохраняется на сервере и показывается всем покупателям.</p><button class="s27wallet-close" type="submit">Сохранить</button></form><h3>Заявки на проверке</h3>'+history(s.review||[],true);
     }else{
       const expiresAt=w?(Date.parse(w.expires_at||w.expiresAt)||0):0;
       body='<div class="s27wallet-hero"><small>Баланс</small><strong>'+esc(moneyUZS(s.balance||0))+'</strong></div>'+
-       (w?'<h3>Ожидание оплаты</h3>'+row("Сумма",moneyUZS(w.amount))+
-        '<div id="practiceCountdown" role="timer" style="text-align:center;font-size:27px;font-weight:800">10:00</div>'+row("Реквизиты / Ссылка для оплаты",w.details)+
+       (w?'<h3>Ожидание оплаты</h3>'+waitingCard(w)+
         btn("practice-submit:"+w.id,"Я оплатил"):'<form id="practiceCreate"><label>Сумма (сум)<input id="practiceAmount" type="number" min="1000" max="1000000" step="1000" inputmode="numeric" value="100000" required></label><button class="s27wallet-close" type="submit">Продолжить</button></form>')+
        '<h3>Мои заявки</h3>'+history(s.orders||[],false);
     }

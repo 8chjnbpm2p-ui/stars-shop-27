@@ -5,16 +5,8 @@
     xhr.open('GET', url, false);
     xhr.send(null);
     if(xhr.status < 200 || xhr.status >= 300) throw new Error('load failed '+url);
-    return xhr.responseText.trim();
+    return xhr.responseText;
   }
-  var b64 = '';
-  for (var i = 0; i < 27; i++) {
-    var n = (i < 10 ? '0' : '') + i;
-    b64 += load(base + 'mini_b64_' + n + '.txt');
-  }
-  var bin = atob(b64);
-  var bytes = new Uint8Array(bin.length);
-  for(var i=0;i<bin.length;i++) bytes[i]=bin.charCodeAt(i);
-  var code = new TextDecoder('utf-8').decode(bytes);
+  var code = load(base + 'mini.app.js');
   (0, eval)(code);
 })();

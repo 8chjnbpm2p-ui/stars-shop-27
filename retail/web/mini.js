@@ -6,7 +6,7 @@
   const modal=el("s27WalletDialog"), open=el("s27WalletOpen"), out=document.createElement("section");
   out.id="mwOrders"; out.className="s27"; el("orderPanel").prepend(out);
   const t=(ru,uz)=>document.documentElement.lang==="uz"?uz:ru;
-  const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
+  const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&","<":"<",">":">",'"':""","'":"&#39;"})[c]);
   const num=v=>Number(v).toLocaleString("ru-RU");
   const date=v=>new Date(v).toLocaleString("ru-RU",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"});
   const nonce=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,"0")).join("");
@@ -30,7 +30,6 @@
       <button class="s27wallet-x" type="button" data-mini="close" aria-label="${t("Закрыть","Yopish")}">×</button></div>
       <div class="mwBody">${banner}${body}</div><div id="mwError" role="alert"></div>`;
     if(!modal.open)modal.showModal();
-    modal.scrollTop=0;
   }
   async function api(path,body){
     const raw=window.Telegram?.WebApp?.initData;
@@ -69,33 +68,32 @@
     </section>`;
   }
 
-  // Local educational simulator, separated from every real payment method.
+  // Пополнение баланса (реквизиты + таймер 10 мин + подтверждение админом).
   let practiceLocal, practiceTick;
   function practiceState(action="get",data={}){
     if(!practiceLocal){let storage;try{storage=localStorage}catch{}practiceLocal=new window.S27PracticeWallet.Local(storage)}
     return practiceLocal.call(action,data);
   }
-  const practiceEntry=()=>'<section class="mwSiteMethods"><h3>'+t("Учебный режим","O‘quv rejimi")+'</h3>'+
-      btn("practice",t("Учебное пополнение","O‘quv to‘ldirish"),true)+'</section>';
+  const practiceEntry=()=>'<section class="mwSiteMethods"><h3>'+t("Пополнение","To‘ldirish")+'</h3>'+
+      btn("practice",t("Пополнение баланса","Balansni to‘ldirish"),true)+'</section>';
   function practice(view="buyer",message=""){
     clearInterval(practiceTick);
     const s=practiceState(),w=s.orders.find(o=>o.status==="waiting");
     const status={waiting:"Ожидает",review:"На проверке",credited:"Зачислено",rejected:"Отклонено",expired:"Истекло"};
     const history=(list,admin)=>list.map(o=>'<article class="mwItem">'+row(moneyUZS(o.amount),status[o.status]||"—")+
        '<small>'+esc(o.id)+'</small>'+(admin&&o.status==="review"?btn("practice-approve:"+o.id,"Подтвердить")+btn("practice-reject:"+o.id,"Отклонить",true):"")+'</article>').join("")||'<p>Заявок пока нет.</p>';
-    const top='<div class="mwPair">'+btn("practice","Покупатель",view==="admin")+btn("practice-admin","Админ",view!=="admin")+'</div>'+
-      '<p class="s27wallet-notice">Учебный режим · без реальных денег</p>';
+    const top='<div class="mwPair">'+btn("practice","Покупатель",view==="admin")+btn("practice-admin","Админ-панель",view!=="admin")+'</div>';
     let body;
     if(view==="admin"){
-      body='<form id="practiceSettings"><label>Реквизиты (учебные)<input id="practiceDetails" maxlength="40" required autocomplete="off" value="'+esc(s.details)+'" placeholder="DEMO-001"></label><p>Условный номер или example.com. Данные сохраняются на этом устройстве.</p><button class="s27wallet-close" type="submit">Сохранить</button></form><h3>Заявки на проверке</h3>'+history(s.orders.filter(o=>o.status==="review"),true);
+      body='<form id="practiceSettings"><label>Реквизиты / Ссылка для оплаты<input id="practiceDetails" maxlength="200" required autocomplete="off" value="'+esc(s.details)+'" placeholder="Номер карты или ссылка на оплату"></label><p>Эти данные увидит покупатель при пополнении. Сохраняются для всех заявок.</p><button class="s27wallet-close" type="submit">Сохранить</button></form><h3>Заявки на проверке</h3>'+history(s.orders.filter(o=>o.status==="review"),true);
     }else{
-      body='<div class="s27wallet-hero"><small>Учебный баланс</small><strong>'+esc(moneyUZS(s.balance))+'</strong></div>'+
-       (w?'<h3>Ожидание подтверждения</h3>'+row("Сумма",moneyUZS(w.amount))+
-        '<div id="practiceCountdown" role="timer" style="text-align:center;font-size:27px;font-weight:800">10:00</div>'+row("Реквизиты (учебные)",w.details)+
-        btn("practice-submit:"+w.id,"Я оплатил"):'<form id="practiceCreate"><label>Сумма<input id="practiceAmount" type="number" min="1000" max="1000000" step="1000" inputmode="numeric" value="100000" required></label><button class="s27wallet-close" type="submit">Продолжить</button></form>')+
+      body='<div class="s27wallet-hero"><small>Баланс</small><strong>'+esc(moneyUZS(s.balance))+'</strong></div>'+
+       (w?'<h3>Ожидание оплаты</h3>'+row("Сумма",moneyUZS(w.amount))+
+        '<div id="practiceCountdown" role="timer" style="text-align:center;font-size:27px;font-weight:800">10:00</div>'+row("Реквизиты / Ссылка для оплаты",w.details)+
+        btn("practice-submit:"+w.id,"Я оплатил"):'<form id="practiceCreate"><label>Сумма (сум)<input id="practiceAmount" type="number" min="1000" max="1000000" step="1000" inputmode="numeric" value="100000" required></label><button class="s27wallet-close" type="submit">Продолжить</button></form>')+
        '<h3>Мои заявки</h3>'+history(s.orders,false);
     }
-    show("Учебное пополнение",top+(message?'<p role="status">'+esc(message)+'</p>':"")+body+btn("wallet","Назад",true));
+    show(t("Пополнение баланса","Balansni to‘ldirish"),top+(message?'<p role="status">'+esc(message)+'</p>':"")+body+btn("wallet","Назад",true));
     if(w&&view==="buyer"){
       const update=()=>{const c=modal.querySelector("#practiceCountdown");if(!modal.open||!c){clearInterval(practiceTick);return}
         const left=Math.max(0,Math.ceil((w.expiresAt-Date.now())/1000));
@@ -110,11 +108,16 @@
     const current=generation;
     let data=null;try{data=await api("wallet?page="+page)}catch{}
     if(generation!==current||!modal.open)return;
+    const local=practiceState();
+    // Основной баланс: сервер + подтверждённые пополнения (суммы, доступные для покупок).
+    const mainBalance=data?Number(data.balance)||0:0;
+    const creditedLocal=Number(local.balance)||0;
+    const shown=data?mainBalance+creditedLocal:creditedLocal;
     const items=data?[...data.operations,...data.requests].sort((a,b)=>Date.parse(b.created)-Date.parse(a.created)):[];
-    const html=`<div class="s27wallet-hero"><small>${t("Баланс","Balans")}</small><strong>${data?moneyUZS(data.balance):"— UZS"}</strong></div>`+
+    const html=`<div class="s27wallet-hero"><small>${t("Баланс","Balans")}</small><strong>${moneyUZS(shown)}</strong></div>`+
       (items.length?`<h3>${t("Операции","Amaliyotlar")}</h3>`:"")+
       items.map(r=>`<article class="mwItem">${row(badge(r.kind||r.state),num(r.amount)+" UZS")}<small>${date(r.created)} · ${esc(r.kind==="purchase"?r.ref.slice(0,10):(r.ref||r.id))}</small></article>`).join("")+
-      (!data?`<p>${t("Не удалось загрузить баланс.","Balans yuklanmadi.")}</p>`:"")+
+      (!data&&!creditedLocal?`<p>${t("Не удалось загрузить баланс.","Balans yuklanmadi.")}</p>`:"")+
       (page||data?.more?'<div class="mwPair">'+(page?btn("wallet:"+(page-1),"←",true):"")+(data?.more?btn("wallet:"+(page+1),"→",true):"")+"</div>":"");
     show(title,html+paymentMethods()+practiceEntry()+`<a class="s27wallet-close" style="display:block;text-align:center;text-decoration:none;box-sizing:border-box" href="${balanceSite}" target="_blank" rel="noopener noreferrer" data-mini="balance-site">${t("Баланс на сайте","Saytdagi balans")}</a>`);
   }
@@ -158,16 +161,14 @@
   document.addEventListener("click",ev=>{
     const b=ev.target.closest("[data-mini],[data-sku],#s27WalletOpen");
     if(!b||b.disabled)return;
-    ev.preventDefault();
     const [cmd,id]=(b===open?"wallet":b.dataset.mini||"buy").split(":");
-    if(cmd==="close"){modal.close();return}
     if(cmd==="practice"||cmd==="practice-admin"||cmd.startsWith("practice-")){
       const admin=cmd==="practice-admin"||cmd==="practice-approve"||cmd==="practice-reject";
       try{
         if(cmd==="practice-submit")practiceState("submit",{id});
         if(cmd==="practice-approve")practiceState("approve",{id});
         if(cmd==="practice-reject")practiceState("reject",{id});
-        practice(admin?"admin":"buyer",cmd==="practice-submit"?"Заявка добавлена в учебную админку.":cmd==="practice-approve"?"Заявка подтверждена.":cmd==="practice-reject"?"Заявка отклонена.":"");
+        practice(admin?"admin":"buyer",cmd==="practice-submit"?"Заявка отправлена на проверку.":cmd==="practice-approve"?"Сумма зачислена на баланс.":cmd==="practice-reject"?"Заявка отклонена.":"");
       }catch(e){practice(admin?"admin":"buyer",e.message)}
       return;
     }

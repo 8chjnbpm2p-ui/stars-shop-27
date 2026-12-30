@@ -84,20 +84,66 @@
     ml:{tag:"ML",name:"Mobile Legends",labels:{ml_id:"Player ID",ml_zone:"Zone ID"},placeholders:{ml_id:t("Введите ID","ID kiriting"),ml_zone:t("ID зоны","Zona ID")}},
     gi:{tag:"GI",name:"Genshin Impact",labels:{gi_uid:"UID",gi_server:t("Сервер","Server")},placeholders:{gi_uid:t("Введите UID","UID kiriting")}}
   };
-  function recipientAvatar(cat){
-    const fallback="./retail/web/"+cat+"-studio.webp";
+  const recipientAvatar=cat=>"./retail/web/recipient-"+cat+".webp";
+  const tgName=value=>String(value||"").trim().replace(/^@/,"").toLowerCase();
+  let tgCheckSeq=0,tgLookupName="",tgProfile=null,tgCheckBusy=false,tgCheckMessage="",tgCheckError=false;
+  function ownTelegramProfile(){
     const own=window.Telegram?.WebApp?.initDataUnsafe?.user;
-    if(cat==="tg"&&own?.username&&String(recipient.username||"").replace(/^@/,"").toLowerCase()===String(own.username).toLowerCase()){
-      try{const photo=new URL(own.photo_url);if(photo.protocol==="https:")return {src:photo.href,fallback};}catch{}
+    if(!own?.username||tgName(own.username)!==tgName(recipient.username))return null;
+    return {name:[own.first_name,own.last_name].filter(Boolean).join(" ")||own.username,username:own.username,photo:own.photo_url,own:true};
+  }
+  function telegramProfileMarkup(){
+    const p=tgProfile||ownTelegramProfile();if(!p)return "";
+    const name=String(p.name||p.username).slice(0,100),nick=String(p.username||recipient.username).replace(/^@/,"").slice(0,32);
+    let photo="";try{const u=new URL(p.photo);if(u.protocol==="https:")photo=u.href}catch{}
+    const initials=name.trim().split(/\s+/).slice(0,2).map(x=>Array.from(x)[0]||"").join("").toUpperCase()||"@";
+    return `<div class="s27-tg-profile"><span class="s27-tg-profile-avatar">${photo?`<img data-avatar-fallback="${recipientAvatar("tg")}" src="${esc(photo)}" alt="" referrerpolicy="no-referrer">`:esc(initials)}</span><div class="s27-tg-profile-text"><b>${esc(name)}</b><small>@${esc(nick)}</small></div><span class="s27-tg-profile-badge">${tgProfile?t("Найден","Topildi"):t("Ваш профиль","Profilingiz")}</span></div>`;
+  }
+  function telegramCheckMarkup(){
+    return `<div class="s27-tg-recipient-profile" data-tg-recipient-profile>${telegramProfileMarkup()}</div>
+      <div class="s27-tg-recipient-input"><label for="s27CartTelegramName">${t("Имя пользователя","Foydalanuvchi nomi")}</label>
+      <div class="s27-tg-check-row"><input id="s27CartTelegramName" data-recipient="username" inputmode="text" maxlength="33" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="username" value="${esc(recipient.username||"")}"><button type="button" class="s27-tg-check-btn" data-tg-recipient-check ${tgCheckBusy?"disabled":""}>${tgCheckBusy?t("Проверяем…","Tekshirilmoqda…"):t("Проверить","Tekshirish")}</button></div>
+      <small data-tg-check-message role="status" ${tgCheckError?'data-error="true"':""}>${esc(tgCheckMessage)}</small></div>`;
+  }
+  function paintTelegramCheck(){
+    const profile=cartPanel?.querySelector("[data-tg-recipient-profile]");if(profile)profile.innerHTML=telegramProfileMarkup();
+    const status=cartPanel?.querySelector("[data-tg-check-message]");if(status){status.textContent=tgCheckMessage;status.dataset.error=String(tgCheckError);}
+    const button=cartPanel?.querySelector("[data-tg-recipient-check]");if(button){button.disabled=tgCheckBusy;button.textContent=tgCheckBusy?t("Проверяем…","Tekshirilmoqda…"):t("Проверить","Tekshirish");}
+  }
+  function resetTelegramCheck(){
+    if(tgLookupName!==tgName(recipient.username)){
+      ++tgCheckSeq;tgLookupName=tgName(recipient.username);tgProfile=null;tgCheckBusy=false;tgCheckMessage="";tgCheckError=false;
     }
-    return {src:fallback,fallback};
+    paintTelegramCheck();
+  }
+  async function checkTelegramRecipient(){
+    const username=tgName(recipient.username),raw=window.Telegram?.WebApp?.initData;
+    const generation=++tgCheckSeq;tgLookupName=username;tgProfile=null;tgCheckError=false;
+    if(!/^[a-z0-9_]{5,32}$/.test(username)){tgCheckMessage=t("Введите корректный username.","To‘g‘ri username kiriting.");tgCheckError=true;paintTelegramCheck();return;}
+    const own=ownTelegramProfile();
+    if(own&&raw){tgCheckMessage=t("Это ваш аккаунт Telegram.","Bu sizning Telegram akkauntingiz.");paintTelegramCheck();return;}
+    if(!raw){tgCheckMessage=t("Откройте магазин в Telegram.","Do‘konni Telegram orqali oching.");tgCheckError=true;paintTelegramCheck();return;}
+    tgCheckBusy=true;tgCheckMessage="";paintTelegramCheck();
+    try{
+      const telegramItems=[...cart.keys()].map(k=>catalog.get(k)).filter(x=>x.cat==="tg");
+      const premium=telegramItems.length&&telegramItems.every(x=>x.group==="Подписка");
+      const months=premium?Number(telegramItems[0].name.match(/\d+/)?.[0]):null;
+      // Existing read-only recipient lookup; never calls cart checkout or creates a payment.
+      const res=await fetch(API_BASE.replace(/\/$/,"")+"/api/recipient/check",{method:"POST",credentials:"omit",cache:"no-store",redirect:"error",headers:{"Content-Type":"application/json","X-Telegram-Init-Data":raw},body:JSON.stringify({username,product:premium?"PREMIUM":"STARS",months})});
+      const data=await res.json().catch(()=>({}));
+      if(generation!==tgCheckSeq||username!==tgName(recipient.username))return;
+      if(!res.ok||data.eligible!==true||tgName(data.username)!==username)throw Error(data.error||t("Не удалось проверить получателя.","Qabul qiluvchi tekshirilmadi."));
+      tgProfile={name:data.name||username,username:data.username,photo:data.photo_url};
+      tgCheckMessage=t("Получатель найден.","Qabul qiluvchi topildi.");
+    }catch(error){if(generation===tgCheckSeq){tgCheckError=true;tgCheckMessage=String(error.message||t("Не удалось проверить получателя.","Qabul qiluvchi tekshirilmadi.")).slice(0,180);}}
+    finally{if(generation===tgCheckSeq){tgCheckBusy=false;paintTelegramCheck();}}
   }
   function recipientForm(){
     const cats=[...new Set([...cart.keys()].map(key=>catalog.get(key).cat))];
     const groups=cats.map(cat=>{
       const fields=recipientFields[cat],meta=recipientMeta[cat];if(!fields||!meta)return "";
       if(remembered[cat])for(const [name] of fields)if(recipient[name]===undefined)recipient[name]=remembered[cat][name]||"";
-      const inputs=fields.map(([name,label,type])=>{
+      const inputs=cat==="tg"?telegramCheckMarkup():fields.map(([name,label,type])=>{
         const value=esc(recipient[name]||"");
         const caption=esc(meta.labels[name]||label);
         if(type==="select")return `<label><span>${caption}</span><select data-recipient="${name}"><option value="">${t("Выберите","Tanlang")}</option>${gameServers.map(o=>`<option ${recipient[name]===o?"selected":""}>${o}</option>`).join("")}</select></label>`;
@@ -106,7 +152,7 @@
       const remember=recipientStoreKey&&gameIdFields[cat];
       const avatar=recipientAvatar(cat);
       return `<section class="s27-recipient-group" data-recipient-group="${cat}">
-        <div class="s27-recipient-top"><span class="s27-recipient-icon" aria-hidden="true"><img data-recipient-avatar="${cat}" data-avatar-fallback="${esc(avatar.fallback)}" src="${esc(avatar.src)}" referrerpolicy="no-referrer" alt=""></span><b>${meta.name}</b>${remember?`<button type="button" class="s27-recipient-reset" data-recipient-reset="${cat}">${t("Очистить","Tozalash")}</button>`:""}</div>
+        <div class="s27-recipient-top"><span class="s27-recipient-icon" aria-hidden="true"><img src="${esc(avatar)}" alt=""></span><b>${meta.name}</b>${remember?`<button type="button" class="s27-recipient-reset" data-recipient-reset="${cat}">${t("Очистить","Tozalash")}</button>`:""}</div>
         <div class="s27-recipient-fields${fields.length>1?" s27-recipient-pair":""}">${inputs}</div>
         ${remember?`<small class="s27-recipient-hint" data-recipient-hint="${cat}">${remembered[cat]?t("ID сохранён на этом устройстве","ID ushbu qurilmada saqlandi"):t("ID запомнится на этом устройстве","ID ushbu qurilmada saqlanadi")}</small>`:""}
       </section>`;
@@ -350,13 +396,14 @@
     recipient[name]=event.target.value.trim();
     const cat=event.target.closest("[data-recipient-group]")?.dataset.recipientGroup;
     if(cat)persistRecipient(cat);
-    if(cat==="tg"){
-      const img=cartPanel.querySelector('[data-recipient-avatar="tg"]');
-      const avatar=recipientAvatar("tg");if(img&&img.getAttribute("src")!==avatar.src)img.src=avatar.src;
-    }
+    if(cat==="tg")resetTelegramCheck();
   }
   cartPanel?.addEventListener("input",updateRecipientInput);
   cartPanel?.addEventListener("change",updateRecipientInput);
+  cartPanel?.addEventListener("click",event=>{
+    const check=event.target.closest("button[data-tg-recipient-check]");
+    if(check&&!check.disabled&&!paying)void checkTelegramRecipient();
+  });
   cartPanel?.addEventListener("error",event=>{
     const img=event.target;
     if(img?.dataset?.avatarFallback&&img.getAttribute("src")!==img.dataset.avatarFallback)img.src=img.dataset.avatarFallback;

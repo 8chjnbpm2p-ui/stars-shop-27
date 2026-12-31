@@ -7,6 +7,7 @@ from telegram import InlineKeyboardButton, InlineKeyboardMarkup, Update
 from telegram.ext import CallbackQueryHandler, ContextTypes
 from cart_routes import install_cart_routes, money
 from money_db import money_db
+import deposit_mail
 
 logger = logging.getLogger(__name__)
 TTL, MIN_A, MAX_A = 600, 1000, 1_000_000
@@ -126,6 +127,7 @@ def install_deposit_routes(web_app, *, db, admin_id, get_webapp_user, read_json,
         now = _now(); expires = now + timedelta(seconds=TTL)
         dep_id = f"D-{int(now.timestamp()*1000)}-{secrets.token_hex(3)}"
         with db() as conn:
+            conn.execute("BEGIN IMMEDIATE")
             expire(conn, now)
             det = details(conn)
             if not det: return web.json_response({"error": "Сначала задайте реквизиты в админ-панели."}, status=400)
@@ -133,6 +135,8 @@ def install_deposit_routes(web_app, *, db, admin_id, get_webapp_user, read_json,
             if open_w:
                 row = conn.execute("SELECT * FROM deposits WHERE id=?", (open_w["id"],)).fetchone()
                 return web.json_response({"ok": True, "deposit": rowd(row)})
+            if deposit_mail.settings():
+                amount = deposit_mail.unique_amount(conn, amount, now)
             conn.execute("INSERT INTO deposits(id,user_id,username,amount,details,status,created_at,expires_at) VALUES(?,?,?,?,?,'waiting',?,?)", (dep_id, user["id"], user.get("username") or "", amount, det, _iso(now), _iso(expires)))
             row = conn.execute("SELECT * FROM deposits WHERE id=?", (dep_id,)).fetchone()
         return web.json_response({"ok": True, "deposit": rowd(row)})
@@ -187,6 +191,7 @@ def install_deposit_routes(web_app, *, db, admin_id, get_webapp_user, read_json,
     web_app.router.add_post("/api/deposit/submit", api_submit)
     web_app.router.add_post("/api/deposit/decide", api_decide)
     cart_action = install_cart_routes(web_app, db=db, admin_id=admin_id, get_webapp_user=get_webapp_user, read_json=read_json, get_telegram_app=get_telegram_app)
+    deposit_mail.install(web_app, db=db, admin_id=admin_id, get_telegram_app=get_telegram_app)
     return admin_action, cart_action
 
 def register_deposit_handler(telegram_app, actions):

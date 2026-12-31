@@ -99,6 +99,7 @@
   function waitingCard(w){
     return `<article class="mwItem" style="gap:14px;padding:16px;border-color:var(--amber-edge,#eae7de)">
       ${copyField(t("Сумма","Summa"),moneyUZS(w.amount),String(w.amount))}
+      <small>${t("Переведите ровно эту сумму, до последнего сума.","Aynan shu summani, so‘migacha o‘tkazing.")}</small>
       <div style="height:1px;background:var(--amber-edge,#eae7de)"></div>
       ${copyField(t("Реквизиты / ссылка","Rekvizitlar / havola"),w.details,w.details)}
       <div style="border-radius:12px;background:var(--amber-soft,#fff3d5);color:var(--amber-ink,#3c2a0a);padding:10px;text-align:center">

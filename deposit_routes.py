@@ -191,5 +191,5 @@ def install_deposit_routes(web_app, *, db, admin_id, get_webapp_user, read_json,
 
 def register_deposit_handler(telegram_app, actions):
     admin_deposit_action, cart_action = actions
-    telegram_app.add_handler(CallbackQueryHandler(cart_action, pattern=r"^cart_(yes|no)_C-[a-f0-9]{10}$"))
+    telegram_app.add_handler(CallbackQueryHandler(cart_action, pattern=r"^cart_(yes|no|retry)_C-[a-f0-9]{10}$"))
     telegram_app.add_handler(CallbackQueryHandler(admin_deposit_action, pattern=r"^dep_(yes|no)_"))

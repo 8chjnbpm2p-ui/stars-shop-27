@@ -378,5 +378,9 @@ def install_cart_routes(web_app, *, db, admin_id, get_webapp_user, read_json, ge
             logger.exception("notify buyer order failed")
 
     web_app.router.add_post("/api/cart/checkout", api_checkout)
+    async def api_features(request):
+        return web.json_response({"gifts": any(key[1] == GIFTS for key in catalog)})
+
+    web_app.router.add_get("/api/cart/features", api_features)
     web_app.router.add_get("/api/cart/orders", api_orders)
     return admin_action

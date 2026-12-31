@@ -78,6 +78,9 @@
     for(const lot of lots){const card=button("gc-card gc-model gc-lot");card.setAttribute("aria-label",row.name+" "+lot.model+" №"+lot.number+", "+money(lot));card.append(imgFor(lot),node("strong","gc-name",lot.model),node("small","gc-lot-id","#"+lot.number),priceNode(lot,"gc-badge"));card.addEventListener("click",()=>detail(row,lot));grid.append(card);}
     note.textContent=description()+(lots.length?" "+tr("Проверено: ","Tekshirildi: ")+dated(lots[0].checkedAt):"");credit.textContent=creditText();host.scrollIntoView({block:"start",behavior:"instant"});}
   let detailSeq=0;
+  // The storefront and the server deploy separately: offer buying only once the server can take the order.
+  let canBuy=false;
+  fetch("https://starsshopbot27.onrender.com/api/cart/features",{credentials:"omit",cache:"no-store"}).then(r=>r.ok?r.json():null).then(f=>{canBuy=f?.gifts===true;}).catch(()=>{});
   const sourceURL=lot=>"https://fragment.com/gift/"+lot.slug;
   function detail(row,lot){
     const seq=++detailSeq;dialog.replaceChildren();const close=button("gc-detail-close","×");close.setAttribute("aria-label",tr("Закрыть","Yopish"));close.addEventListener("click",()=>dialog.close());
@@ -101,7 +104,8 @@
     paintBuy(window.S27Cart?.hasGift(giftName));
     buy.addEventListener("click",()=>{if(window.S27Cart?.addGift(giftName,lot.uzs))paintBuy(true);});
     const hint=node("p","gc-detail-stamp",tr("Оплата с баланса в корзине. Если лот уже продан, деньги вернутся на баланс.","To‘lov savatdagi balansdan. Lot sotilgan bo‘lsa, pul balansga qaytadi."));
-    dialog.append(close,heading,picture,price,stamp,attrs,sourceLink,buy,hint,contact);if(!dialog.open)dialog.showModal();
+    if(!canBuy){contact.classList.add("gc-buy");hint.textContent=tr("Откроется черновик сообщения. Оплата не списывается.","Xabar qoralamasi ochiladi. To‘lov yechilmaydi.");}
+    dialog.append(close,heading,picture,price,stamp,attrs,sourceLink,...(canBuy?[buy]:[]),...(canBuy?[hint,contact]:[contact,hint]));if(!dialog.open)dialog.showModal();
     getMetadata(lot).then(m=>{if(seq===detailSeq&&dialog.open&&m)renderAttrs(m);});
   }
   search.addEventListener("input",()=>{query=search.value;shown=24;showCollections();});

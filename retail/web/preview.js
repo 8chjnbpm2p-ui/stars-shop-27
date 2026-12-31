@@ -456,7 +456,7 @@
     const titles = {tg:"Telegram",pubg:"PUBG<br>Mobile",ml:"Mobile<br>Legends",gi:"Genshin<br>Impact",rb:"Roblox"};
     const descriptions = {tg:"Stars, Premium<br>и подарки",pubg:"UC, Prime<br>и Royale Pass",ml:"Алмазы<br>и пропуски",gi:"Кристаллы<br>и благословение",rb:"Подарочные карты"};
     root.innerHTML=(wallet?.banner||'')+'<div class="r-grid s27-claude-grid">'+Object.entries(brands).map(([id,v])=>
-      '<button type="button" class="r-card s27-claude-card" data-id="'+id+'" aria-label="'+esc(v[0]+", "+v[1])+'"><span class="s27-claude-art"><img alt="" class="r-cover" src="./retail/web/'+id+(id==='tg'?'-claude-v2.svg':'-claude-v3.svg')+'" loading="eager"></span><span class="s27-claude-copy"><b>'+titles[id]+'</b><small>'+descriptions[id]+'</small></span>'+(id==="rb"?'<span class="s27-claude-go" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M5 11L11 5M6 5h5v5"/></svg></span>':'')+'</button>'
+      '<button type="button" class="r-card s27-claude-card" data-id="'+id+'" aria-label="'+esc(v[0]+", "+v[1])+'"><span class="s27-claude-art"><img alt="" class="r-cover" src="./retail/web/'+id+(id==='tg'?'-claude-v2.svg':'-claude-v3.svg')+'" loading="eager"></span><span class="s27-claude-copy"><b>'+titles[id]+(id==="ml"?'<span class="s27-ml-global">GLOBAL</span>':'')+'</b><small>'+descriptions[id]+'</small></span>'+(id==="rb"?'<span class="s27-claude-go" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M5 11L11 5M6 5h5v5"/></svg></span>':'')+'</button>'
     ).join("")+'</div>';
     updateCart();
     resetTop();
@@ -601,7 +601,7 @@
       return score(a)-score(b);
     });
     root.innerHTML=back+
-      '<div class="r-game-view" data-game="'+id+'" data-subsection="'+tabIndex+'"><div class="r-game-hero"><div class="r-game-hero-copy"><small>'+esc(brands[id][0])+'</small><h1>'+esc(title)+'</h1><p>'+esc(subtitle)+'</p></div><div class="r-game-hero-art">'+gameArt(id,kind,undefined,key)+'</div></div>'+
+      '<div class="r-game-view" data-game="'+id+'" data-subsection="'+tabIndex+'"><div class="r-game-hero"><div class="r-game-hero-copy"><small>'+esc(brands[id][0])+(id==="ml"?'<span class="s27-ml-global">GLOBAL</span>':'')+'</small><h1>'+esc(title)+'</h1><p>'+esc(subtitle)+'</p></div><div class="r-game-hero-art">'+gameArt(id,kind,undefined,key)+'</div></div>'+
       '<div class="r-game-tabs" role="tablist" aria-label="Тип товара">'+tabs.map((t,i)=>'<button type="button" role="tab" aria-selected="'+String(i===tabIndex)+'" data-game-tab="'+i+'">'+esc(t[1])+'</button>').join("")+'</div>'+
 
       '<div class="r-game-grid" role="tabpanel">'+(options.length?options.map(o=>{

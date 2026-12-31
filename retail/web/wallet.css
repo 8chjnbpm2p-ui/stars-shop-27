@@ -248,3 +248,7 @@ html[data-appearance=dark] #mwOrders .s27-premium-note{background:#3b304c;color:
 #s27Store .r-game-pack button.s27-stock-unavailable,#shopPage.r-telegram .card button.s27-stock-unavailable{display:flex!important;align-items:center;justify-content:center;grid-column:1/-1;width:100%;min-height:36px;padding:6px 5px;border:1px solid #e5e1d7;border-radius:10px;background:#efede8!important;color:#777269!important;font-size:clamp(10px,2.85vw,12px);font-weight:700;text-align:center;line-height:1.15;white-space:normal;opacity:1!important;box-shadow:none!important;pointer-events:none}
 #s27Store .r-game-pack button.s27-stock-unavailable{grid-row:4;height:40px}
 html[data-appearance=dark] #s27Store .r-game-pack button.s27-stock-unavailable,html[data-appearance=dark] #shopPage.r-telegram .card button.s27-stock-unavailable{background:#35332e!important;color:#d3ccc0!important;border-color:#555047}
+
+/* Region label, Mobile Legends catalogue only. */
+#s27Store .s27-ml-global{display:inline-flex;align-items:center;vertical-align:middle;white-space:nowrap;margin-left:4px;padding:3px 5px;border:1px solid #b8d6ff;border-radius:6px;background:#e7f2ff;color:#2561ad;font-size:9px;font-weight:800;line-height:1;letter-spacing:.35px}
+html[data-appearance=dark] #s27Store .s27-ml-global{background:#213754;color:#b9d8ff;border-color:#385d91}

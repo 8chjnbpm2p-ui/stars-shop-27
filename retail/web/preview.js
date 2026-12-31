@@ -55,7 +55,7 @@
   const navBadge=document.getElementById("s27NavCartBadge"),navTarget=document.querySelector("#navOrders .s27-nav-cart-icon");
   const trashIcon='<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7h14m-12 0 1 13h8l1-13M9 7V4h6v3m-5 4v5m4-5v5"/></svg>';
   let cartView="cart",cartHead=null;
-  let paying=false,payError="";
+  let paying=false,payWaiting=false,payError="";
   const requestKey="s27-checkout-id";
   const recipient={username:window.Telegram?.WebApp?.initDataUnsafe?.user?.username||""};
   const recipientFields={
@@ -192,13 +192,32 @@
     return checkoutId.memory=id;
   }
   function forgetCheckoutId(){checkoutId.memory="";try{sessionStorage.removeItem(requestKey)}catch{}}
+  // Read-only wake probe. Never retry the checkout POST itself.
+  async function waitForCheckoutServer(){
+    const deadline=Date.now()+90000;
+    const health=API_BASE.replace(/\/$/,"")+"/health";
+    while(Date.now()<deadline){
+      const controller=new AbortController();
+      const timer=setTimeout(()=>controller.abort(),Math.min(20000,deadline-Date.now()));
+      try{
+        const response=await fetch(health,{method:"GET",credentials:"omit",cache:"no-store",redirect:"error",signal:controller.signal});
+        const result=response.ok?await response.json():null;
+        if(result?.status==="ok")return;
+      }catch{}finally{clearTimeout(timer)}
+      const remaining=deadline-Date.now();
+      if(remaining>0)await new Promise(resolve=>setTimeout(resolve,Math.min(1800,remaining)));
+    }
+    throw Error(t("Сервер пока не запустился. Попробуйте ещё раз. Оплата не отправлена.","Server hali ishga tushmadi. Qayta urinib ko‘ring. To‘lov yuborilmadi."));
+  }
   async function pay(){
     if(paying||!cart.size)return;
-    paying=true;payError="";updateCart();
+    paying=true;payWaiting=true;payError="";updateCart();
     try{
       const raw=window.Telegram?.WebApp?.initData;
       if(!raw)throw Error(t("Откройте магазин в Telegram.","Do‘konni Telegram orqali oching."));
       const items=[...cart].map(([key,qty])=>{const [cat,group,name]=JSON.parse(key);return {cat,group,name,qty}});
+      await waitForCheckoutServer();
+      payWaiting=false;updateCart();
       let res;
       try{
         res=await fetch(API_BASE.replace(/\/$/,"")+"/api/cart/checkout",{method:"POST",credentials:"omit",cache:"no-store",redirect:"error",
@@ -217,7 +236,7 @@
         t("Номер заказа","Buyurtma raqami")+": "+data.order_id+". "+t("Списано","Yechildi")+": "+priceText0(data.total)+".");
       wallet?.orders();
     }catch(error){payError=error.message}
-    finally{paying=false;updateCart()}
+    finally{paying=false;payWaiting=false;updateCart()}
   }
   const priceText0=value=>Number(value||0).toLocaleString("ru-RU")+" сум";
   const numberLabel=n=>document.documentElement.lang==="uz"?n+" ta mahsulot":
@@ -358,8 +377,10 @@
     cartPanel.innerHTML=list?`<div class="s27-cart-list">${list}</div>${recipientForm()}<div class="mwItem s27-cart-summary"><div class="mwRow"><div class="s27-summary-caption"><span>${t("Итого","Jami")}</span><small>${esc(numberLabel(cartCount()))}</small></div><strong>${esc(priceText(cartTotal()))}</strong></div>
       <div class="s27-cart-balance-note" data-cart-balance-note role="status" hidden><span aria-hidden="true">!</span><div><strong></strong><small></small></div></div>
       ${payError?`<p role="alert">${esc(payError)}</p>`:""}
-      <button type="button" class="s27wallet-close s27-cart-checkout" data-cart-action="pay" ${paying?"disabled":""}>${paying?t("Оплата…","To‘lanmoqda…"):t("Оплатить ","To‘lash ")+esc(priceText(cartTotal()))}<svg class="s27-checkout-arrow" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h13m-5-5 5 5-5 5"/></svg></button></div>`:
+      ${payWaiting?`<p role="status" aria-live="polite" style="margin:4px 0;color:inherit;font-size:13px;line-height:1.4">${t("Подключаемся к серверу. Если он спит, подождите около минуты.","Serverga ulanmoqdamiz. U uxlayotgan bo‘lsa, taxminan bir daqiqa kuting.")}</p>`:""}
+      <button type="button" class="s27wallet-close s27-cart-checkout" data-cart-action="pay" aria-busy="${paying}" ${paying?"disabled":""}>${payWaiting?t("Подключение…","Ulanmoqda…"):paying?t("Оплата…","To‘lanmoqda…"):t("Оплатить ","To‘lash ")+esc(priceText(cartTotal()))}<svg class="s27-checkout-arrow" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h13m-5-5 5 5-5 5"/></svg></button></div>`:
       `<div class="s27-cart-empty">${bag}<h3>${t("Корзина пуста","Savat bo‘sh")}</h3><p>${t("Добавьте товары из каталога","Katalogdan mahsulot qo‘shing")}</p></div>`;
+    if(paying)cartPanel.querySelectorAll("[data-recipient],[data-recipient-reset],[data-tg-recipient-check]").forEach(control=>{control.disabled=true;});
     if(!cart.size){cartPreviewBalance=null;cartBalanceCheckedAt=0;}
     paintCartBalance();void refreshCartBalance();
   }

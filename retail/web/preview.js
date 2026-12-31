@@ -25,7 +25,7 @@
     if(!Object.hasOwn(brands,cat))continue;
     for(const [group,items] of Object.entries(groups)){
       if(!Array.isArray(items))continue;
-      for(const item of items)if(item&&typeof item.name==="string"&&Number.isSafeInteger(item.previewUzs)&&item.previewUzs>0){
+      for(const item of items)if(item&&item.available!==false&&typeof item.name==="string"&&Number.isSafeInteger(item.previewUzs)&&item.previewUzs>0){
         catalog.set(identity(cat,group,item),{cat,group,name:item.name,price:item.previewUzs});
       }
     }
@@ -442,8 +442,10 @@
       delete button.dataset.sku;
       button.disabled=!item;
       button.closest(".card,.r-game-pack")?.querySelector(".mwStars")?.remove();
-      if(id==="tg")button.textContent=item?t("В корзину","Savatga"):t("Недоступно","Mavjud emas");
-      button.setAttribute("aria-label",item?t("В корзину","Savatga")+" · "+item.name:t("Недоступно","Mavjud emas"));
+      button.classList.toggle("s27-stock-unavailable",!item);
+      if(!item)button.textContent=t("Временно недоступно","Vaqtincha mavjud emas");
+      else if(id==="tg")button.textContent=t("В корзину","Savatga");
+      button.setAttribute("aria-label",item?t("В корзину","Savatga")+" · "+item.name:t("Временно недоступно","Vaqtincha mavjud emas"));
     }
     updateCart();
   }

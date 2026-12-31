@@ -47,7 +47,7 @@ def load_catalog(path=CATALOG_FILE):
         for group, items in groups.items():
             for item in items:
                 price = item.get("previewUzs")
-                if cat in BRANDS and type(price) is int and price > 0:
+                if item.get("available") is not False and cat in BRANDS and type(price) is int and price > 0:
                     catalog[(cat, group, item["name"])] = price
     return catalog
 

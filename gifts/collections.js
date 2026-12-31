@@ -95,8 +95,13 @@
       const link="https://t.me/mr_mirohodec?text="+encodeURIComponent(message);try{const clip=navigator.clipboard?.writeText(message);if(clip?.catch)clip.catch(()=>{});}catch{}
       const tg=window.Telegram?.WebApp;if(tg?.platform&&tg.platform!=="unknown"&&typeof tg.openTelegramLink==="function"){try{tg.openTelegramLink(link);return;}catch{}}window.location.assign(link);
     });
-    const hint=node("p","gc-detail-stamp",tr("Откроется черновик сообщения. Оплата не списывается.","Xabar qoralamasi ochiladi. To‘lov yechilmaydi."));
-    dialog.append(close,heading,picture,price,stamp,attrs,sourceLink,contact,hint);if(!dialog.open)dialog.showModal();
+    const giftName=row.name+" #"+lot.number;
+    const buy=button("gc-contact gc-buy","");
+    const paintBuy=added=>{buy.textContent=added?tr("В корзине ✓","Savatda ✓"):tr("В корзину · ","Savatga · ")+money(lot);buy.disabled=added;};
+    paintBuy(window.S27Cart?.hasGift(giftName));
+    buy.addEventListener("click",()=>{if(window.S27Cart?.addGift(giftName,lot.uzs))paintBuy(true);});
+    const hint=node("p","gc-detail-stamp",tr("Оплата с баланса в корзине. Если лот уже продан, деньги вернутся на баланс.","To‘lov savatdagi balansdan. Lot sotilgan bo‘lsa, pul balansga qaytadi."));
+    dialog.append(close,heading,picture,price,stamp,attrs,sourceLink,buy,hint,contact);if(!dialog.open)dialog.showModal();
     getMetadata(lot).then(m=>{if(seq===detailSeq&&dialog.open&&m)renderAttrs(m);});
   }
   search.addEventListener("input",()=>{query=search.value;shown=24;showCollections();});

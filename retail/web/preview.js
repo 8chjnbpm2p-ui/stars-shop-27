@@ -32,8 +32,20 @@
   }
   const cart=new Map();
   const cartKey="s27-local-cart-v1";
+  // Gift lots come from the gallery, not the price list; the server re-checks every price.
+  const giftGroup="Подарки";
+  const maxQty=item=>item.group===giftGroup?1:99;
+  const giftSlug=name=>{const [title,number]=String(name).split(" #");return title.toLowerCase().replace(/[^a-z0-9]/g,"")+"-"+number;};
+  function registerGift(name,price){
+    if(typeof name!=="string"||!/^.{1,60} #[1-9][0-9]*$/.test(name)||!Number.isSafeInteger(price)||price<=0)return null;
+    const key=identity("tg",giftGroup,{name,previewUzs:price});
+    catalog.set(key,{cat:"tg",group:giftGroup,name,price});
+    return key;
+  }
   try{
     for(const [key,n] of JSON.parse(sessionStorage.getItem(cartKey)||"[]")){
+      const saved=JSON.parse(key);
+      if(saved[0]==="tg"&&saved[1]===giftGroup)registerGift(saved[2],saved[3]);
       if(catalog.has(key)&&Number.isSafeInteger(n)&&n>0&&n<=99)cart.set(key,n);
     }
   }catch{}
@@ -101,7 +113,7 @@
   }
   function telegramProducts(){
     const groups=new Set([...cart.keys()].map(k=>catalog.get(k)).filter(x=>x.cat==="tg").map(x=>x.group));
-    return {stars:groups.has("Stars"),premium:groups.has("Подписка")};
+    return {stars:groups.has("Stars"),premium:groups.has("Подписка"),gift:groups.has(giftGroup)};
   }
   function premiumNotice(){
     if(!telegramProducts().premium)return "";
@@ -111,7 +123,7 @@
   }
   function telegramCheckMarkup(){
     const types=telegramProducts();
-    return `<div class="s27-tg-product-tags">${types.stars?`<span class="s27-tg-product-tag stars"><img src="./design/amber/art/s0.webp" alt="">Stars</span>`:""}${types.premium?`<span class="s27-tg-product-tag premium"><img src="./retail/web/premium-3.webp" alt="">Premium</span>`:""}</div>
+    return `<div class="s27-tg-product-tags">${types.stars?`<span class="s27-tg-product-tag stars"><img src="./design/amber/art/s0.webp" alt="">Stars</span>`:""}${types.premium?`<span class="s27-tg-product-tag premium"><img src="./retail/web/premium-3.webp" alt="">Premium</span>`:""}${types.gift?`<span class="s27-tg-product-tag">🎁 ${t("Подарок","Sovg‘a")}</span>`:""}</div>
       <div class="s27-tg-recipient-caption"><strong>${t("Получатель","Qabul qiluvchi")}</strong>${types.stars&&types.premium?`<small>${t("Один аккаунт для Stars и Premium","Stars va Premium uchun bitta akkaunt")}</small>`:""}</div>
       <div class="s27-tg-recipient-profile" data-tg-recipient-profile>${telegramProfileMarkup()}</div>
       <div class="s27-tg-recipient-input"><label for="s27CartTelegramName">${t("Имя пользователя","Foydalanuvchi nomi")}</label>
@@ -220,6 +232,7 @@
     return item.name;
   }
   function itemArt(item){
+    if(item.group===giftGroup)return '<img alt="" referrerpolicy="no-referrer" src="https://nft.fragment.com/gift/'+esc(giftSlug(item.name))+'.medium.jpg">';
     if(item.cat==="tg"){
       // Use the exact WebP artwork already displayed on each Telegram package card.
       const n=Number(String(item.name).match(/\d+/)?.[0]);
@@ -279,7 +292,7 @@
     return `<div class="s27-cart-step ${scope}">
       <button type="button" data-cart-action="minus" data-cart-key="${encoded}" aria-label="${t("Уменьшить количество","Kamaytirish")}">−</button>
       <b data-step-count>${n}</b>
-      <button type="button" data-cart-action="plus" data-cart-key="${encoded}" aria-label="${t("Увеличить количество","Ko‘paytirish")}" ${n>=99?"disabled":""}>+</button>
+      <button type="button" data-cart-action="plus" data-cart-key="${encoded}" aria-label="${t("Увеличить количество","Ko‘paytirish")}" ${catalog.has(key)&&n>=maxQty(catalog.get(key))?"disabled":""}>+</button>
       </div>`;
   }
   // Display-only balance preview from the existing signed read-only state endpoint.
@@ -328,7 +341,7 @@
       }
       step.hidden=!n;button.hidden=!!n;
       step.querySelector("[data-step-count]").textContent=String(n);
-      step.querySelector('[data-cart-action="plus"]').disabled=n>=99;
+      step.querySelector('[data-cart-action="plus"]').disabled=n>=maxQty(item);
     });
     if(!cartPanel)return;
     const list=[...cart].map(([key,n])=>{
@@ -374,7 +387,7 @@
   }
   function changeCart(key,delta,card=null){
     const item=catalog.get(key);if(!item||paying)return;
-    const before=cart.get(key)||0,n=Math.min(99,Math.max(0,before+delta));
+    const before=cart.get(key)||0,n=Math.min(maxQty(item),Math.max(0,before+delta));
     if(n===before)return;
     if(n>before&&card)flyToCart(card,item);
     if(n)cart.set(key,n);else cart.delete(key);
@@ -623,6 +636,16 @@
     const card=e.target.closest(".r-card");
     if(card)category(card.dataset.id);
   });
+  window.S27Cart={
+    hasGift:name=>[...cart.keys()].some(key=>catalog.get(key).group===giftGroup&&catalog.get(key).name===name),
+    addGift(name,price){
+      if(paying)return false;
+      if(this.hasGift(name))return true;
+      const key=registerGift(name,price);
+      if(!key)return false;
+      changeCart(key,1);return cart.has(key);
+    }
+  };
   // Existing profile, game library, VPN, support and historical order UI stay intact.
   window.StarsRetail={show(page){
     ++generation;

@@ -47,3 +47,7 @@ html[data-appearance=dark] #giftCollections .gc-badge{background:#49381d;color:#
 #giftCollections .gc-image-loading{background:linear-gradient(100deg,rgba(127,127,127,.06) 20%,rgba(127,127,127,.14) 47%,rgba(127,127,127,.06) 72%);background-size:230% 100%;animation:gc-shimmer 1.4s ease-in-out infinite}
 @keyframes gc-shimmer{0%{background-position:100% 0}100%{background-position:-80% 0}}
 @media(prefers-reduced-motion:reduce){#giftCollections .gc-image-loading{animation:none}}
+
+#giftCollections .gc-contact.gc-buy{margin-bottom:0}
+#giftCollections .gc-buy:disabled{opacity:.6}
+#giftCollections .gc-contact:not(.gc-buy){background:rgba(127,127,127,.1);color:var(--gc-text)}

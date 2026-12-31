@@ -17,6 +17,8 @@ from telegram.ext import ContextTypes
 
 logger = logging.getLogger(__name__)
 CATALOG_FILE = Path(__file__).parent / "retail" / "web" / "preview-data.js"
+GIFT_DIR = Path(__file__).parent / "gifts"
+GIFTS = "Подарки"
 BRANDS = {"tg": "Telegram", "pubg": "PUBG Mobile", "ml": "Mobile Legends", "gi": "Genshin Impact", "rb": "Roblox"}
 # category -> (field, label, pattern)
 FIELDS = {
@@ -49,7 +51,50 @@ def load_catalog(path=CATALOG_FILE):
                 price = item.get("previewUzs")
                 if item.get("available") is not False and cat in BRANDS and type(price) is int and price > 0:
                     catalog[(cat, group, item["name"])] = price
+    try:
+        for name, (price, _) in load_gifts().items():
+            catalog[("tg", GIFTS, name)] = price
+    except Exception:
+        logger.exception("gift catalogue unavailable")
     return catalog
+
+
+def _script_data(path, marker):
+    text = path.read_text(encoding="utf-8")
+    return json.loads(text[text.index("=", text.index(marker)) + 1:].strip().rstrip(";"))
+
+
+def _slug(name):
+    return re.sub(r"[^a-z0-9]", "", name.lower())
+
+
+def load_gifts(folder=GIFT_DIR):
+    """name -> (price, Fragment link), priced exactly as gifts/collections.js shows each lot."""
+    collections = _script_data(folder / "collections-data.js", "window.S27GiftCollections")
+    snapshot = _script_data(folder / "fragment-data.js", "window.S27FragmentLots")["byCollection"]
+    names = {_slug(c["name"]): c["name"] for c in collections if c.get("models")}
+    prices = {}
+    estimates = json.loads((folder / "catalog.json").read_text(encoding="utf-8")).get("lots", [])
+    for item in estimates:
+        ref = re.fullmatch(r"https://fragment\.com/gift/([a-z0-9]+)-([1-9][0-9]*)", str(item.get("url")))
+        price = item.get("estimateUzs")
+        if (ref and ref[1] in names and type(price) is int and price > 0
+                and _slug(str(item.get("title"))) == ref[1] and isinstance(item.get("model"), str)):
+            prices[ref[1], ref[2]] = price
+    for slug in names:
+        seen = set()
+        for lot in snapshot.get(slug, {}).get("lots", []):
+            number, price, model = str(lot[0]), lot[1], str(lot[3]).strip().lower()
+            if re.fullmatch(r"[1-9][0-9]*", number) and type(price) is int and price > 0 and model not in seen:
+                seen.add(model)
+                prices[slug, number] = price
+    return {f"{names[slug]} #{number}": (price, f"https://fragment.com/gift/{slug}-{number}")
+            for (slug, number), price in prices.items()}
+
+
+def gift_link(line):
+    name, _, number = line["name"].rpartition(" #")
+    return f"https://fragment.com/gift/{_slug(name)}-{number}"
 
 
 def price_cart(catalog, items):
@@ -137,6 +182,14 @@ def place_order(db, catalog, user, body, automatic=None):
         if body.get("total") != total:
             raise CartError("Цены изменились. Обновите магазин.", 409)
         recipient = check_recipient(lines, body.get("recipient"))
+        for line in lines:
+            if line["group"] != GIFTS:
+                continue
+            # A gift lot is one unique item: never sell it twice.
+            taken = conn.execute("SELECT id FROM cart_orders WHERE status IN ('NEW','DONE') AND items LIKE ? LIMIT 1",
+                                 ('%' + json.dumps(line["name"], ensure_ascii=False) + '%',)).fetchone()
+            if line["qty"] != 1 or taken:
+                raise CartError(f"Подарок {line['name']} уже продан. Уберите его из корзины.", 409)
         paid = conn.execute("UPDATE user_balances SET balance=balance-? WHERE user_id=? AND balance>=?",
                             (total, user["id"], total))
         if paid.rowcount != 1:
@@ -145,7 +198,8 @@ def place_order(db, catalog, user, body, automatic=None):
         if automatic:
             for line in lines:
                 unit = ({"s": "queued", "at": int(time.time())} if automatic(line)
-                        else {"s": "manual", "why": "нет такого товара у поставщика"})
+                        else {"s": "manual", "why": "купите на Fragment" if line["group"] == GIFTS
+                              else "нет такого товара у поставщика"})
                 line["units"] = [dict(unit) for _ in range(line["qty"])]
         order_id = "C-" + secrets.token_hex(5)
         conn.execute(
@@ -195,6 +249,7 @@ def admin_text(order):
              f"<b>Покупатель:</b> {e(buyer)} (<code>{order['user_id']}</code>)", "", "<b>Состав:</b>"]
     lines += [f"• {e(BRANDS[x['cat']])}: {e(x['name'])} × {x['qty']} = {money(x['price'] * x['qty'])}"
               for x in order["items"]]
+    lines += [f"🎁 {gift_link(x)}" for x in order["items"] if x.get("group") == GIFTS]
     lines += ["", f"<b>Списано с баланса:</b> {money(order['total'])}"]
     if order["recipient"]:
         lines += ["", "<b>Получатель:</b>"]

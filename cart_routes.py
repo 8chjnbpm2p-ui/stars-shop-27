@@ -1,4 +1,4 @@
-"""Cart checkout from the UZS balance. Delivery is manual: cart items have no supplier SKU."""
+"""Cart checkout from the UZS balance. Delivery: yupay_delivery.py, or by the owner."""
 from __future__ import annotations
 
 import html
@@ -6,6 +6,7 @@ import json
 import logging
 import re
 import secrets
+import time
 from contextlib import closing
 from datetime import datetime, timezone
 from pathlib import Path
@@ -86,6 +87,31 @@ def balance_of(conn, uid):
     return int(row["balance"]) if row else 0
 
 
+def credit(conn, uid, amount):
+    conn.execute("INSERT INTO user_balances(user_id,balance) VALUES(?,?) "
+                 "ON CONFLICT(user_id) DO UPDATE SET balance=user_balances.balance+excluded.balance",
+                 (uid, int(amount)))
+
+
+def units_of(order):
+    return [u for line in order["items"] for u in line.get("units") or []]
+
+
+def in_progress(order):
+    """True while automatic delivery may still act, so the owner must not decide yet."""
+    return order["status"] == "NEW" and any(
+        u["s"] == "queued" or (u["s"] == "sent" and not u.get("stuck")) for u in units_of(order))
+
+
+def save_units(conn, order):
+    """Store unit states and close the order once every unit is delivered or refunded."""
+    units = units_of(order)
+    if units and all(u["s"] in ("done", "refunded") for u in units):
+        order["status"] = "DONE" if any(u["s"] == "done" for u in units) else "REJECTED"
+    conn.execute("UPDATE cart_orders SET items=?, status=? WHERE id=?",
+                 (json.dumps(order["items"], ensure_ascii=False), order["status"], order["id"]))
+
+
 def get_order(conn, order_id):
     row = conn.execute("SELECT * FROM cart_orders WHERE id=?", (order_id,)).fetchone()
     if not row:
@@ -96,7 +122,7 @@ def get_order(conn, order_id):
     return order
 
 
-def place_order(db, catalog, user, body):
+def place_order(db, catalog, user, body, automatic=None):
     """Debit and order are one transaction. A repeated request id returns the first order."""
     request_id = str(body.get("request_id") or "")
     if not re.fullmatch(r"[a-f0-9]{32}", request_id):
@@ -116,6 +142,11 @@ def place_order(db, catalog, user, body):
         if paid.rowcount != 1:
             raise CartError("Недостаточно средств", 402, code="insufficient",
                             balance=balance_of(conn, user["id"]), total=total)
+        if automatic:
+            for line in lines:
+                unit = ({"s": "queued", "at": int(time.time())} if automatic(line)
+                        else {"s": "manual", "why": "нет такого товара у поставщика"})
+                line["units"] = [dict(unit) for _ in range(line["qty"])]
         order_id = "C-" + secrets.token_hex(5)
         conn.execute(
             "INSERT INTO cart_orders(id,user_id,username,request_id,items,recipient,total,status,created_at)"
@@ -127,19 +158,33 @@ def place_order(db, catalog, user, body):
 
 
 def decide_order(db, order_id, actor_id, accept):
-    """Returns (order, changed). Rejection refunds the balance exactly once."""
+    """Returns (order, changed). Only units not yet delivered or refunded are touched, once."""
     with closing(db()) as conn, conn:
         conn.execute("BEGIN IMMEDIATE")
-        changed = conn.execute(
-            "UPDATE cart_orders SET status=?, decided_at=?, actor_id=? WHERE id=? AND status='NEW'",
-            ("DONE" if accept else "REJECTED", datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-             actor_id, order_id)).rowcount == 1
         order = get_order(conn, order_id)
-        if changed and not accept:
-            conn.execute("INSERT INTO user_balances(user_id,balance) VALUES(?,?) "
-                         "ON CONFLICT(user_id) DO UPDATE SET balance=user_balances.balance+excluded.balance",
-                         (order["user_id"], order["total"]))
-        return order, changed
+        if not order or order["status"] != "NEW":
+            return order, False
+        if in_progress(order):
+            order["busy"] = True
+            return order, False
+        refund = order["total"]
+        if units_of(order):
+            refund = 0
+            for line in order["items"]:
+                for unit in line.get("units") or []:
+                    if unit["s"] not in ("done", "refunded"):
+                        unit["s"] = "done" if accept else "refunded"
+                        refund += 0 if accept else line["price"]
+            save_units(conn, order)
+        else:
+            order["status"] = "DONE" if accept else "REJECTED"
+        conn.execute("UPDATE cart_orders SET status=?, decided_at=?, actor_id=? WHERE id=?",
+                     (order["status"], datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+                      actor_id, order_id))
+        if not accept:
+            credit(conn, order["user_id"], refund)
+            order["refunded_now"] = refund
+        return order, True
 
 
 def admin_text(order):
@@ -155,15 +200,44 @@ def admin_text(order):
         lines += ["", "<b>Получатель:</b>"]
         lines += [f"{e(labels[k])}: <code>{e(v)}</code>" for k, v in order["recipient"].items()]
     lines += ["", f"<b>Статус:</b> {STATUS[order['status']]}"]
+    if units_of(order):
+        names = {"queued": "в очереди", "sent": "отправлено поставщику", "done": "выдано",
+                 "manual": "нужна ручная выдача", "refunded": "деньги возвращены"}
+        lines += ["", "<b>Выдача:</b>"]
+        for x in order["items"]:
+            for u in x.get("units") or []:
+                why = f" — {e(u['why'])}" if u.get("why") and u["s"] != "done" else ""
+                lines.append(f"• {e(x['name'])}: {names[u['s']]}{why}")
+        lines = lines[:60]
     if order["status"] == "NEW":
-        lines += ["Выдача вручную. Нажмите «Подтвердить» после выдачи."]
+        lines += ["", "Автовыдача идёт, пришлю результат." if in_progress(order) else
+                  "Выдайте вручную и нажмите «Подтвердить», или «Отклонить» для возврата."]
     return "\n".join(lines)
 
 
 def admin_keyboard(order_id):
     return InlineKeyboardMarkup([[
         InlineKeyboardButton("✅ Подтвердить", callback_data=f"cart_yes_{order_id}"),
-        InlineKeyboardButton("❌ Отклонить", callback_data=f"cart_no_{order_id}")]])
+        InlineKeyboardButton("❌ Отклонить", callback_data=f"cart_no_{order_id}")],
+        [InlineKeyboardButton("🔁 Повторить автовыдачу", callback_data=f"cart_retry_{order_id}")]])
+
+
+def retry_order(db, order_id):
+    """Queue again the units that were never bought."""
+    with closing(db()) as conn, conn:
+        conn.execute("BEGIN IMMEDIATE")
+        order = get_order(conn, order_id)
+        if not order or order["status"] != "NEW":
+            return 0
+        count = 0
+        for unit in units_of(order):
+            if unit["s"] == "manual":
+                unit.update(s="queued", at=int(time.time()))
+                unit.pop("why", None)
+                count += 1
+        if count:
+            save_units(conn, order)
+        return count
 
 
 def pending_orders(conn, limit=10):
@@ -179,6 +253,8 @@ def install_cart_routes(web_app, *, db, admin_id, get_webapp_user, read_json, ge
     except Exception:
         logger.exception("cart catalogue unavailable")
         catalog = {}
+    import yupay_delivery
+    kick = yupay_delivery.install(web_app, db=db, admin_id=admin_id, get_telegram_app=get_telegram_app)
 
     async def api_checkout(request):
         user = get_webapp_user(request)
@@ -188,17 +264,19 @@ def install_cart_routes(web_app, *, db, admin_id, get_webapp_user, read_json, ge
         if not catalog:
             return web.json_response({"error": "Оплата временно недоступна."}, status=503)
         try:
-            order, created, balance = place_order(db, catalog, user, body)
+            order, created, balance = place_order(
+                db, catalog, user, body, automatic=yupay_delivery.target if yupay_delivery.enabled() else None)
         except CartError as error:
             return web.json_response({"error": str(error), **error.extra}, status=error.status)
         if created:
             try:
                 await get_telegram_app().bot.send_message(
                     chat_id=admin_id(), text=admin_text(order), parse_mode="HTML",
-                    reply_markup=admin_keyboard(order["id"]))
+                    reply_markup=None if in_progress(order) else admin_keyboard(order["id"]))
             except Exception:
                 # The order stays in the owner panel even if this message fails.
                 logger.exception("notify admin order failed")
+            kick()
         return web.json_response({"ok": True, "order_id": order["id"], "total": order["total"], "balance": balance})
 
     async def api_orders(request):
@@ -218,25 +296,32 @@ def install_cart_routes(web_app, *, db, admin_id, get_webapp_user, read_json, ge
         if not admin_id() or query.from_user.id != admin_id():
             await query.answer("Нет доступа.", show_alert=True)
             return
-        accept = query.data.startswith("cart_yes_")
         order_id = query.data.split("_", 2)[2]
+        if query.data.startswith("cart_retry_"):
+            count = retry_order(db, order_id) if yupay_delivery.enabled() else 0
+            await query.answer("Отправляю заново" if count else "Нечего повторять", show_alert=not count)
+            if count:
+                kick()
+            return
+        accept = query.data.startswith("cart_yes_")
         order, changed = decide_order(db, order_id, query.from_user.id, accept)
         if not order:
             await query.answer("Заказ не найден.", show_alert=True)
+            return
+        if order.get("busy"):
+            await query.answer("Идёт автовыдача, подождите результат.", show_alert=True)
             return
         await query.answer("Готово" if changed else "Заказ уже обработан")
         await query.edit_message_text(admin_text(order), parse_mode="HTML")
         if not changed:
             return
         text = (f"✅ Заказ {order['id']} выполнен." if accept else
-                f"❌ Заказ {order['id']} отклонён.\n{money(order['total'])} возвращены на баланс.")
+                f"❌ Заказ {order['id']} отклонён.\n{money(order.get('refunded_now', 0))} возвращены на баланс.")
         try:
             await context.bot.send_message(chat_id=order["user_id"], text=text)
         except Exception:
             logger.exception("notify buyer order failed")
 
-    import yupay_probe
-    yupay_probe.start()
     web_app.router.add_post("/api/cart/checkout", api_checkout)
     web_app.router.add_get("/api/cart/orders", api_orders)
     return admin_action

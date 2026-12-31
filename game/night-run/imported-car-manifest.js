@@ -318,5 +318,16 @@ export const importedCarManifest=Object.freeze({
       "1": "assets/imported/laferrari/lod1.nrmesh.json.gz",
       "2": "assets/imported/laferrari/lod2.nrmesh.json.gz"
     }
+  },
+  "720s": {
+    "author": "3dblender_1",
+    "license": "CC-BY-4.0",
+    "source": "https://sketchfab.com/3d-models/mclaren-720s-d4f3a373ea4f40bdaf5d87f59ea6b86b",
+    "attribution": "MCLAREN 720s Spider by 3dblender_1, CC BY 4.0. Original author geometry from TexVerse-1K; separable badges and third-party seat meshes excluded, generic original seats added; deterministic LODs, normals and paint roles adapted.",
+    "lods": {
+      "0": "assets/imported/720s/lod0.nrmesh.json.gz",
+      "1": "assets/imported/720s/lod1.nrmesh.json.gz",
+      "2": "assets/imported/720s/lod2.nrmesh.json.gz"
+    }
   }
 });

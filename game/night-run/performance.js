@@ -1,4 +1,4 @@
-import {getCar} from './car-catalog.js?v=47';
+import {getCar} from './car-catalog.js?v=48';
 // Arcade targets (km/h, seconds from rest), inspired by the model classes.
 // These are game-balance values, not manufacturer-certified measurements.
 export const performanceProfiles=Object.freeze({

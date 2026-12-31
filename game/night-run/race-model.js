@@ -1,10 +1,10 @@
-import {wheelTransform} from './wheel-motion.js?v=47';
-import {finishLevels,finishKey} from './coachwork.js?v=47';
-import {collectionCar} from "./collection.js?v=47";
+import {wheelTransform} from './wheel-motion.js?v=48';
+import {finishLevels,finishKey} from './coachwork.js?v=48';
+import {collectionCar} from "./collection.js?v=48";
 import * as T from '../../game2/three.module.js';
-import {randomSource,limit} from './sim.js?v=47';
-import {getCar} from './car-catalog.js?v=47';
-import {importedVehicle,importedLOD} from './imported-vehicle.js?v=47';
+import {randomSource,limit} from './sim.js?v=48';
+import {getCar} from './car-catalog.js?v=48';
+import {importedVehicle,importedLOD} from './imported-vehicle.js?v=48';
 
 export function pad(w,h){
   const c=document.createElement('canvas');c.width=w;c.height=h;return c;

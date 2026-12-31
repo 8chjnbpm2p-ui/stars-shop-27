@@ -1,25 +1,25 @@
-import {openAtlas} from './route-map.js?v=52';
-import {bindWheel} from './controls.js?v=52';
-import {Race,limit,routes} from './sim.js?v=52';
-import {createSpectatorScene,followSpectator} from './spectator.js?v=52';
-import {drivingPerformance,orderGarageCars} from './performance.js?v=52';
+import {openAtlas} from './route-map.js?v=53';
+import {bindWheel} from './controls.js?v=53';
+import {Race,limit,routes} from './sim.js?v=53';
+import {createSpectatorScene,followSpectator} from './spectator.js?v=53';
+import {drivingPerformance,orderGarageCars} from './performance.js?v=53';
 let garageOrder=Object.freeze(orderGarageCars(cars));
-import {Weather} from './city.js?v=52';
-import {Lite} from './lite.js?v=52';
-import {Metro} from './webgl.js?v=52';
-import {qualityOrder,graphicsProfile,displayMetrics,drawingBufferSize,effectsBufferSize} from './graphics-quality.js?v=52';
+import {Weather} from './city.js?v=53';
+import {Lite} from './lite.js?v=53';
+import {Metro} from './webgl.js?v=53';
+import {qualityOrder,graphicsProfile,displayMetrics,drawingBufferSize,effectsBufferSize} from './graphics-quality.js?v=53';
 
-import {cars,classes} from './car-catalog.js?v=52';
-import {slots,normalizeTuning,tuningStats,partCost,getPart,tuningVisuals,purchasePart} from './tuning.js?v=52';
-import {progressiveTuning,ownedPaints,paintCost,applyPaint,paintColors} from './garage-style.js?v=52';
-import {visiblePaintLevels,legacyRelayPaint,factoryDuplicate} from './paint-palette.js?v=52';
-import {GarageView} from './garage-view.js?v=52';
-import {carPreview,garagePreviewAngle} from './showroom-model.js?v=52';
-import {NightRunMusic} from './music.js?v=52';
-import {NightRunOnline,leaderboard,hasTelegramAuth,telegramAccountId,syncOfflineRecords,telegramGarageCloud} from './online.js?v=52';
-import {RecordSync} from './record-sync.js?v=52';
-import {GarageSync,normalizeGarage,CLOUD_KEY,summaryGarage} from './garage-sync.js?v=52';
-import {preloadImportedVehicle,importedModelCredits,importedPreviewAsset} from './imported-vehicle.js?v=52';
+import {cars,classes} from './car-catalog.js?v=53';
+import {slots,normalizeTuning,tuningStats,partCost,getPart,tuningVisuals,purchasePart} from './tuning.js?v=53';
+import {progressiveTuning,ownedPaints,paintCost,applyPaint,paintColors} from './garage-style.js?v=53';
+import {visiblePaintLevels,legacyRelayPaint,factoryDuplicate} from './paint-palette.js?v=53';
+import {GarageView} from './garage-view.js?v=53';
+import {carPreview,garagePreviewAngle} from './showroom-model.js?v=53';
+import {NightRunMusic} from './music.js?v=53';
+import {NightRunOnline,leaderboard,hasTelegramAuth,telegramAccountId,syncOfflineRecords,telegramGarageCloud} from './online.js?v=53';
+import {RecordSync} from './record-sync.js?v=53';
+import {GarageSync,normalizeGarage,CLOUD_KEY,summaryGarage} from './garage-sync.js?v=53';
+import {preloadImportedVehicle,importedModelCredits,importedPreviewAsset} from './imported-vehicle.js?v=53';
 
 const el=id=>document.getElementById(id);
 const nrQuery=new URLSearchParams(location.search);
@@ -86,7 +86,7 @@ function previewImage(car,paintOverride=null){
   const img=document.createElement('img');img.className='vehicle-preview';img.alt=carName(car);
   const preview=importedPreviewAsset(car.id);
   // The imported preview is the exact high-quality model, not a compact fallback.
-  if(preview){img.src='./'+preview+'?v=52';img.hidden=false;}else renderPreviewTo(img,car,paintOverride);
+  if(preview){img.src='./'+preview+'?v=53';img.hidden=false;}else renderPreviewTo(img,car,paintOverride);
   return img;
 }
 const duration=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0')+'.'+Math.floor(s*10%10);
@@ -268,7 +268,7 @@ function populateStrip(stock){
   for(const car of stock){
     const b=document.createElement('button');b.dataset.id=car.id;b.className='model-tile';
     const image=document.createElement('img');image.alt='';image.decoding='async';
-    image.draggable=false;image.loading='lazy';const importedPreview=importedPreviewAsset(car.id);image.classList.toggle('imported-thumb',Boolean(importedPreview));image.dataset.preview='./'+(importedPreview||'assets/cars/'+car.id+'.webp')+'?v=52';
+    image.draggable=false;image.loading='lazy';const importedPreview=importedPreviewAsset(car.id);image.classList.toggle('imported-thumb',Boolean(importedPreview));image.dataset.preview='./'+(importedPreview||'assets/cars/'+car.id+'.webp')+'?v=53';
     const info=document.createElement('span'),name=document.createElement('strong');
     const grade=document.createElement('small');grade.textContent=['C','B','A','S'][car.tier];grade.dataset.tier=car.tier;grade.title=classes[car.tier][lang];
     name.textContent=carName(car);b.append(image,grade,name,info);cells.append(b);
@@ -359,7 +359,7 @@ function renderGarage(preserveScroll=true){
   const stageImage=stageLoading.querySelector('img');
   const stageCanvas=el('garageCanvas');
   if(stageCanvas.dataset.modelCar!==car.id){stageCanvas.dataset.modelSource='loading';stageCanvas.dataset.modelCar=car.id;}
-  const url='./'+(preview||'assets/cars/'+car.id+'.webp')+'?v=52';
+  const url='./'+(preview||'assets/cars/'+car.id+'.webp')+'?v=53';
   if(stageImage.getAttribute('src')!==url)stageImage.src=url;
   stageLoading.querySelector('.garage-loading-label').textContent=t('Загрузка автомобиля…','Avtomobil yuklanmoqda…');
   stageLoading.querySelector('.garage-unavailable-label').textContent=t('Модель не загрузилась','Model yuklanmadi');

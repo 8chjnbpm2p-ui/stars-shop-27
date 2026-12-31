@@ -214,3 +214,22 @@ Original independently generated stylized performance wagon. Long roof with
 separate rails and rear spoiler, four-door body, hexagonal honeycomb grille,
 LED-style front/rear optics, separate wheels and oval exhausts. No external
 mesh or textures. Triangles: 4,392 / 17,994 / 44,703.
+
+### Final six sport and hypercar silhouettes (v53)
+
+Corvette Z06 C8, Viper ACR, 911 GT3 RS, SF90, Jesko and Bolide are independently
+authored stylized game models, rather than manufacturer CAD or borrowed game
+assets. Distinct longitudinal and cabin profiles, individually shaped light
+signatures, air intakes, engine covers, wheels and aerodynamic details. All use
+three locally hosted LODs, seasonal paint colors from the game's catalog and exact
+garage previews rendered from their own high LOD. Source generators are retained
+alongside the runtime files. No third-party geometry or textures were used.
+
+| Model | LOD0 | LOD1 | LOD2 |
+|---|---:|---:|---:|
+| C8 | 4,384 | 16,013 | 45,069 |
+| Viper | 4,404 | 16,081 | 45,097 |
+| GT3 | 4,396 | 16,155 | 45,164 |
+| SF90 | 4,424 | 16,229 | 44,785 |
+| Jesko | 4,364 | 16,277 | 44,937 |
+| Bolide | 4,390 | 16,125 | 45,233 |

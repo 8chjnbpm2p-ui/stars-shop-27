@@ -395,5 +395,71 @@ export const importedCarManifest=Object.freeze({
       "1": "assets/imported/rs6/lod1.nrmesh.json.gz",
       "2": "assets/imported/rs6/lod2.nrmesh.json.gz"
     }
+  },
+  "c8": {
+    "author": "Night Run original vehicle artwork",
+    "license": "OWNED",
+    "source": "https://github.com/8chjnbpm2p-ui/stars-shop-27/blob/main/game/night-run/assets/imported/c8/source.py",
+    "attribution": "Original stylized Corvette Z06 C8-inspired vehicle, independently authored geometry and materials; no external meshes or textures, badges omitted.",
+    "lods": {
+      "0": "assets/imported/c8/lod0.nrmesh.json.gz",
+      "1": "assets/imported/c8/lod1.nrmesh.json.gz",
+      "2": "assets/imported/c8/lod2.nrmesh.json.gz"
+    }
+  },
+  "viper": {
+    "author": "Night Run original vehicle artwork",
+    "license": "OWNED",
+    "source": "https://github.com/8chjnbpm2p-ui/stars-shop-27/blob/main/game/night-run/assets/imported/viper/source.py",
+    "attribution": "Original stylized Viper ACR-inspired vehicle, independently authored geometry and materials; no external meshes or textures, badges omitted.",
+    "lods": {
+      "0": "assets/imported/viper/lod0.nrmesh.json.gz",
+      "1": "assets/imported/viper/lod1.nrmesh.json.gz",
+      "2": "assets/imported/viper/lod2.nrmesh.json.gz"
+    }
+  },
+  "gt3": {
+    "author": "Night Run original vehicle artwork",
+    "license": "OWNED",
+    "source": "https://github.com/8chjnbpm2p-ui/stars-shop-27/blob/main/game/night-run/assets/imported/gt3/source.py",
+    "attribution": "Original stylized 911 GT3 RS-inspired vehicle, independently authored geometry and materials; no external meshes or textures, badges omitted.",
+    "lods": {
+      "0": "assets/imported/gt3/lod0.nrmesh.json.gz",
+      "1": "assets/imported/gt3/lod1.nrmesh.json.gz",
+      "2": "assets/imported/gt3/lod2.nrmesh.json.gz"
+    }
+  },
+  "sf90": {
+    "author": "Night Run original vehicle artwork",
+    "license": "OWNED",
+    "source": "https://github.com/8chjnbpm2p-ui/stars-shop-27/blob/main/game/night-run/assets/imported/sf90/source.py",
+    "attribution": "Original stylized SF90-inspired vehicle, independently authored geometry and materials; no external meshes or textures, badges omitted.",
+    "lods": {
+      "0": "assets/imported/sf90/lod0.nrmesh.json.gz",
+      "1": "assets/imported/sf90/lod1.nrmesh.json.gz",
+      "2": "assets/imported/sf90/lod2.nrmesh.json.gz"
+    }
+  },
+  "jesko": {
+    "author": "Night Run original vehicle artwork",
+    "license": "OWNED",
+    "source": "https://github.com/8chjnbpm2p-ui/stars-shop-27/blob/main/game/night-run/assets/imported/jesko/source.py",
+    "attribution": "Original stylized Jesko-inspired vehicle, independently authored geometry and materials; no external meshes or textures, badges omitted.",
+    "lods": {
+      "0": "assets/imported/jesko/lod0.nrmesh.json.gz",
+      "1": "assets/imported/jesko/lod1.nrmesh.json.gz",
+      "2": "assets/imported/jesko/lod2.nrmesh.json.gz"
+    }
+  },
+  "bolide": {
+    "author": "Night Run original vehicle artwork",
+    "license": "OWNED",
+    "source": "https://github.com/8chjnbpm2p-ui/stars-shop-27/blob/main/game/night-run/assets/imported/bolide/source.py",
+    "attribution": "Original stylized Bolide-inspired vehicle, independently authored geometry and materials; no external meshes or textures, badges omitted.",
+    "lods": {
+      "0": "assets/imported/bolide/lod0.nrmesh.json.gz",
+      "1": "assets/imported/bolide/lod1.nrmesh.json.gz",
+      "2": "assets/imported/bolide/lod2.nrmesh.json.gz"
+    }
   }
 });

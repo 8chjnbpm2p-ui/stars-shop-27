@@ -166,3 +166,30 @@ The following sources were distributed in [TexVerse-1K](https://huggingface.co/d
 ## v48 reviewed model
 
 - McLaren 720S Spider: [MCLAREN 720s by 3dblender_1](https://sketchfab.com/3d-models/mclaren-720s-d4f3a373ea4f40bdaf5d87f59ea6b86b), CC BY 4.0, [TexVerse-1K](https://huggingface.co/datasets/YiboZhang2001/TexVerse-1K), original SHA-256 `994c7e6c8d1654cf9ab50cf0bd81e2f0aebe86da722978819c0ef1bb17611ccd`. Separable badges and original third-party seats by Yurii Chumak were excluded; generic original seats added. Normal-preserving conversion and exact primary body panel/wheel retention for race LOD. 3,719 / 17,970 / 44,859 triangles; six angles of each WebGL race and showroom LOD reviewed, exact preview rendered. The 720s catalog ID, economy and physics are unchanged. 30/42 catalog models now use their individually reviewed imported meshes.
+
+## v49 original, individually built models
+
+Three original, stylized vehicles were authored specifically for the game after
+available source assets for these IDs failed the quality or provenance review.
+These are independently designed meshes based on recognizable vehicle
+proportions and styling, not manufacturer CAD, photogrammetry, ripped assets
+or downloaded 3D models. Each source generator is retained beside its LODs
+under `assets/imported/<id>/source.py`. No third-party textures, badges or
+photos are packed in the assets. The generators emit the final runtime
+orientation directly and use independent body, optics, glass, interior and
+rolling wheel geometry with model-specific proportions and materials.
+
+- Chevrolet Cobalt: 4,372 / 17,355 / 45,290 triangles. Four-door sedan body,
+  separate wheels, split grille, wraparound lights and cabin. Chevrolet
+  Uzbekistan publishes the 4,479 × 1,735 × 1,514 mm dimensions used as reference.
+- VW Golf GTI Mk7: 4,446 / 17,116 / 47,454 triangles. Five-door hatchback,
+  narrow red-accent grille, distinct GTI-style wheels, hatch/spoiler and cabin.
+- Toyota GR Yaris: 4,440 / 17,544 / 44,770 triangles. Three-door hatchback,
+  strongly shaped grille and rear fenders, carbon-style roof, distinct
+  wheels and optics.
+
+All three have individually generated, same-model previews and independently
+budgeted LODs. Existing vehicle IDs, colors, prices, tuning, physics, progress
+and other games remain unchanged. The compact LODs intentionally simplify the
+small optical and trim details. These new meshes are original game artwork,
+not claims of manufacturer-accurate models.

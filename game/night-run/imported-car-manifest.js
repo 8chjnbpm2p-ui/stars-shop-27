@@ -329,5 +329,38 @@ export const importedCarManifest=Object.freeze({
       "1": "assets/imported/720s/lod1.nrmesh.json.gz",
       "2": "assets/imported/720s/lod2.nrmesh.json.gz"
     }
+  },
+  "cobalt": {
+    "author": "Night Run original vehicle artwork",
+    "license": "OWNED",
+    "source": "https://github.com/8chjnbpm2p-ui/stars-shop-27/blob/main/game/night-run/assets/imported/cobalt/source.py",
+    "attribution": "Original stylized Cobalt sedan authored for Night Run from manually constructed geometry. No external meshes, photographs or textures incorporated; vehicle badges omitted. Reference proportions from Chevrolet Uzbekistan.",
+    "lods": {
+      "0": "assets/imported/cobalt/lod0.nrmesh.json.gz",
+      "1": "assets/imported/cobalt/lod1.nrmesh.json.gz",
+      "2": "assets/imported/cobalt/lod2.nrmesh.json.gz"
+    }
+  },
+  "golf": {
+    "author": "Night Run original vehicle artwork",
+    "license": "OWNED",
+    "source": "https://github.com/8chjnbpm2p-ui/stars-shop-27/blob/main/game/night-run/assets/imported/golf/source.py",
+    "attribution": "Original stylized Golf GTI Mk7 hatchback authored for Night Run from manually constructed geometry. No external meshes, photographs or textures incorporated; vehicle badges omitted.",
+    "lods": {
+      "0": "assets/imported/golf/lod0.nrmesh.json.gz",
+      "1": "assets/imported/golf/lod1.nrmesh.json.gz",
+      "2": "assets/imported/golf/lod2.nrmesh.json.gz"
+    }
+  },
+  "yaris": {
+    "author": "Night Run original vehicle artwork",
+    "license": "OWNED",
+    "source": "https://github.com/8chjnbpm2p-ui/stars-shop-27/blob/main/game/night-run/assets/imported/yaris/source.py",
+    "attribution": "Original stylized GR Yaris three-door rally hatchback authored for Night Run from manually constructed geometry. No external meshes, photographs or textures incorporated; vehicle badges omitted.",
+    "lods": {
+      "0": "assets/imported/yaris/lod0.nrmesh.json.gz",
+      "1": "assets/imported/yaris/lod1.nrmesh.json.gz",
+      "2": "assets/imported/yaris/lod2.nrmesh.json.gz"
+    }
   }
 });

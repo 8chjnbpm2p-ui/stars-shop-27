@@ -53,9 +53,12 @@ def authentic(message, sender):
     top = " ".join(str(results[0]).split()).lower()
     if not top.startswith("mx.google.com;"):
         return False
-    domain = re.escape(sender.lower().rsplit("@", 1)[1])
+    full = sender.lower().rsplit("@", 1)[1]
+    domain = re.escape(full)
+    # A DKIM signature of the parent organisation (uzcard.uz for info.uzcard.uz) is also its own mail.
+    signer = "(?:%s|%s)" % (domain, re.escape(".".join(full.split(".")[-2:])))
     end = r"(?![a-z0-9.-])"
-    return any(re.search(p + domain + end, part) and part.strip().startswith(kind + "=pass")
+    return any(re.search(p + (signer if kind == "dkim" else domain) + end, part) and part.strip().startswith(kind + "=pass")
                for part in top.split(";")[1:]
                for kind, p in (("dmarc", r"header\.from="), ("dkim", r"header\.(?:i=@|d=)"),
                                ("spf", r"smtp\.mailfrom=(?:[^ @;]+@)?")))

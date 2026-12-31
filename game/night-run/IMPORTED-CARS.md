@@ -193,3 +193,10 @@ budgeted LODs. Existing vehicle IDs, colors, prices, tuning, physics, progress
 and other games remain unchanged. The compact LODs intentionally simplify the
 small optical and trim details. These new meshes are original game artwork,
 not claims of manufacturer-accurate models.
+
+### Alpine A110 (v50)
+
+Original stylized modern sports coupe, using individually shaped body panels,
+four separate round headlamps, cabin, lights and rolling wheels. The generator
+and three runtime LODs are included, without third-party geometry or textures.
+Triangles: 4,334 / 16,686 / 46,782. Not a manufacturer CAD asset.

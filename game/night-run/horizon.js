@@ -1,7 +1,7 @@
 // Locally generated distant skyline, haze, clouds and car environment.
 // The foreground is 3D geometry. This layer fills only the far horizon.
-import {pad} from './race-model.js?v=49';
-import {randomSource} from './sim.js?v=49';
+import {pad} from './race-model.js?v=50';
+import {randomSource} from './sim.js?v=50';
 
 function gradient(c,y0,y1,colors){
   const g=c.createLinearGradient(0,y0,0,y1);

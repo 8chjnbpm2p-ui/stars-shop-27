@@ -1,9 +1,9 @@
 /* Garage progression and paint are intentionally separate.
  * Existing saved upgrades/paint ownership are migrated without charging or revoking them.
  */
-import {normalizeTuning,partCost,allSlots,slots} from './tuning.js?v=49';
+import {normalizeTuning,partCost,allSlots,slots} from './tuning.js?v=50';
 
-import {paintColors,paintLevels,validPaint} from './paint-palette.js?v=49';
+import {paintColors,paintLevels,validPaint} from './paint-palette.js?v=50';
 export {paintColors,paintLevels};
 export function progressiveTuning(raw={},legacy){
   const tuning=normalizeTuning(raw,legacy);

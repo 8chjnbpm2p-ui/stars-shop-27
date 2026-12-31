@@ -384,5 +384,16 @@ export const importedCarManifest=Object.freeze({
       "1": "assets/imported/m5/lod1.nrmesh.json.gz",
       "2": "assets/imported/m5/lod2.nrmesh.json.gz"
     }
+  },
+  "rs6": {
+    "author": "Night Run original vehicle artwork",
+    "license": "OWNED",
+    "source": "https://github.com/8chjnbpm2p-ui/stars-shop-27/blob/main/game/night-run/assets/imported/rs6/source.py",
+    "attribution": "Original stylized RS6 Avant-inspired performance wagon, independent authored geometry, no external meshes or textures; badges omitted.",
+    "lods": {
+      "0": "assets/imported/rs6/lod0.nrmesh.json.gz",
+      "1": "assets/imported/rs6/lod1.nrmesh.json.gz",
+      "2": "assets/imported/rs6/lod2.nrmesh.json.gz"
+    }
   }
 });

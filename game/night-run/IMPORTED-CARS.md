@@ -207,3 +207,10 @@ Original F90-inspired sedan geometry with paired kidney grilles, sculpted hood,
 distinct light assemblies, five double-spoke wheels, four exhaust tips and
 a separate cabin. Authored as stylized game art; no external 3D model or texture.
 Triangles: 4,453 / 17,262 / 43,604.
+
+### RS6 Avant (v52)
+
+Original independently generated stylized performance wagon. Long roof with
+separate rails and rear spoiler, four-door body, hexagonal honeycomb grille,
+LED-style front/rear optics, separate wheels and oval exhausts. No external
+mesh or textures. Triangles: 4,392 / 17,994 / 44,703.

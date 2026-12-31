@@ -81,7 +81,6 @@
   // The storefront and the server deploy separately: offer buying only once the server can take the order.
   let canBuy=false;
   fetch("https://starsshopbot27.onrender.com/api/cart/features",{credentials:"omit",cache:"no-store"}).then(r=>r.ok?r.json():null).then(f=>{canBuy=f?.gifts===true;}).catch(()=>{});
-  const sourceURL=lot=>"https://fragment.com/gift/"+lot.slug;
   function detail(row,lot){
     const seq=++detailSeq;dialog.replaceChildren();const close=button("gc-detail-close","×");close.setAttribute("aria-label",tr("Закрыть","Yopish"));close.addEventListener("click",()=>dialog.close());
     const heading=node("h2","gc-detail-title",row.name+" #"+lot.number),picture=imgFor(lot),price=priceNode(lot,"gc-detail-price"),stamp=node("p","gc-detail-stamp",tr("Ориентир от ","Taxminiy narx: ")+dated(lot.checkedAt));
@@ -91,21 +90,14 @@
     }
     const attrs=node("div","gc-attrs");
     const renderAttrs=m=>{attrs.replaceChildren();for(const [key,label] of [["model",tr("Модель","Model")],["backdrop",tr("Фон","Fon")],["symbol",tr("Узор","Naqsh")]]){const line=node("div","gc-attr");line.append(node("span","",label),node("strong","",typeof m[key]==="string"&&m[key]?m[key]:"—"));attrs.append(line);}};renderAttrs(lot);
-    const sourceLink=node("a","gc-source-link",tr("Посмотреть лот на Fragment","Fragment’da ko‘rish"));sourceLink.href=sourceURL(lot);sourceLink.target="_blank";sourceLink.rel="noopener noreferrer";
-    const contact=button("gc-contact",tr("Написать продавцу","Sotuvchiga yozish"));
-    contact.addEventListener("click",()=>{const fresh=Date.now()-Date.parse(lot.checkedAt)<4*3600000;
-      const message=tr("Привет! Подскажи, пожалуйста, актуальную цену и наличие подарка:","Salom! Sovg‘aning mavjudligi va hozirgi narxini ayting:")+"\n"+row.name+" #"+lot.number+"\n"+sourceURL(lot)+(fresh?"\n"+tr("Ориентир на витрине: ","Vitrrinadagi taxminiy narx: ")+money(lot):"");
-      const link="https://t.me/mr_mirohodec?text="+encodeURIComponent(message);try{const clip=navigator.clipboard?.writeText(message);if(clip?.catch)clip.catch(()=>{});}catch{}
-      const tg=window.Telegram?.WebApp;if(tg?.platform&&tg.platform!=="unknown"&&typeof tg.openTelegramLink==="function"){try{tg.openTelegramLink(link);return;}catch{}}window.location.assign(link);
-    });
     const giftName=row.name+" #"+lot.number;
     const buy=button("gc-contact gc-buy","");
     const paintBuy=added=>{buy.textContent=added?tr("В корзине ✓","Savatda ✓"):tr("В корзину · ","Savatga · ")+money(lot);buy.disabled=added;};
     paintBuy(window.S27Cart?.hasGift(giftName));
     buy.addEventListener("click",()=>{if(window.S27Cart?.addGift(giftName,lot.uzs))paintBuy(true);});
     const hint=node("p","gc-detail-stamp",tr("Оплата с баланса в корзине. Если лот уже продан, деньги вернутся на баланс.","To‘lov savatdagi balansdan. Lot sotilgan bo‘lsa, pul balansga qaytadi."));
-    if(!canBuy){contact.classList.add("gc-buy");hint.textContent=tr("Откроется черновик сообщения. Оплата не списывается.","Xabar qoralamasi ochiladi. To‘lov yechilmaydi.");}
-    dialog.append(close,heading,picture,price,stamp,attrs,sourceLink,...(canBuy?[buy]:[]),...(canBuy?[hint,contact]:[contact,hint]));if(!dialog.open)dialog.showModal();
+    if(!canBuy)hint.textContent=tr("Покупка временно недоступна.","Xarid vaqtincha mavjud emas.");
+    dialog.append(close,heading,picture,price,stamp,attrs,...(canBuy?[buy]:[]),hint);if(!dialog.open)dialog.showModal();
     getMetadata(lot).then(m=>{if(seq===detailSeq&&dialog.open&&m)renderAttrs(m);});
   }
   search.addEventListener("input",()=>{query=search.value;shown=24;showCollections();});

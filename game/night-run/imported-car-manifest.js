@@ -373,5 +373,16 @@ export const importedCarManifest=Object.freeze({
       "1": "assets/imported/a110/lod1.nrmesh.json.gz",
       "2": "assets/imported/a110/lod2.nrmesh.json.gz"
     }
+  },
+  "m5": {
+    "author": "Night Run original vehicle artwork",
+    "license": "OWNED",
+    "source": "https://github.com/8chjnbpm2p-ui/stars-shop-27/blob/main/game/night-run/assets/imported/m5/source.py",
+    "attribution": "Original stylized M5 F90-inspired sports sedan, independent authored geometry, no external meshes or textures; badges omitted.",
+    "lods": {
+      "0": "assets/imported/m5/lod0.nrmesh.json.gz",
+      "1": "assets/imported/m5/lod1.nrmesh.json.gz",
+      "2": "assets/imported/m5/lod2.nrmesh.json.gz"
+    }
   }
 });

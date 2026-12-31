@@ -1,9 +1,9 @@
 // Same-origin loader for offline-converted, licensed meshes. No arbitrary
 // remote GLB parsing, third-party network traffic, or browser mesh decimation.
 import * as T from '../../game2/three.module.js';
-import {splitRollingGroups} from './wheel-motion.js?v=50';
-import {paintColorFor} from './paint-palette.js?v=50';
-import {importedCarManifest} from './imported-car-manifest.js?v=50';
+import {splitRollingGroups} from './wheel-motion.js?v=51';
+import {paintColorFor} from './paint-palette.js?v=51';
+import {importedCarManifest} from './imported-car-manifest.js?v=51';
 export const importedRoles=Object.freeze(['coat','glass','carbon','flat','rubber','alloy','trim','interior','lens','light']);
 export const importedBudgets=Object.freeze([4500,18000,48000]);
 const roleSet=new Set(importedRoles),cache=new Map(),pending=new Map(),failed=new Set();
@@ -104,7 +104,7 @@ export function preloadImportedVehicle(id,lod){
               total+=value.byteLength;if(total>9000000){await reader.cancel();throw Error('Inflated mesh over budget')}chunks.push(value)}
             body=await new Blob(chunks).text();
           }else{
-            const {gunzipSync}=await import('./vendor/fflate.js?v=50');
+            const {gunzipSync}=await import('./vendor/fflate.js?v=51');
             const decoded=gunzipSync(bytes);if(decoded.length>9000000)throw Error('Inflated mesh over budget');
             body=new TextDecoder().decode(decoded);
           }

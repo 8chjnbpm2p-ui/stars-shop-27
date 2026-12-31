@@ -200,3 +200,10 @@ Original stylized modern sports coupe, using individually shaped body panels,
 four separate round headlamps, cabin, lights and rolling wheels. The generator
 and three runtime LODs are included, without third-party geometry or textures.
 Triangles: 4,334 / 16,686 / 46,782. Not a manufacturer CAD asset.
+
+### M5 F90 (v51)
+
+Original F90-inspired sedan geometry with paired kidney grilles, sculpted hood,
+distinct light assemblies, five double-spoke wheels, four exhaust tips and
+a separate cabin. Authored as stylized game art; no external 3D model or texture.
+Triangles: 4,453 / 17,262 / 43,604.

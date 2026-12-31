@@ -1,4 +1,4 @@
-import {validPaint} from './paint-palette.js?v=50';
+import {validPaint} from './paint-palette.js?v=51';
 // Original body plans traced by eye from front, side and rear photographs.
 // Units match the roads, not scale drawings. Positive Z points towards the tail.
 // L,W: half dimensions. H: roof. F,R: axles. r: tyre radius.

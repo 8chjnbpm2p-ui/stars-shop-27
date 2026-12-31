@@ -1,13 +1,12 @@
-import {routes,curve,structures,randomSource,conditionsFor,Race} from './sim.js?v=53';
+import {routes,curve,structures,spansBetween,randomSource,conditionsFor,Race} from './sim.js?v=53r1';
 
 // The overview and launch sector share the road's bend profile. Icons come
 // from the first actual pickup wave and the repeated structures on that road.
 export function sector(id,wide){
   const route=routes[id],race=new Race(id);
   const length=wide?Math.min(15000,route.length):700;
-  const [kind,period,size,offset]=structures(route);
-  const marks=[];
-  for(let m=offset;m<length;m+=period)marks.push([Math.max(m,0),Math.min(length,m+size)]);
+  const [kind]=structures(route);
+  const marks=spansBetween(route,0,length).map(({type,start,finish})=>[Math.max(start,0),Math.min(length,finish),type]);
   const points=[];
   for(let i=0,n=Math.ceil(length/5);i<=n;i++)points.push(curve(length*i/n,route));
   return {length,kind,marks,points,nitro:race.cells[0].z,credit:race.coins[1].z};
@@ -55,7 +54,7 @@ function paintRoute(canvas,id,wide){
     ctx.lineTo(...point(b));ctx.lineWidth=width;ctx.strokeStyle=color;ctx.stroke();
   };
   line(0,length,wide?8:17,'#061221');line(0,length,wide?3.3:6,'#49e5ec');
-  for(const [a,b] of marks)line(a,b,wide?4:7,'#ad98ff');
+  for(const [a,b,type] of marks)line(a,b,wide?4:7,type==='bridge'?'#ffbc66':type==='tunnel'?'#ad98ff':'#72d7ff');
   const pxRatio=Math.max(.22,canvas.clientWidth/w);
   const round=pxRatio/Math.max(.15,canvas.clientHeight/h);
   const pin=(d,s,color,r=17)=>{
@@ -105,15 +104,17 @@ export function openAtlas(page,initial,lang,climate,best,confirm,leave,arrow){
   detail.append(hero,body,legend,foot);page.replaceChildren(header,list,detail);
   let id=initial,wide=false;
   function draw(){
-    const r=routes[id],kind=structures(r)[0];
+    const r=routes[id];
+    const types=new Set(spansBetween(r,0,wide?Math.min(15000,r.length):700).map(s=>s.type));
+    const names=['bridge','tunnel','viaduct','flyover'].filter(k=>types.has(k)).slice(0,2).map(k=>places[k]).join(' · ');
     paintRoute(canvas,id,wide);
-    legend.replaceChildren(make('span','structure-name',places[kind]));
+    legend.replaceChildren(make('span','structure-name',names));
     if(!wide)legend.append(make('span','nitro-name',t('ϟ Нитро','ϟ Nitro')),make('span','credits-name','CR'));
     legend.append(toggle);
     const unit=wide?km(r)==='∞'?t('15 км','15 km'):km(r):t('700 м','700 m');
     toggle.textContent=unit+'  '+(wide?'＋':'−');
     toggle.ariaLabel=wide?t('Стартовый участок','Boshlang‘ich qism'):t('Обзор трассы','Yo‘l xaritasi');
-    canvas.ariaLabel=r.city[lang]+' · '+unit+' · '+places[kind];
+    canvas.ariaLabel=r.city[lang]+' · '+unit+' · '+names;
   }
   toggle.onclick=()=>{wide=!wide;draw()};
   function select(i){

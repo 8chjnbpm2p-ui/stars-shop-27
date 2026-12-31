@@ -3,19 +3,21 @@ import {finishKey,rearLayout} from './coachwork.js?v=53';
 import {drawCredit} from './credit.js?v=53';
 import * as T from '../../game2/three.module.js';
 import {pad,tex,vehicle,paintMaps,visualKey} from './race-model.js?v=53';
-import {neon,haze,signTile,bitumen,cameraSpec,curveChevron} from './city.js?v=53';
-import {pathAt,derivative,structures,limit,curveWarning,landmarkAt} from './sim.js?v=53';
+import {neon,haze,signTile,bitumen,cameraSpec,tyreTracks,curveChevron} from './city.js?v=53r1';
+import {pathAt,derivative,spansBetween,limit,curveWarning,landmarkAt} from './sim.js?v=53r1';
 import {getCar} from './car-catalog.js?v=53';
-import {District,facade} from './district.js?v=53';
+import {District,facade} from './district.js?v=53r1';
 import {horizon,reflections} from './horizon.js?v=53';
 import {paletteFor,lighting} from './map-palette.js?v=53';
 import {resolveSamples} from './graphics-quality.js?v=53';
 import {importedMeshReady,importedRearLayout} from './imported-vehicle.js?v=53';
 
 const groundVertex=`
+ attribute vec3 sector;
+ varying vec3 vSector;
  varying vec2 vRoad;
  void main(){
-   vRoad=uv;
+   vRoad=uv;vSector=sector;
    gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
  }`;
 const groundFragment=`
@@ -23,7 +25,8 @@ const groundFragment=`
  uniform sampler2D mirrored,asphalt,normalTex;
  uniform float distanceM,player,beam,stage,rain,daylight,dusk;
  uniform vec3 roadBase,edgeL,edgeR,mist;
- uniform vec4 structures;
+ uniform float horizonM;
+ varying vec3 vSector;
  varying vec2 vRoad;
  float stripe(float value, float w){
    float aa=min(.15,max(.005,fwidth(value)*.53));
@@ -38,8 +41,8 @@ const groundFragment=`
    vec3 t=texture2D(asphalt,uv).rgb;
    float grain=texture2D(asphalt,uv*1.63+vec2(.38,.18)).g;
    float broad=texture2D(asphalt,uv*.26).r;
-   float interval=mod(depth-structures.x,structures.y);
-   float tunnel=structures.w*smoothstep(-1.,3.,interval)*(1.-smoothstep(structures.z-2.,structures.z+1.,interval));
+   float tunnel=vSector.x;
+   float bridge=vSector.y;
    float light=daylight*(1.-tunnel*.92);
    float lane=abs(mod(x+1.8,3.6)-1.8);
    float polished=exp(-abs(lane-.945)*5.);
@@ -63,10 +66,21 @@ const groundFragment=`
    base+=vec3(.94,.63,.15)*(rim+centre)*wear;
    // Shoulder occlusion and shadows cast across the road by overhead spans.
    float shoulder=smoothstep(6.35,8.,abs(x));
-   float span=step(structures.w,.1)*(1.-smoothstep(structures.z-3.,structures.z,interval));
-   float slant=mod(interval+x*.39,28.);
-   float shade=(1.-smoothstep(.24,1.62,abs(slant-8.28)))*span;
-   base*=1.-.4*shoulder-.27*shade-.34*tunnel;
+   float rib=1.-smoothstep(.35,1.35,abs(mod(depth+x*.23,16.)-8.));
+   float shade=bridge*rib*.26+vSector.z*.52;
+   base*=1.-.4*shoulder-shade-.42*tunnel;
+   // Expansion joints, amber studs and rumble strips give speed cues.
+   float joint=abs(mod(depth+.05,24.)-12.);
+   base*=1.-bridge*stripe(joint,.087)*.64;
+   float nearby=1.-smoothstep(24.,78.,z);
+   float studs=stripe(abs(x)-7.3,.055)*stripe(abs(mod(depth,4.)-2.),.105);
+   base+=vec3(1.1,.81,.31)*studs*nearby;
+   float rumble=stripe(abs(x)-7.6,.14)*smoothstep(.29,.52,abs(mod(depth,4.)-2.));
+   base=mix(base,vec3(.59,.56,.5),rumble*.55*nearby);
+   float glow=.5+.5*cos(.785398*(depth-4.));
+   float pool=exp(-.195*pow(abs(abs(x)-5.15),2.));
+   base+=tunnel*vec3(.069,.088,.113)*(.28+.72*glow)*(.39+.61*pool);
+   base+=tunnel*mix(edgeL,edgeR,step(0.,x))*exp(-abs(abs(x)-6.61)*1.31)*.31;
    base+=vec3(.13,.141,.15)*dusk*(1.-tunnel)*pow(clamp(1.-abs(x-1.8)/9.,0.,1.),5.)*smoothstep(6.,52.,z);
    if(stage>=3.&&rain>.1){
      vec2 screen=gl_FragCoord.xy/res;
@@ -79,7 +93,7 @@ const groundFragment=`
      reflection+=texture2D(mirrored,p-vec2(.0004,.005)).rgb;
      float wet=clamp(.151+.156*n.y+.118*polished+.22*smoothstep(-2.,19.,z)-broad*1.38,.034,.47);
      wet*=mix(.64+.36*noise,1.,smoothstep(4.,31.,z));
-     base+=reflection*wet/3.;
+     base+=reflection*wet*(1.-tunnel*.58)/3.;
      float streak=exp(-abs(abs(x-player)-.59)*4.)*smoothstep(-6.,2.,z)*step(z,-1.);
      base+=vec3(.39,.002,.025)*streak*(.52+n.x)*beam;
    }
@@ -87,7 +101,7 @@ const groundFragment=`
    float focus=exp(-beamx*beamx)*smoothstep(.8,4.5,z)*(1.-smoothstep(6.,28.,z));
    base+=vec3(.22,.34,.435)*focus*(.61+n.y*.59)*(1.-light);
    base+=(edgeL*exp(-.92*abs(x+7.9))+edgeR*exp(-.92*abs(x-7.9)))*(1.-light);
-   gl_FragColor=vec4(mix(base,mist,smoothstep(41.,174.,z)),1.);
+   gl_FragColor=vec4(mix(base,mist,smoothstep(horizonM*.32,horizonM,z)),1.);
  }`;
 const quadVert=`
  varying vec2 vUv;
@@ -109,6 +123,8 @@ const filmFrag=`
  uniform sampler2D picture,bright;
  uniform vec2 px;
  uniform float stage,daylight,edgeAA;
+ uniform vec2 focus;
+ uniform float rush;
  varying vec2 vUv;
  void main(){
    vec3 c=texture2D(picture,vUv).rgb;
@@ -134,6 +150,17 @@ const filmFrag=`
        if(stage>=6.)halo+=texture2D(bright,vUv+offset*10.).rgb*.51;
      }
      c+=halo*mix(.015,.004,daylight);
+   }
+   // Peripheral shutter. Keep the car, road ahead and HUD sharp.
+   if(stage>=4.&&rush>.02){
+     vec2 ray=vUv-focus;
+     float mask=smoothstep(.205,.48,abs(vUv.x-.5));
+     if(mask>.002){
+       vec2 d=ray*mask*rush*.029;
+       vec3 trail=texture2D(picture,vUv-d).rgb+texture2D(picture,vUv-2.*d).rgb;
+       c=mix(c,trail*.5,.58*mask*min(1.,rush*2.));
+       c+=vec3(.003,.021,.033)*mask*rush;
+     }
    }
    // Shoulder roll-off retains the hue of sunlit paint and yellow lamps.
    c=clamp(c,0.,3.);
@@ -242,12 +269,12 @@ export class Metro {
     const res=this.res=new T.Vector2(1,1),px=this.px=new T.Vector2(1,1);
     const pass=(shader,uniforms)=>new T.ShaderMaterial({vertexShader:quadVert,fragmentShader:shader,uniforms,depthTest:false,depthWrite:false});
     this.lens=pass(brightFrag,{src:uniform(full.texture),px:uniform(px)});
-    this.grade=pass(filmFrag,{picture:uniform(full.texture),bright:uniform(bright.texture),stage:uniform(6),daylight:uniform(0),px:uniform(px),edgeAA:uniform(0)});
+    this.grade=pass(filmFrag,{picture:uniform(full.texture),bright:uniform(bright.texture),stage:uniform(6),daylight:uniform(0),px:uniform(px),edgeAA:uniform(0),focus:uniform(new T.Vector2()),rush:uniform(0)});
     this.quad=new T.Mesh(new T.PlaneGeometry(2,2),this.grade);
     this.quad.frustumCulled=false;
     this.flatCam=new T.Camera();
     const asphalt=bitumen(),uv=this.roadU={res:uniform(res),stage:uniform(6),distanceM:uniform(0),player:uniform(0),beam:uniform(1),
-      daylight:uniform(0),rain:uniform(1),dusk:uniform(0),structures:uniform(new T.Vector4()),
+      daylight:uniform(0),rain:uniform(1),dusk:uniform(0),horizonM:uniform(175),
       asphalt:uniform(tex(asphalt.map)),normalTex:uniform(tex(asphalt.normal,false)),mirrored:uniform(wet.texture),
       roadBase:uniform(new T.Vector3(...this.palette.roadBase)),edgeL:uniform(new T.Vector3(...this.palette.edgeL)),
       edgeR:uniform(new T.Vector3(...this.palette.edgeR)),mist:uniform(new T.Vector3(...this.palette.mist))};
@@ -257,6 +284,9 @@ export class Metro {
     ground.rotateX(-Math.PI/2);ground.translate(0,0,-96);
     this.road=new T.Mesh(ground,mat);this.road.frustumCulled=false;scene.add(this.road);
     this.pos=ground.attributes.position;
+    this.pos.setUsage(T.DynamicDrawUsage);
+    this.sectors=new T.BufferAttribute(new Float32Array(this.pos.count*3),3).setUsage(T.DynamicDrawUsage);
+    ground.setAttribute('sector',this.sectors);
     this.meshes=[];
     const cube=new T.BoxGeometry(1,1,1),flat=new T.PlaneGeometry(1,1);
     const basic=opt=>new T.MeshBasicMaterial({side:T.DoubleSide,...opt});
@@ -311,13 +341,30 @@ export class Metro {
     // GPU textures lazily, including amber on the first impact.
     const sparkMap=tex(spark);
     const flare=(color,count)=>batch(flat,basic({map:sparkMap,color,depthWrite:false,transparent:true,blending:T.AdditiveBlending}),count);
+    // Tapered exhaust with a hotter core and reflected spill on the road.
+    this.flame=batch(new T.ConeGeometry(.129,1,12,4,true).rotateX(Math.PI*.5),new T.ShaderMaterial({
+      transparent:true,blending:T.AdditiveBlending,side:T.DoubleSide,depthWrite:false,
+      vertexShader:`varying vec2 vUv;
+        void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);}`,
+      fragmentShader:`varying vec2 vUv;
+        void main(){
+          float q=clamp(vUv.y,0.,1.);
+          float core=1.-smoothstep(.14,.61,q);
+          float taper=(1.-q)*(.8+.2*sin(31.416*vUv.x+q*6.))*smoothstep(0.,.15,q);
+          gl_FragColor=vec4(mix(vec3(.028,.22,1.),vec3(.28,.86,1.),core),taper*.74);
+        }`
+    }),4);
+    this.spill=batch(new T.PlaneGeometry(1,1).rotateX(-Math.PI/2),basic({
+      map:sparkMap,color:0x12a4ff,transparent:true,blending:T.AdditiveBlending,opacity:.37,depthWrite:false
+    }),4);
+    this.emitter=new T.Vector3();
     this.tail=flare(0xff1434,4);this.tail.material.opacity=.117;
     this.red=flare(0xff083d,76);this.white=flare(0xe7f5ff,48);this.blue=flare(0x168bff,32);this.jet=flare(0x14eaff,16);this.amber=flare(0xffbc62,74);
     const shade=batch(new T.PlaneGeometry(1,1).rotateX(-Math.PI/2),basic({map:sparkMap,color:0x000000,transparent:true,depthWrite:false}),64);
     this.shade=shade;
     const shape=pad(128,256),sc=shape.getContext('2d');
-    sc.fillStyle='#ffffff';sc.shadowColor='#ffffff';sc.shadowBlur=14;
-    sc.beginPath();sc.roundRect(19,18,90,220,17);sc.fill();
+    sc.fillStyle='#ffffff';sc.shadowColor='#ffffff';sc.shadowBlur=23;
+    sc.beginPath();sc.roundRect(27,29,74,198,29);sc.fill();
     this.contact=batch(new T.PlaneGeometry(1,1).rotateX(-Math.PI/2),basic({map:tex(shape),transparent:true,depthWrite:false,color:0x03050b,opacity:.84}),32);
     const sun=this.sun=new T.DirectionalLight(0xfff2d6,2.36);sun.position.set(4,9,4);scene.add(sun);
     scene.add(this.hemisphere=new T.HemisphereLight(0xfffbff,0x718acb,1.7));
@@ -339,7 +386,11 @@ export class Metro {
     // Build the compact patrol mesh before the chase. Other traffic meshes
     // still stream in on sight. Submit each collision-specific batch once
     // during the countdown to upload instancing buffers/material programs.
-    this.impactBatches=[...this.fleet(5),this.amber,this.blue,this.red,this.tail,this.jet,this.white,...this.curveSigns,this.curvePosts,this.skidMarks];
+    this.impactBatches=[...this.fleet(5),this.amber,this.blue,this.red,this.tail,this.jet,this.flame,this.spill,this.white,...this.curveSigns,this.curvePosts,this.skidMarks];
+    // Contact shadows, screen-like overlays and asphalt decals should never
+    // be drawn a second time in the wet-road reflection.
+    this.groundOnly=[this.district.deck,this.shade,this.contact,this.skidMarks,
+      this.district.dark,this.spill,this.shaft,this.coins,this.cells,this.curvePosts];
     this.impactReady=false;
     try{renderer.initTexture?.(sparkMap)}catch{}
   }
@@ -367,9 +418,31 @@ export class Metro {
     }
     this.opponentSignature=signature;
   }
-  rollWheels(car,distance){
-    for(const part of car.children){const w=part.userData.wheel;if(!w)continue;
-      const roll=wheelTransform(w,distance);part.rotation.x=roll.angle;part.position.set(0,roll.y,roll.z);
+  rollWheels(car,distance,motion){
+    // Material groups of each front wheel share the same centre. Cache
+    // that pivot on the race mesh. Never modify positions or normals.
+    for(const part of car.children){
+      const w=part.userData.wheel;if(!w)continue;
+      const travel=motion?distance+motion.wheelTravel-w.side*motion.cornerTravel+(w.z>0?motion.rearSlip:0):distance;
+      const roll=wheelTransform(w,travel);
+      if(!motion||w.z>=0){
+        part.rotation.set(roll.angle,0,0,'YXZ');part.position.set(0,roll.y,roll.z);continue;
+      }
+      if(part.userData.axleX===undefined){
+        let min=Infinity,max=-Infinity;
+        for(const m of car.children){
+          const wheel=m.userData.wheel;
+          if(wheel?.side!==w.side||wheel.z!==w.z)continue;
+          if(!m.geometry.boundingBox)m.geometry.computeBoundingBox();
+          min=Math.min(min,m.geometry.boundingBox.min.x);max=Math.max(max,m.geometry.boundingBox.max.x);
+        }
+        part.userData.axleX=(min+max)*.5;
+      }
+      const x=part.userData.axleX,steer=motion.steer*(1-w.side*motion.steer*.18);
+      const c=Math.cos(steer),s=Math.sin(steer);
+      // Translation P - Ry(steer) Rx(roll) P keeps the hub stationary.
+      part.rotation.set(roll.angle,steer,0,'YXZ');
+      part.position.set(x*(1-c)-s*(w.z-roll.z),roll.y,w.z+s*x-c*(w.z-roll.z));
     }
   }
   selectPalette(route,condition){
@@ -401,8 +474,6 @@ export class Metro {
     u.mist.value.fromArray(this.s.fog.color.toArray());
     u.daylight.value=this.grade.uniforms.daylight.value=p.night?0:1;
     u.rain.value=p.wet?1:0;u.dusk.value=p.dusk?1:0;
-    const [type,period,length,offset]=structures(route);
-    u.structures.value.set(offset,period,length,type==='tunnel'?1:0);
     this.district.configure(p);
     this.palette=p;
   }
@@ -427,17 +498,36 @@ export class Metro {
     cam.updateProjectionMatrix();cam.projectionMatrix.elements[9]=hy*2/h-1;
     ref.copy(cam);ref.position.y=-lift;ref.rotation.x=-camPitch;ref.rotation.z=-camRoll;ref.projectionMatrix.elements[9]*=-1;
     const viewHeight=hy/h;
+    this.grade.uniforms.focus.value.set(.5+camYaw*f/w,1-viewHeight-camPitch*f/h);
+    this.grade.uniforms.rush.value=g.cameraCalm?0:limit((g.speed-34)/55,0,.45)+.78*(g.cameraBoost||0)+.26*(g.motion?.near||0);
     this.sky.repeat.set(Math.min(.97,w/h*.39),1/viewHeight);
     this.sky.offset.set((1-this.sky.repeat.x)*(.5+Math.sin(derivative(d,g.route))*.35),1-1/viewHeight);
     this.sky.center.set(0,0);this.sky.rotation=-camRoll*.35;
     const u=this.roadU;u.stage.value=this.grade.uniforms.stage.value=stage;
     u.player.value=g.x;u.distanceM.value=d;u.beam.value=brake?2:1;
+    // Fog reaches full coverage before the end of the visible corridor.
+    const pace=limit(g.cameraSpeed/75,0,1);
+    this.viewRange=limit((stage<3?131:stage<5?159:185)+pace*14-(g.rangeCut||0),118,199);
+    this.s.fog.far=u.horizonM.value=this.viewRange*(this.palette.wet?.83:.954);
+    this.s.fog.near=this.s.fog.far*(this.palette.wet?.24:.37);
     const path=pathAt(g.route,d);
+    const zones=spansBetween(g.route,d-32,d+216);
     for(let i=0;i<this.pos.count;i+=2){
       const z=-this.pos.getZ(i),x=path.x(z),y=path.y(z);
       this.pos.setXY(i,x-8,y);this.pos.setXY(i+1,x+8,y);
+      let tunnel=0,bridge=0,overpass=0;
+      for(const zone of zones){
+        const a=z+d-zone.start,b=zone.finish-d-z;
+        if(a< -4||b< -4)continue;
+        if(zone.type==='tunnel')tunnel=limit((Math.min(a,b)+4)*.125,0,1);
+        else if(zone.type==='bridge')bridge=limit((Math.min(a,b)+2)*.25,0,1);
+        else if(zone.type==='gallery')overpass=limit((1.5-Math.abs((a+4)%8-4))*.52,0,1);
+        else if(a>0&&b>0)overpass=limit((6.5-Math.abs((a+6)%28-14))*.51,0,1);
+      }
+      this.sectors.setXYZ(i,tunnel,bridge,overpass);
+      this.sectors.setXYZ(i+1,tunnel,bridge,overpass);
     }
-    this.pos.needsUpdate=true;
+    this.pos.needsUpdate=this.sectors.needsUpdate=true;
     for(const m of this.meshes)m.count=0;
     const a=this.dummy,wm=this.wheelMatrix;
     function put(m,x,y,z,width,height,length=1,yaw=0,pitch=0,distance=0){
@@ -447,46 +537,45 @@ export class Metro {
       if(m.userData.wheel){const roll=wheelTransform(m.userData.wheel,distance);wm.makeRotationX(roll.angle).setPosition(0,roll.y,roll.z);a.matrix.multiply(wm)}
       m.setMatrixAt(m.count++,a.matrix);
     }
-    this.district.draw(this,g,stage,path,put);
+    this.district.draw(this,g,stage,path,put,zones);
     // Preview bends on the outside shoulder with a small repeated row of
     // reflective chevrons. They are scenery, never obstacles.
     const first=Math.floor((d+9)/15)*15;
-    for(let station=first;station<d+150;station+=15){
+    for(let station=first;station<d+Math.min(151,this.viewRange);station+=15){
       const z=station-d,dir=curveWarning(station,g.route);
       if(!dir||z<1||landmarkAt(g.route,station)==='tunnel')continue;
       const x=-dir*8.15,yaw=path.yaw(z);
       put(this.curveSigns[dir<0?0:1],x,1.45,z,1.32,.73,1,yaw,path.pitch(z));
       put(this.curvePosts,x,.66,z,.09,1.3,.09,yaw,path.pitch(z));
     }
-    if(stage>=2)for(const mark of g.skids||[]){
-      const z=mark.d-d;if(z>1||z< -back+.35)continue;
-      const yaw=path.yaw(z)+mark.yaw*.65;
-      for(const side of [-1,1])put(this.skidMarks,mark.x+side*.72,.027,z,.15,1,mark.length,yaw,path.pitch(z));
-    }
+    if(stage>=2)tyreTracks(g,back,(x,z,x1,z1)=>{
+      const mid=(z+z1)*.5,dx=x1+path.x(z1)-x-path.x(z),dz=z1-z;
+      put(this.skidMarks,(x+x1)*.5,.032,mid,.158,1,Math.hypot(dx,dz)+.035,-Math.atan2(dx,dz),path.pitch(mid));
+    });
     this.spec.distanceM.value=g.d;this.spec.focusX.value=g.x;
-    this.spec.illum.value=this.sun.intensity<.6?.66:this.palette.night?.82:1.17;
+    this.spec.illum.value=(this.palette.night?.87:1.17)*(1-this.cover*.23);
     this.r.shadowMap.enabled=stage>=5&&!this.palette.night;
     this.receiver.visible=stage>=5&&!this.palette.night&&this.sun.intensity>1;
     this.sun.shadow.needsUpdate=this.receiver.visible;
     this.sun.shadow.intensity=this.receiver.visible?1:0;
     for(const obj of g.cells){
-      const z=obj.z-d;if(obj.taken||z<0||z>152)continue;
+      const z=obj.z-d;if(obj.taken||z<0||z>Math.min(152,this.viewRange))continue;
       put(this.cells,obj.x,1.36+.14*Math.sin(g.time*4),z,2.5,2.5)
     }
     for(const obj of g.coins||[]){
-      const z=obj.z-d;if(obj.taken||z< -2||z>155)continue;
+      const z=obj.z-d;if(obj.taken||z< -2||z>Math.min(155,this.viewRange))continue;
       const spin=.24+.76*Math.abs(Math.cos(g.time*5.2+obj.z*.035));
       put(this.coins,obj.x,1.03+.09*Math.sin(g.time*4+obj.z),z,1.72*spin,1.72);
     }
     if(g.remaining<166)put(this.finish,0,5.3,g.remaining,16,2);
     for(const obj of g.cars){
-      const z=obj.z-d;if(z< -5||z>159)continue;
+      const z=obj.z-d;if(z< -5||z>159||z>this.viewRange)continue;
       const incoming=obj.flow===-1;
        const yaw=path.yaw(z)+(obj.spin||0)+(incoming?Math.PI:0),index=obj.type===6?5:limit(Number(obj.type)||0,0,4);for(const mesh of this.fleet(index))put(mesh,obj.x,0,z,1,1,1,yaw,path.pitch(z),incoming?-obj.z:obj.z);
       if((obj.wreck||obj.hit)&&Math.sin(g.time*7)>-.15){
         for(const s of [-1,1])put(this.amber,obj.x+s*.9,.76,z-1.6,1.22,.7);
       }
-      put(this.contact,obj.x,.022,z,2.79,1,5.01,yaw,path.pitch(z));
+      if(z<this.viewRange*.56)put(this.contact,obj.x,.022,z,2.79,1,5.01,yaw,path.pitch(z));
       if(stage>=3&&incoming)for(const s of [-1,1])put(this.white,obj.x+s*.63,.7,z-2.25,1.65,.73);
        else if(stage>=4&&this.palette.night)for(const s of [-1,1])put(this.red,obj.x+s*.55,.65,z-2.25,1.07,.52)
     }
@@ -516,21 +605,42 @@ export class Metro {
     }
     this.pbr.glass.uniforms.alpha.value=this.detail>=4?.59+.123*(g.tuningVisuals?.tint||0):1;
     this.hero.position.set(g.x,g.chassisLift||0,0);
-    this.hero.rotation.set(g.chassisPitch||0,turn,-g.vel*.002-(g.slip||0)*.033+(g.impactSide||1)*Math.sin(g.impact*13)*g.impact*.05,'YXZ');
+    this.hero.rotation.set(g.chassisPitch||0,turn,-g.vel*.002-(g.slip||0)*.033-(g.motion?.lateral||0)*.012+(g.impactSide||1)*Math.sin(g.impact*13)*g.impact*.05,'YXZ');
     for(const m of this.hero.children)m.material=stage>=2?this.pbr[m.userData.key]:this.pbr.flat;
-    this.rollWheels(this.hero,d);
+    this.rollWheels(this.hero,d,g.motion);
     put(this.contact,g.x,.019,0,2.73,1,Math.max(4.26,(this.mounts?.z||2.22)*2.24),turn);
     put(this.shade,g.x,.021,0,4.24,1,7.42);put(this.shade,g.x,.023,-.38,3.39,1,6.45);
-    this.tail.material.opacity=brake?.36:.088;
+    this.tail.material.opacity=brake?.43:.108;
+    this.hero.updateMatrix();
+    const jet=g.motion?.jet??Number(g.boost);
+    const rear=this.mounts||{x:.58,h:.69,z:2.2,jetX:.28,jetY:.29};
+    // Cache the flame origins separately from vehicle selection and loading.
+    if(this.exhaustCar!==this.carId){
+      this.exhaustCar=this.carId;
+      this.drawMounts=rearLayout(this.carId);
+    }
+    const nozzles=this.drawMounts||rear;
+    const anchor=this.emitter,redHeight=Math.max(rear.h,nozzles.h*.92);
     for(const s of [-1,1]){
-      const a=this.mounts;
-      const x=g.x+s*(a?.x??.59)+turn*(a?.z??2.18);
-      if(stage>=4&&(brake||this.palette.night))put(this.tail,x,a?.h??.69,-(a?.z??2.36)-.117,brake?.83:.58,brake?.33:.19);
-      if(g.boost&&(!a?.one||s===1)){
-        const nozzle=a?x+s*(a.jetX-a.x):x-s*.34,y=(a?.jetY??.29)+(g.chassisLift||0),z=a?-a.z-.08:-2.44;
-        const flame=.72+.25*Math.sin(g.time*32+s*.7);
-        put(this.jet,nozzle,y,z,.90*flame,1.12*flame);
-        if(stage>=3)put(this.white,nozzle,y+.04,z-.16,.26,.42*flame);
+      if(stage>=3&&(brake||this.palette.night||this.cover>.4)){
+        // Transform the local point by the car matrix only once.
+        anchor.set(s*rear.x,redHeight,rear.z+.053).applyMatrix4(this.hero.matrix);
+        const z=-anchor.z;
+        put(this.tail,anchor.x-path.x(z),anchor.y-path.y(z),z,brake?.51:.39,brake?.24:.16,1,turn);
+      }
+      if(jet>.044&&(!nozzles.one||s===1)){
+        const pulse=.93+.075*Math.sin(g.time*34+s*.7)+.043*Math.cos(g.time*47);
+        const length=jet*(1.1+.35*limit(g.speed/66,0,1))*pulse;
+        const radius=(.77+.26*jet)*pulse*Math.min(1,jet*4);
+        anchor.set(s*nozzles.jetX,Math.max(.21,nozzles.jetY),rear.z+.095).applyMatrix4(this.hero.matrix);
+        const x=anchor.x,y=anchor.y,z=-anchor.z,dx=Math.sin(turn)*length,dz=Math.cos(turn)*length;
+        put(this.jet,x-path.x(z),y-path.y(z),z,.41*radius,.32*radius,1,turn);
+        const mid=z-dz*.50;
+        put(this.flame,x+dx*.5-path.x(mid),y-path.y(mid),mid,radius,radius,length,turn);
+        if(stage>=3){
+          put(this.white,x-path.x(z),y-path.y(z),z-.018,.15*radius,.13*radius);
+          put(this.spill,x+dx*.56-path.x(mid),.039,mid,1.19*radius,1,length*1.84,turn,path.pitch(mid));
+        }
       }
       this.rim[s<0?0:1].position.set(g.x+s*2.8,1.8,Math.sin(g.d*.12)*3);
     }
@@ -560,9 +670,12 @@ export class Metro {
     }
     const r=this.r;
     if(stage>=3&&this.palette.wet){
-      this.district.deck.visible=this.road.visible=this.shade.visible=false;
+      this.road.visible=this.receiver.visible=false;
+      for(const mesh of this.groundOnly)mesh.visible=false;
       r.setRenderTarget(this.wet);r.render(this.s,ref);
-      this.district.deck.visible=this.district.deck.count>0;this.road.visible=this.shade.visible=true;
+      for(const mesh of this.groundOnly)mesh.visible=mesh.count>0;
+      this.receiver.visible=this.sun.shadow.intensity>0;
+      this.road.visible=true;
     }
     r.setRenderTarget(this.full);r.render(this.s,cam);
     if(stage>=4){

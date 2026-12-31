@@ -1,8 +1,8 @@
 import {finishKey,rearLayout} from './coachwork.js?v=53';
 import {drawCredit} from './credit.js?v=53';
 import {pad,vehicle,rasterCar,visualKey} from './race-model.js?v=53';
-import {neon,haze,glassTower,signTile,bitumen,panorama,cameraSpec,curveChevron} from './city.js?v=53';
-import {pathAt,limit,curveWarning,landmarkAt} from './sim.js?v=53';
+import {neon,haze,glassTower,signTile,bitumen,panorama,cameraSpec,tyreTracks,curveChevron} from './city.js?v=53r1';
+import {pathAt,limit,curveWarning,landmarkAt} from './sim.js?v=53r1';
 import {getCar} from './car-catalog.js?v=53';
 import {paletteFor,lighting} from './map-palette.js?v=53';
 import {importedMeshReady,importedRearLayout} from './imported-vehicle.js?v=53';
@@ -95,7 +95,8 @@ export class Lite {
         const x=10.65*s,xa=X(z,x),xb=X(z+16,x),co=palette.neon[i];
         if((s<0&&xb<0&&xa<0)||(s>0&&xb>w&&xa>w))continue;
         const face=this.buildings[i],land=palette.landscape;
-        const built=land==='desert'?Math.abs(code)%3===0:(land==='mountain'||land==='polar'||land==='bridge')?Math.abs(code)%2===0:true;
+        const section=landmarkAt(g.route,n*17);
+        const built=section!=='bridge'&&section!=='tunnel'&&(land==='desert'?Math.abs(code)%3===0:(land==='mountain'||land==='polar'||land==='bridge')?Math.abs(code)%2===0:true);
         c.globalAlpha=limit(1.16-z/192,.12,1);
         if(built){
         c.drawImage(face,xa-(s<0?13*k:0),Y(z,H),13*k,H*k);
@@ -129,7 +130,7 @@ export class Lite {
       }
     }
     haze(c,X(120),hy,w*.3,h*.16,palette.glow,.46);
-    if(stage>=3){
+    if(stage>=3&&palette.wet){
       const m=this.mirror;m.getContext('2d').drawImage(c.canvas,0,0,w,hy,0,0,512,256);
       c.globalAlpha=.5;
       for(let y=0;y<hy;y+=4){
@@ -145,6 +146,48 @@ export class Lite {
         c.drawImage(this.ground,0,((d+z+50)*46)%480,512,6,0,y,w,6)
       }
       c.globalAlpha=1;
+    }
+    // Draw the same crossings after losing the WebGL context.
+    const beam=(a,x,y,b,xx,yy,size,ink)=>{
+      c.strokeStyle=ink;c.lineWidth=Math.max(.8,K((a+b)*.5)*size);
+      c.beginPath();c.moveTo(X(a,x),Y(a,y));c.lineTo(X(b,xx),Y(b,yy));c.stroke();
+    };
+    for(let j=22;j>=0;j--){
+      const n=Math.floor(d/8)+j,z=n*8-d,e=z+8,a=Math.max(z,-back+1);
+      const type=landmarkAt(g.route,n*8+4);
+      if(type==='tunnel'){
+        const wall=palette.night?'#273044':'#3c424e';
+        strip(a,e,-11,22,'#1a2232',6.92);
+        strip(a,e,-8,16,'#090f2261');
+        for(const s of [-1,1]){
+          const x=s*8.31;
+          poly(X(a,x),Y(a),X(e,x),Y(e),X(e,x),Y(e,7.1),X(a,x),Y(a,7.1),wall);
+          beam(a,x,1.65,e,x,1.65,.11,palette.neon[1]);
+          beam(a,x,0,a,x,7,.31,'#121e2c');
+          beam(a,x,4.99,a,s*6.54,6.9,.28,'#526479');
+          beam(a,5.34*s,6.85,e-.42,5.34*s,6.85,.19,palette.light);
+        }
+        if(landmarkAt(g.route,n*8-1)!=='tunnel'){
+          beam(a,-10,7.68,a,10,7.68,1.88,palette.rail);
+          beam(a,-8.42,6.6,a,8.42,6.6,.19,palette.neon[0]);
+        }
+      }else if(type==='bridge'&&n%10===3){
+        for(const s of [-1,1]){
+          beam(a,s*8.77,.24,a,s*8.77,24,1.15,palette.rail);
+          for(let i=1;i<5;i++)beam(a,s*8.77,22-i*.9,a+i*6,s*8,.86,.13,palette.light);
+        }
+        beam(a,-9,11.5,a,9,11.5,.76,palette.rail);
+        beam(a,-9,21.1,a,9,21.1,1.31,palette.rail);
+      }else if(type==='gallery'){
+        for(const s of [-1,1]){
+          beam(a,s*9,0,a,s*7,8,.55,palette.rail);
+          beam(a,s*7,8,a,0,9,.2,palette.neon[0]);
+        }
+      }else if((type==='viaduct'||type==='flyover')&&n%4===1){
+        beam(a,-34,8.4,a,34,8.4,1.68,palette.rail);
+        for(const s of [-1,1])beam(a,s*9.34,0,a,s*9.34,8,1.49,palette.rail);
+        beam(a,-11,7.34,a,11,7.34,.096,palette.light);
+      }
     }
     for(let j=39;j>=0;j--){
       const n=Math.floor(d/5)+j,z=n*5-d,e=z+5,a=Math.max(z,-back+1);
@@ -167,11 +210,9 @@ export class Lite {
       c.fillStyle='#263441';c.fillRect(sx-Math.max(.7,k*.044),Y(z,1.3),Math.max(1,k*.09),1.3*k);
       c.drawImage(this.curveSigns[dir<0?0:1],sx-k*.66,sy-k*.365,k*1.32,k*.73);
     }
-    if(stage>=2)for(const mark of g.skids||[]){
-      const z=mark.d-d;if(z>1||z< -back+.45)continue;
-      const end=z+mark.length*.8;
-      for(const side of [-1,1])strip(z,end,mark.x+side*.72,.145,'#12182188',.032);
-    }
+    if(stage>=2)tyreTracks(g,back,(x,z,x1,z1)=>{
+      poly(X(z,x-.08),Y(z,.03),X(z,x+.08),Y(z,.03),X(z1,x1+.08),Y(z1,.03),X(z1,x1-.08),Y(z1,.03),'#12182188');
+    });
     const fin=g.remaining;
     if(fin<160){
       for(let i=-8;i<8;i++)for(let j=0;j<2;j++)strip(fin+j,fin+j+1,i,1,(i+j)%2?'#eef3ff':'#161d32');
@@ -184,7 +225,7 @@ export class Lite {
       if(!img||z<=-back+2.9||z>175)return;
       const scale=K(z),cx=X(z,x),base=Y(z-1.73,hero?g.chassisLift||0:0),u=scale*(hero?3.54:3.07),v=u*.69;
       if(cx< -u||cx>w+u)return;
-      if(stage>=3){
+      if(stage>=3&&palette.wet){
         c.save();c.globalAlpha=.33;c.translate(cx,base);c.scale(1,-1);
         c.drawImage(img,-u/2,-v*.816,u,v);c.restore()
       }
@@ -236,6 +277,6 @@ export class Lite {
         haze(c,cx+u*.29,cy,u*.7,u*.35,'#168bff',flash?.98:.35);
       }
     }
-    car(g.x,0,this.poses[pose][phaseIndex(d)],true);
+    car(g.x,0,this.poses[pose][phaseIndex(d+(g.motion?.wheelTravel||0)+(g.motion?.rearSlip||0))],true);
   }
 }

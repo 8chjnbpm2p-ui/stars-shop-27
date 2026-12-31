@@ -1,6 +1,6 @@
 import * as T from '../../game2/three.module.js';
 import {pad,tex} from './race-model.js?v=53';
-import {randomSource,landmarkAt,structures} from './sim.js?v=53';
+import {randomSource,landmarkAt,spansBetween} from './sim.js?v=53r1';
 
 // Vertex-coloured tree crowns. A single indexed draw batch per species, with
 // independently bent branches, fronds, sunlit faces and bark in the same mesh.
@@ -173,6 +173,19 @@ function directionBoard(location,labels){
   }
   return board;
 }
+function railTile(){
+  const tile=pad(256,64),c=tile.getContext('2d');
+  c.fillStyle='#a1b6c0';c.fillRect(0,0,256,64);
+  c.fillStyle='#162c40';c.fillRect(0,8,256,33);
+  c.fillStyle='#0d3341';c.fillRect(0,55,256,9);
+  c.fillStyle='#59e3ea';c.fillRect(0,47,256,4);
+  for(let i=0;i<8;i++){
+    c.fillStyle=i%3?'#ffe8a4':'#cfeef2';c.fillRect(i*32+3,11,26,24);
+    c.fillStyle='#393643';c.fillRect(i*32+6,30,16,5);
+  }
+  return tex(tile);
+}
+
 function water(){
   const a=pad(256,256),c=a.getContext('2d'),r=randomSource(615);
   c.fillStyle='#287c99';c.fillRect(0,0,256,256);
@@ -185,12 +198,14 @@ function water(){
 export class District{
   constructor(batch,cube,flat){
     const base=(color,n)=>batch(cube,new T.MeshLambertMaterial({color,side:T.DoubleSide}),n);
-    this.masonry=base(0xafb6bc,250);
-    this.steel=base(0x425563,290);
+    this.masonry=base(0xafb6bc,312);
+    this.steel=base(0x425563,352);
     this.arch=base(0xd55239,126);
     this.cable=base(0xcbd4d9,168);
     this.green=base(0x6d8d55,96);
     this.tunnel=base(0x3b4347,190);
+    this.ribbon=batch(cube,new T.MeshBasicMaterial({color:0xe7fbff}),172);
+    this.transit=batch(cube,new T.MeshBasicMaterial({map:railTile()}),18);
     this.deck=base(0x697680,40);
     this.trees=[0,1,2].map(i=>i===1?
       batch(palmTree(),new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}),64):
@@ -230,42 +245,68 @@ export class District{
     dummy.scale.set(w,b.length(),h);dummy.quaternion.setFromUnitVectors(this.up,b.normalize());
     dummy.updateMatrix();m.setMatrixAt(m.count++,dummy.matrix);
   }
-  draw(scene,g,stage,path,put){
+  // Shear along the chord, so wide slabs stay parallel to the asphalt
+  // on steep compound bends. Rotating a box in place exposes its corners.
+  slab(mesh,x,y,z,width,height,length=8){
+    if(mesh.count>=mesh.instanceMatrix.count)return;
+    const a=z-length/2,b=z+length/2,p=this.path;
+    const ax=p.x(a),ay=p.y(a),bx=p.x(b),by=p.y(b);
+    this.dummy.matrix.set(width,0,ax-bx,x+(ax+bx)*.5,
+      0,height,ay-by,y+(ay+by)*.5, 0,0,length+.03,-z, 0,0,0,1);
+    mesh.setMatrixAt(mesh.count++,this.dummy.matrix);
+  }
+  draw(scene,g,stage,path,put,zones){
     this.path=path;
     const p=scene.palette,d=g.d,route=g.route,loc=route.location,day=!p.night;
     const tokyo=loc==='tokyo',alps=loc==='alps'||loc==='polar',coast=loc==='coast',city=tokyo||loc==='nyc',la=loc==='la',dubai=loc==='dubai',port=loc==='port';
-    const range=stage<3?127:stage<5?163:199;
-    const [kind,period,length,start]=structures(route);
-    const current=Math.floor((d-start)/period);
+    const range=scene.viewRange;
+    const spans=zones??spansBetween(route,d-32,d+range+15);
+    const detailRange=range*(stage>=5?.71:.58);
     const sun=scene.sun,lamps=scene.lights;
-    const tunnel=landmarkAt(route,d)==='tunnel';
-    sun.intensity=tunnel?.46:p.power;
-    scene.hemisphere.intensity=tunnel?.72:p.ambient;
+    // Blend daylight at portals instead of switching it in a single frame.
+    let cover=0;
+    for(const {type,start,finish} of spans)if(type==='tunnel'){
+      cover=Math.max(cover,Math.min(1,(d-start+6)/15,(finish-d+5)/15));
+    }
+    sun.intensity=p.power+(.47-p.power)*cover;
+    scene.hemisphere.intensity=p.ambient+(.85-p.ambient)*cover;
+    scene.cover=cover;
+    this.ribbon.material.color.set(loc==='polar'?0x82e6ff:tokyo?0xff6a99:loc==='nyc'?0xffcc74:0xb3edff);
     const span=(...args)=>this.span(...args);
     const begin=Math.floor(d/8)-2;
     for(let n=begin;n<begin+Math.ceil(range/8)+3;n++){
-      const z=n*8-d,yaw=path.yaw(z),pitch=path.pitch(z),at=landmarkAt(route,n*8),under=at==='tunnel',bridge=at==='bridge';
+      const z=n*8+4-d,yaw=path.yaw(z),pitch=path.pitch(z),at=landmarkAt(route,n*8+4),under=at==='tunnel',bridge=at==='bridge';
       // Shoulders also hide the road edge at steep grades.
-      put(this.deck,0,-.61,z,18.8,1.12,8.68,yaw,pitch);
+      this.slab(this.deck,0,-.72,z,18.8,1.1);
       if(coast||bridge||port)put(this.water,0,-5.53,z,350,1.4,13.7);
       if(under){
-        put(this.tunnel,0,7.52,z,22,1.13,8.76,yaw,pitch);
+        this.slab(this.tunnel,0,7.52,z,22,1.13);
         for(const s of [-1,1]){
-          put(this.tunnel,9.92*s,3.55,z,2.2,7.4,8.76,yaw,pitch);
-          span(this.masonry,8.28*s,6.03,z-4,8.28*s,6.03,z+4,1.37,1.93);
+          this.slab(this.tunnel,9.92*s,3.55,z,2.2,7.4);
+          this.slab(this.masonry,8.28*s,6.03,z,1.37,1.93);
+          if(z<range*.73&&stage>=3){
+            put(this.steel,8.69*s,3.33,z,.39,6.68,.25);
+            put(this.ribbon,8.42*s,3.25,z-.14,.11,3.66,.13);
+            span(this.steel,s*8.49,4.44,z,s*5.91,6.8,z,.48,.36);
+            if(n%5===2){
+              put(this.steel,8.64*s,1.61,z+1.8,.29,3.2,2.32);
+              put(this.ribbon,8.39*s,3.37,z+1.8,.16,.22,2.36);
+            }
+          }
           span(lamps,5.52*s,6.89,z-3.4,5.52*s,6.89,z+3.4,.135,.19);
-          span(scene.line[1],8.73*s,2,z-4,8.73*s,2,z+4,.11);
+          this.slab(scene.line[1],8.57*s,1.49,z,.11,.12);
+          if(stage>=4)this.slab(this.ribbon,7.64*s,5.12,z,.092,.082);
           if(stage>3)put(scene.amber,5.5*s,6.78,z,2.5,1.16);
         }
       }
       for(const s of [-1,1]){
         const code=Math.abs(n*73+s*59+route.seed);
         if(!under&&!bridge){
-          if(!(s===1&&coast)&&!port)put(this.green,32*s,-4.17,z,48,8.08,9.18,yaw,pitch);
+          if(!(s===1&&coast)&&!port)this.slab(this.green,32*s,-4.24,z,48,8.08);
           if(alps){
             if(s===-1||code%5===1)put(this.stone,s*(17.9+code%3),.76,z,4.81,3.7+code%6,6.6,code);
             if(s===-1)put(this.stone,s*29,5,z-4,12,11+code%13,15,code*.8);
-          }else if(!coast&&!dubai)put(this.masonry,s*12,-.15,z,6.9,.48,8.6,yaw,pitch);
+          }else if(!coast&&!dubai)this.slab(this.masonry,s*12,-.15,z,6.9,.48);
           if(z<range*.83){
             if(alps){
               for(let j=0;j<(stage>=4?2:1);j++){
@@ -288,10 +329,15 @@ export class District{
         if(!alps||under)span(scene.rail,s*8,.32,z-4,s*8,.32,z+4,.55,.72);
         else span(this.steel,s*8,.51,z-4,s*8,.51,z+4,.14,.27);
         span(bridge?this.cable:this.steel,s*7.95,y+.17,z-4,s*7.95,y+.17,z+4,.121);
-        for(const dz of [-4,0])put(this.steel,s*8,(y+.18)*.5,z+dz,.112,y+.2,.113,yaw);
+        if(z<detailRange)for(const dz of [-4,0])put(this.steel,s*8,(y+.18)*.5,z+dz,.112,y+.2,.113,yaw);
         if((city&&p.night)||under)span(scene.line[s>0?1:0],s*7.712,.58,z-4,s*7.712,.58,z+4,.051);
-        put(alps&&n%2===0?scene.line[2]:lamps,s*7.706,y,z-.42,.112,.13,.32,yaw);
-        if(!under&&n%3===0&&(!alps||n%9===0)){
+        if(z<detailRange)put(alps&&n%2===0?scene.line[2]:lamps,s*7.706,y,z-.42,.112,.13,.32,yaw);
+        if(bridge&&stage>=3&&z<range*.78){
+          put(this.steel,s*8.18,.96,z,.17,1.96,.17);
+          this.slab(this.cable,s*8.18,1.63,z,.08,.08);
+          if(n%2===1)put(this.ribbon,s*8.16,1.94,z,.22,.2,.27);
+        }
+        if(!under&&at!=='gallery'&&n%3===0&&(!alps||n%9===0)){
           const pole=s*8.48;
           put(this.steel,pole,3.92,z,.137,7.88,.137);
           span(this.steel,pole,7.66,z,s*6.52,8.24,z,.096);
@@ -300,12 +346,12 @@ export class District{
           if(p.wet&&stage>=5)put(scene.shaft,s*6.405,4.14,z,1.17,1.25);
         }
       }
-      if(!under&&!bridge&&n%24===5){
+      if(!at&&n%24===5){
         for(const s of [-1,1])put(this.steel,s*8.61,3.91,z,.29,7.82,.29);
         put(this.steel,0,7.69,z,17.5,.29,.41);
         put(this.board,-.72,6.51,z-.31,9.19,2.29);
       }
-      if(port&&n%6===2){
+      if(port&&!under&&n%6===2){
         put(this.arch,18,8.21,z,1.68,16.5,2.15);
         put(this.arch,23,16.11,z,21.62,1.35,1.75);
         span(this.cable,14,16.51,z,18,21.12,z,.21);
@@ -342,8 +388,8 @@ export class District{
             put(this.spire,wall,H+7.1,z,8.21,16.5,8.21,yaw);
             put(this.cable,wall,H+19,z,.37,18,.37);
           }
-          if(city&&code%2)for(let j=1;j<5;j++)put(this.masonry,x-s*.42,j*3.84,z,1.27,.24,depth,yaw);
-          if(city||la||dubai){
+          if(city&&code%2&&z<detailRange)for(let j=1;j<5;j++)put(this.masonry,x-s*.42,j*3.84,z,1.27,.24,depth,yaw);
+          if((city||la||dubai)&&z<detailRange){
             put(this.steel,x-s*1.2,4.08,z,2.84,.318,depth-.66,yaw);
             for(const off of [-4.6,4.6])put(this.masonry,x-s*1.81,2.12,z+off,.344,4.13,.4);
           }
@@ -351,43 +397,87 @@ export class District{
         if(city||(!coast&&code%3===1)){
           const width=tokyo?2.35:2.12,h=tokyo?10.15:6.44;
           put(scene.signs[i],x-s*1.3,5.36+h*.5,z-3.77,width,h,1,-s*.43);
-          if(tokyo&&stage>=4&&code%3)put(scene.signs[(i+2)%6],x-s*.93,6.24,z+5.97,1.81,5.36,1,-s*.26);
+          if(tokyo&&stage>=4&&z<detailRange&&code%3)put(scene.signs[(i+2)%6],x-s*.93,6.24,z+5.97,1.81,5.36,1,-s*.26);
         }
       }
     }
-    for(let n=current;n<=current+1;n++){
-      const entry=n*period+start-d,exit=entry+length;
-      if(entry>range||exit< -15)continue;
+    for(const {type:kind,start,finish} of spans){
+      const entry=start-d,exit=finish-d;
       if(kind==='bridge'){
         const a=entry+30,b=exit-30;
         for(const z of [a,b]){
+          if(z< -60||z>range+40)continue;
           for(const s of [-1,1]){
             put(this.arch,9.36*s,14.2,z,2.09,29.82,3.41);
             put(this.masonry,9.36*s,1.34,z,2.47,3.65,3.91);
             for(const h of [12.43,20.25,26.91])span(this.arch,s*8.9,h-2,z,0,h+1,z,.62,.78);
             if(p.night)put(scene.red,9.36*s,29.21,z,1.85,1.85);
-            for(let k=1;k<=6;k++)for(const dir of [-1,1]){
+            if(stage>=3){
+              put(this.ribbon,8.25*s,6.9,z-1.77,.18,11.64,.17);
+              if(p.night)put(scene.blue,8.48*s,7.1,z-1.99,1.56,6.81);
+            }
+            for(let k=1;k<=6;k+=stage===2?2:1)for(const dir of [-1,1]){
               const t=z+dir*(k*6.31+2.7);
+              if(t< -10||t>range)continue;
               put(this.masonry,8.117*s,.59,t,.838,1.16,.936);
               span(this.cable,9.36*s,28-k*.864,z,8.04*s,.68,t,.142);
             }
           }
           for(const h of [12.43,20.25,26.91])put(this.arch,0,h,z,18.72,1.56,2.16);
         }
+      }else if(kind==='gallery'){
+        for(let z=entry;z<exit;z+=8){
+          if(z< -14||z>range)continue;
+          const k=Math.round((z-entry)/8),lean=k%2?.95:-.95;
+          for(const s of [-1,1]){
+            span(this.arch,9.05*s,0,z,6.97*s,8.35,z+lean,.54,.6);
+            span(this.steel,s*6.97,8.28,z+lean,0,9.35,z+lean,.46,.49);
+            if(stage>=3){
+              span(this.ribbon,s*6.71,8.13,z+lean-.27,0,9.1,z+lean-.27,.093);
+              this.slab(this.steel,s*6.75,8.44,z+4,.26,.29);
+              this.slab(this.masonry,s*3.12,9.16,z+4,1.6,.21);
+            }
+          }
+        }
       }else if(kind==='viaduct'||kind==='flyover'){
         for(let k=0;k<3;k++){
           const z=entry+8+k*28;
+          if(z< -15||z>range)continue;
+          if(k===0&&city&&stage>=3){
+            const centre=((g.time*17+start*.36)%126)-63;
+            for(let j=-2;j<=2;j++){
+              const off=centre+j*10.1;
+              if(Math.abs(off)<35)put(this.transit,off,10.92,z+off*.14,9.76,2.65,3.5,.14);
+            }
+          }
           for(const s of [-1,1])put(this.masonry,10.32*s,4.24,z,2.1,8.68,3.4);
           put(this.masonry,0,8.69,z,50,1.58,10,.14);
           put(this.steel,0,7.86,z,50,.49,7.9,.14);
           for(const s of [-1,1])put(lamps,4*s,7.51,z,5.9,.094,.24,.14);
-          put(this.dark,0,.024,z,17,1,10,.14,path.pitch(z));
+          if(stage>=3)for(const s of [-1,1]){
+            put(this.steel,0,9.8,z+3.99*s,46,.82,.25,.14);
+            put(this.ribbon,0,9.92,z+4.13*s,46,.073,.12,.14);
+          }
         }
       }else{
         for(const z of [entry,exit]){
-          put(this.masonry,0,8,z,26,2.9,3.21);
-          for(const s of [-1,1])put(this.masonry,10.347*s,3.78,z,3.31,7.68,3.39);
-          put(lamps,0,6.44,z-.41,15.5,.067,.16);
+          if(z< -11||z>range)continue;
+          this.slab(this.masonry,0,8,z,26,2.9,3.21);
+          const face=z+(z===entry?-1.75:1.75);
+          for(const s of [-1,1]){
+            this.slab(this.masonry,10.347*s,3.78,z,3.31,7.68,3.39);
+            put(this.ribbon,8.83*s,3.31,face,.185,6.44,.2);
+            span(this.ribbon,8.76*s,5.17,face,7.21*s,6.49,face,.18);
+            if(alps)put(this.stone,18.86*s,3.2,z+1,8.5,8.44,11,s*.36);
+          }
+          put(this.ribbon,0,6.44,face,14.6,.17,.18);
+          for(const x of [-5.4,-1.8,1.8,5.4]){
+            put(this.steel,x,7.62,face,2.61,1.13,.36);
+            for(const s of [-1,1]){
+              const lamp=x<0?scene.line[1]:this.ribbon;
+              span(lamp,x+s*.35,7.83,face-.248,x+(x>0?0:-s*.35),7.31,face-.248,.1);
+            }
+          }
         }
       }
     }

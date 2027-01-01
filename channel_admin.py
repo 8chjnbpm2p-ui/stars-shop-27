@@ -2,6 +2,7 @@
 import asyncio
 import logging
 import inspect
+import json
 import os
 import aiohttp
 import random
@@ -131,17 +132,58 @@ def install_channel_admin(app, db, admin_id, *, wallet=None):
 
     async def shop_orders(m, context, *, stats=False, edit=False):
         counts = legacy_summary()
+        # New checkout records are kept in the money database, not legacy orders.
+        cart_counts, cart_recent, cart_available = {}, [], True
+        try:
+            with closing(money_db(db)()) as c:
+                rows = c.execute(
+                    "SELECT status, COUNT(*) AS n FROM cart_orders GROUP BY status ORDER BY status"
+                ).fetchall()
+                cart_counts = {str(dict(row)["status"]): int(dict(row)["n"]) for row in rows}
+                if not stats:
+                    cart_recent = [dict(row) for row in c.execute("""
+                        SELECT id, items, total, status
+                        FROM cart_orders
+                        ORDER BY created_at DESC, id DESC
+                        LIMIT 5
+                    """).fetchall()]
+        except Exception:
+            cart_available = False
+            log.warning("Could not read cart order statistics", exc_info=True)
         statuses = {"WAITING_PAYMENT":"Ожидают оплаты", "PAYMENT_REPORTED":"На проверке",
                     "MANUAL_PROCESSING":"Ручная обработка", "SUBMITTING":"Обрабатываются",
                     "SUCCEEDED":"Выполнены", "FAILED":"Ошибки", "NEEDS_REVIEW":"Требуется проверка",
                     "CANCELLED":"Отменены", "CANCELED":"Отменены"}
-        lines = ["📊 Статистика магазина" if stats else "📦 Заказы магазина",
-                 "История прежних заказов", "", f"Всего: {sum(counts.values())}"]
-        if counts:
-            lines.extend(f"{statuses.get(key, 'Другой статус')}: {count}" for key, count in counts.items())
+        cart_statuses = {"NEW": "В обработке", "DONE": "Завершены", "REJECTED": "Возвращены"}
+        legacy_total, cart_total = sum(counts.values()), sum(cart_counts.values())
+        lines = ["📊 Статистика магазина" if stats else "📦 Заказы магазина", ""]
+        if cart_available:
+            lines.append(f"Всего: {legacy_total + cart_total}")
+            if not legacy_total and not cart_total:
+                lines.append("Заказов пока нет.")
+            lines.extend(["", f"Заказы через корзину: {cart_total}"])
+            lines.extend(f"{cart_statuses.get(key, 'Другой статус')}: {count}" for key, count in cart_counts.items())
         else:
-            lines.append("Заказов пока нет.")
+            lines.append("Заказы через корзину: данные временно недоступны.")
+        lines.extend(["", f"Прежние заказы: {legacy_total}"])
+        lines.extend(f"{statuses.get(key, 'Другой статус')}: {count}" for key, count in counts.items())
         if not stats:
+            if cart_recent:
+                lines.extend(["", "Последние заказы через корзину:"])
+            for order in cart_recent:
+                try:
+                    items = json.loads(order["items"])
+                    title = ", ".join(
+                        f"{' '.join(str(item.get('name', 'Товар')).split())[:40]} × {item.get('qty', 1)}"
+                        for item in items[:3]
+                    )
+                    if len(items) > 3:
+                        title += " и др."
+                except (TypeError, ValueError, AttributeError):
+                    title = "Товары корзины"
+                lines.extend(["", f"№ {str(order['id'])[:48]} · {title[:110] or 'Товары корзины'}",
+                              f"Сумма заказа: {int(order['total']):,} сум".replace(",", " "),
+                              cart_statuses.get(str(order["status"]), "Другой статус")])
             with closing(db()) as c:
                 recent = c.execute("""
                     SELECT id, product, quantity, months, price, username, buyer_id, status
@@ -151,7 +193,7 @@ def install_channel_admin(app, db, admin_id, *, wallet=None):
                     LIMIT 8
                 """).fetchall()
             if recent:
-                lines.extend(["", "Последние заказы (сначала требующие внимания):"])
+                lines.extend(["", "Прежние заказы (сначала требующие внимания):"])
             for oid, product, quantity, months, price, recipient, buyer, status in recent:
                 title = (f"Premium · {months} мес." if str(product).upper() == "PREMIUM"
                          else f"{quantity} Stars" if str(product).upper() == "STARS"

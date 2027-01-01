@@ -134,7 +134,7 @@ export const goods={
  marble:['Мрамор','e4e0ea','tile'],rose_brick:['Розовый кирпич','d9808c','brick'],sky_tile:['Лазурная плитка','4f86d6','tile'],
  jade_panel:['Изумрудная панель','3f9d6e','panel'],straw_block:['Соломенный блок','d9bb55','weave'],
  carrot_pie:['Морковный пирог','e58a35','pie'],apple_pie:['Яблочный пирог','d9a441','pie'],
- hunter_stew:['Охотничье рагу','a8553a','bowl'],sweet_bun:['Сдобная булка','e0a85c','bread']
+ hunter_stew:['Охотничье рагу','a8553a','bowl'],sweet_bun:['Сдобная булка','e0a85c','bread'],forest_totem:['Тотем Стража','63b35a','gem']
 };
 export const kit={pickaxe:'Кирка',sword:'Меч',shovel:'Лопата',axe:'Топор',hoe:'Мотыга',helmet:'Шлем',chestplate:'Кираса',leggings:'Поножи',boots:'Сапоги'};
 export const buildable=Object.keys(goods).filter(k=>/^(ore|log|panel|tile|wood|brick|path|weave)$/.test(goods[k][2]));
@@ -155,7 +155,7 @@ export function newRecipes(){
   ['marble',4,{limestone:3,nether_quartz:1}],['rose_brick',4,{terracotta:3,berry:1}],
   ['sky_tile',4,{stone_tile:3,lapis:1}],['jade_panel',4,{oak_panel:3,emerald:1}],['straw_block',2,{wheat:4}],
   ['carrot_pie',1,{carrot:2,wheat:1,sugar:1}],['apple_pie',1,{apple:2,wheat:1,sugar:1}],
-  ['hunter_stew',1,{cooked_beef:1,baked_potato:1,carrot:1}],['sweet_bun',1,{wheat:3,sugar:1}]
+  ['hunter_stew',1,{cooked_beef:1,baked_potato:1,carrot:1}],['sweet_bun',1,{wheat:3,sugar:1}],['forest_totem',1,{amber:2,bone:2,emerald:1}]
  ])mix(id,n,ingredients);
  rows.push({name:goods.bronze_tile[0],kind:'shaped',pattern:[['bronze_bar','bronze_bar'],['bronze_bar','bronze_bar']],out:{bronze_tile:1}});
  const patterns={sword:['o','o','i'],pickaxe:['ooo',' i ',' i '],shovel:['o','i','i'],axe:['oo','oi',' i'],hoe:['oo',' i',' i'],helmet:['ooo','o o'],chestplate:['o o','ooo','ooo'],leggings:['ooo','o o','o o'],boots:['o o','o o']};

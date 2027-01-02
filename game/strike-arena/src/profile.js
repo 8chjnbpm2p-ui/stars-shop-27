@@ -11,7 +11,7 @@ export function padScale(cfg,id){
   return Number.isFinite(cfg.scale)?clamp(cfg.scale,.72,1.34):1;
 }
 export const DEFAULTS={
-  quality:'auto',fps:60,sensitivity:1,aimSensitivity:.47,music:true,sfx:true,vibration:true,showfps:false,scale:1,opacity:.67,positions:{},sizes:{},autoFire:false,leftFire:true,floatingStick:false
+  quality:'auto',fps:60,sensitivity:1,aimSensitivity:.47,gyroMode:'off',gyroSensitivity:1,music:true,sfx:true,vibration:true,showfps:false,scale:1,opacity:.67,positions:{},sizes:{},autoFire:false,leftFire:true,floatingStick:false
 };
 export const level=profile=>1+Math.floor(profile.xp/300);
 export const rank=profile=>['Кадет','Разведчик','Пилот','Лидер','Мастер'][clamp(Math.floor((profile.rating-800)/150),0,4)];
@@ -41,6 +41,8 @@ export function loadProfile(user,storage,touch){
   }
   if(!['auto','0','1','2'].includes(settings.quality))settings.quality='auto';
   if(![30,60,120].includes(settings.fps))settings.fps=60;
+  if(!['off','ads','always'].includes(settings.gyroMode))settings.gyroMode='off';
+  settings.gyroSensitivity=Number.isFinite(settings.gyroSensitivity)?clamp(settings.gyroSensitivity,.1,2.5):DEFAULTS.gyroSensitivity;
   const savedPositions=settings.positions;settings.positions={};
   const savedSizes=settings.sizes;settings.sizes={};
   for(const key of PAD_IDS){

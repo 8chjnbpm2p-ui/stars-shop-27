@@ -157,6 +157,9 @@ export function settings(s){
      <div class="device">${icon('level')}<span>В режиме «Авто» разрешение и детализация зависят от времени кадра.</span></div>`,
     `${range('sensitivity','Чувствительность обзора',cfg.sensitivity,.25,2.5,.05)}
      ${range('aimSensitivity','Чувствительность прицела',cfg.aimSensitivity,.1,2.5,.01)}
+     ${s.touch?`<div class="formline gyroLine"><b>Гироскоп</b>${controls('gyroMode',[['off','Выкл.'],['ads','При прицеле'],['always','Всегда']],cfg.gyroMode)}</div>
+       ${cfg.gyroMode!=='off'?range('gyroSensitivity','Чувствительность гироскопа',cfg.gyroSensitivity,.1,2.5,.05)+`<div class="gyroInfo"><span id="gyroStatus" role="status">${({ready:'Включится в матче',unavailable:'Датчик недоступен',starting:'Подключение…',active:'Датчик подключён',permission:'Нужно разрешить доступ',denied:'Доступ к движению запрещён'})[s.gyroStatus]||''}</span>${button('gyroPermission','phone','Разрешить датчик','wideLink',['permission','denied'].includes(s.gyroStatus)?'':'hidden')}</div>`:''}`:''}
+
      ${toggle(cfg,'autoFire','Автострельба по цели')}
      ${s.touch?toggle(cfg,'leftFire','Кнопка огня слева')+toggle(cfg,'floatingStick','Плавающий джойстик'):''}
      ${s.touch?button('layout','phone','Расположение кнопок','wideLink'):`<div class="keys"><span>WASD · движение &nbsp; Пробел · прыжок &nbsp; C · присесть &nbsp; R · зарядка</span><span>ЛКМ · огонь &nbsp; ПКМ · прицел &nbsp; Q · смена &nbsp; Tab · счёт &nbsp; Esc · пауза</span></div>`}`,

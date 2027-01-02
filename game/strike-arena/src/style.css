@@ -370,3 +370,7 @@ body[data-mode="run"] .desk:fullscreen{cursor:none}
  .mast .brand{margin-right:8rem}.mast nav{gap:2rem}.mast nav button{padding-inline:5rem;gap:4rem}.mast nav .friendsNav span{font-size:14rem}
  .onlineLobby{padding-block:7rem}.rosterSlot{min-height:27rem;padding-block:2rem}
 }
+
+.controlsPrefs>.gyroLine{height:auto;min-height:50rem;max-height:none}.gyroLine .options button{white-space:normal;font-size:13rem}.gyroInfo{display:flex;align-items:center;justify-content:space-between;min-height:42rem;gap:10rem;color:var(--cold);font-size:13rem;flex:none}.gyroInfo .wideLink{width:auto;min-height:34rem;height:34rem;padding:0 12rem;border:1px solid #afd0ee30}
+
+.gyroInfo button[hidden]{display:none!important}

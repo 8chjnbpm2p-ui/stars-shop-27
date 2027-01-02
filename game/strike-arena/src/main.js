@@ -9,6 +9,7 @@ import {icon} from './symbols.js';
 import * as ui from './screens.js';
 import {DuelConnection,Replica,hostGame,ROOM,inviteLink,shareLink} from './online.js';
 import {Friends} from './friends.js';
+import {GyroCamera} from './gyro.js';
 
 const $=id=>document.getElementById(id);
 const root=$('app'),splash=$('splash');
@@ -22,6 +23,18 @@ const s={api,user,touch,storage,profile,screen:'loading',team:0,difficulty:1,tar
 const sound=new AudioBus(cfg,api),syncInsets=layoutInsets(api);
 const friends=new Friends({api,user,getRoom:()=>s.net?.waitingCode||'',join:code=>connectFriend(code),
   status:()=>s.networkRunning||s.screen==='run'||s.screen==='count'?'playing':s.net?.waitingCode?'lobby':'online',endpoint:'https://starsshopbot27.onrender.com'});
+const gyro=new GyroCamera(api,window,status=>{
+  s.gyroStatus=status;
+  const label=$('gyroStatus');if(label)label.textContent=gyroText(status);
+  const button=root.querySelector('[data-act=gyroPermission]');if(button)button.hidden=!['permission','denied'].includes(status);
+});
+const gyroText=status=>({ready:'Включится в матче',unavailable:'Датчик недоступен',starting:'Подключение…',active:'Датчик подключён',permission:'Нужно разрешить доступ',denied:'Доступ к движению запрещён'})[status]||'';
+s.gyroStatus=gyro.status;
+function motionCommand(keys,player){
+  const m=gyro.delta(cfg.gyroMode,!!keys.aim&&!player.reload&&!player.change,player.alive!==false,STEP,cfg.gyroSensitivity);
+  keys.turn=(keys.turn||0)+m.turn;keys.look=(keys.look||0)+m.look;
+  return keys;
+}
 let onlineAt=0,onlineEvents=[];
 const menuMap={...ui,choose:ui.choice,gear:ui.equipment,bag:ui.equipment};
 let renderer,hud=null,input=null,count=0,bank=0,last=0,lastFrame=0,frameId,frameSlack=0;
@@ -44,7 +57,7 @@ function mode(name){
   s.screen=name;document.body.dataset.mode=name;pendingPaint=true;
 }
 function stopInput(){
-  input?.destroy();input=null;hud=null;
+  gyro.stop();input?.destroy();input=null;hud=null;
 }
 function resolution(){
   syncInsets();
@@ -121,7 +134,7 @@ function resume(){
   root.innerHTML=matchMarkup(touch);
   hud=new Hud(g,cfg,touch);
   input=new Input(hud.pads,cfg,()=>active&&!busy,()=>pause(),()=>pause(true),()=>sound.unlock());
-  bank=0;last=0;frameSlack=0;lastFrame=0;active=true;
+  bank=0;last=0;frameSlack=0;lastFrame=0;active=true;gyro.start(cfg.gyroMode);
   renderer.quality.newWindow();
   renderer.draw(g,.016,[],profile.skins[slot(g.player).id]);
   hud.draw(.016,renderer,[],count);
@@ -241,7 +254,7 @@ function onlineStep(dt,shown){
   }else{
     bank+=dt;
     while(bank+1e-7>=STEP&&!g.finished){
-      const keys=shown&&input?input.next(g.player):{};
+      const keys=shown&&input?motionCommand(input.next(g.player),g.player):{};
       yaw+=keys.turn||0;tilt+=keys.look||0;
       if(n.role===0){
         g.autoFire=shown&&cfg.autoFire;
@@ -289,6 +302,7 @@ function act(action,key,node){
   if(busy||lost)return;
   const n=Number(key),current=s.screen;
   sound.unlock();sound.click();
+  if(cfg.gyroMode!=='off'&&['start','practice','resume','launchFriend','replay'].includes(action))gyro.prepare();
   switch(action){
     case 'home':case 'abandon':return home();
     case 'prev':case 'next':case 'gear-id':
@@ -346,6 +360,10 @@ function act(action,key,node){
     case 'fps':
       if(n!==120||s.fast)cfg.fps=n;
       commitSettings();return switchMenu('settings');
+    case 'gyroMode':
+      if(!['off','ads','always'].includes(key))return;
+      cfg.gyroMode=key;commitSettings();if(key!=='off')gyro.prepare(true);return switchMenu('settings');
+    case 'gyroPermission':gyro.prepare(true);return;
     case 'toggle':
       cfg[key]=!cfg[key];
       node.setAttribute('aria-pressed',String(cfg[key]));
@@ -376,7 +394,7 @@ function step(dt){
   }else{
     bank+=dt;
     while(bank+1e-7>=STEP&&!g.finished){
-      const keys=input.next(g.player);
+      const keys=motionCommand(input.next(g.player),g.player);
       yaw+=keys.turn;tilt+=keys.look;
       g.step(keys);
       bank-=STEP;

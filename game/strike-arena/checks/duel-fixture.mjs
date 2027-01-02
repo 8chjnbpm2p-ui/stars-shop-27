@@ -9,7 +9,7 @@ const host=g.player,other=g.actors[mode==='duel'?1:5];
 Object.assign(host,{x:2.35,z:1.5,y:1.55,yaw:0,pitch:0,protection:0});
 Object.assign(other,{x:2.35,z:-1.5,y:1.55,yaw:Math.PI,pitch:0,protection:0});
 let events=[],kinds=new Set();
-console.log(JSON.stringify(snapshot(g,remote,[])));
+console.log(JSON.stringify(snapshot(g,remote,[],true)));
 for(let i=0;i<11000&&!g.finished;i++){
   // Use real simulation, including magazine depletion, reload, movement,
   // collision, shield hits, respawn, score and match result.
@@ -21,7 +21,7 @@ for(let i=0;i<11000&&!g.finished;i++){
   g.step({fire:true,turn,look,reload:i%240===120,z:i%120<20?.4:0},players.map((_,j)=>j?{z:j%2?.13:0,fire:j!==1}:{}));
   const e=g.takeEvents();for(const a of e)kinds.add(a.kind);events.push(...e);
   if(i%12===11||g.finished){
-    console.log(JSON.stringify(snapshot(g,remote,events)));events=[];
+    console.log(JSON.stringify(snapshot(g,remote,events,true)));events=[];
   }
 }
 if(!g.finished)throw Error('fixture did not finish');

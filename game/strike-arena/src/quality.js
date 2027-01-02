@@ -4,6 +4,11 @@ export class Quality{
     this.rate=0;this.preset=q;this.stage=q==='auto'?1:+q;
     this.factor=q==='auto'&&this.mobile?.92:1;this.high=0;this.bad=0;this.newWindow();
   }
+  onlineHost(){
+    // Reserve some GPU headroom for the mobile host's extra network work.
+    // Explicit graphics presets remain untouched; auto recovers on stable FPS.
+    if(this.mobile&&this.preset==='auto'){this.stage=Math.min(this.stage,1);this.factor=Math.min(this.factor,.82);this.high=0;this.newWindow()}
+  }
   newWindow(){this.time=0;this.frames=0;this.late=0;this.skip=0}
   observe(dt,cap){
     if(!Number.isFinite(dt)||dt<=0)return false;
@@ -41,5 +46,21 @@ export class Quality{
     const cap=[.49,.88,1.58][level]*1e6;
     const ratio=Math.min(dpr,[1,1.55,2.1][level],Math.sqrt(cap/Math.max(1,w*h)))*(menu?1:this.factor);
     return [Math.max(160,Math.round(w*ratio)),Math.max(94,Math.round(h*ratio))];
+  }
+}
+
+// Paint at the requested cap without dropping nearly-on-time 60 Hz RAFs.
+// A higher-refresh display still uses a fractional deadline rather than
+// accumulating and discarding fractional frame time on each callback.
+export class FramePacer{
+  reset(){this.last=null;this.due=null;this.cap=0}
+  constructor(){this.reset()}
+  paint(now,cap,force=false){
+    const period=1000/Math.max(1,cap);
+    if(this.last===null||this.cap!==cap||now<this.last){this.cap=cap;this.last=now;this.due=now+period;return true}
+    const gap=now-this.last;this.last=now;
+    if(force||gap>=period*.94){this.due=now+period;return true}
+    if(now+period*.08<this.due)return false;
+    this.due=now-this.due>period?now+period:this.due+period;return true;
   }
 }

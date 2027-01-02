@@ -10,6 +10,7 @@ import * as ui from './screens.js';
 import {DuelConnection,Replica,hostGame,ROOM,inviteLink,shareLink} from './online.js';
 import {Friends} from './friends.js';
 import {GyroCamera} from './gyro.js';
+import {FramePacer} from './quality.js';
 
 const $=id=>document.getElementById(id);
 const root=$('app'),splash=$('splash');
@@ -37,7 +38,8 @@ function motionCommand(keys,player){
 }
 let onlineAt=0,onlineEvents=[];
 const menuMap={...ui,choose:ui.choice,gear:ui.equipment,bag:ui.equipment};
-let renderer,hud=null,input=null,count=0,bank=0,last=0,lastFrame=0,frameId,frameSlack=0;
+let renderer,hud=null,input=null,count=0,bank=0,last=0,lastFrame=0,frameId;
+const pacer=new FramePacer();
 let active=false,pendingPaint=true,lost=false,shutting=false,busy=false;
 const phone= document.createElement('div');
 phone.className='mobileTurn';
@@ -134,7 +136,7 @@ function resume(){
   root.innerHTML=matchMarkup(touch);
   hud=new Hud(g,cfg,touch);
   input=new Input(hud.pads,cfg,()=>active&&!busy,()=>pause(),()=>pause(true),()=>sound.unlock());
-  bank=0;last=0;frameSlack=0;lastFrame=0;active=true;gyro.start(cfg.gyroMode);
+  bank=0;last=0;pacer.reset();lastFrame=0;active=true;gyro.start(cfg.gyroMode);
   renderer.quality.newWindow();
   renderer.draw(g,.016,[],profile.skins[slot(g.player).id]);
   hud.draw(.016,renderer,[],count);
@@ -195,7 +197,7 @@ async function prepareNetwork(packet,net){
     s.matchMode=packet.mode==='duel'?'duel':'team';s.target=packet.limit;s.opponent='friend';
     if(packet.role===0)s.game=hostGame(packet,cfg);
     else {s.replica=new Replica(packet,cfg);s.game=s.replica.g}
-    progress(65,'НЕОНОВЫЙ ТЕРМИНАЛ');renderer.turn=renderer.yaw=renderer.pitch=0;renderer.enter(s.game);
+    progress(65,'НЕОНОВЫЙ ТЕРМИНАЛ');renderer.turn=renderer.yaw=renderer.pitch=0;if(packet.role===0)renderer.quality.onlineHost();renderer.enter(s.game);
     await nextPaint();if(net!==s.net)return;
     s.lobby={message:'Ждём загрузку остальных игроков…'};splash.hidden=true;
     switchMenu('lobby');busy=false;
@@ -269,18 +271,22 @@ function onlineStep(dt,shown){
   }
   if(n.role===0){
     events=g.takeEvents();onlineEvents.push(...events);onlineAt+=dt;
+  }else events=s.replica.takeEvents();
+  // Publish local feedback first: a host action must never wait for a
+  // snapshot to be serialized or handed to the network transport.
+  if(shown)sound.process(events,g);
+  if(shown&&!g.finished){
+    const paint=()=>{renderer.draw(g,dt,events,profile.skins[slot(g.player).id],yaw,tilt);hud.draw(dt,renderer,events,count)};
+    if(n.role>0)s.replica.present(dt,paint);else paint();
+  }
+  if(n.role===0){
     if(onlineAt>=.05||g.finished){
       if(n.state(g,onlineEvents)){onlineEvents=[];onlineAt=0}
       else if(g.finished||onlineAt>=2)return networkError('Связь с игровой комнатой потеряна.',n);
     }
     if(onlineEvents.length>64)onlineEvents.splice(0,onlineEvents.length-64);
-  }else events=s.replica.takeEvents();
-  if(shown)sound.process(events,g);
-  if(g.finished){s.networkRunning=false;finish();return}
-  if(shown){
-    const paint=()=>{renderer.draw(g,dt,events,profile.skins[slot(g.player).id],yaw,tilt);hud.draw(dt,renderer,events,count)};
-    if(n.role>0)s.replica.present(dt,paint);else paint();
   }
+  if(g.finished){s.networkRunning=false;finish();return}
 }
 function finish(){
   if(!s.game)return;
@@ -418,9 +424,7 @@ function tick(now){
     if(fastFrames>=42)s.fast=true;
   }
   const cap=active?Math.min(cfg.fps,s.fast?120:60):30;
-  frameSlack+=Math.max(0,gap);
-  if(!pendingPaint&&frameSlack<1000/cap-.6)return;
-  frameSlack=Math.max(0,Math.min(frameSlack-1000/cap,1000/cap-.7));
+  if(!pacer.paint(now,cap,pendingPaint))return;
   const elapsed=last?Math.max(.001,(now-last)*.001):.01667;
   last=now;const dt=Math.min(.25,elapsed);
   try{
@@ -447,7 +451,7 @@ function fail(e,canReturn){
 }
 function sleep(){
   if(active)pause();
-  sound.suspend();last=lastFrame=0;input?.reset();
+  sound.suspend();last=lastFrame=0;pacer.reset();input?.reset();
 }
 function wire(){
   // A fling or a joystick drag can suppress the following synthesized click.
@@ -501,7 +505,7 @@ function wire(){
     if(!active&&e.code==='Tab'&&s.screen==='board'){e.preventDefault();resume()}
   });
   window.addEventListener('blur',sleep);
-  document.addEventListener('visibilitychange',()=>{if(document.hidden)sleep();else{last=lastFrame=0;resolution()}});
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)sleep();else{last=lastFrame=0;pacer.reset();resolution()}});
   window.addEventListener('pagehide',sleep);window.addEventListener('pageshow',resolution);
   window.addEventListener('resize',resolution);window.visualViewport?.addEventListener('resize',resolution);
   document.addEventListener('gesturestart',e=>e.preventDefault(),{passive:false});

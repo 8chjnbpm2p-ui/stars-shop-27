@@ -73,13 +73,16 @@ export class Input{
         try{root.setPointerCapture(e.pointerId)}catch{}
         return;
       }
-      const box=root.getBoundingClientRect();
-      // A fixed joystick only owns its enlarged lower-left hit area.
-      // Floating mode instead owns the lower-left portion of the display.
-      const stick=root.querySelector('[data-pad="stick"]'),sr=stick.getBoundingClientRect();
-      const nearStick=Math.hypot(e.clientX-(sr.x+sr.width/2),e.clientY-(sr.y+sr.height/2))<=sr.width*.67;
-      if(tag==='look'&&!this.down('stick')&&(this.cfg.floatingStick?
-        e.clientX<box.x+box.width*.36&&e.clientY>box.y+box.height*.4:nearStick))tag='stick';
+      // Only a joystick or a look contact needs layout measurements.
+      // Other buttons must not force a synchronous layout on pointer down.
+      let box;
+      if(tag==='look'||tag==='stick'){
+        box=root.getBoundingClientRect();
+        const stick=root.querySelector('[data-pad="stick"]'),sr=stick.getBoundingClientRect();
+        const nearStick=Math.hypot(e.clientX-(sr.x+sr.width/2),e.clientY-(sr.y+sr.height/2))<=sr.width*.67;
+        if(tag==='look'&&!this.down('stick')&&(this.cfg.floatingStick?
+          e.clientX<box.x+box.width*.36&&e.clientY>box.y+box.height*.4:nearStick))tag='stick';
+      }
       if(tag==='stick'&&this.down('stick'))return;
       const node=root.querySelector('[data-pad="'+tag+'"]');
       node?.classList.add('held');

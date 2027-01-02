@@ -5,6 +5,13 @@ export const ROOM=/^SA[0-9A-F]{24}$/;
 const URL='wss://starsshopbot27.onrender.com/api/game/strike-arena/relay';
 const KEYS=['aim','duck','fire','firePressed','swap','jump','reload','autoFire'];
 const EDGES=['firePressed','swap','jump','reload'];
+// Backpressure is checked before allocating and stringifying snapshots. A
+// normal snapshot should not queue behind more than a few previous poses.
+// Important event batches and the terminal result retain the existing hard
+// transport limit, never deliberately discarded by the soft limit.
+const SNAPSHOT_SOFT_LIMIT=16000,TRANSPORT_LIMIT=192000,EVENT_BATCH_LIMIT=48;
+const WIRE_POSE=new Set('x y z yaw pitch vx vz vy duck aim pace lean traveled respawn cooldown reload change recovery kick flash pain protection'.split(' '));
+const roundPose=n=>Number.isFinite(n)?Math.round(n*10000)/10000:n;
 const FIELDS=('x z y yaw pitch vx vz vy duck aim pace lean traveled respawn hp shield cooldown reload change recovery kick flash pain protection score falls helps damage shots hits streak bestStreak active alive grounded').split(' ');
 export const inviteLink=room=>ROOM.test(room)?'https://t.me/Star_Shop_27_Bot?start=sa_'+room:'';
 export const shareLink=room=>'https://t.me/share/url?url='+encodeURIComponent(inviteLink(room))+'&text='+encodeURIComponent('Вступай в STRIKE ARENA!');
@@ -35,14 +42,14 @@ export class RemoteInput{
     this.ack=this.seq;this.delta=[0,0];this.edges={};return k;
   }
 }
-function actor(a){
+function actor(a,compact=false){
   const s={};
-  for(const k of FIELDS)s[k]=a[k];
+  for(const k of FIELDS)s[k]=compact&&WIRE_POSE.has(k)?roundPose(a[k]):a[k];
   s.slots=a.slots.map(m=>({id:m.id,left:m.left,reserve:m.reserve}));return s;
 }
-export function snapshot(g,remote,events){
+export function snapshot(g,remote,events,compact=false){
   return {type:'snapshot',ack:remote.map(r=>r?.ack||0),t:g.t,remaining:g.remaining,scores:[...g.scores],
-    actors:g.actors.map(actor),events:events.slice(-64),finished:g.finished,winner:g.winner};
+    actors:g.actors.map(a=>actor(a,compact)),events:events.slice(-64),finished:g.finished,winner:g.winner};
 }
 const authGame=(cfg,me)=>new Session({team:0,duel:cfg.mode==='duel',onlinePlayers:cfg.players,
   profile:cfg.players[0].name,primary:cfg.players[0].primary,difficulty:cfg.difficulty,limit:cfg.limit,seconds:cfg.seconds,seed:cfg.seed,
@@ -207,8 +214,9 @@ export class DuelConnection{
     this.ws.addEventListener('error',()=>this.fail('Нет связи с игровым сервером.'));
     this.ws.addEventListener('close',()=>{if(!this.closed)this.fail('Сетевая комната закрыта.')});
   }
+  writable(limit=TRANSPORT_LIMIT){return !this.closed&&this.ws?.readyState===1&&this.ws.bufferedAmount<=limit}
   send(packet){
-    if(this.closed||this.ws?.readyState!==1||this.ws.bufferedAmount>192000)return false;
+    if(!this.writable())return false;
     try{this.ws.send(JSON.stringify(packet));return true}catch{return false}
   }
   launch(){return this.phase==='waiting'&&this.lobby?.host&&this.send({type:'start'})}
@@ -221,7 +229,9 @@ export class DuelConnection{
   }
   state(game,events){
     if(this.role!==0||this.phase!=='play')return false;
-    const ok=this.send(snapshot(game,this.remote,events));
+    const urgent=game.finished||events.length>=EVENT_BATCH_LIMIT;
+    if(!this.writable(urgent?TRANSPORT_LIMIT:SNAPSHOT_SOFT_LIMIT))return false;
+    const ok=this.send(snapshot(game,this.remote,events,true));
     if(ok&&game.finished)this.phase='result';return ok;
   }
   stale(){return this.role>0&&this.phase==='play'&&performance.now()-this.lastStateAt>9000}

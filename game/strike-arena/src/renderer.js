@@ -98,7 +98,7 @@ export class Renderer{
     this.canvas=canvas;
     // High-density touch screens already supersample the viewport. Avoid the
     // extra per-frame multisample resolve on mobile; retain desktop MSAA.
-    this.mobile=!!window.matchMedia?.('(pointer: coarse)').matches;
+    this.mobile=!!window.matchMedia?.('(pointer: coarse)').matches||navigator.maxTouchPoints>0;
     this.r=new T.WebGLRenderer({canvas,alpha:true,antialias:!this.mobile,depth:true,stencil:false,powerPreference:'high-performance',preserveDrawingBuffer:false});
     this.r.autoClear=false;this.r.setClearColor(0,0);this.r.info.autoReset=false;
     this.library=new Library();this.quality=new Quality(this.mobile);

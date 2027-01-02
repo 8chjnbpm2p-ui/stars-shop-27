@@ -67,7 +67,7 @@ export function loadProfile(user,storage,touch){
 // URLs, authentication data or shop credentials.
 const complete=new WeakSet();
 export function applyResult(store,g,now=Date.now()){
-  if(!g.finished||g.practice||complete.has(g))return null;
+  if(!g.finished||g.practice||g.online||complete.has(g))return null;
   complete.add(g);
   const a=g.player,p=store.profile;
   const won=g.winner===a.team,draw=g.winner===-1;

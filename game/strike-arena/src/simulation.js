@@ -30,24 +30,37 @@ function participant(id,team,name,type){
     x:0,z:0,y:0,yaw:0,pitch:0,duck:0,vx:0,vz:0,vy:0,traveled:0,goal:null,memory:null,lastSeen:-20,respawn:0};
 }
 export class Session{
-  constructor({team=0,practice=false,profile='Гость',primary=0,difficulty=1,limit=25,seconds=180,seed=Date.now(),autoFire=false}={}){
-    this.map=createMap(practice);this.nav=practice?null:new Nav(this.map);this.rnd=random(seed);
+  constructor({team=0,practice=false,duel=false,onlinePlayers=null,profile='Гость',primary=0,difficulty=1,limit=25,seconds=180,seed=Date.now(),autoFire=false}={}){
+    this.practice=practice;
+    this.duel=!!duel&&!practice;
+    this.online=Array.isArray(onlinePlayers)&&onlinePlayers.length>0;
+    this.humans=this.online?Math.min(this.duel?2:5,onlinePlayers.length):1;
+    this.map=createMap(practice);
+    if(this.duel){
+      // A closer, symmetric spawn formation uses the existing terminal's
+      // collision geometry. Both sides reach the central lanes quickly.
+      const points=[[-4,8],[5.3,8],[-12,8],[1,8.8],[12,7.5]];
+      this.map.pads=[1,-1].map(side=>points.map(([x,z])=>({x:x*side,z:z*side})));
+      this.map.goals=this.map.goals.filter(a=>Math.abs(a.x)<=15&&Math.abs(a.z)<=10);
+    }
+    this.nav=practice||this.online&&this.duel?null:new Nav(this.map);this.rnd=random(seed);
     this.practice=practice;this.autoFire=autoFire;this.t=0;this.limit=limit;
     this.remaining=seconds;this.scores=[0,0];this.events=[];this.finished=false;this.winner=null;
     this.difficulty=difficulty;this.nextScan=0;
     const offset=Math.floor(this.rnd()*tags.length);
-    const me=practice?0:team;
-    this.player=participant(0,me,profile,primary);
+    const me=practice||this.online?0:team;
+    this.player=participant(0,me,this.online?onlinePlayers[0].name:profile,this.online?onlinePlayers[0].primary:primary);
     this.actors=[this.player];
-    for(let i=1;i<(practice?6:10);i++){
-      const side=practice?1:(i<5?me:1-me);
-      this.actors.push(participant(i,side,practice?'Мишень '+i:tags[(offset+i)%tags.length],[0,3,1,2,0][i%5]));
+    for(let i=1;i<(practice?6:this.duel?2:10);i++){
+      const side=practice?1:this.duel?1-me:(i<5?me:1-me);
+      const human=this.online&&i<this.humans?onlinePlayers[i]:null;
+      this.actors.push(participant(i,side,human?human.name:practice?'Мишень '+i:tags[(offset+i)%tags.length],human?human.primary:[0,3,1,2,0][i%5]));
     }
     for(const a of this.actors)this.deploy(a,true);
   }
   deploy(p,first=false){
     const map=this.map,pads=map.pads[p.team];
-    let s=pads[this.practice?Math.max(0,p.id-1):p.id%5];
+    let s=pads[this.practice?Math.max(0,p.id-1):this.duel?0:p.id%5];
     if(!first&&!this.practice){
       let best=-Infinity,hidden=false;
       const candidates=[];
@@ -63,7 +76,7 @@ export class Session{
           const los=visible(map,a,sample,.84)||visible(map,a,sample,.5);
           if(los){
             viewers++;
-            if(a===this.player&&Math.abs(angle(Math.atan2(pad.x-a.x,a.z-pad.z)-a.yaw))<1.22)onscreen=true;
+            if((a===this.player||this.online&&a.id<this.humans)&&Math.abs(angle(Math.atan2(pad.x-a.x,a.z-pad.z)-a.yaw))<1.22)onscreen=true;
           }
         }
         score+=Math.min(nearest,23)*1.5-19*viewers-(nearest<7?95:0);
@@ -313,7 +326,7 @@ export class Session{
     this.move(p,x,z,duck,jump,!target);
     if(fire)this.fire(p);
   }
-  step(u=empty){
+  step(u=empty,remote=[]){
     if(this.finished)return;
     this.t+=STEP;
     if(!this.practice){
@@ -331,6 +344,10 @@ export class Session{
       }
       this.weaponTick(p);
       if(p===this.player)this.control(p,u);
+      else if(this.online&&p.id<this.humans){
+        const prev=this.autoFire,keys=remote[p.id]||empty;
+        try{this.autoFire=!!keys.autoFire;this.control(p,keys)}finally{this.autoFire=prev}
+      }
       else if(this.practice){
         p.yaw=Math.atan2(this.player.x-p.x,p.z-this.player.z);
         const drift=p.id===1||p.id===3?Math.cos(this.t*1.4+p.id)*.48:0;

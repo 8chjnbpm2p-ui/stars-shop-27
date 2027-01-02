@@ -7,6 +7,8 @@ import {COATS} from './rigs.js';
 import {telegram,identity,loadProfile,layoutInsets,level,applyResult,DEFAULTS,padScale} from './profile.js';
 import {icon} from './symbols.js';
 import * as ui from './screens.js';
+import {DuelConnection,Replica,hostGame,ROOM,inviteLink,shareLink} from './online.js';
+import {Friends} from './friends.js';
 
 const $=id=>document.getElementById(id);
 const root=$('app'),splash=$('splash');
@@ -15,9 +17,12 @@ const touch=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0;
 let disk;
 try{disk=window.localStorage}catch{}
 const storage=loadProfile(user,disk,touch),profile=storage.profile,cfg=profile.settings;
-const s={api,user,touch,storage,profile,screen:'loading',team:0,difficulty:1,target:25,fast:false,
+const s={api,user,touch,storage,profile,screen:'loading',team:0,difficulty:1,target:25,matchMode:'team',opponent:'bot',fast:false,net:null,lobby:null,replica:null,networkRunning:false,
   inspect:profile.primary,skin:profile.skins[profile.primary],gearBack:'home',settingsBack:'home',pref:0,award:null};
 const sound=new AudioBus(cfg,api),syncInsets=layoutInsets(api);
+const friends=new Friends({api,user,getRoom:()=>s.net?.waitingCode||'',join:code=>connectFriend(code),
+  status:()=>s.networkRunning||s.screen==='run'||s.screen==='count'?'playing':s.net?.waitingCode?'lobby':'online',endpoint:'https://starsshopbot27.onrender.com'});
+let onlineAt=0,onlineEvents=[];
 const menuMap={...ui,choose:ui.choice,gear:ui.equipment,bag:ui.equipment};
 let renderer,hud=null,input=null,count=0,bank=0,last=0,lastFrame=0,frameId,frameSlack=0;
 let active=false,pendingPaint=true,lost=false,shutting=false,busy=false;
@@ -66,6 +71,7 @@ function switchMenu(name){
   const fn=menuMap[name];
   if(!fn)throw Error('Screen '+name);
   root.innerHTML=fn(s);
+  friends.badge();
   if(name==='layout'){
     const arrange=$('arrange'),selector=$('layoutPad'),slider=root.querySelector('[data-setting="padSize"]');
     const selectPad=id=>{
@@ -131,7 +137,7 @@ async function start(practice){
   try{
     await nextPaint();
     s.game=new Session({team:s.team,practice,profile:user.name,primary:profile.primary,difficulty:s.difficulty,
-      limit:s.target,autoFire:cfg.autoFire});
+      limit:s.target,duel:!practice&&s.matchMode==='duel',autoFire:cfg.autoFire});
     progress(54,practice?'ПОЛИГОН':'НЕОНОВЫЙ ТЕРМИНАЛ');
     renderer.turn=renderer.yaw=renderer.pitch=0;
     renderer.enter(s.game);count=practice?.84:3;
@@ -144,15 +150,134 @@ async function start(practice){
     fail(e,true);
   }finally{busy=false}
 }
+function closeNetwork(notify=true){
+  s.networkRunning=false;const net=s.net;s.net=null;
+  net?.close(notify);s.replica=null;s.lobby=null;onlineEvents=[];onlineAt=0;
+}
+function leaveLobby(){
+  closeNetwork();busy=false;splash.hidden=true;s.game=null;
+  sound.mix('menu');switchMenu('choose');
+}
+function networkError(message,net){
+  if(net!==s.net)return;
+  if(s.game?.finished)return;
+  closeNetwork(false);busy=false;active=false;stopInput();friends.close();s.game=null;splash.hidden=true;
+  s.lobby={error:message};sound.mix('menu');switchMenu('lobby');
+}
+function connectFriend(code=''){
+  code=String(code||'').trim().toUpperCase();
+  if(code&&!ROOM.test(code)){s.lobby={error:'Неверный код комнаты. Используй приглашение друга.'};return switchMenu('lobby')}
+  closeNetwork();s.game=null;s.opponent='friend';
+  s.lobby={message:'Подключение к серверу…'};sound.mix('menu');switchMenu('lobby');
+  const net=new DuelConnection({api,variant:s.matchMode==='duel'?'duel':'party',code,
+    limit:s.target,difficulty:s.difficulty,primary:profile.primary,autoFire:cfg.autoFire,
+    onEvent:(p,n)=>networkEvent(p,n),onError:(message,n)=>networkError(message,n)});
+  s.net=net;
+}
+async function prepareNetwork(packet,net){
+  if(net!==s.net)return;
+  busy=true;friends.close();mode('loading');progress(20,'НЕОНОВЫЙ ТЕРМИНАЛ');
+  try{
+    await nextPaint();if(net!==s.net)return;
+    s.matchMode=packet.mode==='duel'?'duel':'team';s.target=packet.limit;s.opponent='friend';
+    if(packet.role===0)s.game=hostGame(packet,cfg);
+    else {s.replica=new Replica(packet,cfg);s.game=s.replica.g}
+    progress(65,'НЕОНОВЫЙ ТЕРМИНАЛ');renderer.turn=renderer.yaw=renderer.pitch=0;renderer.enter(s.game);
+    await nextPaint();if(net!==s.net)return;
+    s.lobby={message:'Ждём загрузку остальных игроков…'};splash.hidden=true;
+    switchMenu('lobby');busy=false;
+    if(!net.ready())networkError('Связь с лобби потеряна.',net);
+  }catch(e){if(net===s.net){console.error(e);networkError('Не удалось подготовить арену.',net)}}
+  finally{if(net===s.net)busy=false}
+}
+function networkEvent(packet,net){
+  if(net!==s.net)return;
+  if(packet.type==='lobby'){
+    s.matchMode=packet.mode==='duel'?'duel':'team';s.target=packet.limit;
+    s.lobby={packet};switchMenu('lobby');
+  }else if(packet.type==='match'){
+    prepareNetwork(packet,net);
+  }else if(packet.type==='go'){
+    if(!s.game)return networkError('Арена ещё не готова.',net);
+    s.networkRunning=true;onlineAt=0;onlineEvents=[];count=3;bank=0;
+    sound.mix('game');sound.wait=0;resume();splash.hidden=true;sound.count(false);
+    if(document.hidden||touch&&innerHeight>innerWidth)pause();
+  }else if(packet.type==='snapshot'){
+    if(!s.replica?.apply(packet))return;
+    if(s.game.finished&&!active){s.networkRunning=false;finish()}
+  }
+}
+function copyInvitation(){
+  const link=inviteLink(s.net?.waitingCode||'');
+  if(!link)return;
+  const net=s.net;
+  function copied(){
+    if(net===s.net&&s.lobby?.packet){s.lobby.copied=true;switchMenu('lobby')}
+  }
+  function fallback(){
+    const field=$('inviteText');if(!field)return;
+    field.focus();field.select();
+    try{if(document.execCommand('copy'))copied()}catch{}
+  }
+  if(navigator.clipboard?.writeText)navigator.clipboard.writeText(link).then(copied,fallback);
+  else fallback();
+}
+function shareInvitation(){
+  const code=s.net?.waitingCode;
+  if(!ROOM.test(code||''))return;
+  const url=shareLink(code);
+  if(api?.openTelegramLink){try{api.openTelegramLink(url);return}catch{}}
+  copyInvitation();
+}
+function onlineStep(dt,shown){
+  const g=s.game,n=s.net;
+  if(!g||!n||!s.networkRunning)return;
+  if(n.stale())return networkError('Связь с хозяином потеряна. Создай новую комнату.',n);
+  let yaw=0,tilt=0,events=[];
+  if(count>0){
+    const was=Math.ceil(count);count=Math.max(0,count-dt);
+    if(shown&&Math.ceil(count)!==was)sound.count(count===0);
+    if(count<=0){if(shown)mode('run');bank=0}
+  }else{
+    bank+=dt;
+    while(bank+1e-7>=STEP&&!g.finished){
+      const keys=shown&&input?input.next(g.player):{};
+      yaw+=keys.turn||0;tilt+=keys.look||0;
+      if(n.role===0){
+        g.autoFire=shown&&cfg.autoFire;
+        const remote=n.remote.map(r=>r?.consume()||{});
+        g.step(keys,remote);
+      }else{
+        const seq=n.input({...keys,autoFire:shown&&cfg.autoFire});
+        if(seq!==null)s.replica.predict(seq,keys);
+      }
+      bank-=STEP;
+    }
+  }
+  if(n.role===0){
+    events=g.takeEvents();onlineEvents.push(...events);onlineAt+=dt;
+    if(onlineAt>=.05||g.finished){
+      if(n.state(g,onlineEvents)){onlineEvents=[];onlineAt=0}
+      else if(g.finished||onlineAt>=2)return networkError('Связь с игровой комнатой потеряна.',n);
+    }
+    if(onlineEvents.length>64)onlineEvents.splice(0,onlineEvents.length-64);
+  }else events=s.replica.takeEvents();
+  if(shown)sound.process(events,g);
+  if(g.finished){s.networkRunning=false;finish();return}
+  if(shown){
+    renderer.draw(g,dt,events,profile.skins[slot(g.player).id],yaw,tilt);
+    hud.draw(dt,renderer,events,count);
+  }
+}
 function finish(){
   if(!s.game)return;
   const g=s.game;
-  g.finish();s.award=applyResult(storage,g);
+  g.finish();s.networkRunning=false;s.award=applyResult(storage,g);
   active=false;stopInput();
   sound.mix('menu');switchMenu('result');
 }
 function home(){
-  active=false;stopInput();s.game=null;
+  closeNetwork();friends.close();active=false;stopInput();s.game=null;
   renderer.turn=renderer.pitch=renderer.yaw=0;
   sound.mix('menu');switchMenu('home');
 }
@@ -187,10 +312,21 @@ function act(action,key,node){
       }else profile.primary=s.inspect;
       storage.save();return switchMenu(current);
     case 'profile':case 'choose':case 'confirmExit':return switchMenu(action);
+    case 'friends':friends.open();return;
+    case 'matchMode':
+      s.matchMode=key==='duel'?'duel':'team';s.target=s.matchMode==='duel'?10:25;return switchMenu('choose');
+    case 'opponent':s.opponent=key==='friend'?'friend':'bot';return switchMenu('choose');
+    case 'createFriend':return connectFriend();
+    case 'joinFriend': {const field=$('joinRoom'),code=field?.value.trim();if(!code){field?.focus();return}return connectFriend(code)}
+    case 'cancelFriend':return leaveLobby();
+    case 'launchFriend':s.net?.launch();return;
+    case 'copyInvite':return copyInvitation();
+    case 'shareInvite':return shareInvitation();
     case 'side':s.team=n;return switchMenu('choose');
     case 'difficulty':s.difficulty=n;return switchMenu('choose');
     case 'limit':s.target=n;return switchMenu('choose');
-    case 'start':case 'practice':case 'replay':return start(action==='practice'||action==='replay'&&s.game.practice);
+    case 'replay':if(s.game?.online)return connectFriend();return start(!!s.game?.practice);
+    case 'start':case 'practice':return start(action==='practice');
     case 'pause':return active?pause():switchMenu('pause');
     case 'resume':return resume();
     case 'board':return active?pause(true):switchMenu('board');
@@ -218,7 +354,9 @@ function act(action,key,node){
   }
 }
 function back(){
+  if(friends.visible){friends.close();return}
   if(busy)return;
+  if(s.screen==='lobby')return leaveLobby();
   if(active)return pause();
   if(s.screen==='pause'||s.screen==='board')return resume();
   if(s.screen==='confirmExit')return switchMenu('pause');
@@ -229,6 +367,7 @@ function back(){
   if(!s.game||s.game.finished)home();
 }
 function step(dt){
+  if(s.networkRunning)return onlineStep(dt,true);
   const g=s.game;let yaw=0,tilt=0;
   if(count>0){
     const old=Math.ceil(count);count=Math.max(0,count-dt);
@@ -271,7 +410,8 @@ function tick(now){
       pendingPaint=false;
       if(!count&&renderer.quality.observe(elapsed,cap))renderer.resize();
       step(dt);
-    }else if(renderer.view==='menu'&&(pendingPaint||['home','gear','bag','result'].includes(s.screen)))paintMenu(dt);
+    }else if(s.networkRunning){onlineStep(dt,false);if(pendingPaint&&s.game&&!s.game.finished){renderer.draw(s.game,0,[],profile.skins[slot(s.game.player).id]);pendingPaint=false}}
+    else if(renderer.view==='menu'&&(pendingPaint||['home','gear','bag','result'].includes(s.screen)))paintMenu(dt);
     else if(pendingPaint&&s.game&&!s.game.finished){
       renderer.draw(s.game,0,[],profile.skins[slot(s.game.player).id]);pendingPaint=false;
     }
@@ -369,9 +509,11 @@ async function boot(){
     await renderer.load(v=>progress(v));
     progress(65);await nextPaint();
     renderer.picture('map');progress(90);
-    wire();resolution();home();await nextPaint();
+    wire();resolution();home();friends.start();await nextPaint();
     splash.hidden=true;emit('strike-arena-ready');performance.mark('strike-menu');
     frameId=requestAnimationFrame(tick);
+    const invited=new URLSearchParams(location.search).get('sa_room')?.toUpperCase();
+    if(ROOM.test(invited||''))connectFriend(invited);
   }catch(e){fail(e,false)}
 }
 boot();
@@ -379,7 +521,7 @@ boot();
 if(parent!==window){
   window.strikeArenaHostBack=back;
   window.strikeArenaDispose=()=>{
-    shutting=true;active=false;cancelAnimationFrame(frameId);stopInput();sound.suspend();
+    shutting=true;active=false;cancelAnimationFrame(frameId);stopInput();sound.suspend();closeNetwork();friends.dispose();
     for(const k of ['safeAreaChanged','contentSafeAreaChanged','fullscreenChanged','viewportChanged'])api?.offEvent?.(k,resolution);
     api?.offEvent?.('deactivated',sleep);
   };

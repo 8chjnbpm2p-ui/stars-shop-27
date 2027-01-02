@@ -12,7 +12,7 @@
   card.querySelector('strong').textContent='STRIKE ARENA';
   const uz=()=>document.documentElement.lang==='uz';
   function translate(){
-    const label=uz()?'Jamoaviy 3D jang · 5×5':'Командный 3D-бой · 5×5';
+    const label=uz()?'Jamoaviy 3D jang · 5×5 / 1×1':'3D-бой · 5×5 / 1×1';
     const small=card.querySelector('small'),action=card.querySelector('.amber-play-action');
     if(small.textContent!==label)small.textContent=label;
     const play=uz()?'O‘ynash':'Играть';
@@ -50,7 +50,7 @@
     try{if(ready&&typeof frame.contentWindow?.strikeArenaHostBack==='function'){frame.contentWindow.strikeArenaHostBack();return}}catch{}
     restore();
   }
-  function openGame(trusted){
+  function openGame(trusted,room=''){
     if(frame||document.getElementById('nightRunFrame'))return;
     ready=false;oldOverflow=document.body.style.overflow;oldViewport=viewport?.content||'';
     oldBack=!!api?.BackButton?.isVisible;oldSwipes=!!api?.isVerticalSwipesEnabled;
@@ -62,7 +62,7 @@
       style.textContent='html.strike-arena-open,html.strike-arena-open body{background:#090f17!important;overflow:hidden!important;overscroll-behavior:none!important}html.strike-arena-open body>.app,html.strike-arena-open body>.bottom-nav{visibility:hidden!important}html.strike-arena-open body::before,html.strike-arena-open body::after{visibility:hidden!important}';document.head.append(style);
     }
     document.documentElement.classList.add('strike-arena-open');document.body.style.overflow='hidden';
-    frame=document.createElement('iframe');frame.id='strikeArenaFrame';frame.title='STRIKE ARENA';frame.allow='fullscreen; autoplay';frame.src=new URL('dist/Strike-Arena.html?v=4tg',base).href;
+    frame=document.createElement('iframe');frame.id='strikeArenaFrame';frame.title='STRIKE ARENA';frame.allow='fullscreen; autoplay';const link=new URL('dist/Strike-Arena.html?v=5tg',base);if(/^SA[0-9A-F]{24}$/.test(room))link.searchParams.set('sa_room',room);frame.src=link.href;
     frame.style.cssText='display:block!important;position:fixed!important;inset:0 auto auto 0!important;width:100vw;height:100dvh;min-width:0!important;min-height:0!important;max-width:none!important;max-height:none!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;transform:none!important;z-index:2147483646;background:#090f17;box-sizing:border-box';
     frame.onload=()=>{sync();try{frame?.contentWindow?.focus()}catch{}};
     document.body.appendChild(frame);sync();
@@ -83,5 +83,13 @@
     if(ev.data?.type==='strike-arena-close')restore();
   });
   card.addEventListener('click',e=>openGame(e.isTrusted));
+  const params=new URLSearchParams(location.search);
+  const start=String(api?.initDataUnsafe?.start_param||'');
+  const room=(params.get('sa_room')||(/^sa_(SA[0-9A-F]{24})$/i.exec(start)?.[1])||'').toUpperCase();
+  if(/^SA[0-9A-F]{24}$/.test(room)){
+    try{if(typeof showPage==='function')showPage('game')}catch{}
+    openGame(false,room);
+    try{const clean=new URL(location.href);clean.searchParams.delete('sa_room');history.replaceState(history.state,'',clean.href)}catch{}
+  }
   window.addEventListener('pagehide',restore);
 })();

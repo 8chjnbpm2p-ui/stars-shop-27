@@ -342,3 +342,31 @@ body[data-mode="run"] .desk:fullscreen{cursor:none}
  .matchConfig{gap:8rem}.teams{min-height:67rem}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+/* Isolated game mode selector and authenticated friendly lobby. */
+.modeSwitch{margin-left:auto;max-width:205rem;flex:none;min-width:145rem}
+.modeSwitch button{min-width:62rem;font-weight:800;letter-spacing:.03em}
+.onlineExplain{flex:1;display:grid;align-content:center;gap:7rem}
+.onlineExplain b{font:850 italic 25rem/1.05 Cond;color:#f1fffe}
+.onlineExplain small{color:#bbceda;font:550 14rem/1.42 UI}
+.joinLine,.inviteLine,.inviteActions{display:flex;gap:7rem;align-items:center}
+.joinLine input,.inviteLine input{width:0;min-width:0;flex:1;height:max(35rem,30px);border:1px solid #91b9d050;border-radius:4rem;padding:5rem 8rem;background:#081521b8;color:#e3edf3;font:550 12rem UI}
+.joinLine input{font-size:14rem;text-transform:uppercase}
+.joinLine button,.inviteLine button,.inviteActions button{height:max(36rem,30px);font-size:13rem;gap:5rem;padding:5rem 8rem;background:#8eb4d31c}
+.joinLine .icon,.inviteLine .icon,.inviteActions .icon{width:16rem}
+.duelConfig .teams{min-height:60rem}
+.matchConfig.duelConfig{gap:7rem}
+.onlineLobby{gap:6rem}
+.roster{display:flex;flex-direction:column;justify-content:center;gap:3rem;flex:1;min-height:0;overflow:auto}
+.rosterSlot{display:flex;align-items:center;gap:7rem;padding:5rem 9rem;border-radius:5rem;background:#142534a9;min-height:34rem;border:1px dashed #7ba0b033;color:#9eb0bd;font-size:13rem}
+.rosterSlot span{font-size:13rem;color:#a6bad0}.rosterSlot.joined span{color:var(--lime)}
+.rosterSlot.joined{border-style:solid;border-color:#94c8df40;color:#eff6fa}
+.rosterSlot b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.rosterSlot small{margin-left:auto;font:650 10rem UI;color:#a9bfcd}
+.inviteActions button{flex:1}
+.lobbyStatus{color:var(--cold);font-size:14rem;margin-right:auto}
+.mast nav .friendsNav{padding-inline:7rem}
+.mast nav .friendsNav .icon{width:18rem;flex:none}
+@media (max-width:840px) and (orientation:landscape){
+ .mast .brand{margin-right:8rem}.mast nav{gap:2rem}.mast nav button{padding-inline:5rem;gap:4rem}.mast nav .friendsNav span{font-size:14rem}
+ .onlineLobby{padding-block:7rem}.rosterSlot{min-height:27rem;padding-block:2rem}
+}

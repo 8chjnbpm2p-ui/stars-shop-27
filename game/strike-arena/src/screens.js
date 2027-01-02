@@ -3,6 +3,7 @@ import {level,rank,padScale,PAD_SIZE_MIN,PAD_SIZE_MAX} from './profile.js';
 import {TEAM,TINT,GEAR,DIFFICULTIES} from './simulation.js';
 import {COATS} from './rigs.js';
 import {controlsMarkup,ACTIONS} from './input.js';
+import {inviteLink} from './online.js';
 
 export const button=(act,img,label,css='',opts='')=>`<button data-act="${act}" class="${css}" ${opts}>${img?icon(img):''}${label?`<span>${label}</span>`:''}</button>`;
 const iconButton=(act,img,label,css='square')=>button(act,img,'',css,`aria-label="${label}" title="${label}"`);
@@ -31,7 +32,7 @@ export function home(s){
     <div class="spin" data-spin></div>
     <div class="safezone shell">
       <header class="mast">
-        ${brand()}<nav>${button('gear','arsenal','Арсенал')}${button('bag','bag','Инвентарь')}</nav>
+        ${brand()}<nav>${button('gear','arsenal','Арсенал')}${button('bag','bag','Инвентарь')}${button('friends','user','Друзья','friendsNav')}</nav>
         ${profileButton(user,p)}${iconButton('settings','gear','Настройки')}
       </header>
       <div class="nameplate">
@@ -43,7 +44,7 @@ export function home(s){
       <footer class="mainActions">
        <button data-act="choose" class="modecard">
         <div class="modephoto">${picture(r,'map','Неоновый терминал')}</div>
-        <span><b>КОМАНДНЫЙ БОЙ <em>5×5</em></b><small>Неоновый терминал</small></span>
+        <span><b>${s.matchMode==='duel'?'ДУЭЛЬ <em>1×1</em>':'КОМАНДНЫЙ БОЙ <em>5×5</em>'}</b><small>Выбрать режим</small></span>
         ${icon('right')}
        </button>
        ${button('practice','target','Тренировка','trainNow')}
@@ -54,23 +55,49 @@ export function home(s){
 }
 export function choice(s){
   const {renderer:r,team,difficulty,target}=s;
+  const duel=s.matchMode==='duel',online=s.opponent==='friend';
+  const title=duel?'Дуэль':'Командный бой';
+  const modes=controls('matchMode',[['team','5 × 5'],['duel','1 × 1']],s.matchMode,'modeSwitch');
   return `<section class="layer dim screen choose"><div class="safezone shell">
-   ${heading('Командный бой','home','<span class="tag">5 × 5</span>')}
+   ${heading(title,'home',modes)}
    <div class="selection">
     <article class="mapview">
       ${picture(r,'map')}
       <div><small>${icon('map')} АРЕНА 01</small><h2>Неоновый терминал</h2>
-      <span>${icon('clock')} 03:00 &nbsp; ${icon('teams')} 1 игрок и 9 ботов</span></div>
+      <span>${icon('clock')} 03:00 &nbsp; ${icon('teams')} ${duel?(online?'2 игрока':'1 игрок и 1 бот'):(online?'До 5 друзей против ботов':'1 игрок и 9 ботов')}</span></div>
     </article>
-    <div class="matchConfig">
-      <label>Твоя команда</label>
-      <div class="teams">${TEAM.map((t,i)=>`<button style="--team:${TINT[i]}" data-act="side" data-key="${i}" aria-pressed="${i===team}" class="${team===i?'picked':''}">
-        ${picture(r,'pilot'+i)}<b>${t}</b>${team===i?icon('check'):''}</button>`).join('')}</div>
-      <div class="picks"><label>Боты</label>${controls('difficulty',DIFFICULTIES.map((v,i)=>[i,v]),difficulty)}</div>
-      <div class="picks"><label>До очков</label>${controls('limit',[15,25,40].map(n=>[n,n]),target)}</div>
+    <div class="matchConfig ${duel?'duelConfig':''}">
+      <div class="picks"><label>Режим</label>${controls('opponent',[['bot',duel?'С ботом':'С ботами'],['friend',duel?'С другом':'С друзьями']],s.opponent)}</div>
+      ${!online?`<label>Твоя команда</label><div class="teams">${TEAM.map((t,i)=>`<button style="--team:${TINT[i]}" data-act="side" data-key="${i}" aria-pressed="${i===team}" class="${team===i?'picked':''}">
+        ${picture(r,'pilot'+i)}<b>${t}</b>${team===i?icon('check'):''}</button>`).join('')}</div>`:
+        `<div class="onlineExplain"><b>${duel?'Личная дуэль':'Собери свою команду'}</b><small>${duel?'Два игрока, без ботов.':'До пяти друзей в одной команде. Свободные места — боты; соперники — боты.'}<br>Дружеский матч без рейтинга.</small></div>`}
+      ${(!online||!duel)?`<div class="picks"><label>Боты</label>${controls('difficulty',DIFFICULTIES.map((v,i)=>[i,v]),difficulty)}</div>`:''}
+      <div class="picks"><label>До очков</label>${controls('limit',(duel?[5,10,15]:[15,25,40]).map(n=>[n,n]),target)}</div>
+      ${online?`<div class="joinLine"><input id="joinRoom" maxlength="26" autocomplete="off" spellcheck="false" placeholder="Код комнаты" aria-label="Код игровой комнаты">${button('joinFriend','go','Войти')}</div>`:''}
     </div>
    </div>
-   <footer class="actionBar"><div class="kit">${picture(r,'gun-'+s.profile.primary+'-'+s.profile.skins[s.profile.primary])}<span><small>ЭКИПИРОВКА</small><b>${GEAR[s.profile.primary].name} + ${s.profile.primary===3?'Пульсар':'Искра'}</b></span>${iconButton('loadout','arsenal','Сменить бластер')}</div>${cta('start','В БОЙ')}</footer>
+   <footer class="actionBar"><div class="kit">${picture(r,'gun-'+s.profile.primary+'-'+s.profile.skins[s.profile.primary])}<span><small>ЭКИПИРОВКА</small><b>${GEAR[s.profile.primary].name} + ${s.profile.primary===3?'Пульсар':'Искра'}</b></span>${iconButton('loadout','arsenal','Сменить бластер')}</div>${cta(online?'createFriend':'start',online?'СОЗДАТЬ КОМНАТУ':'В БОЙ')}</footer>
+  </div></section>`;
+}
+export function lobby(s){
+  const p=s.lobby||{},room=p.packet,failed=!!p.error;
+  const title=room?.mode==='party'?'Лобби 5 × 5':'Лобби 1 × 1';
+  const players=room?.players||[];
+  const canLaunch=room?.host&&(room.mode==='party'||players.length===2);
+  return `<section class="layer dim screen"><div class="safezone shell">
+    ${heading(title,'cancelFriend',`<span class="tag">${room?'ДРУЖЕСКИЙ МАТЧ':'ОНЛАЙН'}</span>`)}
+    <div class="selection lobbyGrid">
+      <article class="mapview">${picture(s.renderer,'map')}<div><small>${icon('map')} АРЕНА 01</small><h2>Неоновый терминал</h2>
+      <span>${room?`${players.length} / ${room.capacity} · До ${room.limit} очков`:'Ждём подключения'}</span></div></article>
+      <article class="matchConfig onlineLobby">
+        ${failed?`<div class="onlineExplain"><b>Не удалось подключиться</b><small>${safe(p.error)}</small></div>`:!room?`<div class="onlineExplain"><b>${safe(p.message||'Подключение…')}</b><small>Сервер может просыпаться около минуты.</small></div>`:`
+          <div class="roster">${Array.from({length:room.capacity},(_,i)=>`<div class="rosterSlot ${players[i]?'joined':''}"><span>${players[i]?'●':'+'}</span><b>${players[i]?safe(players[i].name):'Свободно'}</b><small>${i===0?'ХОЗЯИН':players[i]?'ГОТОВ':'ДРУГ'}</small></div>`).join('')}</div>
+          <div class="inviteLine"><input readonly value="${safe(inviteLink(room.code))}" aria-label="Ссылка на комнату" id="inviteText">${button('copyInvite','check',p.copied?'Скопировано':'Копировать')}</div>
+          <div class="inviteActions">${button('shareInvite','go','Поделиться')}${button('friends','user','Пригласить друзей')}</div>`}
+      </article>
+    </div>
+    <footer class="actionBar"><small class="lobbyStatus">${failed?'Проверь соединение и открой игру через Telegram.':room?.host?(canLaunch?'Всё готово. Начинай матч.':'Пригласи второго игрока.'):room?'Ждём, пока хозяин начнёт матч.':safe(p.message||'')}</small>
+      ${canLaunch?cta('launchFriend','В БОЙ'):failed?cta('cancelFriend','НАЗАД'):button('cancelFriend','exit','Выйти из лобби','trainNow')}</footer>
   </div></section>`;
 }
 
@@ -156,7 +183,7 @@ export function layout(s){
 export function pause(s){
   const g=s.game;
   return `<section class="layer dim screen centered"><article class="pauseCard">
-   <h2>Пауза</h2><div class="pausedMode">${g.practice?'Тренировка':'Командный бой · 5×5'}</div>
+   <h2>${g.online?'Меню матча':'Пауза'}</h2><div class="pausedMode">${g.practice?'Тренировка':g.duel?'Дуэль · 1×1':'Командный бой · 5×5'}${g.online?' · матч продолжается':''}</div>
    ${cta('resume','ПРОДОЛЖИТЬ')}
    <div>${button('board','podium','Таблица')}${button('settings','gear','Настройки')}</div>
    ${button(g.practice?'endRange':'confirmExit','exit',g.practice?'Завершить тренировку':'Покинуть матч','flatDanger')}
@@ -193,6 +220,6 @@ export function result(s){
       ${award?`<div><span>+${award.xp} XP</span><small>Рейтинг ${award.change>=0?'+':''}${award.change}</small>${award.newLevel?'<b>Новый уровень</b>':''}${award.saved?'':'<b>Сохранение недоступно</b>'}</div>`:''}
     </div>
     <div class="finishStats">${g.practice?`<div class="rangeStats">${metrics.map(([l,v])=>`<div><b>${v}</b><span>${l}</span></div>`).join('')}</div>`:scores(g)}</div>
-    <footer class="actionBar">${button('abandon','back','В меню','trainNow')}${cta('replay','ЕЩЁ МАТЧ')}</footer>
+    <footer class="actionBar">${button('abandon','back','В меню','trainNow')}${cta('replay',g.online?'НОВАЯ КОМНАТА':'ЕЩЁ МАТЧ')}</footer>
    </div></section>`;
 }

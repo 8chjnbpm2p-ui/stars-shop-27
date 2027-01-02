@@ -1,0 +1,14 @@
+STRIKE ARENA sound effects
+Original recordings: Kenney — Sci-fi Sounds
+https://kenney.nl/assets/sci-fi-sounds
+License: Creative Commons CC0 1.0 Universal, https://creativecommons.org/publicdomain/zero/1.0/
+Source list: https://github.com/novincode/atomcut-library/blob/main/packs/kenney-sci-fi-sounds/pack.json
+Downloaded from the public CC0 mirror under packs/kenney-sci-fi-sounds/audio/*.m4a.
+Excerpts, normalization, speed and layering:
+pulsar: laserSmall_001 + impactMetal_000
+vortex: laserSmall_003 + impactMetal_001
+zenith: laserLarge_001 + impactMetal_003
+spark: laserRetro_002 + impactMetal_000
+hit: impactMetal_000; shield: forceField_002; damage: impactMetal_003
+eliminate: explosionCrunch_001; reload: doorClose_001; ready: doorOpen_002
+Resampled to mono 24 kHz and encoded as MP3 for offline browser compatibility.

@@ -125,6 +125,7 @@ export class Input{
       if(e.pointerType==='mouse'){
         if(e.buttons===0||e.type==='pointercancel'){this.keys.delete('Mouse0');this.keys.delete('Mouse2');this.drag=false}
         else this.keys.delete('Mouse'+e.button);
+        this.releaseAimIfUp();
         return;
       }
       const rec=this.pointers.get(e.pointerId);if(!rec)return;
@@ -139,8 +140,12 @@ export class Input{
     // Pointer events only send one down/up pair for a chord of mouse buttons.
     const mouseButtons=e=>{
       if(!isRunning()||(!this.drag&&document.pointerLockElement!==root))return;
-      if(e.buttons&1)this.keys.add('Mouse0');else this.keys.delete('Mouse0');
+      if(e.buttons&1){
+        if(!this.keys.has('Mouse0'))this.shots.fire=true;
+        this.keys.add('Mouse0');
+      }else this.keys.delete('Mouse0');
       if(e.buttons&2)this.keys.add('Mouse2');else this.keys.delete('Mouse2');
+      this.releaseAimIfUp();
     };
     window.addEventListener('mousedown',mouseButtons,opts);
     window.addEventListener('mouseup',mouseButtons,opts);
@@ -155,9 +160,10 @@ export class Input{
       if(c==='Digit1'||c==='Digit2')this.shots.index=Number(c.slice(-1))-1;
       if(c==='Space'){this.shots.jump=true;this.toggleDuck=false}
       if(c==='KeyR')this.shots.reload=true;
+      if(c==='Enter')this.shots.fire=true;
       this.keys.add(c);
     },opts);
-    window.addEventListener('keyup',e=>this.keys.delete(e.code),opts);
+    window.addEventListener('keyup',e=>{this.keys.delete(e.code);this.releaseAimIfUp()},opts);
     root.addEventListener('wheel',e=>{
       if(!isRunning())return;e.preventDefault();if(Math.abs(e.deltaY)>3)this.shots.swap=true;
     },{...opts,passive:false});
@@ -170,6 +176,7 @@ export class Input{
     },opts);
   }
   down(key){for(const rec of this.pointers.values())if(rec.tag===key)return true;return false}
+  releaseAimIfUp(){if(!this.keys.has('Mouse2')&&!this.keys.has('KeyF'))this.aimBlocked=false}
   cameraOwner(){
     const contacts=[...this.pointers.values()];
     return contacts.find(r=>r.tag==='look')||contacts.find(r=>r.tag==='fire'||r.tag==='aim');
@@ -192,7 +199,7 @@ export class Input{
     rec.node.style.setProperty('--sy',-this.jz*rec.r+'px');
   }
   reset(){
-    this.rx=this.ry=this.jx=this.jz=0;this.toggleAim=this.toggleDuck=false;this.drag=false;
+    this.rx=this.ry=this.jx=this.jz=0;this.toggleAim=this.toggleDuck=false;this.aimBlocked=false;this.drag=false;
     this.shots={};this.keys.clear();this.pointers.clear();
     for(const b of this.root.querySelectorAll('[data-pad]')){
       b.classList.remove('held','latched');b.style.removeProperty('--sx');b.style.removeProperty('--sy');
@@ -205,7 +212,14 @@ export class Input{
     const held=k=>this.keys.has(k),tap=this.shots;
     const x=Number(held('KeyD'))-Number(held('KeyA'))+this.jx;
     const z=Number(held('KeyW'))-Number(held('KeyS'))+this.jz;
-    const aim=this.toggleAim||held('Mouse2')||held('KeyF');
+    // A real reload/weapon change ends ADS instead of leaving a latched
+    // touch toggle behind. A physical mouse/key hold must be released
+    // before it can enter ADS again. New taps during reload are ignored.
+    const aimHeld=held('Mouse2')||held('KeyF');
+    const aimBusy=p.reload>0||p.change>0||p.alive===false;
+    if(aimBusy){this.toggleAim=false;this.aimBlocked=aimHeld}
+    else if(!aimHeld)this.aimBlocked=false;
+    const aim=!aimBusy&&(this.toggleAim||aimHeld&&!this.aimBlocked);
     if(tap.jump)this.toggleDuck=false;
     const duck=this.toggleDuck||held('KeyC')||held('ControlLeft')||held('ControlRight');
     // Blend independent look/ADS multipliers through the existing aim transition.
@@ -213,7 +227,7 @@ export class Input{
     const aimMix=clamp(p.aim,0,1),sense=this.cfg.sensitivity*(1-aimMix)+this.cfg.aimSensitivity*aimMix;
     const o={x,z,aim,duck,turn:this.rx*sense+.038*(held('ArrowRight')-held('ArrowLeft')),
       look:this.ry*sense+.028*(held('ArrowUp')-held('ArrowDown')),
-      fire:this.down('fire')||this.down('leftfire')||held('Mouse0')||held('Enter')||!!tap.fire,swap:!!tap.swap||(tap.index!=null&&tap.index!==p.active),
+      fire:this.down('fire')||this.down('leftfire')||held('Mouse0')||held('Enter')||!!tap.fire,firePressed:!!tap.fire,swap:!!tap.swap||(tap.index!=null&&tap.index!==p.active),
       jump:!!tap.jump,reload:!!tap.reload};
     this.rx=this.ry=0;this.shots={};return o;
   }

@@ -6,7 +6,9 @@ const read=p=>bytes(p,'utf8');
 const names=['pulsar','vortex','zenith','spark','glove-l','glove-r','pilot','pilot-far'];
 const packed=Object.fromEntries(names.map(key=>[key,gzipSync(bytes('assets/'+key+'.glb'),{level:9}).toString('base64')]));
 const sound=bytes('assets/concourse.mp3').toString('base64');
-const data='export const files='+JSON.stringify(packed)+';export const music="data:audio/mpeg;base64,'+sound+'";';
+const sfxNames=['pulsar','vortex','zenith','spark','hit','shield','damage','eliminate','reload','ready'];
+const sfx=Object.fromEntries(sfxNames.map(n=>[n,bytes('assets/sfx/'+n+'.mp3').toString('base64')]));
+const data='export const files='+JSON.stringify(packed)+';export const music="data:audio/mpeg;base64,'+sound+'";export const sfx='+JSON.stringify(sfx)+';';
 const test=process.argv.includes('--probe');
 const entry='src/main.js';
 if(test)mkdirSync('.lab',{recursive:true});
@@ -24,7 +26,7 @@ for(const name of fonts)for(const subset of ['cyrillic','latin']){
 }
 css+=read('src/style.css');
 const licenses=['three','fflate',...fonts.map(x=>'@fontsource-variable/'+x)]
-  .map(k=>k+'\n'+read(root+k+'/LICENSE')).join('\n\n');
+  .map(k=>k+'\n'+read(root+k+'/LICENSE')).join('\n\n')+'\n\n'+read('assets/sfx/LICENSE.txt');
 const html=read('tools/frame.html').replace('/*STYLE*/',()=>css).replace('/*GAME*/',()=>code.outputFiles[0].text.replace(/<\/script/gi,'<\\/script')).replace('/*LICENSE*/',()=>licenses.replace(/-->/g,'—>'));
 mkdirSync('dist',{recursive:true});
 const out=test?'.lab/inspect.html':'dist/Strike-Arena.html';

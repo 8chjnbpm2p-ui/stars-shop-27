@@ -23,7 +23,7 @@ const s={api,user,touch,storage,profile,screen:'loading',team:0,difficulty:1,tar
   inspect:profile.primary,skin:profile.skins[profile.primary],gearBack:'home',settingsBack:'home',pref:0,award:null};
 const sound=new AudioBus(cfg,api),syncInsets=layoutInsets(api);
 const friends=new Friends({api,user,getRoom:()=>s.net?.waitingCode||'',join:code=>connectFriend(code),
-  status:()=>s.networkRunning||s.screen==='run'||s.screen==='count'?'playing':s.net?.waitingCode?'lobby':'online',endpoint:'https://starsshopbot27.onrender.com'});
+  status:()=>s.networkRunning||!!(s.game&&!s.game.finished&&['run','count','pause','board','settings','confirmExit'].includes(s.screen))?'playing':s.net?.waitingCode||s.net?.phase==='prepare'?'lobby':'online',endpoint:'https://starsshopbot27.onrender.com'});
 const gyro=new GyroCamera(api,window,status=>{
   s.gyroStatus=status;
   const label=$('gyroStatus');if(label)label.textContent=gyroText(status);
@@ -56,7 +56,7 @@ function progress(n,title){
   emit('strike-arena-progress',{progress:n});
 }
 function mode(name){
-  s.screen=name;document.body.dataset.mode=name;pendingPaint=true;
+  s.screen=name;document.body.dataset.mode=name;pendingPaint=true;friends.presenceChanged();
 }
 function stopInput(){
   gyro.stop();input?.destroy();input=null;hud=null;
@@ -524,14 +524,14 @@ function wire(){
 }
 async function boot(){
   try{
-    progress(4);resolution();
+    friends.start();progress(4);resolution();
     await nextPaint();
     await Promise.all([document.fonts.load('900 26px Cond','Терминал 07'),document.fonts.load('700 16px UI','Профиль XP')]);
     renderer=s.renderer=new Renderer($('world'));renderer.quality.reset(cfg.quality);
     await renderer.load(v=>progress(v));
     progress(65);await nextPaint();
     renderer.picture('map');progress(90);
-    wire();resolution();home();friends.start();await nextPaint();
+    wire();resolution();home();await nextPaint();
     splash.hidden=true;emit('strike-arena-ready');performance.mark('strike-menu');
     frameId=requestAnimationFrame(tick);
     const invited=new URLSearchParams(location.search).get('sa_room')?.toUpperCase();

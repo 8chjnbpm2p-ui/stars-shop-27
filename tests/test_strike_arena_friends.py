@@ -79,6 +79,47 @@ class FriendsTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual((await self.call(1,'sync'))['friends'][0]['status'],'offline')
         await self.call(1,'remove',friend=codes[2])
         self.assertEqual((await self.call(2,'sync'))['friends'],[])
+    async def test_signed_avatar_visible_only_to_mutual_friends_and_cleared_when_unavailable(self):
+        photo = "https://t.me/i/userpic/320/Example123.jpg"
+        self.names[2]["photo_url"] = photo
+        self.names[1]["photo_url"] = "https://t.me.evil.test/i/userpic/320/No.jpg"
+        codes = await self.register(1,2,3)
+        await self.call(2,"request",target=codes[1])
+        pending = (await self.call(1,"sync"))["incoming"][0]
+        self.assertNotIn("photo_url",pending)
+        self.assertNotIn(photo,str(await self.call(3,"sync")))
+        await self.call(1,"accept",request=pending["request"])
+        a = await self.call(1,"sync")
+        self.assertEqual(a["friends"][0]["photo_url"],photo)
+        b = await self.call(2,"sync")
+        self.assertEqual(b["friends"][0]["photo_url"],"")
+        # A packet cannot assert a different photo, and a missing signed photo
+        # clears the old one rather than keeping a potentially private image.
+        self.names[2].pop("photo_url")
+        await self.call(2,"sync",photo_url=photo)
+        self.assertEqual((await self.call(1,"sync"))["friends"][0]["photo_url"],"")
+        await self.call(1,"remove",friend=codes[2])
+        self.assertFalse((await self.call(1,"sync"))["friends"])
+
+    async def test_immediate_presence_on_game_entry_lobby_match_exit(self):
+        current=[100.]
+        clock=SimpleNamespace(monotonic=lambda:current[0],time=time.time)
+        with patch("strike_arena_friends.time",clock):
+            codes=await self.register(1,2)
+            await self.pair(1,2,codes)
+            await self.call(2,"offline")
+            async def status(): return (await self.call(1,"sync"))["friends"][0]["status"]
+            self.assertEqual(await status(),"offline")
+            for mode in ("online","lobby","playing"):
+                await self.call(2,"sync",status=mode)
+                self.assertEqual(await status(),mode)
+            current[0]+=31
+            self.assertEqual(await status(),"offline")
+            await self.call(2,"sync",status="online")
+            self.assertEqual(await status(),"online")
+            await self.call(2,"offline")
+            self.assertEqual(await status(),"offline")
+
     async def test_exact_username_is_active_only_and_code_works_offline(self):
         codes=await self.register(1,2)
         await self.call(2,'offline')

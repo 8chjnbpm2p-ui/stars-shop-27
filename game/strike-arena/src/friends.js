@@ -1,7 +1,7 @@
 // STRIKE ARENA social panel. Never reads Telegram contacts; the only identity
 // sent is Mini App signed initData in an HTTPS request header. Server checks it.
 export const FRIENDS_ROUTE='/api/game/strike-arena/friends';
-export const FRIENDS_STATUS={online:'В игре',lobby:'В лобби',playing:'В бою',offline:'Не в сети'};
+export const FRIENDS_STATUS={online:'В сети',lobby:'В лобби',playing:'В бою',offline:'Не в сети'};
 const sleep=message=>({registered:false,friends:[],incoming:[],outgoing:[],invites:[],message});
 const formatError=err=>err?.name==='AbortError'?'Сервер долго отвечает. Попробуй снова.':err?.name==='TypeError'?'Нет связи с сервером друзей.':(err?.message||'Друзья временно недоступны.');
 const hasAuth=api=>{
@@ -11,11 +11,11 @@ const hasAuth=api=>{
     return p.has('auth_date')&&p.has('user')&&p.has('hash');
   }catch{return false}
 };
-export async function friendsRequest({endpoint,api,packet,signal,fetcher=globalThis.fetch}){
+export async function friendsRequest({endpoint,api,packet,signal,keepalive=false,fetcher=globalThis.fetch}){
   if(!hasAuth(api))throw Error('Открой STRIKE ARENA через Telegram.');
   if(!/^https:\/\/[a-z\d][a-z\d.-]+(?::\d+)?$/i.test(endpoint))throw Error('Сервер друзей недоступен.');
   const response=await fetcher(endpoint+FRIENDS_ROUTE,{method:'POST',headers:{'Content-Type':'application/json','X-Telegram-Init-Data':api.initData},
-    body:JSON.stringify(packet),credentials:'omit',cache:'no-store',signal});
+    body:JSON.stringify(packet),credentials:'omit',cache:'no-store',signal,keepalive});
   let value;
   try{value=await response.json()}catch{throw Error('Сервер друзей пока не ответил.')}
   if(!response.ok)throw Error(typeof value?.error==='string'?value.error.slice(0,160):'Друзья временно недоступны.');
@@ -30,6 +30,19 @@ const button=(txt,fn,css='')=>{
 };
 const safeCode=x=>typeof x==='string'&&/^SF[0-9A-F]{20}$/.test(x);
 const safeRoom=x=>typeof x==='string'&&/^SA[0-9A-F]{24}$/.test(x);
+export function safeFriendPhoto(value){
+  if(typeof value!=='string'||value.length>2048||!/^https:\/\//i.test(value)||/[\x00-\x20\x7f]/.test(value))return '';
+  try{
+    const u=new URL(value),host=u.hostname.toLowerCase();
+    if(u.protocol!=='https:'||u.username||u.password||u.port||u.hash)return '';
+    if(host==='t.me'||host==='telegram.me'){
+      if(!/^\/i\/userpic\/\d+\/[A-Za-z0-9_-]+(?:\.[A-Za-z0-9]+)?$/.test(u.pathname))return '';
+    }else if(host==='telesco.pe'||/^(?:cdn\d*|[a-z]s\d+)\.telesco\.pe$/.test(host)||host==='telegram.org'||/^(?:cdn\d*|[a-z]s\d+)\.telegram\.org$/.test(host)){
+      if(!/^\/file\/[A-Za-z0-9_./~+%=-]+$/.test(u.pathname))return '';
+    }else return '';
+    return u.href;
+  }catch{return ''}
+}
 const css=`
 .saFriendsOverlay{position:fixed;z-index:2147482000;inset:0;background:#02060ad9;display:grid;place-items:center;padding:calc(max(8px,env(safe-area-inset-top))) calc(max(12px,env(safe-area-inset-right))) calc(max(8px,env(safe-area-inset-bottom))) calc(max(12px,env(safe-area-inset-left)));box-sizing:border-box;font:500 14px/1.35 UI,system-ui,sans-serif;color:#f1f5f8;overscroll-behavior:contain}
 .saFriendsPanel{width:min(720px,100%);height:min(440px,100%);min-height:180px;background:#111b26;border:1px solid #41566a;border-radius:12px;box-shadow:0 12px 50px #000b;display:flex;flex-direction:column;overflow:hidden}
@@ -126,6 +139,12 @@ const css=`
 .saFriendsPanel .saIntroAction small{font-size:10px;color:#9eb3c5;line-height:1.4}
 @media(max-width:600px) and (orientation:portrait){.saFriendsOverlay{padding-left:calc(var(--sa-left) + 8px);padding-right:calc(var(--sa-right) + 8px)}.saFriendsPanel .saFriendsBody.saList{display:flex;flex-direction:column;overflow:auto;touch-action:pan-y;gap:8px;justify-content:flex-start}.saFriendsPanel .saSide{flex:none;padding:10px;overflow:visible}.saFriendsPanel .saAddRow{grid-template-columns:minmax(0,1fr) auto}.saFriendsPanel .saMain{min-height:240px;flex:1;overflow:visible}.saFriendsPanel .saGroups{overflow:visible;flex:0 1 auto}.saFriendsPanel .saFriendsIntro{grid-template-columns:1fr;padding:12px}.saFriendsPanel .saFriendsHead p{display:none}.saFriendsPanel .saFriendsHead h2{flex:1}.saFriendsPanel .saPerson{padding:6px;gap:5px}}
 @media(max-height:350px) and (orientation:landscape){.saFriendsPanel .saFriendsHead{height:41px;padding-bottom:5px}.saFriendsPanel .saFriendsBody{padding-top:6px}.saFriendsPanel .saSide{gap:6px;padding:8px}.saFriendsPanel .saFriendsIntro{padding:9px}.saFriendsPanel .saIntroAction{padding:7px}.saFriendsPanel .saEmpty{padding:8px}}
+ .saFriendsPanel .saPersonAvatar{position:relative;overflow:hidden;text-align:center}
+.saFriendsPanel .saPersonAvatar img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.saFriendsPanel .saPersonText small[class^=saState-]{display:flex;align-items:center;gap:5px}
+.saFriendsPanel .saPersonText small[class^=saState-]::before{content:'';width:7px;height:7px;flex:none;border-radius:50%;background:currentColor}
+.saFriendsPanel .saPersonText small.saState-offline{color:#8e9ba8}
+.saFriendsPanel .saPersonText small.saState-unknown{color:#e1b870}
 `;
 function ensureStyle(){
   if(document.getElementById('strikeFriendsStyle'))return;
@@ -134,40 +153,73 @@ function ensureStyle(){
 export class Friends{
   constructor({api,user,getRoom=()=>'',join=()=>{},status=()=> 'online',endpoint='https://starsshopbot27.onrender.com',onError=()=>{},fetcher=globalThis.fetch}={}){
     this.api=api;this.user=user;this.getRoom=getRoom;this.join=join;this.status=status;this.endpoint=endpoint;this.onError=onError;this.fetcher=fetcher;
-    this.value=sleep('');this.loaded=false;this.tab='friends';this.visible=false;this.started=false;this.closed=false;this.pending=false;this.lastError='';this.note='';this.backoff=15000;
-    this.visibility=()=>{if(!document.hidden){this.badge();this.sync()}};
+    this.value=sleep('');this.loaded=false;this.tab='friends';this.visible=false;this.started=false;this.closed=false;this.pending=false;this.lastError='';this.note='';this.backoff=0;
+    this.inactive=false;this.pageHidden=false;this.queued=false;this.sentStatus='';this.sentTimes=[];
+    this.visibility=()=>this.presenceChanged(true);
+    this.deactivate=()=>{this.inactive=true;this.presenceChanged(true)};
+    this.activate=()=>{this.inactive=false;this.presenceChanged(true)};
+    this.pagehide=()=>{this.pageHidden=true;this.presenceChanged(true)};
+    this.pageshow=()=>{this.pageHidden=false;this.presenceChanged(true)};
   }
   start(){
     if(this.closed||this.started)return;
     this.started=true;ensureStyle();document.addEventListener('visibilitychange',this.visibility);
-    if(hasAuth(this.api))this.sync();
+    window.addEventListener('pagehide',this.pagehide);window.addEventListener('pageshow',this.pageshow);
+    try{this.api?.onEvent?.('deactivated',this.deactivate);this.api?.onEvent?.('activated',this.activate)}catch{}
+    if(hasAuth(this.api))this.presenceChanged(true);
   }
   activeStatus(){
-    if(document.hidden)return 'offline';
+    if(document.hidden||this.inactive||this.pageHidden)return 'offline';
     try{const state=this.status();return Object.hasOwn(FRIENDS_STATUS,state)?state:'online'}catch{return 'online'}
+  }
+  // Reserve two of the server's 30 requests/minute for departure and control actions.
+  rateWait(action='sync'){
+    const now=Date.now();this.sentTimes=this.sentTimes.filter(t=>now-t<60000);
+    const max=action==='offline'?30:action==='sync'?27:29;
+    return this.sentTimes.length<max?0:Math.max(100,this.sentTimes[this.sentTimes.length-max]+60020-now);
+  }
+  presenceChanged(force=false){
+    if(this.closed||!this.started||!hasAuth(this.api))return;
+    const status=this.activeStatus();
+    if(!this.value.registered&&this.loaded&&!this.visible)return;
+    if(!force&&this.sentStatus===status)return;
+    this.queued=true;
+    if(!this.pending)this.sync();
   }
   schedule(){
     clearTimeout(this.timer);
-    if(!this.closed&&hasAuth(this.api)&&(this.visible||this.value.registered)){
-      this.timer=setTimeout(()=>{if(document.hidden)this.schedule();else this.sync()},this.backoff);
-    }
+    if(this.closed||!hasAuth(this.api))return;
+    const offline=this.activeStatus()==='offline';
+    if(offline&&!this.queued)return;
+    if(!this.visible&&!this.value.registered&&!this.queued)return;
+    const interval=this.visible?4500:13500;
+    this.timer=setTimeout(()=>this.sync(),Math.max(this.queued?0:interval,Math.max(0,(this.retryAt||0)-Date.now()),this.rateWait(offline?'offline':'sync')));
   }
   async sync(){
-    if(this.closed||this.pending||!hasAuth(this.api)||document.hidden)return;
-    return this.request('sync');
+    if(this.closed||!hasAuth(this.api))return;
+    if(this.pending){this.queued=true;return}
+    const status=this.activeStatus(),action=status==='offline'?'offline':'sync';
+    if(action==='offline'&&!this.value.registered){this.queued=false;return}
+    if(this.rateWait(action)>0||(this.retryAt||0)>Date.now()){this.schedule();return}
+    this.queued=false;
+    return this.request(action);
   }
   async request(action,payload={}){
-    if(this.closed||this.pending)return null;
-    this.pending=true;
+    if(this.closed)return null;
+    if(this.pending){if(!this.syncing||action==='sync'||action==='offline'||this.pendingAction)return null;return new Promise(resolve=>{this.pendingAction={action,payload,resolve}})}
+    if(this.rateWait(action)>0){this.lastError='Слишком частые запросы. Подожди немного.';this.refreshUI();this.schedule();return null}
+    clearTimeout(this.timer);this.sentTimes.push(Date.now());
+    this.pending=true;this.syncing=action==='sync'||action==='offline';
+    const status=action==='offline'?'offline':this.activeStatus();this.sentStatus=status;
     const controller=new AbortController();this.controller=controller;
-    this.message('');
-    this.refreshUI();
+    if(!this.syncing){this.message('');this.note=''}
+    if(!this.syncing||!this.loaded)this.refreshUI();
     const timeout=setTimeout(()=>controller.abort(),action==='sync'?25000:30000);
     try{
       const data=await friendsRequest({endpoint:this.endpoint,api:this.api,fetcher:this.fetcher,signal:controller.signal,
-        packet:{action,status:this.activeStatus(),...payload}});
+        packet:{action,status,...payload},keepalive:action==='offline'});
       if(this.closed)return null;
-      this.value=data;this.loaded=true;this.lastError='';this.note=typeof data.message==='string'?data.message.slice(0,160):'';this.backoff=15000;
+      this.value=data;this.loaded=true;this.lastError='';this.note=typeof data.message==='string'?data.message.slice(0,160):'';this.backoff=0;this.retryAt=0;
       this.badge();
       if(action!=='sync'&&data.join&&safeRoom(data.join.code)){
         this.close();
@@ -176,12 +228,12 @@ export class Friends{
       return data;
     }catch(e){
       if(this.closed)return null;
-      this.lastError=formatError(e);this.backoff=Math.min(60000,this.backoff*2);
+      this.lastError=formatError(e);this.backoff=Math.min(60000,Math.max(5000,this.backoff*2));this.retryAt=Date.now()+this.backoff;if(action==='offline')this.queued=true;
       if(action!=='sync')try{this.onError(this.lastError)}catch{}
       return null;
     }finally{
-      clearTimeout(timeout);this.pending=false;if(this.controller===controller)this.controller=null;
-      if(!this.closed){this.refreshUI();this.schedule()}
+      clearTimeout(timeout);this.pending=false;this.syncing=false;if(this.controller===controller)this.controller=null;
+      const queuedAction=this.pendingAction;this.pendingAction=null;if(!this.closed){this.refreshUI();if(queuedAction)queuedAction.resolve(this.request(queuedAction.action,queuedAction.payload));else this.schedule()}else queuedAction?.resolve(null);
     }
   }
   badge(){
@@ -206,7 +258,7 @@ export class Friends{
     this.body=el('div','saFriendsBody');panel.append(header,this.body);overlay.append(panel);
     overlay.addEventListener('click',e=>{if(e.target===overlay)this.close()});
     document.body.append(overlay);this.kind='';this.refreshUI();
-    if(hasAuth(this.api))this.sync();
+    if(hasAuth(this.api))this.presenceChanged(true);
   }
   close(){
     if(!this.visible)return;
@@ -217,8 +269,14 @@ export class Friends{
     if(this.closed)return;
     this.closed=true;clearTimeout(this.timer);this.controller?.abort();this.visible=false;this.overlay?.remove();this.overlay=null;
     document.removeEventListener('visibilitychange',this.visibility);
-    // Presence expires automatically after 55s. Do not send auth to an
-    // external notification or persist it in localStorage during unload.
+    window.removeEventListener('pagehide',this.pagehide);window.removeEventListener('pageshow',this.pageshow);
+    try{this.api?.offEvent?.('activated',this.activate);this.api?.offEvent?.('deactivated',this.deactivate)}catch{}
+    if(this.value.registered&&hasAuth(this.api)&&this.sentStatus!=='offline'&&!this.rateWait('offline')){
+      this.sentTimes.push(Date.now());
+      // Same authenticated HTTPS route only; there is no external notification.
+      friendsRequest({endpoint:this.endpoint,api:this.api,fetcher:this.fetcher,packet:{action:'offline',status:'offline'},keepalive:true}).catch(()=>{});
+    }
+    // Server TTL is the fallback when the device is killed before offline arrives.
   }
   message(note,error=false){
     if(!this.msg)return;
@@ -244,7 +302,7 @@ export class Friends{
       if(kind==='friends')this.makeList();
       else this.makeIntro(kind);
     }
-    const note=this.lastError||this.note||(this.pending?'Обновляем…':'');
+    const note=this.lastError||this.note||(this.pending&&!this.syncing?'Обновляем…':'');
     this.message(note,!!this.lastError);
     if(kind==='friends'){
       this.codeNode.textContent=this.value.me?.code||'—';
@@ -262,7 +320,7 @@ export class Friends{
     copy.append(el('h3','',guest?'Вход через Telegram':failure?'Нет связи с друзьями':intro?'Собирай команду':'Подключаем друзей'),el('p','saMuted',guest?'Открой STRIKE ARENA из Telegram Mini App.':failure?'Не удалось обновить раздел. Твои друзья и заявки не удалены.':intro?'Добавляй друзей по игровому коду или точному @username. Приглашай в общий матч прямо из лобби.':'Проверяем профиль, заявки и приглашения на сервере.'));
     this.msg=el('p','saFriendsMessage');this.msg.setAttribute('role','status');copy.append(this.msg);
     action.append(el('b','',intro?'Сначала включи друзей':guest?'Нужен аккаунт Telegram':failure?'Попробуй снова':'Загрузка профиля'));
-    if(intro){this.enableButton=button('Включить друзей',()=>this.request('enable'),'saAccent');action.append(this.enableButton);action.append(el('small','','Имя и @username увидят только друзья и получатели запросов. Статус показывает активность только в игре.'))}
+    if(intro){this.enableButton=button('Включить друзей',()=>this.request('enable'),'saAccent');action.append(this.enableButton);action.append(el('small','','Имя и @username видят друзья и получатели запросов. Аватарку — только принятые друзья, если разрешает Telegram. Статусы только в игре.'))}
     else if(failure){this.enableButton=button('Обновить',()=>this.request('sync'),'saAccent');action.append(this.enableButton)}
     else if(guest)action.append(button('К игре',()=>this.close(),'saQuiet'));
     else action.append(el('small','','Это может занять несколько секунд.'));
@@ -287,7 +345,7 @@ export class Friends{
       b.append(el('span','saBadge','0'));tabs.append(b);this.tabs[key]=b;
     }
     this.msg=el('p','saFriendsMessage');this.msg.setAttribute('role','status');
-    this.groups=el('div','saGroups');this.lastTab='';main.append(tabs,this.msg,this.groups);this.body.append(side,main);
+    this.groups=el('div','saGroups');this.lastTab='';this.groupSignature='';main.append(tabs,this.msg,this.groups);this.body.append(side,main);
   }
   empty(mark,title,detail){
     const e=el('div','saEmpty');e.append(el('div','saEmptyMark',mark),el('h3','',title),el('p','',detail));return e;
@@ -298,9 +356,12 @@ export class Friends{
     for(const item of items)g.append(render(item));
     return g;
   }
-  person(peer,subtitle,actions,status=''){
+  person(peer,subtitle,actions,status='',accepted=false){
     const row=el('div','saPerson'),name=String(peer.name||'Игрок').slice(0,48);
-    row.append(el('span','saPersonAvatar',Array.from(name.trim())[0]?.toUpperCase()||'•'));
+    const avatar=el('span','saPersonAvatar',Array.from(name.trim())[0]?.toUpperCase()||'•');
+    const photo=accepted?safeFriendPhoto(peer.photo_url):'';
+    if(photo){const img=el('img');img.alt='';img.referrerPolicy='no-referrer';img.decoding='async';img.addEventListener('error',()=>img.remove(),{once:true});img.src=photo;avatar.append(img)}
+    row.append(avatar);
     const txt=el('div','saPersonText');
     txt.append(el('b','',name+(peer.username?' · @'+String(peer.username).slice(0,32):'')),el('small',status?'saState-'+status:'',subtitle));row.append(txt);
     const bar=el('div','saPersonActions');
@@ -313,7 +374,12 @@ export class Friends{
     if(!this.groups||!this.tabs)return;
     const v=this.value,room=this.getRoom?.()||'',waiting=safeRoom(room),scroll=this.lastTab===this.tab?this.groups.scrollTop:0;
     this.lastTab=this.tab;
-    const counts={friends:v.friends.length,requests:v.incoming.length+v.outgoing.length,invites:v.invites.length};
+    const signature=JSON.stringify([this.tab,room,!!this.lastError,v.friends,v.incoming,v.outgoing,v.invites.map(({seconds,...invite})=>invite)]);
+    if(this.groupSignature===signature)return;
+    this.groupSignature=signature;
+    const currentStatus=x=>this.lastError?'unknown':Object.hasOwn(FRIENDS_STATUS,x.status)?x.status:'offline';
+    const online=v.friends.filter(x=>['online','playing','lobby'].includes(currentStatus(x))).length;
+    const counts={friends:(this.lastError?'—':online)+'/'+v.friends.length,requests:v.incoming.length+v.outgoing.length,invites:v.invites.length};
     for(const [key,node] of Object.entries(this.tabs)){node.setAttribute('aria-pressed',String(key===this.tab));node.querySelector('.saBadge').textContent=String(counts[key]);}
     if(this.tab==='invites'){
       this.groups.replaceChildren(v.invites.length?this.group('В лобби зовут',v.invites,x=>this.person(x,(x.mode==='duel'?'Дуэль 1×1':'Команда 5×5')+' · '+x.members+'/'+x.capacity+' в лобби',[
@@ -330,10 +396,10 @@ export class Friends{
       ])));
       if(!v.incoming.length&&!v.outgoing.length)this.groups.append(this.empty('✓','Заявок нет','Новые запросы в друзья будут здесь. Добавить игрока можно через форму.'));
     }else{
-      this.groups.replaceChildren(v.friends.length?this.group('Твои друзья',v.friends,x=>this.person(x,FRIENDS_STATUS[x.status]||'Не в сети',[
-        ['Позвать',()=>this.request('invite',{friend:x.code,room}),'saAccent',!waiting||x.status==='offline'||x.status==='playing'],
+      this.groups.replaceChildren(v.friends.length?this.group(this.lastError?'Нет связи':'В сети: '+online,v.friends,x=>this.person(x,FRIENDS_STATUS[currentStatus(x)]||'Не обновлён',[
+        ['Позвать',()=>this.request('invite',{friend:x.code,room}),'saAccent',!waiting||currentStatus(x)==='unknown'||currentStatus(x)==='offline'||currentStatus(x)==='playing'],
         ['Удалить',()=>this.request('remove',{friend:x.code})]
-      ],x.status)):this.empty('+','Пока нет друзей','Отправь запрос по точному @username или игровому коду SF. Друг должен его принять.'));
+      ],currentStatus(x),true)):this.empty('+','Пока нет друзей','Отправь запрос по точному @username или игровому коду SF. Друг должен его принять.'));
     }
     this.groups.scrollTop=scroll;
   }

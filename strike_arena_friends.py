@@ -19,6 +19,7 @@ import secrets
 import sqlite3
 import time
 import unicodedata
+from urllib.parse import urlsplit
 
 from aiohttp import web
 
@@ -28,7 +29,7 @@ REQUEST = re.compile(r"SR[0-9A-F]{20}")
 INVITE = re.compile(r"SI[0-9A-F]{20}")
 ROOM = re.compile(r"SA[0-9A-F]{24}")
 HANDLE = re.compile(r"[A-Za-z0-9_]{5,32}")
-PRESENCE_TTL = 55
+PRESENCE_TTL = 30
 INVITE_TTL = 120
 MAX_FRIENDS = 100
 MAX_PENDING = 20
@@ -44,7 +45,8 @@ EDGES = "strike_arena_friend_edges_v1"
 SCHEMA = (
     f"""CREATE TABLE IF NOT EXISTS {PROFILES} (
         uid TEXT PRIMARY KEY, code TEXT NOT NULL UNIQUE,
-        name TEXT NOT NULL, username TEXT NOT NULL, handle TEXT NOT NULL
+        name TEXT NOT NULL, username TEXT NOT NULL, handle TEXT NOT NULL,
+        photo_url TEXT NOT NULL DEFAULT ''
     )""",
     f"""CREATE TABLE IF NOT EXISTS {EDGES} (
         low TEXT NOT NULL, high TEXT NOT NULL, requester TEXT NOT NULL,
@@ -62,12 +64,38 @@ class SocialError(Exception):
         self.message, self.status = message, status
 
 
+def _photo_url(value):
+    # Telegram shares photo_url through signed WebAppUser only if its privacy
+    # settings allow it. Accept official avatar paths, never an arbitrary URL.
+    # The server does not download or proxy the image.
+    if not isinstance(value, str) or len(value) > 2048 or not value.lower().startswith("https://"):
+        return ""
+    if any(ord(c) < 33 or ord(c) == 127 for c in value):
+        return ""
+    try:
+        u = urlsplit(value)
+        host = (u.hostname or "").lower()
+        if u.scheme != "https" or u.username or u.password or u.port is not None or u.fragment:
+            return ""
+        if host in ("t.me","telegram.me"):
+            if not re.fullmatch(r"/i/userpic/\d+/[A-Za-z0-9_-]+(?:\.[A-Za-z0-9]+)?",u.path):
+                return ""
+        elif host in ("telesco.pe","telegram.org") or re.fullmatch(r"(?:cdn\d*|[a-z]s\d+)\.(?:telesco\.pe|telegram\.org)",host):
+            if not re.fullmatch(r"/file/[A-Za-z0-9_./~+%=-]+",u.path):
+                return ""
+        else:
+            return ""
+        return value
+    except (ValueError, TypeError):
+        return ""
+
+
 def _identity(user):
     name = user.get("first_name")
     name = "".join(c for c in name[:128] if not unicodedata.category(c).startswith("C")) if isinstance(name, str) else ""
     name = " ".join(name.split())[:48] or "Игрок"
     handle = user.get("username", "")
-    return name, handle if isinstance(handle, str) and HANDLE.fullmatch(handle) else ""
+    return name, handle if isinstance(handle, str) and HANDLE.fullmatch(handle) else "", _photo_url(user.get("photo_url"))
 
 
 def _peer(row):
@@ -110,31 +138,34 @@ class FriendsStore:
                 if not self.dsn and not self._schema_ready:
                     for stmt in SCHEMA:
                         conn.execute(stmt)
+                    columns = {r[1] for r in conn.execute(f"PRAGMA table_info({PROFILES})")}
+                    if "photo_url" not in columns:
+                        conn.execute(f"ALTER TABLE {PROFILES} ADD COLUMN photo_url TEXT NOT NULL DEFAULT ''")
                 result = fn(lambda q, p=(): conn.execute(self._sql(q), p))
             self._schema_ready = True
             return result
         finally:
             conn.close()
 
-    def enable(self, uid, name, username):
+    def enable(self, uid, name, username, photo_url=""):
         def do(sql):
             # A conflict on uid retains the original random share code.
-            sql(f"""INSERT INTO {PROFILES}(uid,code,name,username,handle)
-                    VALUES(?,?,?,?,?) ON CONFLICT(uid) DO NOTHING""",
-                (uid, _token("SF"), name, username, username.lower()))
-            sql(f"""UPDATE {PROFILES} SET name=?,username=?,handle=?
-                    WHERE uid=? AND (name<>? OR username<>?)""",
-                (name, username, username.lower(), uid, name, username))
+            sql(f"""INSERT INTO {PROFILES}(uid,code,name,username,handle,photo_url)
+                    VALUES(?,?,?,?,?,?) ON CONFLICT(uid) DO NOTHING""",
+                (uid, _token("SF"), name, username, username.lower(), photo_url))
+            sql(f"""UPDATE {PROFILES} SET name=?,username=?,handle=?,photo_url=?
+                    WHERE uid=? AND (name<>? OR username<>? OR photo_url<>?)""",
+                (name, username, username.lower(), photo_url, uid, name, username, photo_url))
             return True
         return self._run(do)
 
-    def refresh(self, uid, name, username):
+    def refresh(self, uid, name, username, photo_url=""):
         def do(sql):
             result = sql(f"SELECT code FROM {PROFILES} WHERE uid=?", (uid,)).fetchone()
             if result:
-                sql(f"""UPDATE {PROFILES} SET name=?,username=?,handle=?
-                        WHERE uid=? AND (name<>? OR username<>?)""",
-                    (name, username, username.lower(), uid, name, username))
+                sql(f"""UPDATE {PROFILES} SET name=?,username=?,handle=?,photo_url=?
+                        WHERE uid=? AND (name<>? OR username<>? OR photo_url<>?)""",
+                    (name, username, username.lower(), photo_url, uid, name, username, photo_url))
             return bool(result)
         return self._run(do)
 
@@ -144,7 +175,7 @@ class FriendsStore:
             if not own:
                 return None
             rows = sql(f"""
-                SELECT e.code,e.state,e.requester,p.uid,p.code,p.name,p.username
+                SELECT e.code,e.state,e.requester,p.uid,p.code,p.name,p.username,p.photo_url
                 FROM {EDGES} e JOIN {PROFILES} p
                     ON p.uid=CASE WHEN e.low=? THEN e.high ELSE e.low END
                 WHERE e.low=? OR e.high=? ORDER BY e.updated_at DESC
@@ -313,11 +344,12 @@ def install_strike_friends(app, verify, allowed_origin, room_info, store=None):
         own, rows=data
         result={"registered":True,"me":own,"friends":[],"incoming":[],"outgoing":[],"invites":[]}
         accepted={}
-        for code,state,requester,other,c,n,u in rows:
+        for code,state,requester,other,c,n,u,photo in rows:
             peer={"code":c,"name":n,"username":u}
             if state=="accepted":
                 accepted[other]=peer
-                result["friends"].append({**peer,"status":presence.get(other,("offline",0))[0]})
+                state_now, expires = presence.get(other, ("offline", 0))
+                result["friends"].append({**peer,"photo_url":_photo_url(photo),"status":state_now if expires>now() else "offline"})
             elif requester==uid:
                 result["outgoing"].append({"request":code})
             else:
@@ -371,10 +403,10 @@ def install_strike_friends(app, verify, allowed_origin, room_info, store=None):
             # primary/unique keys provide storage safety across process restarts.
             async with db_lock:
                 clean()
-                name, username=_identity(user)
-                registered=await asyncio.to_thread(store.refresh,uid,name,username)
+                name, username, photo_url=_identity(user)
+                registered=await asyncio.to_thread(store.refresh,uid,name,username,photo_url)
                 if action=="enable" and not registered:
-                    await asyncio.to_thread(store.enable,uid,name,username)
+                    await asyncio.to_thread(store.enable,uid,name,username,photo_url)
                     registered=True
                 if not registered:
                     if action=="sync":

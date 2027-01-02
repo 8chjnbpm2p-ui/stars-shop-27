@@ -1,0 +1,195 @@
+import {clamp} from './arena.js';
+import {icon} from './symbols.js';
+export const ACTIONS=[
+  ['stick','',.127,.693,149,'Движение'],
+  ['fire','fire',.891,.625,95,'Огонь'],
+  ['aim','target',.921,.396,59,'Прицел'],
+  ['jump','jump',.771,.563,66,'Прыжок'],
+  ['duck','duck',.672,.755,62,'Приседание'],
+  ['swap','swap',.901,.861,60,'Сменить бластер'],
+  ['reload','load',.785,.788,62,'Перезарядка']
+];
+export function controlsMarkup(){
+  return ACTIONS.map(([key,svg,x,y,s,label])=>'<button aria-label="'+label+'" class="action '+key+'" data-pad="'+key+'">'+(svg?icon(svg):'<i></i><b></b>')+'</button>').join('');
+}
+export function placePads(root,cfg){
+  const w=root.clientWidth,h=root.clientHeight;
+  const unit=Math.min(w/930,h/446,1.48);
+  for(const [id,_,x,y,size] of ACTIONS){
+    const b=root.querySelector('[data-pad="'+id+'"]');
+    const d=Math.max(size>=140?84:38,Math.min(unit*size*cfg.scale,h*.49));
+    const pos=cfg.positions[id]||[x,y];
+    const l=clamp((+pos[0]||x)*w,d*.5+3,w-d*.5-3),t=clamp((+pos[1]||y)*h,d*.5+3,h-d*.5-3);
+    Object.assign(b.style,{width:d+'px',height:d+'px',left:l+'px',top:t+'px',opacity:cfg.opacity});
+  }
+}
+export function editLayout(root,cfg){
+  let node=null,pointer=-1,shift={};
+  root.onpointerdown=e=>{
+    const b=e.target.closest('[data-pad]');if(!b||node)return;
+    pointer=e.pointerId;node=b;node.setPointerCapture(pointer);
+    const r=node.getBoundingClientRect();shift={x:r.left+r.width*.5-e.clientX,y:r.top+r.height*.5-e.clientY};
+    node.classList.add('held');e.preventDefault();
+  };
+  root.onpointermove=e=>{
+    if(!node||e.pointerId!==pointer)return;
+    const r=root.getBoundingClientRect();
+    cfg.positions[node.dataset.pad]=[(e.clientX+shift.x-r.x)/r.width,(e.clientY+shift.y-r.y)/r.height];placePads(root,cfg);
+  };
+  root.onpointerup=root.onpointercancel=root.onlostpointercapture=e=>{
+    if(e.pointerId!==pointer)return;
+    node?.classList.remove('held');node=null;pointer=-1;
+  };
+  placePads(root,cfg);
+}
+export class Input{
+  constructor(root,config,isRunning,onPause,onBoard,onEnable){
+    this.cfg=config;this.isRunning=isRunning;this.root=root;
+    this.refs=new Map();this.keys=new Set();this.shots={};
+    this.pointers=new Map();this.reset();
+    this.listening=new AbortController();
+    const opts={signal:this.listening.signal};
+    root.addEventListener('contextmenu',e=>e.preventDefault(),opts);
+    root.addEventListener('pointerdown',e=>{
+      if(!isRunning()||e.target.closest('[data-act]'))return;
+      e.preventDefault();onEnable();
+      let tag=e.target.closest('[data-pad]')?.dataset.pad||'look';
+      if(e.pointerType==='mouse'){
+        if(e.button===0){
+          this.lock();
+          this.keys.add('Mouse0');this.shots.fire=true;
+        }
+        if(e.button===2)this.keys.add('Mouse2');
+        this.drag=true;
+        this.mouseX=e.clientX;this.mouseY=e.clientY;
+        try{root.setPointerCapture(e.pointerId)}catch{}
+        return;
+      }
+      const box=root.getBoundingClientRect();
+      if(tag==='look'&&e.clientX<box.x+box.width*.4&&!this.down('stick'))tag='stick';
+      if(tag==='stick'&&this.down('stick'))return;
+      const node=root.querySelector('[data-pad="'+tag+'"]');
+      node?.classList.add('held');
+      const rec={tag,node,x:e.clientX,y:e.clientY};
+      if(tag==='stick'){
+        const a=node.getBoundingClientRect(),d=a.width;
+        rec.r=d*.34;rec.cx=a.x+d/2;rec.cy=a.y+d/2;
+        if(!e.target.closest('.stick')){
+          rec.cx=clamp(e.clientX,box.x+d*.5,box.right-d*.5);rec.cy=clamp(e.clientY,box.y+d*.5,box.bottom-d*.5);
+          node.style.left=rec.cx-box.x+'px';node.style.top=rec.cy-box.y+'px';
+        }
+        this.analog(rec,e);
+      }else if(tag==='aim')this.toggleAim=!this.toggleAim;
+      else if(tag==='duck')this.toggleDuck=!this.toggleDuck;
+      else if(tag!== 'look')this.shots[tag]=true;
+      this.pointers.set(e.pointerId,rec);
+      try{root.setPointerCapture(e.pointerId)}catch{}
+    },opts);
+    window.addEventListener('pointermove',e=>{
+      if(!isRunning())return;
+      if(e.pointerType==='mouse'){
+        // Some engines emit a screen-sized cursor warp on lock. WebKit
+        // can expose zero movementX/Y while an unlocked pointer is captured.
+        const locked=document.pointerLockElement===root;
+        if(!locked&&!this.drag)return;
+        const dx=locked?e.movementX:e.clientX-this.mouseX;
+        const dy=locked?e.movementY:e.clientY-this.mouseY;
+        this.mouseX=e.clientX;this.mouseY=e.clientY;
+        if(Number.isFinite(dx+dy)&&Math.abs(dx)<Math.max(220,root.clientWidth*.42)&&
+            Math.abs(dy)<Math.max(160,root.clientHeight*.42))this.rotate(dx,dy,false);
+        return;
+      }
+      const rec=this.pointers.get(e.pointerId);if(!rec)return;
+      if(rec.tag==='stick')this.analog(rec,e);
+      if(rec.tag==='look'||rec.tag==='fire'||rec.tag==='aim')this.rotate(e.clientX-rec.x,e.clientY-rec.y,true);
+      rec.x=e.clientX;rec.y=e.clientY;
+    },opts);
+    const up=e=>{
+      if(e.pointerType==='mouse'){
+        if(e.buttons===0||e.type==='pointercancel'){this.keys.delete('Mouse0');this.keys.delete('Mouse2');this.drag=false}
+        else this.keys.delete('Mouse'+e.button);
+        return;
+      }
+      const rec=this.pointers.get(e.pointerId);if(!rec)return;
+      this.pointers.delete(e.pointerId);
+      if(!this.down(rec.tag))rec.node?.classList.remove('held');
+      if(rec.tag==='stick'){
+        this.jx=this.jz=0;rec.node?.style.setProperty('--sx','0px');rec.node?.style.setProperty('--sy','0px');
+        placePads(root,config);
+      }
+    };
+    for(const ev of ['pointerup','pointercancel','lostpointercapture'])window.addEventListener(ev,up,opts);
+    // Pointer events only send one down/up pair for a chord of mouse buttons.
+    const mouseButtons=e=>{
+      if(!isRunning()||(!this.drag&&document.pointerLockElement!==root))return;
+      if(e.buttons&1)this.keys.add('Mouse0');else this.keys.delete('Mouse0');
+      if(e.buttons&2)this.keys.add('Mouse2');else this.keys.delete('Mouse2');
+    };
+    window.addEventListener('mousedown',mouseButtons,opts);
+    window.addEventListener('mouseup',mouseButtons,opts);
+    window.addEventListener('keydown',e=>{
+      if(e.defaultPrevented||!isRunning())return;
+      const c=e.code;
+      if(!['KeyW','KeyA','KeyS','KeyD','Space','ShiftLeft','ShiftRight','ControlRight','ControlLeft','KeyC','KeyR','KeyQ','KeyF','KeyE','KeyP','Digit1','Digit2','Escape','Tab','ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Enter'].includes(c))return;
+      e.preventDefault();if(e.repeat)return;
+      if(c==='Escape'||c==='KeyP'){onPause();return}
+      if(c==='Tab'){onBoard();return}
+      if(c==='KeyQ'||c==='KeyE')this.shots.swap=true;
+      if(c==='Digit1'||c==='Digit2')this.shots.index=Number(c.slice(-1))-1;
+      if(c==='Space'){this.shots.jump=true;this.toggleDuck=false}
+      if(c==='KeyR')this.shots.reload=true;
+      this.keys.add(c);
+    },opts);
+    window.addEventListener('keyup',e=>this.keys.delete(e.code),opts);
+    root.addEventListener('wheel',e=>{
+      if(!isRunning())return;e.preventDefault();if(Math.abs(e.deltaY)>3)this.shots.swap=true;
+    },{...opts,passive:false});
+    document.addEventListener('pointerlockchange',()=>{
+      if(document.pointerLockElement===root)this.locked=true;
+      else if(this.locked){
+        this.locked=false;
+        if(isRunning())onPause();
+      }
+    },opts);
+  }
+  down(key){for(const rec of this.pointers.values())if(rec.tag===key)return true;return false}
+  lock(){
+    if(!this.root.requestPointerLock||document.pointerLockElement)return;
+    try{this.root.requestPointerLock()?.catch(()=>{})}catch{}
+  }
+  rotate(x,y,touch){
+    const factor=this.cfg.sensitivity*(touch?2.72/Math.max(this.root.clientWidth*.74,400):.00236);
+    this.rx+=x*factor;this.ry-=y*factor*(touch?.86:1);
+  }
+  analog(rec,e){
+    const dx=(e.clientX-rec.cx)/rec.r,dz=(rec.cy-e.clientY)/rec.r;
+    const norm=Math.max(1,Math.hypot(dx,dz));
+    this.jx=dx/norm;this.jz=dz/norm;
+    rec.node.style.setProperty('--sx',this.jx*rec.r+'px');
+    rec.node.style.setProperty('--sy',-this.jz*rec.r+'px');
+  }
+  reset(){
+    this.rx=this.ry=this.jx=this.jz=0;this.toggleAim=this.toggleDuck=false;this.drag=false;
+    this.shots={};this.keys.clear();this.pointers.clear();
+    for(const b of this.root.querySelectorAll('[data-pad]')){
+      b.classList.remove('held','latched');b.style.removeProperty('--sx');b.style.removeProperty('--sy');
+    }
+    if(this.root.clientWidth)placePads(this.root,this.cfg);
+    this.locked=false;
+    if(document.pointerLockElement===this.root)document.exitPointerLock?.();
+  }
+  next(p){
+    const held=k=>this.keys.has(k),tap=this.shots;
+    const x=Number(held('KeyD'))-Number(held('KeyA'))+this.jx;
+    const z=Number(held('KeyW'))-Number(held('KeyS'))+this.jz;
+    const aim=this.toggleAim||held('Mouse2')||held('KeyF');
+    if(tap.jump)this.toggleDuck=false;
+    const duck=this.toggleDuck||held('KeyC')||held('ControlLeft')||held('ControlRight');
+    const o={x,z,aim,duck,turn:this.rx*(1-.53*p.aim)+.038*(held('ArrowRight')-held('ArrowLeft')),
+      look:this.ry*(1-.53*p.aim)+.028*(held('ArrowUp')-held('ArrowDown')),
+      fire:this.down('fire')||held('Mouse0')||held('Enter')||!!tap.fire,swap:!!tap.swap||(tap.index!=null&&tap.index!==p.active),
+      jump:!!tap.jump,reload:!!tap.reload};
+    this.rx=this.ry=0;this.shots={};return o;
+  }
+  destroy(){this.reset();this.listening.abort()}
+}

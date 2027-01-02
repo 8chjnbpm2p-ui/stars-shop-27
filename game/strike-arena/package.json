@@ -1,0 +1,20 @@
+{
+  "name": "strike-arena-preview",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node tools/build.mjs",
+    "test": "node --test checks/*.test.mjs",
+    "art": "node art/bake.mjs"
+  },
+  "dependencies": {
+    "fflate": "0.8.2",
+    "three": "0.169.0"
+  },
+  "devDependencies": {
+    "@fontsource-variable/inter": "5.2.8",
+    "@fontsource-variable/roboto-condensed": "5.2.8",
+    "esbuild": "0.25.12"
+  }
+}

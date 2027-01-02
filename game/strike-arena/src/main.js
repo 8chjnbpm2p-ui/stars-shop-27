@@ -1,0 +1,367 @@
+import {Session,STEP,slot} from './simulation.js';
+import {Renderer} from './renderer.js';
+import {Input,editLayout,placePads} from './input.js';
+import {Hud,matchMarkup} from './hud.js';
+import {AudioBus} from './audio.js';
+import {COATS} from './rigs.js';
+import {telegram,identity,loadProfile,layoutInsets,level,applyResult,DEFAULTS} from './profile.js';
+import {icon} from './symbols.js';
+import * as ui from './screens.js';
+
+const $=id=>document.getElementById(id);
+const root=$('app'),splash=$('splash');
+const api=telegram(),user=identity(api);
+const touch=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0;
+let disk;
+try{disk=window.localStorage}catch{}
+const storage=loadProfile(user,disk,touch),profile=storage.profile,cfg=profile.settings;
+const s={api,user,touch,storage,profile,screen:'loading',team:0,difficulty:1,target:25,fast:false,
+  inspect:profile.primary,skin:profile.skins[profile.primary],gearBack:'home',settingsBack:'home',pref:0,award:null};
+const sound=new AudioBus(cfg,api),syncInsets=layoutInsets(api);
+const menuMap={...ui,choose:ui.choice,gear:ui.equipment,bag:ui.equipment};
+let renderer,hud=null,input=null,count=0,bank=0,last=0,lastFrame=0,frameId,frameSlack=0;
+let active=false,pendingPaint=true,lost=false,shutting=false,busy=false;
+const phone= document.createElement('div');
+phone.className='mobileTurn';
+phone.innerHTML=icon('phone')+'<span>Поверни телефон горизонтально</span>';
+document.body.append(phone);
+const nextPaint=()=>new Promise(resolve=>requestAnimationFrame(resolve));
+const emit=(type,extra={})=>{
+  if(parent!==window&&location.origin!=='null')parent.postMessage({type,...extra},location.origin);
+};
+function progress(n,title){
+  splash.hidden=false;$('loaderror').hidden=true;
+  $('phase').textContent=title||'STRIKE ARENA';
+  splash.querySelector('progress').value=n;
+  emit('strike-arena-progress',{progress:n});
+}
+function mode(name){
+  s.screen=name;document.body.dataset.mode=name;pendingPaint=true;
+}
+function stopInput(){
+  input?.destroy();input=null;hud=null;
+}
+function resolution(){
+  syncInsets();
+  const region=document.createElement('div');region.className='safezone';region.style.pointerEvents='none';
+  root.append(region);const b=region.getBoundingClientRect();region.remove();
+  const scale=Math.max(.51,Math.min(b.width/957,b.height/472,1.97));
+  document.documentElement.style.setProperty('--u',scale+'px');
+  if(renderer)renderer.resize();
+  hud?.resize();
+  if(s.screen==='layout'&&$('arrange'))placePads($('arrange'),s.draft);
+  if(touch&&innerWidth<innerHeight&&active)pause();
+  pendingPaint=true;
+}
+function switchMenu(name){
+  active=false;stopInput();mode(name);
+  if(!s.game||s.game.finished){
+    if(name==='result')renderer.showWinner(s.game);
+    else{
+      if(renderer.view!=='menu')renderer.studioMode();
+      if(name==='home')renderer.showGear(profile.primary,profile.skins[profile.primary]);
+      if(name==='gear'||name==='bag')renderer.showGear(s.inspect,s.skin);
+    }
+  }
+  const fn=menuMap[name];
+  if(!fn)throw Error('Screen '+name);
+  root.innerHTML=fn(s);
+  if(name==='layout')editLayout($('arrange'),s.draft);
+  const spin=root.querySelector('[data-spin]');
+  if(spin){
+    let drag=null;
+    spin.onpointerdown=e=>{
+      sound.unlock();spin.setPointerCapture(e.pointerId);drag={x:e.clientX,y:e.clientY,id:e.pointerId};
+    };
+    spin.onpointermove=e=>{
+      if(drag?.id!==e.pointerId)return;
+      renderer.turnHero(e.clientX-drag.x,e.clientY-drag.y);
+      drag.x=e.clientX;drag.y=e.clientY;pendingPaint=true;
+    };
+    spin.onlostpointercapture=spin.onpointercancel=spin.onpointerup=()=>{drag=null};
+  }
+  if(!s.game||s.game.finished)paintMenu(.016);
+}
+function paintMenu(dt){
+  const style=s.screen==='home'?'home':s.screen==='gear'||s.screen==='bag'?'gear':s.screen==='result'?'result':'dim';
+  renderer.menu(dt,style);pendingPaint=false;
+}
+function pause(board=false){
+  if(!active)return;
+  active=false;last=0;
+  switchMenu(board?'board':'pause');
+}
+function resume(){
+  if(!s.game||s.game.finished)return;
+  const g=s.game;
+  g.autoFire=cfg.autoFire;g.assist=cfg.assist;
+  mode(count>0?'count':'run');
+  root.innerHTML=matchMarkup(touch);
+  hud=new Hud(g,cfg,touch);
+  input=new Input(hud.pads,cfg,()=>active&&!busy,()=>pause(),()=>pause(true),()=>sound.unlock());
+  bank=0;last=0;frameSlack=0;lastFrame=0;active=true;
+  renderer.quality.newWindow();
+  renderer.draw(g,.016,[],profile.skins[slot(g.player).id]);
+  hud.draw(.016,renderer,[],count);
+}
+async function start(practice){
+  if(busy)return;
+  busy=true;active=false;stopInput();
+  mode('loading');progress(15,practice?'ПОЛИГОН':'НЕОНОВЫЙ ТЕРМИНАЛ');
+  sound.mix('game');sound.wait=0;
+  if(api?.requestFullscreen&&!api.isFullscreen&&api.isVersionAtLeast?.('8.0')){
+    try{api.requestFullscreen()}catch{}
+  }
+  try{
+    await nextPaint();
+    s.game=new Session({team:s.team,practice,profile:user.name,primary:profile.primary,difficulty:s.difficulty,
+      limit:s.target,assist:cfg.assist,autoFire:cfg.autoFire});
+    progress(54,practice?'ПОЛИГОН':'НЕОНОВЫЙ ТЕРМИНАЛ');
+    renderer.turn=renderer.yaw=renderer.pitch=0;
+    renderer.enter(s.game);count=practice?.84:3;
+    await nextPaint();progress(91,'СТАРТ');
+    resume();
+    splash.hidden=true;
+    sound.count(false);
+    if(document.hidden||touch&&innerHeight>innerWidth)pause();
+  }catch(e){
+    fail(e,true);
+  }finally{busy=false}
+}
+function finish(){
+  if(!s.game)return;
+  const g=s.game;
+  g.finish();s.award=applyResult(storage,g);
+  active=false;stopInput();
+  sound.mix('menu');switchMenu('result');
+}
+function home(){
+  active=false;stopInput();s.game=null;
+  renderer.turn=renderer.pitch=renderer.yaw=0;
+  sound.mix('menu');switchMenu('home');
+}
+function commitSettings(refresh=false){
+  storage.save();sound.mix();
+  if(refresh){renderer.quality.reset(cfg.quality);renderer.resize()}
+}
+function act(action,key,node){
+  if(busy||lost)return;
+  const n=Number(key),current=s.screen;
+  sound.unlock();sound.click();
+  switch(action){
+    case 'home':case 'abandon':return home();
+    case 'prev':case 'next':case 'gear-id':
+      profile.primary=action==='gear-id'?n:(profile.primary+(action==='prev'?3:1))%4;
+      renderer.turn=renderer.pitch=renderer.yaw=0;
+      storage.save();return switchMenu('home');
+    case 'gear':case 'bag':case 'loadout':
+      if(current!=='gear'&&current!=='bag'){
+        s.gearBack=action==='loadout'?'choose':'home';
+        s.inspect=profile.primary;
+      }
+      s.skin=profile.skins[s.inspect];
+      return switchMenu(action==='loadout'?'gear':action);
+    case 'inspect':
+      s.inspect=n;s.skin=profile.skins[n];renderer.turn=renderer.yaw=renderer.pitch=0;return switchMenu(current);
+    case 'skin':s.skin=n;return switchMenu('bag');
+    case 'equip':
+      if(current==='bag'){
+        if(COATS[s.skin].level>level(profile))return;
+        profile.skins[s.inspect]=s.skin;
+      }else profile.primary=s.inspect;
+      storage.save();return switchMenu(current);
+    case 'profile':case 'choose':case 'confirmExit':return switchMenu(action);
+    case 'side':s.team=n;return switchMenu('choose');
+    case 'difficulty':s.difficulty=n;return switchMenu('choose');
+    case 'limit':s.target=n;return switchMenu('choose');
+    case 'start':case 'practice':case 'replay':return start(action==='practice'||action==='replay'&&s.game.practice);
+    case 'pause':return active?pause():switchMenu('pause');
+    case 'resume':return resume();
+    case 'board':return active?pause(true):switchMenu('board');
+    case 'endRange':return finish();
+    case 'settings':
+      if(current!=='layout')s.settingsBack=current==='pause'?'pause':'home';
+      return switchMenu('settings');
+    case 'layout':
+      s.draft=JSON.parse(JSON.stringify(cfg));return switchMenu('layout');
+    case 'applyLayout':
+      Object.assign(cfg,s.draft);commitSettings();return switchMenu('settings');
+    case 'cancelLayout':return switchMenu('settings');
+    case 'resetLayout':
+      Object.assign(s.draft,{positions:{},scale:DEFAULTS.scale,opacity:DEFAULTS.opacity});return switchMenu('layout');
+    case 'pref':s.pref=n;return switchMenu('settings');
+    case 'quality':cfg.quality=key;commitSettings(true);return switchMenu('settings');
+    case 'fps':
+      if(n!==120||s.fast)cfg.fps=n;
+      commitSettings();return switchMenu('settings');
+    case 'toggle':
+      cfg[key]=!cfg[key];
+      node.setAttribute('aria-pressed',String(cfg[key]));
+      if(key==='vibration'&&cfg[key])sound.buzz(12);
+      commitSettings();return;
+  }
+}
+function back(){
+  if(busy)return;
+  if(active)return pause();
+  if(s.screen==='pause'||s.screen==='board')return resume();
+  if(s.screen==='confirmExit')return switchMenu('pause');
+  if(s.screen==='layout')return switchMenu('settings');
+  if(s.screen==='settings')return switchMenu(s.settingsBack);
+  if(s.screen==='gear'||s.screen==='bag')return switchMenu(s.gearBack);
+  if(s.screen==='home'){emit('strike-arena-close');return}
+  if(!s.game||s.game.finished)home();
+}
+function step(dt){
+  const g=s.game;let yaw=0,tilt=0;
+  if(count>0){
+    const old=Math.ceil(count);count=Math.max(0,count-dt);
+    if(Math.ceil(count)!==old)sound.count(count===0);
+    if(count<=0){mode('run');bank=0}
+  }else{
+    bank+=dt;
+    while(bank+1e-7>=STEP&&!g.finished){
+      const keys=input.next(g.player);
+      yaw+=keys.turn;tilt+=keys.look;
+      g.step(keys);
+      bank-=STEP;
+    }
+  }
+  const events=g.takeEvents();
+  sound.process(events,g);
+  if(g.finished){finish();return}
+  renderer.draw(g,dt,events,profile.skins[slot(g.player).id],yaw,tilt);
+  hud.draw(dt,renderer,events,count);
+}
+let fastFrames=0;
+function tick(now){
+  frameId=requestAnimationFrame(tick);
+  if(document.hidden||lost||shutting||busy)return;
+  const gap=lastFrame?now-lastFrame:16.667;
+  lastFrame=now;
+  // Expose the 120 option only after sustained high-refresh callbacks.
+  if(!s.fast){
+    fastFrames=gap>0&&gap<10.5?fastFrames+1:Math.max(0,fastFrames-3);
+    if(fastFrames>=42)s.fast=true;
+  }
+  const cap=active?Math.min(cfg.fps,s.fast?120:60):30;
+  frameSlack+=Math.max(0,gap);
+  if(!pendingPaint&&frameSlack<1000/cap-.6)return;
+  frameSlack=Math.max(0,Math.min(frameSlack-1000/cap,1000/cap-.7));
+  const elapsed=last?Math.max(.001,(now-last)*.001):.01667;
+  last=now;const dt=Math.min(.25,elapsed);
+  try{
+    if(active){
+      pendingPaint=false;
+      if(!count&&renderer.quality.observe(elapsed,cap))renderer.resize();
+      step(dt);
+    }else if(renderer.view==='menu'&&(pendingPaint||['home','gear','bag','result'].includes(s.screen)))paintMenu(dt);
+    else if(pendingPaint&&s.game&&!s.game.finished){
+      renderer.draw(s.game,0,[],profile.skins[slot(s.game.player).id]);pendingPaint=false;
+    }
+  }catch(e){fail(e,!!s.game)}
+}
+function fail(e,canReturn){
+  console.error(e);busy=false;active=false;mode('error');stopInput();
+  cancelAnimationFrame(frameId);
+  window.startError('Не удалось загрузить арену');
+  if(canReturn){
+    $('leave').textContent='В меню';$('leave').onclick=()=>{
+      splash.hidden=true;home();frameId=requestAnimationFrame(tick);
+    };
+  }
+}
+function sleep(){
+  if(active)pause();
+  sound.suspend();last=lastFrame=0;input?.reset();
+}
+function wire(){
+  // A fling or a joystick drag can suppress the following synthesized click.
+  // Track taps independently, keep scroll gestures and ignore the duplicate
+  // click only for the just-completed touch. Keyboard activation stays native.
+  const taps=new Map();
+  let lastTouch=null;
+  const trigger=b=>{if(b?.isConnected&&!b.disabled)act(b.dataset.act,b.dataset.key,b)};
+  root.addEventListener('pointerdown',e=>{
+    if(e.pointerType!=='touch'){lastTouch=null;return}
+    const b=e.target.closest('[data-act]');
+    if(b&&!b.disabled)taps.set(e.pointerId,{b,x:e.clientX,y:e.clientY});
+  });
+  root.addEventListener('pointermove',e=>{
+    const t=taps.get(e.pointerId);
+    if(t&&Math.hypot(t.x-e.clientX,t.y-e.clientY)>13)t.moved=true;
+  });
+  root.addEventListener('pointercancel',e=>taps.delete(e.pointerId));
+  window.addEventListener('blur',()=>taps.clear());
+  root.addEventListener('pointerup',e=>{
+    const t=taps.get(e.pointerId);if(!t)return;
+    taps.delete(e.pointerId);e.preventDefault();
+    lastTouch={at:performance.now(),x:e.clientX,y:e.clientY};
+    if(t.moved||Math.hypot(t.x-e.clientX,t.y-e.clientY)>13)return;
+    const under=document.elementFromPoint(e.clientX,e.clientY);
+    if(under?.closest('[data-act]')===t.b)trigger(t.b);
+    // WebKit may follow a touch with a mouse-labelled compatibility
+    // click on a replacement node, even after an expensive scene paint.
+    lastTouch.at=performance.now();
+  });
+  root.addEventListener('click',e=>{
+    const b=e.target.closest('[data-act]');if(!b)return;
+    e.preventDefault();
+    if(e.detail&&lastTouch&&performance.now()-lastTouch.at<900&&
+        Math.hypot(lastTouch.x-e.clientX,lastTouch.y-e.clientY)<18)return;
+    trigger(b);
+  });
+  root.addEventListener('input',e=>{
+    const key=e.target.dataset.setting;if(!key)return;
+    const val=parseFloat(e.target.value);
+    e.target.nextElementSibling.textContent=Math.round(val*100)+'%';
+    if(s.screen==='layout'){s.draft[key]=val;placePads($('arrange'),s.draft)}
+    else{cfg[key]=val;commitSettings()}
+  });
+  document.addEventListener('keydown',e=>{
+    if(!active&&e.code==='Escape'&&!e.repeat){e.preventDefault();back()}
+    if(!active&&e.code==='Tab'&&s.screen==='board'){e.preventDefault();resume()}
+  });
+  window.addEventListener('blur',sleep);
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)sleep();else{last=lastFrame=0;resolution()}});
+  window.addEventListener('pagehide',sleep);window.addEventListener('pageshow',resolution);
+  window.addEventListener('resize',resolution);window.visualViewport?.addEventListener('resize',resolution);
+  document.addEventListener('gesturestart',e=>e.preventDefault(),{passive:false});
+  for(const k of ['safeAreaChanged','contentSafeAreaChanged','fullscreenChanged','viewportChanged'])api?.onEvent?.(k,resolution);
+  api?.onEvent?.('deactivated',sleep);
+  if(api&&api===window.Telegram?.WebApp){
+    api.ready?.();api.expand?.();api.disableVerticalSwipes?.();api.BackButton?.onClick?.(back);
+  }
+  $('world').addEventListener('webglcontextlost',e=>{
+    e.preventDefault();sleep();lost=true;
+    window.startError('Связь с графикой потеряна');
+  });
+  $('world').addEventListener('webglcontextrestored',()=>{
+    lost=false;splash.hidden=true;resolution();pendingPaint=true;
+  });
+}
+async function boot(){
+  try{
+    progress(4);resolution();
+    await nextPaint();
+    await Promise.all([document.fonts.load('900 26px Cond','Терминал 07'),document.fonts.load('700 16px UI','Профиль XP')]);
+    renderer=s.renderer=new Renderer($('world'));renderer.quality.reset(cfg.quality);
+    await renderer.load(v=>progress(v));
+    progress(65);await nextPaint();
+    renderer.picture('map');progress(90);
+    wire();resolution();home();await nextPaint();
+    splash.hidden=true;emit('strike-arena-ready');performance.mark('strike-menu');
+    frameId=requestAnimationFrame(tick);
+  }catch(e){fail(e,false)}
+}
+boot();
+// Same-origin Mini App wrapper owns Telegram's native BackButton.
+if(parent!==window){
+  window.strikeArenaHostBack=back;
+  window.strikeArenaDispose=()=>{
+    shutting=true;active=false;cancelAnimationFrame(frameId);stopInput();sound.suspend();
+    for(const k of ['safeAreaChanged','contentSafeAreaChanged','fullscreenChanged','viewportChanged'])api?.offEvent?.(k,resolution);
+    api?.offEvent?.('deactivated',sleep);
+  };
+}
+if(__PROBE__)window.inspection={s,sound,step,get input(){return input},get hud(){return hud},get active(){return active},get count(){return count},renderer:()=>renderer};

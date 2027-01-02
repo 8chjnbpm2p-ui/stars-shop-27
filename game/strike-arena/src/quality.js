@@ -1,0 +1,44 @@
+export class Quality{
+  constructor(){this.reset('auto')}
+  reset(q){
+    this.rate=0;this.preset=q;this.stage=q==='auto'?1:+q;
+    this.factor=1;this.high=0;this.bad=0;this.newWindow();
+  }
+  newWindow(){this.time=0;this.frames=0;this.late=0;this.skip=0}
+  observe(dt,cap){
+    if(!Number.isFinite(dt)||dt<=0)return false;
+    // Ignore one isolated stall. Repeated long frames must still lower
+    // resolution, including on a software GPU or a thermally limited phone.
+    if(dt>.085&&this.skip++===0&&this.frames>1)return false;
+    dt=Math.min(3,dt);
+    this.frames++;this.time+=dt;
+    const goal=Math.min(60,cap);
+    if(dt>1.6/goal)this.late++;
+    if(this.time<1.25||this.frames<3)return false;
+    this.rate=this.frames/this.time;
+    const slow=this.rate<.78*goal||this.late>this.frames*.25,fast=this.rate>goal*.935&&this.late<.06*this.frames;
+    this.bad=slow?this.bad+1:0;this.high=fast?this.high+1:0;
+    const before=this.factor,stage=this.stage;
+    if(this.preset==='auto'){
+      if(this.bad>=2||this.rate<goal*.57){
+        if(this.rate<goal*.27){
+          this.stage=0;
+          this.factor=Math.max(.64,Math.min(this.factor-.135,.815));
+        }else if(this.factor>.721)this.factor=Math.max(.72,this.factor-.145);
+        else if(this.stage>0){this.stage--;this.factor=.91}
+        this.bad=0;
+      }else if(this.high>=4){
+        if(this.factor<.99)this.factor=Math.min(1,this.factor+.085);
+        else if(this.stage<2&&this.rate>=54){this.stage++;this.factor=.88}
+        this.high=0;
+      }
+    }
+    this.newWindow();return stage!==this.stage||before!==this.factor;
+  }
+  size(w,h,dpr,menu=false){
+    const level=menu?Math.max(1,this.stage):this.stage;
+    const cap=[.49,.88,1.58][level]*1e6;
+    const ratio=Math.min(dpr,[1,1.55,2.1][level],Math.sqrt(cap/Math.max(1,w*h)))*(menu?1:this.factor);
+    return [Math.max(160,Math.round(w*ratio)),Math.max(94,Math.round(h*ratio))];
+  }
+}

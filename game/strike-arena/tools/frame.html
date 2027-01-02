@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#090f17">
+<title>STRIKE ARENA · Неоновый терминал</title>
+<style>/*STYLE*/</style>
+</head>
+<body>
+<canvas id="world" aria-label="STRIKE ARENA"></canvas>
+<main id="app"></main>
+<section id="splash">
+  <div class="loadcard">
+    <svg viewBox="0 0 100 74" width="76" fill="currentColor"><path d="M28 3H99L86 20H37L30 30H78L48 71H0L13 53H40L46 45H0Z"/><path d="M79 34L97 71H57L67 57H76L72 45Z"/></svg>
+    <strong id="phase">STRIKE ARENA</strong>
+    <progress max="100" value="3" aria-label="Загрузка"></progress>
+    <div id="loaderror" hidden><button id="retry">Повторить</button><button id="leave">Выйти</button></div>
+  </div>
+</section>
+<script>
+window.startError=function(message){
+ var loader=document.querySelector('#splash');
+ loader.hidden=false;document.querySelector('#phase').textContent=message;
+ document.querySelector('#loaderror').hidden=false;
+ document.querySelector('#retry').onclick=function(){location.reload()};
+ document.querySelector('#leave').onclick=function(){
+   if(parent!==window)parent.postMessage({type:'strike-arena-close'},location.origin);
+   else if(history.length>1)history.back();
+   else if(window.Telegram&&window.Telegram.WebApp)window.Telegram.WebApp.close();
+   else window.close();
+ };
+};
+window.addEventListener('error',function(e){
+ if(!document.querySelector('#splash').hidden)window.startError('Не удалось открыть арену');
+});
+</script>
+<script>/*GAME*/</script>
+<!--
+/*LICENSE*/
+-->
+</body>
+</html>

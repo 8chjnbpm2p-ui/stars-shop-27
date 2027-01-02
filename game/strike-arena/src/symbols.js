@@ -1,0 +1,40 @@
+const paths={
+ gear:'<path d="M9 2h6l.7 3 2 .9 2.6-1.1 2.5 4.5-2.4 2v1.6l2.4 1.9-2.5 4.5-2.6-1.1-2 .9-.7 3H9l-.7-3-2-.9-2.6 1.1-2.5-4.5 2.4-1.9v-1.6l-2.4-2 2.5-4.5 2.6 1.1 2-.9Z"/><circle cx="12" cy="12" r="3.5"/>',
+ arsenal:'<path d="m3 20 6-16h3L6 20Zm7 0 6-16h3l-6 16Zm7 0 4-10"/>',
+ bag:'<path d="M3 8h18l1 12H2L3 8Zm5 0V4h8v4M3 13h18M9 12h6v3H9Z"/>',
+ user:'<circle cx="12" cy="8" r="4"/><path d="M4 21v-2c0-3.5 3.7-5.1 8-5.1s8 1.6 8 5.1v2"/>',
+ close:'<path d="m5 5 14 14M19 5 5 19"/>',
+ back:'<path d="M20 12H4l7-7M4 12l7 7"/>',left:'<path d="m15 4-8 8 8 8"/>',right:'<path d="m9 4 8 8-8 8"/>',
+ plus:'<path d="M4 12h16M12 4v16"/>',check:'<path d="m4 12 5 5L20 6"/>',
+ play:'<path stroke="none" fill="currentColor" d="M4 2 21 12 4 22Z"/>',
+ go:'<path stroke="none" fill="currentColor" d="m1 4 6 8-6 8h6l6-8-6-8Zm10 0 6 8-6 8h6l6-8-6-8Z"/>',
+ rank:'<path d="M12 2 2 6l1 8 9 8 9-8 1-8ZM7 10l5 5 5-5m-9-3 4 4 4-4"/>',
+ podium:'<path d="M2 20V10h6v10m0 0V4h8v16m0 0v-7h6v7M2 20h20"/>',
+ level:'<path d="M2 14 12 5l10 9-10-4ZM3 19l9-5 9 5"/>',
+ target:'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 1v5m0 12v5M1 12h5m12 0h5"/>',
+ pause:'<path d="M8 5v14M16 5v14" stroke-width="4"/>',
+ jump:'<path d="m5 12 7-8 7 8M5 18l7-8 7 8M5 22h14" stroke-width="2.4"/>',
+ duck:'<path d="M4 7h16m-1 6-7 7-7-7M12 10v10" stroke-width="2.4"/>',
+ boost:'<path d="M17 2 4 14h7l-3 8 13-12h-7Z" stroke-width="2.2"/>',
+ load:'<path d="M5 10a7.5 7.5 0 1 1 .4 6M2 5l2 6 6-2" stroke-width="2.5"/>',
+ swap:'<path d="M3 8h17l-4-4m5 12H4l4 4" stroke-width="2.5"/>',
+ fire:'<path d="M3 8V4h4m10 0h4v4M3 16v4h4m10 0h4v-4"/><path d="m12 4 4 8-4 8-4-8Z" stroke="none" fill="currentColor"/>',
+ shield:'<path d="m12 2 9 3v6q0 7-9 11-9-4-9-11V5Z"/><path d="M12 6v11q5-2 5-7V7Z" fill="currentColor" stroke="none"/>',
+ health:'<path d="M8.5 2h7v6.5H22v7h-6.5V22h-7v-6.5H2v-7h6.5Z" stroke="none" fill="currentColor"/>',
+ cross:'<path d="m12 2 5 6 5 1-2 10-8 3-8-3L2 9l5-1Z"/><path d="M7 12h10l-2 3H9Z"/>',
+ waves:'<path d="M4 8H1v8h3l7 5V3Zm11 1q3 3 0 6m3-10q7 7 0 14"/>',
+ keyboard:'<rect x="1" y="5" width="22" height="14" rx="2"/><path d="M5 9h1m3 0h1m3 0h1m3 0h1M5 12h1m3 0h1m3 0h1m3 0h1M8 15h8"/>',
+ phone:'<rect x="2" y="5" width="20" height="14" rx="3"/><path d="M5 10v4m10-2h4m-2-2v4"/>',
+ teams:'<circle cx="9" cy="8" r="3.5"/><path d="M2 20v-2q0-5 7-5t7 5v2M15 5q6 2 1 6m2 3q4 1 4 5"/>',
+ refresh:'<path d="M4 12a8 8 0 0 1 14-5l2 3M4 5v7h7m9 0a8 8 0 0 1-14 5l-2-3m16 5v-7h-7"/>',
+ clock:'<circle cx="12" cy="12" r="9"/><path d="M12 6v6l5 2"/>',
+ map:'<path d="m2 6 7-3 6 3 7-3v15l-7 3-6-3-7 3Zm7-3v15m6-12v15"/>',
+ lock:'<rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/>',
+ exit:'<path d="M11 3H4v18h7m-2-9h13l-5-5m5 5-5 5"/>',
+ cursor:'<path d="M5 3 21 13l-7 1-3 7Z"/>',
+ rotate:'<path d="M7 4h10l4 5-8 8-6-6m-3-3v-5h5M2 14c2 8 14 10 18 3"/>'};
+export const icon=k=>'<svg aria-hidden="true" class="icon" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9">'+(paths[k]||'')+'</svg>';
+export const logo='<svg class="sigil" viewBox="0 0 100 74" aria-hidden="true" fill="currentColor"><path d="M28 3H99L86 20H37L30 30H78L48 71H0L13 53H40L46 45H0Z"/><path d="M79 34L97 71H57L67 57H76L72 45Z"/></svg>';
+export const safe=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+export const timeText=n=>String(Math.floor(n/60)).padStart(2,'0')+':'+String(Math.floor(n%60)).padStart(2,'0');
+export const initials=s=>safe(Array.from(s.trim())[0]?.toUpperCase()||'A');

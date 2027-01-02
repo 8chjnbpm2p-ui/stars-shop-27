@@ -56,27 +56,139 @@
     wrap.append(img);
     getMetadata(lot).then(m=>{urls=[m?.image,...original].filter(Boolean);img.src=urls[0];}).catch(()=>{urls=original;img.src=urls[0];});
     return wrap;};
-  let query="",shown=24,selected=null,scrollBack=0;
+  // The optional public market snapshot is independent of actual cart pricing.
+  // Values must retain their source, currency, metric and timestamp.
+  const comparison=()=>window.S27GiftMarketComparison||{};
+  const checked=iso=>typeof iso==="string"&&Number.isFinite(Date.parse(iso))&&Date.parse(iso)<=Date.now()+60000;
+  const fresh=iso=>checked(iso)&&Date.now()-Date.parse(iso)<4*60*60*1000;
+  const orderable=lot=>fresh(lot.checkedAt)&&!(snapshot.refresh?.status==="unavailable"&&checked(snapshot.refresh.attemptedAt)&&Date.parse(snapshot.refresh.attemptedAt)>=Date.parse(lot.checkedAt));
+  const rarity=(row,lot)=>{
+    if(!lot)return null;
+    const group=comparison().rarityByCollection?.[row.slug];
+    if(!group||!checked(group.checkedAt)||!group.sourceUrl)return null;
+    try{const url=new URL(group.sourceUrl);if(url.protocol!=="https:"||url.username||url.password)return null;}catch{return null;}
+    const value=group.models?.[lot.model];
+    return typeof value==="number"&&Number.isFinite(value)&&value>0&&value<=100?value:null;
+  };
+  const rarityText=value=>new Intl.NumberFormat(lang()==="uz"?"uz-UZ":"ru-RU",{maximumFractionDigits:3}).format(value)+"%";
+  const marketBox=(row,lots)=>{
+    const box=node("section","gc-market-compare");
+    box.append(node("strong","gc-market-title",tr("Цены на рынке","Bozor narxlari")));
+    const matrix=node("div","gc-market-values");
+    const own=node("div","gc-market-value");
+    own.append(node("small","",tr("Магазин · от","Do‘kon · dan")));
+    if(lots.length){
+      const lowest=lots.reduce((a,b)=>a.uzs<=b.uzs?a:b);
+      own.append(priceNode(lowest,"gc-market-price"),node("small","",tr("Fragment · ","Fragment · ")+dated(lowest.checkedAt)+(orderable(lowest)?"":tr(" · Архив"," · Arxiv"))));
+    }else own.append(node("b","",tr("Нет данных","Ma’lumot yo‘q")));
+    const market=node("div","gc-market-value");
+    market.append(node("small","",tr("Telegram · от","Telegram · dan")));
+    const record=comparison().byCollection?.[row.slug];
+    let valid=false;
+    if(record&&checked(record.checkedAt)&&typeof record.telegramFloorGram==="number"&&Number.isFinite(record.telegramFloorGram)&&record.telegramFloorGram>0){
+      try{
+        const u=new URL(record.sourceUrl);
+        if(u.protocol==="https:"&&!u.username&&!u.password){
+          valid=true;
+          market.append(node("b","gc-market-price",new Intl.NumberFormat(lang()==="uz"?"uz-UZ":"ru-RU",{maximumFractionDigits:4}).format(record.telegramFloorGram)+" GRAM"));
+          const rate=comparison().conversion;
+          if(rate&&checked(rate.checkedAt)&&Number.isFinite(rate.uzsPerGram)&&rate.uzsPerGram>0){
+            market.append(node("small","", "≈ "+new Intl.NumberFormat(lang()==="uz"?"uz-UZ":"ru-RU",{maximumFractionDigits:0}).format(record.telegramFloorGram*rate.uzsPerGram)+tr(" сум"," so‘m")));
+            market.append(node("small","",tr("Курс Binance / ЦБ · ","Binance / MB kursi · ")+dated(rate.checkedAt)));
+          }
+          market.append(node("small","",u.hostname+" · "+dated(record.checkedAt)+(fresh(record.checkedAt)?"":tr(" · Архив"," · Arxiv"))));
+        }
+      }catch{}
+    }
+    if(!valid)market.append(node("b","",tr("Нет данных","Ma’lumot yo‘q")));
+    matrix.append(own,market);box.append(matrix);
+    box.append(node("small","gc-market-caption",tr("Минимумы всей коллекции, разные лоты и валюты. Не цена этого экземпляра.","Butun kolleksiya minimumlari, turli lot va valyutalar. Bu nusxaning narxi emas.")));
+    return box;
+  };
+  let query="",shown=24,selected=null,scrollBack=0,sort="default";
+  const traits={model:"",backdrop:"",symbol:"",number:""};
+  const traitLabels=()=>({model:tr("Модель","Model"),backdrop:tr("Фон","Fon"),symbol:tr("Узор","Naqsh"),number:tr("Номер","Raqam")});
+  const traitActive=()=>Object.values(traits).some(v=>v.trim());
+  const matchLot=lot=>Object.entries(traits).every(([k,v])=>!v.trim()||(k==="number"?String(lot.number).includes(v.trim().replace(/^#\s*/,"")):norm(String(lot[k]||"")).includes(norm(v.trim()))));
+  const filteredLots=row=>listings(row).filter(matchLot);
+  const sortLots=(row,lots)=>{
+    const result=[...lots];
+    if(sort==="price-desc")result.sort((a,b)=>b.uzs-a.uzs);
+    else if(sort==="rarity")result.sort((a,b)=>(rarity(row,a)??Infinity)-(rarity(row,b)??Infinity)||a.uzs-b.uzs);
+    else result.sort((a,b)=>a.uzs-b.uzs);
+    return result;
+  };
   const head=node("div","gc-head"), title=node("h2","gc-title"), info=node("p","gc-meta");
   const search=node("input","gc-search");search.type="search";search.autocomplete="off";search.setAttribute("aria-label",t("search"));
+  const controls=node("section","gc-filters");
+  const filterPanel=node("details","gc-filter-panel");
+  const filterSummary=node("summary","gc-filter-summary");
+  const filterFields=node("div","gc-filter-fields");
+  const filterInputs={};
+  for(const key of Object.keys(traits)){
+    const label=node("label","gc-filter-field");
+    const caption=node("span","");
+    const input=node("input","gc-filter-input");input.type="search";input.autocomplete="off";input.maxLength=90;
+    if(key==="number"){input.inputMode="numeric";input.maxLength=20;}
+    input.dataset.giftFilter=key;filterInputs[key]={caption,input};
+    input.addEventListener("input",()=>{traits[key]=input.value;shown=24;updateControls();selected?renderLots(selected):showCollections();});
+    label.append(caption,input);filterFields.append(label);
+  }
+  const reset=button("gc-filter-reset","");reset.addEventListener("click",()=>{for(const [key,{input}] of Object.entries(filterInputs)){traits[key]="";input.value="";}sort="default";shown=24;updateControls();selected?renderLots(selected):showCollections();});
+  filterFields.append(reset);filterPanel.append(filterSummary,filterFields);
+  const sortSelect=node("select","gc-sort");
+  sortSelect.setAttribute("aria-label",tr("Сортировка","Saralash"));
+  sortSelect.addEventListener("change",()=>{sort=sortSelect.value;selected?renderLots(selected):showCollections();});
+  controls.append(filterPanel,sortSelect);
+  const compareHost=node("div","gc-market-host");compareHost.hidden=true;
+  function updateControls(){
+    const active=Object.values(traits).filter(v=>v.trim()).length;
+    filterSummary.textContent=tr("Фильтры","Filtrlar")+(active?" · "+active:"");
+    for(const [key,{caption,input}] of Object.entries(filterInputs)){caption.textContent=traitLabels()[key];input.placeholder=key==="number"?"#123":tr("Любой","Barchasi");}
+    reset.textContent=tr("Сбросить","Tozalash");
+    const options=[["default",tr("По умолчанию","Standart")],["price-asc",tr("Цена ↑","Narx ↑")],["price-desc",tr("Цена ↓","Narx ↓")],["rarity",tr("Редкость модели","Model noyobligi")]];
+    sortSelect.replaceChildren(...options.map(([value,label])=>{const option=node("option","",label);option.value=value;return option;}));sortSelect.value=sort;
+    sortSelect.setAttribute("aria-label",tr("Сортировка","Saralash"));
+  }
   const grid=node("div","gc-grid"), more=button("gc-more",t("more"));
   const note=node("p","gc-note",description()), credit=node("p","gc-credit",creditText());
   const dialog=node("dialog","gc-detail");dialog.setAttribute("aria-label",tr("Информация о лоте","Lot haqida ma’lumot"));
-  host.append(head,search,grid,more,note,credit,dialog);
+  host.append(head,search,controls,compareHost,grid,more,note,credit,dialog);
   const norm=s=>s.toLowerCase().replace(/ё/g,"е").replace(/['’]/g,"");
-  const filtered=()=>{const q=norm(query.trim());return q?rows.filter(r=>norm(r.name+" "+(alias[r.name]||"")).includes(q)):rows;};
+  const filtered=()=>{const q=norm(query.trim());const visible=rows.filter(r=>(!q||norm(r.name+" "+(alias[r.name]||"")).includes(q))&&(!traitActive()||filteredLots(r).length));
+    if(sort==="default")return visible;
+    const metric=row=>{const ll=filteredLots(row);return sort==="rarity"?Math.min(...ll.map(l=>rarity(row,l)??Infinity)):ll.length?Math.min(...ll.map(l=>l.uzs)):Infinity;};
+    return visible.sort((a,b)=>{const x=metric(a),y=metric(b);if(x===y)return a.name.localeCompare(b.name);if(!Number.isFinite(x))return 1;if(!Number.isFinite(y))return -1;return sort==="price-desc"?y-x:x-y;});
+  };
   let lotTotal=rows.reduce((n,r)=>n+listings(r).length,0);
   const replaceCards=()=>{grid.replaceChildren();let visible=filtered();
     if(!visible.length){grid.append(node("p","gc-empty",t("empty")));more.hidden=true;return;}
-    for(const row of visible.slice(0,shown)){const lots=listings(row),card=button("gc-card");card.dataset.giftCollection=row.name;card.setAttribute("aria-label",row.name+", "+count(lots.length));card.append(art(row),node("strong","gc-name",row.name));
+    for(const row of visible.slice(0,shown)){const lots=filteredLots(row),card=button("gc-card");card.dataset.giftCollection=row.name;card.setAttribute("aria-label",row.name+", "+count(lots.length));card.append(art(row),node("strong","gc-name",row.name));
       if(lots.length){card.append(priceNode(lots[0],"gc-badge",tr("от ","dan ")),node("span","gc-model-label",count(lots.length)));}else{card.append(node("span","gc-model-label",tr("Нет лотов","Lotlar yo‘q")));}
       card.addEventListener("click",()=>open(row));grid.append(card);}
     more.hidden=shown>=visible.length;};
-  function showCollections(restore=false){selected=null;head.replaceChildren(title,info);title.textContent=t("title");info.textContent=(query?t("found")+": "+filtered().length:rows.length+" "+t("collection"))+" · "+count(lotTotal);search.hidden=false;search.placeholder=t("search");search.setAttribute("aria-label",t("search"));search.value=query;more.textContent=t("more");grid.classList.remove("gc-variants");note.textContent=description()+" "+tr("Обновлено: ","Yangilangan: ")+dated(snapshot.checkedAt);credit.textContent=creditText();replaceCards();if(restore)requestAnimationFrame(()=>window.scrollTo({top:scrollBack,behavior:"instant"}));}
-  function open(row){scrollBack=window.scrollY;selected=row;const lots=listings(row),back=button("gc-back",t("back"));back.addEventListener("click",()=>showCollections(true));title.textContent=row.name;info.textContent=count(lots.length)+" · "+tr("Fragment","Fragment");head.replaceChildren(back,title,info);search.hidden=true;more.hidden=true;grid.replaceChildren();grid.classList.add("gc-variants");
-    if(!lots.length)grid.append(node("p","gc-empty",tr("Выставленных лотов пока нет.","Sotuvdagi lotlar hozircha yo‘q.")));
-    for(const lot of lots){const card=button("gc-card gc-model gc-lot");card.setAttribute("aria-label",row.name+" "+lot.model+" №"+lot.number+", "+money(lot));card.append(imgFor(lot),node("strong","gc-name",lot.model),node("small","gc-lot-id","#"+lot.number),priceNode(lot,"gc-badge"));card.addEventListener("click",()=>detail(row,lot));grid.append(card);}
-    note.textContent=description()+(lots.length?" "+tr("Проверено: ","Tekshirildi: ")+dated(lots[0].checkedAt):"");credit.textContent=creditText();host.scrollIntoView({block:"start",behavior:"instant"});}
+  function showCollections(restore=false){selected=null;compareHost.hidden=true;updateControls();head.replaceChildren(title,info);title.textContent=t("title");info.textContent=(query||traitActive()?t("found")+": "+filtered().length:rows.length+" "+t("collection"))+" · "+count(query||traitActive()?filtered().reduce((n,r)=>n+filteredLots(r).length,0):lotTotal);search.hidden=false;search.placeholder=t("search");search.setAttribute("aria-label",t("search"));search.value=query;more.textContent=t("more");grid.classList.remove("gc-variants");note.textContent=description()+" "+tr("Обновлено: ","Yangilangan: ")+dated(snapshot.checkedAt)+(fresh(snapshot.checkedAt)?"":tr(" · Архивная витрина"," · Arxiv vitrinası"));credit.textContent=creditText();replaceCards();if(restore)requestAnimationFrame(()=>window.scrollTo({top:scrollBack,behavior:"instant"}));}
+  function open(row){
+    scrollBack=window.scrollY;selected=row;const back=button("gc-back",t("back"));back.addEventListener("click",()=>showCollections(true));
+    title.textContent=row.name;head.replaceChildren(back,title,info);search.hidden=true;more.hidden=true;grid.classList.add("gc-variants");updateControls();renderLots(row);
+    host.scrollIntoView({block:"start",behavior:"instant"});
+  }
+  function renderLots(row){
+    const all=listings(row),lots=sortLots(row,filteredLots(row));info.textContent=count(lots.length)+" · Fragment";
+    compareHost.hidden=false;compareHost.replaceChildren(marketBox(row,all));grid.replaceChildren();
+    if(!lots.length)grid.append(node("p","gc-empty",tr("По этим фильтрам лотов нет.","Bu filtrlarga mos lotlar yo‘q.")));
+    for(const lot of lots){
+      const card=button("gc-card gc-model gc-lot");card.setAttribute("aria-label",row.name+" "+lot.model+" №"+lot.number+", "+money(lot));
+      card.append(imgFor(lot),node("strong","gc-name",lot.model),node("small","gc-lot-id","#"+lot.number),priceNode(lot,"gc-badge"));
+      const r=rarity(row,lot);
+      if(r!==null)card.append(node("small","gc-rarity",tr("Модель ","Model ")+rarityText(r)));
+      else if(sort==="rarity")card.append(node("small","gc-rarity",tr("Редкость —","Noyoblik —")));
+      if(!orderable(lot))card.append(node("small","gc-archived",tr("Архив","Arxiv")));
+      card.addEventListener("click",()=>detail(row,lot));grid.append(card);
+    }
+    note.textContent=description()+(all.length?" "+tr("Проверено: ","Tekshirildi: ")+dated(all[0].checkedAt)+(fresh(all[0].checkedAt)?"":tr(" · Архив"," · Arxiv")):"");
+    credit.textContent=creditText();
+  }
   let detailSeq=0;
   // The storefront and the server deploy separately: offer buying only once the server can take the order.
   let canBuy=false;
@@ -89,15 +201,17 @@
         tr(". Уточните цену и наличие.",". Narx va mavjudligini aniqlang.");
     }
     const attrs=node("div","gc-attrs");
-    const renderAttrs=m=>{attrs.replaceChildren();for(const [key,label] of [["model",tr("Модель","Model")],["backdrop",tr("Фон","Fon")],["symbol",tr("Узор","Naqsh")]]){const line=node("div","gc-attr");line.append(node("span","",label),node("strong","",typeof m[key]==="string"&&m[key]?m[key]:"—"));attrs.append(line);}};renderAttrs(lot);
+    const renderAttrs=m=>{attrs.replaceChildren();for(const [key,label] of [["model",tr("Модель","Model")],["backdrop",tr("Фон","Fon")],["symbol",tr("Узор","Naqsh")]]){const line=node("div","gc-attr");line.append(node("span","",label),node("strong","",typeof m[key]==="string"&&m[key]?m[key]:"—"));attrs.append(line);}const verifiedRarity=rarity(row,m);if(verifiedRarity!==null){const ref=comparison().rarityByCollection[row.slug];let site="";try{site=new URL(ref.repoModels?.includes(m.model)?ref.additionalSourceUrl:ref.sourceUrl).hostname+" · ";}catch{}attrs.append(node("small","gc-rarity",tr("Редкость модели: ","Model noyobligi: ")+rarityText(verifiedRarity)+" · "+site+dated(ref.checkedAt)));}};renderAttrs(lot);
     const giftName=row.name+" #"+lot.number;
     const buy=button("gc-contact gc-buy","");
     const paintBuy=added=>{buy.textContent=added?tr("В корзине ✓","Savatda ✓"):tr("В корзину · ","Savatga · ")+money(lot);buy.disabled=added;};
     paintBuy(window.S27Cart?.hasGift(giftName));
-    buy.addEventListener("click",()=>{if(window.S27Cart?.addGift(giftName,lot.uzs))paintBuy(true);});
+    buy.addEventListener("click",()=>{if(canBuy&&orderable(lot)&&window.S27Cart?.addGift(giftName,lot.uzs))paintBuy(true);});
     const hint=node("p","gc-detail-stamp",tr("Оплата с баланса в корзине. Если лот уже продан, деньги вернутся на баланс.","To‘lov savatdagi balansdan. Lot sotilgan bo‘lsa, pul balansga qaytadi."));
-    if(!canBuy)hint.textContent=tr("Покупка временно недоступна.","Xarid vaqtincha mavjud emas.");
-    dialog.append(close,heading,picture,price,stamp,attrs,...(canBuy?[buy]:[]),hint);if(!dialog.open)dialog.showModal();
+    if(!orderable(lot))hint.textContent=tr("Архивный лот: заказ доступен после свежей проверки наличия.","Arxiv loti: yangi mavjudlik tekshiruvidan keyin buyurtma qilish mumkin.");
+    else if(!canBuy)hint.textContent=tr("Покупка временно недоступна.","Xarid vaqtincha mavjud emas.");
+    if(!orderable(lot))stamp.textContent+=tr(" · Архивная оценка, наличие не подтверждено."," · Arxivdagi baho, mavjudligi tasdiqlanmagan.");
+    dialog.append(close,heading,picture,price,stamp,attrs,marketBox(row,listings(row)),...(canBuy&&orderable(lot)?[buy]:[]),hint);if(!dialog.open)dialog.showModal();
     getMetadata(lot).then(m=>{if(seq===detailSeq&&dialog.open&&m)renderAttrs(m);});
   }
   search.addEventListener("input",()=>{query=search.value;shown=24;showCollections();});
@@ -116,6 +230,6 @@
       reference.set(ref[1],group);
     }
     lotTotal=rows.reduce((n,r)=>n+listings(r).length,0);
-    if(!selected&&!query)showCollections();
+    if(selected)renderLots(selected);else showCollections();
   }).catch(()=>{ /* The packaged marketplace snapshot remains usable. */ });
 })();

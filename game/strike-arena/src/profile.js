@@ -11,7 +11,7 @@ export function padScale(cfg,id){
   return Number.isFinite(cfg.scale)?clamp(cfg.scale,.72,1.34):1;
 }
 export const DEFAULTS={
-  quality:'auto',fps:60,sensitivity:1,aimSensitivity:.47,gyroMode:'off',gyroSensitivity:1,music:true,sfx:true,vibration:true,showfps:false,scale:1,opacity:.67,positions:{},sizes:{},autoFire:false,leftFire:true,floatingStick:false
+  quality:'auto',fps:60,sensitivity:1,aimSensitivity:.47,gyroMode:'off',gyroSensitivity:1,gyroInvertX:false,gyroInvertY:false,music:true,sfx:true,vibration:true,showfps:false,scale:1,opacity:.67,positions:{},sizes:{},autoFire:false,leftFire:true,floatingStick:false
 };
 export const level=profile=>1+Math.floor(profile.xp/300);
 export const rank=profile=>['Кадет','Разведчик','Пилот','Лидер','Мастер'][clamp(Math.floor((profile.rating-800)/150),0,4)];

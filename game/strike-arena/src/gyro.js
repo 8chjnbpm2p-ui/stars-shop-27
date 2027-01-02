@@ -5,19 +5,27 @@ const zero=()=>({turn:0,look:0});
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 function clean(v){return Math.abs(v)<DEAD?0:clamp(v,-LIMIT,LIMIT)}
 export function screenAngle(w){
-  const modern=w.screen?.orientation?.angle, legacy=w.orientation;
   const wide=w.innerWidth>w.innerHeight;
-  if(Number.isFinite(legacy)&&(legacy!==0||!wide))return legacy;
-  if(Number.isFinite(modern)&&(modern!==0||!wide))return modern;
-  return wide?(w.screen?.orientation?.type==='landscape-secondary'?270:90):0;
+  // The game is a same-origin frame in Telegram. Safari's legacy angle
+  // is the compensating screen angle (left turn +90, right turn -90).
+  // Use the parent when WebKit's frame reports an unchanged angle.
+  const contexts=[w];
+  try{if(w.parent&&w.parent!==w&&w.parent.location.origin===w.location.origin)contexts.push(w.parent)}catch{}
+  for(const ctx of contexts){
+    for(const value of [ctx.orientation,ctx.screen?.orientation?.angle]){
+      if(Number.isFinite(value)&&(wide?Math.abs(value)%180===90:value%180===0))return value;
+    }
+  }
+  return wide?(contexts.find(c=>c.screen?.orientation?.type==='landscape-secondary')?270:90):0;
 }
-export function cameraMotion(x,y,angle,dt,sensitivity=1){
+export function cameraMotion(x,y,angle,dt,sensitivity=1,invertX=false,invertY=false){
   if(![x,y,angle,dt,sensitivity].every(Number.isFinite)||dt<=0||dt>.05)return zero();
   const a=angle*RAD,c=Math.cos(a),s=Math.sin(a);
-  // Convert portrait device axes to the current screen axes.
-  const horizontal=clean(x)*c+clean(y)*s, vertical=-clean(x)*s+clean(y)*c;
+  // Convert device axes using the compensating screen rotation. With a
+  // left-turned phone (+90), device +X points up and +Y points left.
+  const horizontal=clean(x)*c-clean(y)*s, vertical=clean(x)*s+clean(y)*c;
   const gain=clamp(sensitivity,.1,2.5)*dt;
-  return {turn:clamp(-vertical*gain,-.16,.16)||0,look:clamp(horizontal*gain,-.16,.16)||0};
+  return {turn:clamp(-vertical*gain*(invertX?-1:1),-.16,.16)||0,look:clamp(horizontal*gain*(invertY?-1:1),-.16,.16)||0};
 }
 export class GyroCamera{
   constructor(api,w=globalThis.window,onStatus=()=>{},clock=()=>performance.now()){
@@ -98,9 +106,9 @@ export class GyroCamera{
     this.source='';
     if(this.status==='active'||this.status==='starting')this.state('ready');
   }
-  delta(mode,aim,alive,dt,sensitivity){
+  delta(mode,aim,alive,dt,sensitivity,invertX=false,invertY=false){
     if(!this.running||!alive||mode==='off'||(mode==='ads'&&!aim)||this.clock()-this.stamp>STALE)return zero();
     if(mode!=='always'&&mode!=='ads')return zero();
-    return cameraMotion(this.x,this.y,screenAngle(this.w),dt,sensitivity);
+    return cameraMotion(this.x,this.y,screenAngle(this.w),dt,sensitivity,invertX,invertY);
   }
 }

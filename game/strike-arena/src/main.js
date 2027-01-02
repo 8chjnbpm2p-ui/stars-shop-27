@@ -31,7 +31,7 @@ const gyro=new GyroCamera(api,window,status=>{
 const gyroText=status=>({ready:'Включится в матче',unavailable:'Датчик недоступен',starting:'Подключение…',active:'Датчик подключён',permission:'Нужно разрешить доступ',denied:'Доступ к движению запрещён'})[status]||'';
 s.gyroStatus=gyro.status;
 function motionCommand(keys,player){
-  const m=gyro.delta(cfg.gyroMode,!!keys.aim&&!player.reload&&!player.change,player.alive!==false,STEP,cfg.gyroSensitivity);
+  const m=gyro.delta(cfg.gyroMode,!!keys.aim&&!player.reload&&!player.change,player.alive!==false,STEP,cfg.gyroSensitivity,cfg.gyroInvertX,cfg.gyroInvertY);
   keys.turn=(keys.turn||0)+m.turn;keys.look=(keys.look||0)+m.look;
   return keys;
 }

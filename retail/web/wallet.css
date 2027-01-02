@@ -252,3 +252,33 @@ html[data-appearance=dark] #s27Store .r-game-pack button.s27-stock-unavailable,h
 /* Region label, Mobile Legends catalogue only. */
 #s27Store .s27-ml-global{display:inline-flex;align-items:center;vertical-align:middle;white-space:nowrap;margin-left:4px;padding:3px 5px;border:1px solid #b8d6ff;border-radius:6px;background:#e7f2ff;color:#2561ad;font-size:9px;font-weight:800;line-height:1;letter-spacing:.35px}
 html[data-appearance=dark] #s27Store .s27-ml-global{background:#213754;color:#b9d8ff;border-color:#385d91}
+
+/* Order history presentation only; preserve existing order statuses and actions. */
+#mwOrderHistory{gap:10px}
+#mwOrderHistory>.mwRow{padding:2px 0 4px}
+#mwOrderHistory>.mwRow h3{font-size:20px;font-weight:800;letter-spacing:-.04em}
+#mwOrderHistory .s27-history-card{padding:14px 13px 12px;gap:10px;border-radius:19px;box-shadow:0 2px 8px rgba(65,54,32,.035)}
+.s27-history-main{display:grid;grid-template-columns:46px minmax(0,1fr) auto;align-items:center;gap:10px;min-width:0}
+.s27-history-icon{height:46px;width:46px;display:grid;place-items:center;border-radius:14px;background:#fff5da;border:1px solid #f5e7c6}
+.s27-history-icon[data-kind="diamond"]{background:#e9f6ff;border-color:#d8ebfa}
+.s27-history-icon[data-kind="premium"]{background:#f0ebff;border-color:#dfd8f6}
+.s27-history-info{display:grid;gap:3px;min-width:0}
+.s27-history-info strong{font-size:15px;line-height:1.18;font-weight:800;overflow-wrap:anywhere}
+.s27-history-info span{font-size:11px;color:var(--amber-muted,#706e69);line-height:1.15;overflow-wrap:anywhere}
+.s27-history-price{font-size:15px;font-weight:800;letter-spacing:-.035em;white-space:nowrap;font-variant-numeric:tabular-nums;text-align:right}
+.s27-history-foot{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;min-width:0}
+.s27-history-badge{display:inline-flex;align-items:center;gap:5px;border-radius:999px;padding:5px 8px;font-size:11px;font-weight:700;color:#95681b;background:#fff2d0;line-height:1.2}
+.s27-history-badge i{font-style:normal;font-weight:900}
+.s27-history-badge[data-tone="done"]{color:#19784e;background:#e6f6eb}
+.s27-history-badge[data-tone="refund"]{color:#b04d39;background:#ffede7}
+.s27-history-badge[data-tone="error"]{color:#b04d39;background:#ffede7}
+#mwOrderHistory .s27-history-date,#mwOrderHistory .s27-history-id{font-size:11px;line-height:1.2;color:var(--amber-muted,#77746f);font-variant-numeric:tabular-nums}
+#mwOrderHistory .s27-history-id{border-top:1px solid var(--amber-edge,#eeeae4);padding-top:9px}
+html[data-appearance=dark] .s27-history-badge[data-tone="done"]{color:#8bdcb0;background:#244535}
+html[data-appearance=dark] .s27-history-badge[data-tone="refund"],html[data-appearance=dark] .s27-history-badge[data-tone="error"]{color:#ffad9d;background:#522f28}
+html[data-appearance=dark] .s27-history-badge[data-tone="pending"]{color:#f9d56e;background:#4f4023}
+@media(max-width:360px){.s27-history-main{grid-template-columns:40px minmax(0,1fr) auto;gap:7px}.s27-history-icon{width:40px;height:40px}.s27-history-icon svg{width:28px;height:28px}.s27-history-info strong,.s27-history-price{font-size:13px}.s27-history-info span{font-size:10px}}
+
+/* Exact original catalogue art. */
+.s27-history-photo{width:100%;height:100%;padding:3px;object-fit:contain;border-radius:12px;display:block;min-width:0;min-height:0}
+.s27-history-icon:has(.s27-history-photo){overflow:hidden}

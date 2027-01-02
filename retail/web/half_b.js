@@ -52,6 +52,39 @@
       return {...result,live:false};
     }
   }
+  function historyIcon(name,category){
+    const s=String(name||"").toLowerCase(),cat=String(category||"").toLowerCase();
+    let type="order",group=t("Заказ","Buyurtma"),svg='<rect x="9" y="7" width="22" height="28" rx="4" fill="#f4bd52"/><path d="M15 15h10M15 21h10M15 27h7" stroke="#8e621d" stroke-width="2.4" stroke-linecap="round"/>';
+    if(/stars|зв[её]зд/.test(s)){type="stars";group="Telegram Stars";svg='<path d="m20 3 5.1 11 12 1.7-8.7 8.5 2.1 12-10.5-5.7-10.6 5.7 2.1-12L2.8 15.7l12-1.7z" fill="#ffb923" stroke="#d89510" stroke-width="1"/><path d="m20 3-5.2 11-12 1.7 17.2 5.3z" fill="#ffe783"/><path d="m20 21 10.5 15.2-2.1-12 8.7-8.5z" fill="#ed9e08"/><path d="m20 21-9.4 15.2L20 30.5l10.5 5.7z" fill="#ffc84b"/>';}
+    else if(/💎|алмаз|diamond/.test(s)&&(!cat||cat==="ml")||cat==="ml"){type="diamond";group="Mobile Legends";svg='<path d="M2 15 10 5h20l8 10-18 22z" fill="#4ba9ed" stroke="#1b78bf" stroke-width="1"/><path d="m2 15 18 22L13 15z" fill="#2586d3"/><path d="m38 15-18 22 7-22z" fill="#1377ce"/><path d="M10 5h20l-3 10H13z" fill="#a6e5ff"/><path d="m2 15 8-10 3 10zm36 0-8-10-3 10z" fill="#6ed0ff"/><path d="m13 15 7 22 7-22z" fill="#6ecbff"/><path d="M7 10h9M20 7h6" stroke="#e3f8ff" stroke-width="1.7" stroke-linecap="round"/>';}
+    else if(/premium/.test(s)){type="premium";group="Telegram Premium";svg='<path d="m20 3 5 11 12 2-9 8 2 12-10-6-10 6 2-12-9-8 12-2z" fill="#8b80ef" stroke="#7462cd" stroke-width="1"/><path d="m20 3-5 11-12 2 17 5z" fill="#d9caff"/><path d="m20 21 10 15-2-12 9-8z" fill="#6052c8"/>';}
+    else if(/\buc\b|pubg|royal|elite pass/.test(s)||cat==="pubg"){type="uc";group="PUBG Mobile";}
+    else if(/robux|roblox/.test(s)||cat==="rb"){type="robux";group="Roblox";}
+    else if(/genshin|welkin|crystal/.test(s)||cat==="gi"){type="genshin";group="Genshin Impact";}
+    else if(/#\d+/.test(s)){type="gift";group=t("Подарок Telegram","Telegram sovg‘asi");}
+    const n=Number(String(name||"").match(/^\s*(\d+)/)?.[1]||0);
+    let photo="";
+    if(type==="stars"){
+      const smallStars={50:"s0",100:"s1",250:"s2",500:"s3"};
+      if(smallStars[n])photo="./design/amber/art/"+smallStars[n]+".webp";
+      else if([1000,2000,5000,10000,15000].includes(n))photo="./retail/web/stars-"+n+".webp";
+    }else if(type==="diamond"){
+      const level=({55:1,86:2,165:2,172:2,257:3,275:3,344:3,429:4,514:4,565:4,706:4,878:4,963:4,1060:5,1412:5,1498:5,1928:5,2195:6,2539:6,3688:6,4394:7,6944:7,9994:8})[n];
+      if(level)photo="./retail/web/ml-diamond-"+level+".png";
+      else {const passes={"super value pass":1,"weekly elite pack":2,"weekly diamond pass":3,"monthly elite pack":4,"twilight pass":5};const pass=Object.keys(passes).find(k=>s.startsWith(k));if(pass)photo="./retail/web/ml-pass-"+passes[pass]+".png";}
+    }else if(type==="premium"){
+      const months=Number(s.match(/\b(3|6|12)\b/)?.[1]||0);if(months)photo="./retail/web/premium-"+months+".webp";
+    }
+    const fallback='<svg width="34" height="34" viewBox="0 0 40 40" aria-hidden="true">'+svg+'</svg>';
+    return {type,group,svg:photo?'<img class="s27-history-photo" src="'+esc(photo)+'" alt="">':fallback};
+  }
+  function historyTone(status){
+    if(["COMPLETED","DONE","DELIVERED"].includes(status))return "done";
+    if(["REJECTED","REFUNDED"].includes(status))return "refund";
+    if(["FAILED","EXPIRED"].includes(status))return "error";
+    return "pending";
+  }
+  const historyCheck=tone=>tone==="done"?"✓":tone==="refund"?"↩︎":tone==="error"?"!":"◷";
   async function orders(){
     const request=++historyRequest;
     const title=`<div class="mwRow"><h3>${t("Мои заказы","Buyurtmalarim")}</h3>${btn("orders",t("Обновить","Yangilash"),true)}</div>`;
@@ -93,8 +126,15 @@
       const created=Number.isFinite(Date.parse(o.created))?date(o.created)+" · ":"";
       const cartState={NEW:t("Принят, ожидайте выдачи","Qabul qilindi"),REJECTED:t("Отклонён, деньги возвращены","Rad etildi, pul qaytarildi")}[o.status];
       const state=cartState?cartState:o.status==="COMPLETED"||o.status==="DONE"?t("Выполнено","Bajarildi"):badge(o.status);
-      return `<article class="mwItem"><strong>${esc(o.name||t("Заказ","Buyurtma"))}</strong>${row(state,amountText)}
-        <small>${created}${esc(o.id)}</small>
+      const name=o.name||t("Заказ","Buyurtma"),kind=historyIcon(name,o.category),tone=historyTone(o.status);
+      return `<article class="mwItem s27-history-card">
+        <div class="s27-history-main">
+          <div class="s27-history-icon" data-kind="${kind.type}">${kind.svg}</div>
+          <div class="s27-history-info"><strong>${esc(name)}</strong><span>${esc(kind.group)}</span></div>
+          <strong class="s27-history-price">${esc(amountText)}</strong>
+        </div>
+        <div class="s27-history-foot"><span class="s27-history-badge" data-tone="${tone}"><i aria-hidden="true">${historyCheck(tone)}</i>${esc(state)}</span><small class="s27-history-date">${esc(created.replace(/ · $/,""))}</small></div>
+        <small class="s27-history-id">№ ${esc(o.id)}</small>
         ${o.voucher?btn("voucher:"+o.id,t("Код карты","Karta kodi"),true):""}</article>`;
     }).join("")||`<p>${t("Заказов пока нет.","Buyurtmalar yo‘q.")}</p>`;
     const partial=results.some(result=>result.status==="rejected")?`<p role="status">${t("Часть истории временно недоступна.","Tarixning bir qismi vaqtincha mavjud emas.")}</p>`:"";

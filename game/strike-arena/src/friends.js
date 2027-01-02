@@ -67,6 +67,65 @@ const css=`
 .saFriendsPanel .saBadge{font-size:11px;background:#39566b;border-radius:50px;padding:1px 5px}
 [data-act=friends] .saBadge{font-size:11px;border-radius:50%;background:#c9f256;color:#13200b;padding:1px 5px;margin-left:4px;line-height:1.55}
 @media(max-width:600px){.saFriendsPanel .saCodeRow{flex-wrap:wrap}.saFriendsPanel .saFriendsHead p{display:none}.saFriendsPanel .saFriendsHead h2{flex:1}.saFriendsPanel .saFriendsBody{padding:9px 10px}.saFriendsPanel .saPerson{gap:5px}.saFriendsPanel button{padding:4px 8px}.saFriendsPanel .saPersonAvatar{width:30px;height:30px}}
+
+/* Social screen uses Telegram content safe areas. */
+.saFriendsOverlay{--sa-top:max(var(--tg-top,0px),env(safe-area-inset-top,0px));--sa-right:max(var(--tg-right,0px),env(safe-area-inset-right,0px));--sa-bottom:max(var(--tg-bottom,0px),env(safe-area-inset-bottom,0px));--sa-left:max(var(--tg-left,0px),env(safe-area-inset-left,0px));inset:0 auto auto 0;width:var(--vw,100%);height:var(--vh,100%);padding:calc(var(--sa-top) + 10px) calc(var(--sa-right) + 14px) calc(var(--sa-bottom) + 10px) calc(var(--sa-left) + 14px);background:radial-gradient(ellipse at 87% 3%,#21384b 0,transparent 58%),linear-gradient(120deg,#0b1520,#07111b 64%);display:flex;align-items:stretch;justify-content:center;overflow:hidden}
+@media (pointer:coarse) and (orientation:landscape){.saFriendsOverlay[data-telegram=true]{--sa-top:max(44px,var(--tg-top,0px),env(safe-area-inset-top,0px))}}
+.saFriendsPanel{width:100%;max-width:1120px;height:100%;min-height:0;margin:0 auto;background:transparent;border:0;border-radius:0;box-shadow:none;overflow:hidden}
+.saFriendsHead{min-height:0;height:48px;flex:none;padding:0 0 8px;gap:12px;border-bottom:1px solid #718a9f55}
+.saFriendsHead h2{color:#f4f9ff;font:900 italic clamp(21px,3vw,34px)/1 Cond,system-ui,sans-serif;letter-spacing:-.02em}
+.saFriendsHead p{color:#9baed0;font-size:10px;font-weight:800;letter-spacing:.13em;text-transform:uppercase;flex:1;margin:0}
+.saFriendsHead button.saClose{width:40px;height:38px;min-height:38px;flex:none;font-size:25px;border:1px solid #a7bfd84b;background:#ffffff0b}
+.saFriendsPanel button{position:relative;white-space:nowrap;min-height:36px;font-size:12px;border-radius:5px;padding:5px 10px;gap:5px}
+.saFriendsPanel button.saAccent{background:var(--lime,#d5ff40);border-color:var(--lime,#d5ff40);border-radius:4px;color:#0c1912}
+.saFriendsPanel .saFriendsBody{padding:10px 0 0;touch-action:pan-y;min-height:0;overflow:auto;display:flex;align-items:center;justify-content:center}
+.saFriendsPanel .saFriendsBody.saList{display:grid;grid-template-columns:minmax(205px,.84fr) minmax(0,1.8fr);gap:10px;align-items:stretch;justify-content:stretch;overflow:hidden}
+.saFriendsPanel .saSide,.saFriendsPanel .saMain{border:1px solid #a5bfd326;background:#132330aa;border-radius:8px;min-width:0;min-height:0}
+.saFriendsPanel .saSide{padding:11px;display:flex;flex-direction:column;gap:9px;overflow:auto;touch-action:pan-y}
+.saFriendsPanel .saSide h3{font:800 16px/1 Cond,system-ui,sans-serif;letter-spacing:.045em;text-transform:uppercase;color:#f1f5f8}
+.saFriendsPanel .saCodeRow{margin:0;display:grid;grid-template-columns:1fr auto;gap:5px;align-items:center}
+.saFriendsPanel .saCodeRow label{grid-column:1/-1;color:#9eb5c1;font-size:11px}
+.saFriendsPanel code{font:700 11px/1.35 ui-monospace,monospace;overflow-wrap:anywhere;min-width:0;color:#d5ff40;user-select:all;touch-action:auto}
+.saFriendsPanel .saCodeRow button{min-height:29px;font-size:11px;padding:4px 7px}
+.saFriendsPanel .saAddRow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;margin:0}
+.saFriendsPanel .saAddRow input{height:39px;min-height:39px;font-size:13px;width:100%;padding:7px 9px;user-select:text;touch-action:auto}
+.saFriendsPanel .saAddRow button{min-height:36px;width:auto;padding:5px 9px}
+.saFriendsPanel .saMuted{font:500 11px/1.4 UI,system-ui,sans-serif;color:#9eafbf}
+.saFriendsPanel .saLobbyHint{display:grid;gap:4px;padding:9px;border-left:3px solid #7d9aae66;background:#0a151d;border-radius:5px;color:#9eb3c5;font-size:11px;line-height:1.35}
+.saFriendsPanel .saLobbyHint strong{color:#e8f4fc;font-size:12px}
+.saFriendsPanel .saLobbyHint.ready{border-left-color:var(--lime,#d5ff40)}
+.saFriendsPanel .saMain{display:flex;flex-direction:column;overflow:hidden;padding:0}
+.saFriendsPanel .saTabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:6px;border-bottom:1px solid #5267784d;flex:none}
+.saFriendsPanel .saTabs button{background:transparent;border:1px solid transparent;color:#95a9bc;font:800 12px/1.1 Cond,system-ui,sans-serif;min-height:35px;padding:4px;white-space:normal}
+.saFriendsPanel .saTabs button[aria-pressed=true]{color:var(--lime,#d5ff40);background:#d5ff4011;border-color:#d5ff404d}
+.saFriendsPanel .saTabs .saBadge{border-radius:4px;background:#a5bdd730;color:#d6e8f3;font:700 10px UI,system-ui,sans-serif;padding:2px 5px}
+.saFriendsPanel .saTabs button[aria-pressed=true] .saBadge{background:#d5ff40;color:#12200c}
+.saFriendsPanel .saFriendsMessage{font-size:11px;min-height:0;flex:none;margin:0;padding:7px 10px;color:#d5ff80;background:#c9ff4f0a;border-bottom:1px solid #a5bfd320}
+.saFriendsPanel .saFriendsMessage:empty{display:none}
+.saFriendsPanel .saFriendsMessage.error{background:#ff997319;color:#ffc3a5}
+.saFriendsPanel .saGroups{min-height:0;flex:1;overflow:auto;touch-action:pan-y;scrollbar-width:thin;padding:8px 9px}
+.saFriendsPanel .saFriendsGroup{gap:7px;margin:0 0 10px}
+.saFriendsPanel .saTitle{margin:3px 1px;color:#8da7b7;font:800 11px/1.1 UI,system-ui,sans-serif}
+.saFriendsPanel .saPerson{padding:9px;gap:9px;min-height:54px;border-color:#9bb9cd26;background:linear-gradient(110deg,#22394b,#182835);border-radius:6px}
+.saFriendsPanel .saPersonAvatar{width:36px;height:36px;border-radius:0;background:linear-gradient(135deg,#3b6574,#18293a);font:800 19px/1 Cond,system-ui,sans-serif;color:#d5ff40;clip-path:polygon(0 0,78% 0,100% 23%,100% 100%,0 100%);flex:none}
+.saFriendsPanel .saPersonText b{font-size:13px;color:#eff7fd}
+.saFriendsPanel .saPersonText small{font-size:11px}
+.saFriendsPanel .saPersonActions{gap:5px}
+.saFriendsPanel .saPersonActions button{min-height:33px;padding:4px 8px;font-size:11px}
+.saFriendsPanel .saEmpty{display:grid;gap:6px;justify-items:center;text-align:center;padding:clamp(12px,4vh,30px) 12px;color:#b1bfcc}
+.saFriendsPanel .saEmptyMark{display:grid;place-items:center;width:44px;height:44px;border:1px solid #85a4ba58;border-radius:6px;background:#a6c6d614;color:#d5ff40;font:700 27px/1 Cond,system-ui,sans-serif}
+.saFriendsPanel .saEmpty h3{font:800 19px/1 Cond,system-ui,sans-serif;text-transform:uppercase;color:#e4f0f9}
+.saFriendsPanel .saEmpty p{max-width:225px;margin:0;font:500 12px/1.45 UI,system-ui,sans-serif;color:#a6b8c5}
+.saFriendsPanel .saFriendsIntro{width:min(710px,100%);max-width:100%;margin:auto;padding:14px;display:grid;grid-template-columns:minmax(0,1.25fr) minmax(140px,.8fr);gap:12px;align-items:stretch;background:linear-gradient(120deg,#1d3242b0,#11202c);border:1px solid #879eb54a;border-radius:9px}
+.saFriendsPanel .saIntroCopy{display:flex;flex-direction:column;gap:7px;justify-content:center;min-width:0}
+.saFriendsPanel .saIntroCopy h3{font:900 italic clamp(22px,3.8vw,32px)/1 Cond,system-ui,sans-serif;letter-spacing:-.02em;text-transform:uppercase;color:#f1f8ff}
+.saFriendsPanel .saIntroCopy p{font-size:12px;line-height:1.4}
+.saFriendsPanel .saIntroAction{display:grid;align-content:center;gap:8px;padding:10px;background:#081822aa;border-radius:6px;border:1px solid #adc1d327}
+.saFriendsPanel .saIntroAction b{font:800 14px/1.2 Cond,system-ui,sans-serif;letter-spacing:.05em;color:#d5ff40;text-transform:uppercase}
+.saFriendsPanel .saIntroAction button{width:100%;height:42px;font-size:14px;white-space:normal}
+.saFriendsPanel .saIntroAction small{font-size:10px;color:#9eb3c5;line-height:1.4}
+@media(max-width:600px) and (orientation:portrait){.saFriendsOverlay{padding-left:calc(var(--sa-left) + 8px);padding-right:calc(var(--sa-right) + 8px)}.saFriendsPanel .saFriendsBody.saList{display:flex;flex-direction:column;overflow:auto;touch-action:pan-y;gap:8px;justify-content:flex-start}.saFriendsPanel .saSide{flex:none;padding:10px;overflow:visible}.saFriendsPanel .saAddRow{grid-template-columns:minmax(0,1fr) auto}.saFriendsPanel .saMain{min-height:240px;flex:1;overflow:visible}.saFriendsPanel .saGroups{overflow:visible;flex:0 1 auto}.saFriendsPanel .saFriendsIntro{grid-template-columns:1fr;padding:12px}.saFriendsPanel .saFriendsHead p{display:none}.saFriendsPanel .saFriendsHead h2{flex:1}.saFriendsPanel .saPerson{padding:6px;gap:5px}}
+@media(max-height:350px) and (orientation:landscape){.saFriendsPanel .saFriendsHead{height:41px;padding-bottom:5px}.saFriendsPanel .saFriendsBody{padding-top:6px}.saFriendsPanel .saSide{gap:6px;padding:8px}.saFriendsPanel .saFriendsIntro{padding:9px}.saFriendsPanel .saIntroAction{padding:7px}.saFriendsPanel .saEmpty{padding:8px}}
 `;
 function ensureStyle(){
   if(document.getElementById('strikeFriendsStyle'))return;
@@ -75,7 +134,7 @@ function ensureStyle(){
 export class Friends{
   constructor({api,user,getRoom=()=>'',join=()=>{},status=()=> 'online',endpoint='https://starsshopbot27.onrender.com',onError=()=>{},fetcher=globalThis.fetch}={}){
     this.api=api;this.user=user;this.getRoom=getRoom;this.join=join;this.status=status;this.endpoint=endpoint;this.onError=onError;this.fetcher=fetcher;
-    this.value=sleep('');this.visible=false;this.started=false;this.closed=false;this.pending=false;this.lastError='';this.note='';this.backoff=15000;
+    this.value=sleep('');this.loaded=false;this.tab='friends';this.visible=false;this.started=false;this.closed=false;this.pending=false;this.lastError='';this.note='';this.backoff=15000;
     this.visibility=()=>{if(!document.hidden){this.badge();this.sync()}};
   }
   start(){
@@ -108,7 +167,7 @@ export class Friends{
       const data=await friendsRequest({endpoint:this.endpoint,api:this.api,fetcher:this.fetcher,signal:controller.signal,
         packet:{action,status:this.activeStatus(),...payload}});
       if(this.closed)return null;
-      this.value=data;this.lastError='';this.note=typeof data.message==='string'?data.message.slice(0,160):'';this.backoff=15000;
+      this.value=data;this.loaded=true;this.lastError='';this.note=typeof data.message==='string'?data.message.slice(0,160):'';this.backoff=15000;
       this.badge();
       if(action!=='sync'&&data.join&&safeRoom(data.join.code)){
         this.close();
@@ -140,9 +199,9 @@ export class Friends{
     ensureStyle();
     if(this.visible){this.refreshUI();return}
     this.start();this.visible=true;
-    const overlay=this.overlay=el('div','saFriendsOverlay');
+    const overlay=this.overlay=el('div','saFriendsOverlay');overlay.dataset.telegram=String(hasAuth(this.api));
     const panel=el('section','saFriendsPanel');panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');panel.setAttribute('aria-label','Друзья STRIKE ARENA');
-    const header=el('header','saFriendsHead');header.append(el('h2','','ДРУЗЬЯ'),el('p','','Статусы только в STRIKE ARENA'),button('×',()=>this.close(),'saClose'));
+    const header=el('header','saFriendsHead');header.append(el('h2','','ДРУЗЬЯ'),el('p','','STRIKE ARENA / СОЦИАЛЬНЫЙ ЦЕНТР'),button('×',()=>this.close(),'saClose'));
     header.lastChild.setAttribute('aria-label','Закрыть раздел друзей');
     this.body=el('div','saFriendsBody');panel.append(header,this.body);overlay.append(panel);
     overlay.addEventListener('click',e=>{if(e.target===overlay)this.close()});
@@ -151,7 +210,7 @@ export class Friends{
   }
   close(){
     if(!this.visible)return;
-    this.visible=false;this.overlay?.remove();this.overlay=this.body=this.form=this.input=this.msg=this.groups=null;
+    this.visible=false;this.overlay?.remove();this.overlay=this.body=this.form=this.input=this.msg=this.groups=this.tabs=this.hint=null;
     this.kind='';this.badge();this.schedule();
   }
   dispose(){
@@ -179,32 +238,41 @@ export class Friends{
   refreshUI(){
     if(!this.visible||!this.body)return;
     const logged=hasAuth(this.api);
-    const kind=!logged?'guest':this.value.registered?'friends':'intro';
+    const kind=!logged?'guest':this.value.registered?'friends':!this.loaded?(this.pending||!this.lastError?'loading':'failure'):'intro';
     if(this.kind!==kind){
-      this.kind=kind;this.body.replaceChildren();
+      this.kind=kind;this.body.replaceChildren();this.body.classList.toggle('saList',kind==='friends');
       if(kind==='friends')this.makeList();
       else this.makeIntro(kind);
     }
-    const note=this.lastError||this.note|| (this.pending?'Обновляем…':'');
+    const note=this.lastError||this.note||(this.pending?'Обновляем…':'');
     this.message(note,!!this.lastError);
     if(kind==='friends'){
       this.codeNode.textContent=this.value.me?.code||'—';
+      const waiting=safeRoom(this.getRoom?.()||'');
+      this.hint.classList.toggle('ready',waiting);
+      this.hint.replaceChildren(el('strong','',waiting?'Лобби открыто':'Приглашения в лобби'),el('span','',waiting?'Нажми «Позвать» рядом с другом. Приглашение на 2 минуты.':'Создай лобби в меню игры, затем вернись сюда.'));
       this.renderGroups();
       this.form.querySelector('button').disabled=this.pending;
     }else if(this.enableButton)this.enableButton.disabled=this.pending;
     for(const b of this.body.querySelectorAll('[data-social-action]'))b.disabled=this.pending||b.dataset.disabled==='true';
   }
   makeIntro(kind){
-    this.enableButton=null;const panel=el('div','saFriendsIntro');
-    panel.append(el('h3','',kind==='guest'?'Вход через Telegram':'Собирай друзей в лобби'));
-    panel.append(el('p','saMuted',kind==='guest'?'Друзья доступны, если открыть игру из Telegram Mini App.':'Включи друзей, чтобы обменяться запросами по игровому коду или точному @username. Имя увидят друзья и получатели запросов. Статус показывает только активность в этой игре.'));
-    this.msg=el('p','saFriendsMessage');this.msg.setAttribute('role','status');
-    if(kind==='intro'){this.enableButton=button('Включить друзей',()=>this.request('enable'),'saAccent');panel.append(this.enableButton)}
-    panel.append(this.msg);this.body.append(panel);
+    this.enableButton=null;const panel=el('div','saFriendsIntro'),copy=el('div','saIntroCopy'),action=el('div','saIntroAction');
+    const intro=kind==='intro',guest=kind==='guest',failure=kind==='failure';
+    copy.append(el('h3','',guest?'Вход через Telegram':failure?'Нет связи с друзьями':intro?'Собирай команду':'Подключаем друзей'),el('p','saMuted',guest?'Открой STRIKE ARENA из Telegram Mini App.':failure?'Не удалось обновить раздел. Твои друзья и заявки не удалены.':intro?'Добавляй друзей по игровому коду или точному @username. Приглашай в общий матч прямо из лобби.':'Проверяем профиль, заявки и приглашения на сервере.'));
+    this.msg=el('p','saFriendsMessage');this.msg.setAttribute('role','status');copy.append(this.msg);
+    action.append(el('b','',intro?'Сначала включи друзей':guest?'Нужен аккаунт Telegram':failure?'Попробуй снова':'Загрузка профиля'));
+    if(intro){this.enableButton=button('Включить друзей',()=>this.request('enable'),'saAccent');action.append(this.enableButton);action.append(el('small','','Имя и @username увидят только друзья и получатели запросов. Статус показывает активность только в игре.'))}
+    else if(failure){this.enableButton=button('Обновить',()=>this.request('sync'),'saAccent');action.append(this.enableButton)}
+    else if(guest)action.append(button('К игре',()=>this.close(),'saQuiet'));
+    else action.append(el('small','','Это может занять несколько секунд.'));
+    panel.append(copy,action);this.body.append(panel);
   }
   makeList(){
+    const side=el('aside','saSide');side.append(el('h3','','Мой профиль'));
     const row=el('div','saCodeRow');row.append(el('label','','Твой игровой код:'));
-    this.codeNode=el('code');row.append(this.codeNode,button('Копировать',()=>this.copy(this.value.me?.code||''),'saQuiet'));this.body.append(row);
+    this.codeNode=el('code');row.append(this.codeNode,button('Копировать',()=>this.copy(this.value.me?.code||''),'saQuiet'));side.append(row);
+    side.append(el('h3','','Добавить друга'));
     const form=this.form=el('form','saAddRow');
     this.input=el('input');this.input.placeholder='@username или код SF…';this.input.setAttribute('aria-label','Код или имя друга');this.input.maxLength=40;
     this.input.autocomplete='off';this.input.autocapitalize='none';this.input.spellcheck=false;
@@ -212,9 +280,17 @@ export class Friends{
     form.addEventListener('submit',async e=>{e.preventDefault();const target=this.input?.value.trim();if(!target)return;
       if(await this.request('request',{target}))if(this.input)this.input.value='';
     });
-    this.body.append(form,el('p','saMuted','@username найдёт игрока, который сейчас в STRIKE ARENA. Код работает и офлайн.'));
-    this.msg=el('p','saFriendsMessage');this.msg.setAttribute('role','status');this.body.append(this.msg);
-    this.groups=el('div');this.body.append(this.groups);
+    this.hint=el('div','saLobbyHint');side.append(form,el('p','saMuted','@username — онлайн. Игровой код — даже офлайн.'),this.hint);
+    const main=el('section','saMain'),tabs=el('nav','saTabs');tabs.setAttribute('aria-label','Разделы друзей');this.tabs={};
+    for(const [key,title] of [['friends','Друзья'],['requests','Заявки'],['invites','Приглашения']]){
+      const b=button(title,()=>{this.tab=key;this.renderGroups()});b.setAttribute('aria-label',title);b.setAttribute('aria-pressed','false');
+      b.append(el('span','saBadge','0'));tabs.append(b);this.tabs[key]=b;
+    }
+    this.msg=el('p','saFriendsMessage');this.msg.setAttribute('role','status');
+    this.groups=el('div','saGroups');this.lastTab='';main.append(tabs,this.msg,this.groups);this.body.append(side,main);
+  }
+  empty(mark,title,detail){
+    const e=el('div','saEmpty');e.append(el('div','saEmptyMark',mark),el('h3','',title),el('p','',detail));return e;
   }
   group(title,items,render,empty=''){
     const g=el('section','saFriendsGroup');const heading=el('div','saTitle',title);heading.append(el('span','saBadge',String(items.length)));g.append(heading);
@@ -234,24 +310,31 @@ export class Friends{
     row.append(bar);return row;
   }
   renderGroups(){
-    if(!this.groups)return;
-    const v=this.value,room=this.getRoom?.()||'',waiting=safeRoom(room);
-    this.groups.replaceChildren(
-      this.group('В лобби зовут',v.invites,x=>this.person(x,(x.mode==='duel'?'Дуэль 1×1':'Команда 5×5')+' · '+x.members+'/'+x.capacity+' в лобби',[
+    if(!this.groups||!this.tabs)return;
+    const v=this.value,room=this.getRoom?.()||'',waiting=safeRoom(room),scroll=this.lastTab===this.tab?this.groups.scrollTop:0;
+    this.lastTab=this.tab;
+    const counts={friends:v.friends.length,requests:v.incoming.length+v.outgoing.length,invites:v.invites.length};
+    for(const [key,node] of Object.entries(this.tabs)){node.setAttribute('aria-pressed',String(key===this.tab));node.querySelector('.saBadge').textContent=String(counts[key]);}
+    if(this.tab==='invites'){
+      this.groups.replaceChildren(v.invites.length?this.group('В лобби зовут',v.invites,x=>this.person(x,(x.mode==='duel'?'Дуэль 1×1':'Команда 5×5')+' · '+x.members+'/'+x.capacity+' в лобби',[
         ['Войти',()=>this.request('invite-accept',{invite:x.invite}),'saAccent'],
         ['Отказаться',()=>this.request('invite-decline',{invite:x.invite})]
-      ])),
-      this.group('Запросы',v.incoming,x=>this.person(x,'Хочет добавить тебя в друзья',[
+      ])):this.empty('→','Приглашений нет','Здесь появятся приглашения твоих друзей в дуэль или общий матч.'));
+    }else if(this.tab==='requests'){
+      this.groups.replaceChildren();
+      if(v.incoming.length)this.groups.append(this.group('Входящие',v.incoming,x=>this.person(x,'Хочет добавить тебя в друзья',[
         ['Принять',()=>this.request('accept',{request:x.request}),'saAccent'],['Отклонить',()=>this.request('decline',{request:x.request})]
-      ])),
-      this.group('Друзья',v.friends,x=>this.person(x,FRIENDS_STATUS[x.status]||'Не в сети',[
+      ])));
+      if(v.outgoing.length)this.groups.append(this.group('Отправленные',v.outgoing,x=>this.person({name:'Запрос'},'Ожидает принятия',[
+        ['Отменить',()=>this.request('cancel',{request:x.request})]
+      ])));
+      if(!v.incoming.length&&!v.outgoing.length)this.groups.append(this.empty('✓','Заявок нет','Новые запросы в друзья будут здесь. Добавить игрока можно через форму.'));
+    }else{
+      this.groups.replaceChildren(v.friends.length?this.group('Твои друзья',v.friends,x=>this.person(x,FRIENDS_STATUS[x.status]||'Не в сети',[
         ['Позвать',()=>this.request('invite',{friend:x.code,room}),'saAccent',!waiting||x.status==='offline'||x.status==='playing'],
         ['Удалить',()=>this.request('remove',{friend:x.code})]
-      ],x.status),v.friends.length?'':'Пока никого. Добавь друга по коду или имени.'),
-      this.group('Отправленные запросы',v.outgoing,x=>this.person({name:'Запрос'},'Ожидает принятия',[
-        ['Отменить',()=>this.request('cancel',{request:x.request})]
-      ]))
-    );
-    this.groups.append(el('p','saMuted',waiting?'Приглашение появится у друга в игре и действует 2 минуты.':'Чтобы позвать друзей, сначала создай лобби.'));
+      ],x.status)):this.empty('+','Пока нет друзей','Отправь запрос по точному @username или игровому коду SF. Друг должен его принять.'));
+    }
+    this.groups.scrollTop=scroll;
   }
 }

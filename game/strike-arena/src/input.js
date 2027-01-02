@@ -92,10 +92,9 @@ export class Input{
           node.style.left=rec.cx-box.x+'px';node.style.top=rec.cy-box.y+'px';
         }
         this.analog(rec,e);
-      }else if(tag==='aim')this.toggleAim=!this.toggleAim;
-      else if(tag==='duck')this.toggleDuck=!this.toggleDuck;
+      }else if(tag==='duck')this.toggleDuck=!this.toggleDuck;
       else if(tag==='leftfire')this.shots.fire=true;
-      else if(tag!== 'look')this.shots[tag]=true;
+      else if(tag!=='look'&&tag!=='aim')this.shots[tag]=true;
       this.pointers.set(e.pointerId,rec);
       try{root.setPointerCapture(e.pointerId)}catch{}
     },opts);
@@ -130,6 +129,7 @@ export class Input{
       }
       const rec=this.pointers.get(e.pointerId);if(!rec)return;
       this.pointers.delete(e.pointerId);
+      if(rec.tag==='aim')this.releaseAimIfUp();
       if(!this.down(rec.tag))rec.node?.classList.remove('held');
       if(rec.tag==='stick'){
         this.jx=this.jz=0;rec.node?.style.setProperty('--sx','0px');rec.node?.style.setProperty('--sy','0px');
@@ -176,7 +176,7 @@ export class Input{
     },opts);
   }
   down(key){for(const rec of this.pointers.values())if(rec.tag===key)return true;return false}
-  releaseAimIfUp(){if(!this.keys.has('Mouse2')&&!this.keys.has('KeyF'))this.aimBlocked=false}
+  releaseAimIfUp(){if(!this.keys.has('Mouse2')&&!this.keys.has('KeyF')&&!this.down('aim'))this.aimBlocked=false}
   cameraOwner(){
     const contacts=[...this.pointers.values()];
     return contacts.find(r=>r.tag==='look')||contacts.find(r=>r.tag==='fire'||r.tag==='aim');
@@ -199,7 +199,7 @@ export class Input{
     rec.node.style.setProperty('--sy',-this.jz*rec.r+'px');
   }
   reset(){
-    this.rx=this.ry=this.jx=this.jz=0;this.toggleAim=this.toggleDuck=false;this.aimBlocked=false;this.drag=false;
+    this.rx=this.ry=this.jx=this.jz=0;this.toggleDuck=false;this.aimBlocked=false;this.drag=false;
     this.shots={};this.keys.clear();this.pointers.clear();
     for(const b of this.root.querySelectorAll('[data-pad]')){
       b.classList.remove('held','latched');b.style.removeProperty('--sx');b.style.removeProperty('--sy');
@@ -212,14 +212,14 @@ export class Input{
     const held=k=>this.keys.has(k),tap=this.shots;
     const x=Number(held('KeyD'))-Number(held('KeyA'))+this.jx;
     const z=Number(held('KeyW'))-Number(held('KeyS'))+this.jz;
-    // A real reload/weapon change ends ADS instead of leaving a latched
-    // touch toggle behind. A physical mouse/key hold must be released
-    // before it can enter ADS again. New taps during reload are ignored.
-    const aimHeld=held('Mouse2')||held('KeyF');
+    // Touch ADS is momentary, just like holding the mouse/key. A real
+    // reload, weapon change or respawn requires releasing the control
+    // before ADS can engage again, even if a finger stays on the button.
+    const aimHeld=held('Mouse2')||held('KeyF')||this.down('aim');
     const aimBusy=p.reload>0||p.change>0||p.alive===false;
-    if(aimBusy){this.toggleAim=false;this.aimBlocked=aimHeld}
+    if(aimBusy)this.aimBlocked=aimHeld;
     else if(!aimHeld)this.aimBlocked=false;
-    const aim=!aimBusy&&(this.toggleAim||aimHeld&&!this.aimBlocked);
+    const aim=!aimBusy&&aimHeld&&!this.aimBlocked;
     if(tap.jump)this.toggleDuck=false;
     const duck=this.toggleDuck||held('KeyC')||held('ControlLeft')||held('ControlRight');
     // Blend independent look/ADS multipliers through the existing aim transition.

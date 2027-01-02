@@ -169,7 +169,7 @@ export class Hud{
     this.damage=Math.max(0,this.damage-dt);this.hit=Math.max(0,this.hit-dt);this.elim=Math.max(0,this.elim-dt);this.banner-=dt;
     if(!p.alive||countdown>0)return;
     a.save();a.translate(x,y);a.scale(u,u);
-    const scope=p.aim>.89&&s.id===2;
+    const ads=p.aim>.1,scope=p.aim>.89&&s.id===2;
     if(scope){
       const r=h*.417/u;
       a.beginPath();a.rect(-w/u,-h/u,2*w/u,2*h/u);a.arc(0,0,r,0,tau,true);
@@ -189,17 +189,21 @@ export class Hud{
     }
     this.indicators=this.indicators.filter(i=>i.ttl>0);
     const col=this.elim>0?'#caff40':this.hit>0?(this.shieldHit?'#56eaff':'#ffb054'):'#f5fffb';
-    const gap=4+gear(p).spread*125+p.kick*6+(1-p.aim)*p.pace*3;
     a.lineCap='round';a.shadowBlur=3;a.shadowColor='#000a';
-    for(let pass=0;pass<2;pass++){
-      a.lineWidth=pass?1.85:3.46;a.strokeStyle=pass?col:'#101b28b5';
-      a.beginPath();
-      for(let i=0;i<4;i++){a.rotate(Math.PI*.5);a.moveTo(gap,0);a.lineTo(gap+6,0)}
-      a.stroke();
+    // The visible optic is the only persistent reticle in ADS. Keep the
+    // hip-fire crosshair for non-ADS and preserve brief hit feedback.
+    if(!ads){
+      const gap=4+gear(p).spread*125+p.kick*6+(1-p.aim)*p.pace*3;
+      for(let pass=0;pass<2;pass++){
+        a.lineWidth=pass?1.85:3.46;a.strokeStyle=pass?col:'#101b28b5';
+        a.beginPath();
+        for(let i=0;i<4;i++){a.rotate(Math.PI*.5);a.moveTo(gap,0);a.lineTo(gap+6,0)}
+        a.stroke();
+      }
+      a.fillStyle=col;a.beginPath();a.arc(0,0,1.51,0,tau);a.fill();
     }
-    a.fillStyle=col;a.beginPath();a.arc(0,0,1.51,0,tau);a.fill();
     if(this.hit>0||this.elim>0){
-      a.save();a.rotate(Math.PI*.25);a.lineWidth=2.43;
+      a.save();a.rotate(Math.PI*.25);a.lineWidth=2.43;a.strokeStyle=col;
       for(let i=0;i<4;i++){a.rotate(Math.PI*.5);a.beginPath();a.moveTo(10,0);a.lineTo(this.elim>0?22:16,0);a.stroke()}
       a.restore();
     }

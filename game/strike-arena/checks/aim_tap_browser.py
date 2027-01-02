@@ -20,6 +20,20 @@ def exercise(w, folder):
     pad=lambda key:w.locator('[data-pad="'+key+'"]')
     ammo=lambda n:w.wait_for_function("document.getElementById('rounds').textContent===String("+str(n)+")")
     latch=lambda:pad('aim').evaluate("e=>e.classList.contains('latched')")
+    def aim_event(kind):
+        w.evaluate('''kind=>{
+          const f=document.querySelector('[data-pad="aim"]'),r=f.getBoundingClientRect();
+          f.dispatchEvent(new PointerEvent(kind,{bubbles:true,cancelable:true,pointerType:'touch',
+            pointerId:817,clientX:r.x+r.width/2,clientY:r.y+r.height/2,buttons:kind==='pointerdown'?1:0}));
+        }''',kind)
+    def begin_aim():
+        aim_event('pointerdown')
+        w.wait_for_selector('.aim.latched')
+        w.wait_for_function('hudCross===false')
+    def end_aim(kind='pointerup'):
+        aim_event(kind)
+        w.wait_for_selector('.aim.latched',state='detached')
+        w.wait_for_function('hudCross===true')
     pad('swap').tap()
     w.wait_for_function("document.getElementById('tool').textContent==='Искра'")
     ammo(14)
@@ -28,9 +42,18 @@ def exercise(w, folder):
     stamp=w.evaluate("document.getElementById('timer').textContent.split(':').reduce((n,x)=>n*60+Number(x),0)")
     w.wait_for_function("old=>document.getElementById('timer').textContent.split(':').reduce((n,x)=>n*60+Number(x),0)>=old+2",arg=stamp)
     print('pistol ready',flush=True)
-    # Allow swap cooldown to finish, then aim & take one shot.
-    pad('aim').tap()
-    w.wait_for_selector('.aim.latched')
+    # Verify both release and cancellation, and trace the actual HUD canvas
+    # (the default center dot has radius 1.51 in the CSS-scaled drawing).
+    w.wait_for_function('hudCross===true')
+    begin_aim()
+    b.screenshot(w,folder,'hold_no_crosshair')
+    end_aim()
+    b.screenshot(w,folder,'release_crosshair')
+    begin_aim()
+    end_aim('pointercancel')
+    begin_aim()
+    end_aim('lostpointercapture')
+    begin_aim()
     pad('fire').tap()
     ammo(13)
     print('aimed shot',flush=True)
@@ -44,11 +67,12 @@ def exercise(w, folder):
       const frame=()=>{if(--n===0)resolve(true);else requestAnimationFrame(frame)};
       requestAnimationFrame(frame);
     })""")
-    assert not latch(),'ADS should stay out after the magazine refills'
+    assert not latch(),'ADS should stay out after the magazine refills while held'
+    w.wait_for_function('hudCross===true')
     print('reload off',flush=True)
     b.screenshot(w,folder,'reload_finished')
-    pad('aim').tap()
-    w.wait_for_selector('.aim.latched')
+    end_aim()
+    begin_aim()
     # A second short pulse is dispatched by the real button as soon as the
     # first round is removed by gameplay (same frame, before next simulation).
     w.evaluate("""()=>{
@@ -78,9 +102,10 @@ def exercise(w, folder):
     })""")
     assert w.locator('#rounds').text_content()=='12'
     b.screenshot(w,folder,'rapid_pistol_taps')
+    end_aim()
     b.tap(w,'pause')
     b.wait(w,'pause')
-    print("PASS actual WebKit ADS remains off after reload, manual reentry works; two rapid taps = two rounds, no extra shot",flush=True)
+    print("PASS actual WebKit hold/release/cancel/lost capture, HUD crosshair hidden in ADS, reload holds blocked until release; rapid taps preserved",flush=True)
 
 def main():
     parser=argparse.ArgumentParser()
@@ -95,7 +120,18 @@ def main():
         context.route('http://**/*',lambda route:route.abort())
         context.route('https://**/*',lambda route:route.abort())
         w=context.new_page()
-        w.add_init_script(b.INSETS+b.PROBE)
+        w.add_init_script(b.INSETS+b.PROBE+'''
+          window.hudCross=false;
+          const hudProto=CanvasRenderingContext2D.prototype,clearHUD=hudProto.clearRect,arcHUD=hudProto.arc;
+          hudProto.clearRect=function(...args){
+            if(this.canvas.id==='response')window.hudCross=false;
+            return clearHUD.apply(this,args);
+          };
+          hudProto.arc=function(...args){
+            if(this.canvas.id==='response'&&Math.abs(args[2]-1.51)<.0001)window.hudCross=true;
+            return arcHUD.apply(this,args);
+          };
+        ''')
         w.set_default_timeout(120_000)
         w.on('pageerror',lambda e:errors.append(str(e)))
         w.on('console',lambda m:errors.append(m.text) if m.type=='error' else None)

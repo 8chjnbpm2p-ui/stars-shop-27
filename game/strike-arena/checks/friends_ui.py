@@ -16,7 +16,7 @@ with tempfile.TemporaryDirectory() as temp:
                     '--outfile='+str(here/'friends.js')],check=True,capture_output=True)
     js=(here/'friends.js').read_text()
     fixture="""<!DOCTYPE html><meta charset=utf-8><meta name=viewport content="width=device-width">
-<body style="background:#13202c"><button data-act="friends" onclick="friends.open()">Друзья</button>
+<body style="background:#13202c;--tg-top:44px;--tg-left:32px;--tg-right:24px;--tg-bottom:10px"><button data-act="friends" onclick="friends.open()">Друзья</button>
 <script>"""+js+"""</script>
 <script>
 window.requests=[];window.joined=null;window.enabled=false;
@@ -47,8 +47,13 @@ friends.start();
         inp.fill('@bravo_2')
         page.get_by_role('button',name='Добавить',exact=True).tap()
         page.wait_for_function("requests.some(r=>r.action==='request'&&r.target==='@bravo_2')")
+        panel=page.locator('.saFriendsPanel').bounding_box();assert panel['y']>=44 and panel['x']>=32 and panel['x']+panel['width']<=908
+        page.get_by_role('button',name='Заявки',exact=True).tap()
         page.get_by_role('button',name='Принять',exact=True).tap()
         page.wait_for_function("requests.some(r=>r.action==='accept')")
+        page.get_by_role('button',name='Друзья',exact=True).last.tap()
+        if os.environ.get('STRIKE_FRIENDS_SHOTS'):
+            shots=Path(os.environ['STRIKE_FRIENDS_SHOTS']);shots.mkdir(parents=True,exist_ok=True);page.screenshot(path=shots/'friends-landscape.png')
         page.get_by_role('button',name='Позвать',exact=True).tap()
         page.get_by_text('Приглашение отправлено в игре.').wait_for()
         assert page.evaluate("requests.some(r=>r.action==='invite'&&r.room==='SA'+'B'.repeat(24))")
@@ -56,6 +61,7 @@ friends.start();
         assert page.locator('.saFriendsOverlay').get_by_text('<img src=x onerror=alert(1)>',exact=False).count()>0
         page.set_viewport_size({'width':390,'height':844})
         box=page.locator('.saFriendsPanel').bounding_box();assert box['x']>=0 and box['x']+box['width']<=391 and box['y']>=0
+        page.get_by_role('button',name='Приглашения',exact=True).tap()
         page.get_by_role('button',name='Войти',exact=True).tap()
         page.wait_for_function("joined==='SA'+'B'.repeat(24)")
         assert page.locator('.saFriendsOverlay').count()==0

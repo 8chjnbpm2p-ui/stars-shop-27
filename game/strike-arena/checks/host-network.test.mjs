@@ -42,3 +42,11 @@ test('wire pose compaction reduces snapshot size, never rounds score/ammo/HP/dam
     for(const k of ['score','falls','damage','hp','shield','shots','hits','slots'])assert.deepEqual(a[k],b[k]);
   }
 });
+test('guest acknowledgement diagnostics measure acknowledged inputs without changing packet flow',()=>{
+  const n=Object.create(DuelConnection.prototype);
+  Object.assign(n,{role:1,lastStateAt:100,inputTimes:[[1,110],[2,130],[3,160]],lastAck:0,ackDelay:null,snapshotGap:null});
+  n.noteSnapshot({ack:[0,2]},230);
+  assert.equal(n.ackDelay,100);assert.equal(n.snapshotGap,130);assert.deepEqual(n.inputTimes,[[3,160]]);
+  n.noteSnapshot({ack:[0,2]},280);assert.equal(n.ackDelay,100);
+  n.noteSnapshot({ack:[0,3]},350);assert.equal(n.ackDelay,122.5);assert.equal(n.inputTimes.length,0);
+});

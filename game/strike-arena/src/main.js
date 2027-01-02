@@ -197,7 +197,7 @@ async function prepareNetwork(packet,net){
     s.matchMode=packet.mode==='duel'?'duel':'team';s.target=packet.limit;s.opponent='friend';
     if(packet.role===0)s.game=hostGame(packet,cfg);
     else {s.replica=new Replica(packet,cfg);s.game=s.replica.g}
-    progress(65,'НЕОНОВЫЙ ТЕРМИНАЛ');renderer.turn=renderer.yaw=renderer.pitch=0;if(packet.role===0)renderer.quality.onlineHost();renderer.enter(s.game);
+    progress(65,'НЕОНОВЫЙ ТЕРМИНАЛ');renderer.turn=renderer.yaw=renderer.pitch=0;if(packet.role===0)renderer.quality.onlineHost();else renderer.quality.onlineGuest();renderer.enter(s.game);
     await nextPaint();if(net!==s.net)return;
     s.lobby={message:'Ждём загрузку остальных игроков…'};splash.hidden=true;
     switchMenu('lobby');busy=false;
@@ -247,6 +247,7 @@ function shareInvitation(){
 function onlineStep(dt,shown){
   const g=s.game,n=s.net;
   if(!g||!n||!s.networkRunning)return;
+  n.measure();
   if(n.stale())return networkError('Связь с хозяином потеряна. Создай новую комнату.',n);
   let yaw=0,tilt=0,events=[];
   if(count>0){
@@ -276,7 +277,7 @@ function onlineStep(dt,shown){
   // snapshot to be serialized or handed to the network transport.
   if(shown)sound.process(events,g);
   if(shown&&!g.finished){
-    const paint=()=>{renderer.draw(g,dt,events,profile.skins[slot(g.player).id],yaw,tilt);hud.draw(dt,renderer,events,count)};
+    const paint=()=>{renderer.draw(g,dt,events,profile.skins[slot(g.player).id],yaw,tilt);hud.draw(dt,renderer,events,count,n)};
     if(n.role>0)s.replica.present(dt,paint);else paint();
   }
   if(n.role===0){

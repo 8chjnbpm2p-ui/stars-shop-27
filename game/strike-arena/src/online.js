@@ -187,7 +187,7 @@ export class Replica{
 export class DuelConnection{
   constructor({api,variant,code='',limit,difficulty,primary,autoFire,onEvent,onError,Socket=WebSocket,url=URL}){
     this.api=api;this.onEvent=onEvent;this.onError=onError;this.waitingCode='';this.role=-1;this.seq=0;this.closed=false;this.phase='connecting';
-    this.remote=[];this.lastStateAt=0;this.roomMode=variant;this.lobby=null;
+    this.remote=[];this.lastStateAt=0;this.inputTimes=[];this.pingMs=null;this.pingSent=null;this.pingSeq=0;this.nextPing=0;this.ackDelay=null;this.snapshotGap=null;this.lastAck=0;this.roomMode=variant;this.lobby=null;
     if(!api?.initData){queueMicrotask(()=>this.fail('Открой STRIKE ARENA через Telegram для онлайн-матча.'));return}
     const auth={type:'auth',initData:api.initData,mode:code?'join':'create',variant,code,limit,difficulty,primary,autoFire};
     this.ws=new Socket(url);
@@ -197,6 +197,12 @@ export class DuelConnection{
       if(this.closed||typeof e.data!=='string')return;
       let p;try{p=JSON.parse(e.data)}catch{return}
       if(!p||typeof p!=='object')return;
+      if(p.type==='pong'){
+        if(this.pingSent&&p.seq===this.pingSent.seq){
+          const ms=Math.max(0,performance.now()-this.pingSent.at);
+          this.pingMs=this.pingMs===null?ms:this.pingMs*.6+ms*.4;this.pingSent=null;
+        }return;
+      }
       if(p.type==='error'||p.type==='closed'){this.fail(p.message||'Сетевая комната закрыта.');return}
       if(p.type==='lobby'&&ROOM.test(p.code)&&Array.isArray(p.players)){
         clearTimeout(this.helloTimer);this.phase='waiting';this.waitingCode=p.code;this.lobby=p;this.roomMode=p.mode;
@@ -207,7 +213,7 @@ export class DuelConnection{
       }else if(p.type==='input'&&this.phase==='play'&&this.role===0){
         this.remote[p.role]?.push(p.seq,p.input);return;
       }else if(p.type==='snapshot'&&this.role>0&&(this.phase==='play'||this.phase==='result')){
-        this.lastStateAt=performance.now();if(p.finished)this.phase='result';
+        this.noteSnapshot(p);if(p.finished)this.phase='result';
       }else return;
       this.onEvent?.(p,this);
     });
@@ -221,10 +227,31 @@ export class DuelConnection{
   }
   launch(){return this.phase==='waiting'&&this.lobby?.host&&this.send({type:'start'})}
   ready(){return this.send({type:'ready'})}
+  measure(now=performance.now()){
+    if(this.phase!=='play'||now<this.nextPing)return;
+    this.nextPing=now+2000;
+    const seq=++this.pingSeq;
+    if(this.writable(4000)&&this.send({type:'ping',seq}))this.pingSent={seq,at:now};
+  }
+  noteSnapshot(packet,now=performance.now()){
+    // This is input acknowledgement latency (relay + host + snapshot),
+    // not an ICMP ping. Keep it local and display it only in FPS diagnostics.
+    const gap=now-this.lastStateAt;
+    if(this.lastStateAt&&gap>=0)this.snapshotGap=this.snapshotGap===null?gap:.82*this.snapshotGap+.18*gap;
+    this.lastStateAt=now;
+    const ack=packet.ack?.[this.role];
+    if(!Number.isInteger(ack)||ack<=this.lastAck)return;
+    this.lastAck=ack;
+    const stamp=this.inputTimes.find(v=>v[0]===ack);
+    if(stamp){const d=Math.max(0,now-stamp[1]);this.ackDelay=this.ackDelay===null?d:.75*this.ackDelay+.25*d}
+    while(this.inputTimes.length&&this.inputTimes[0][0]<=ack)this.inputTimes.shift();
+  }
   input(keys){
     if(this.phase!=='play'||this.role<=0)return null;
     const seq=++this.seq;
     if(!this.send({type:'input',seq,input:normalized(keys)}))return null;
+    this.inputTimes.push([seq,performance.now()]);
+    if(this.inputTimes.length>240)this.inputTimes.shift();
     return seq;
   }
   state(game,events){

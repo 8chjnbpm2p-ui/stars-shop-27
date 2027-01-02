@@ -9,6 +9,12 @@ export class Quality{
     // Explicit graphics presets remain untouched; auto recovers on stable FPS.
     if(this.mobile&&this.preset==='auto'){this.stage=Math.min(this.stage,1);this.factor=Math.min(this.factor,.82);this.high=0;this.newWindow()}
   }
+  onlineGuest(){
+    // Start mobile guests with extra rendering headroom. Slow phones no
+    // longer spend the first seconds trying an expensive medium preset.
+    // Auto quality still recovers; manually chosen presets stay intact.
+    if(this.mobile&&this.preset==='auto'){this.stage=0;this.factor=Math.min(this.factor,.94);this.high=0;this.bad=0;this.newWindow()}
+  }
   newWindow(){this.time=0;this.frames=0;this.late=0;this.skip=0}
   observe(dt,cap){
     if(!Number.isFinite(dt)||dt<=0)return false;

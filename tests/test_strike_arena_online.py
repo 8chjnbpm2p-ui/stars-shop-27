@@ -41,8 +41,8 @@ class RelayedDuels(unittest.IsolatedAsyncioTestCase):
         await asyncio.gather(*(w.close() for w in self.sockets), return_exceptions=True)
         await self.client.close()
 
-    async def connect(self, uid, mode="create", variant="duel", code="", limit=5):
-        ws = await self.client.ws_connect("/api/game/strike-arena/relay", headers={"Origin": ORIGIN})
+    async def connect(self, uid, mode="create", variant="duel", code="", limit=5, compress=0):
+        ws = await self.client.ws_connect("/api/game/strike-arena/relay", headers={"Origin": ORIGIN}, compress=compress)
         self.sockets.append(ws)
         await ws.send_json({"type": "auth", "initData": uid, "mode": mode, "variant": variant,
                             "code": code, "limit": limit, "difficulty": 2, "primary": 3, "autoFire": False})
@@ -88,6 +88,26 @@ class RelayedDuels(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(recv["scores"],sample["scores"])
             self.assertEqual(recv["finished"],sample["finished"])
         self.assertTrue(recv["finished"]);self.assertEqual(recv["winner"],0)
+
+    async def test_compression_and_authenticated_ping(self):
+        host = await self.connect("test-40", variant="party", limit=15, compress=15)
+        lobby=await self.receive(host,"lobby")
+        self.assertGreater(host.compress,0)
+        await host.send_json({"type":"ping","seq":42})
+        self.assertEqual(await self.receive(host,"pong"),{"type":"pong","seq":42})
+        guest=await self.connect("test-41","join",code=lobby["code"],compress=15)
+        self.assertGreater(guest.compress,0)
+        await asyncio.gather(self.receive(host,"lobby"),self.receive(guest,"lobby"))
+        await host.send_json({"type":"start"})
+        await asyncio.gather(self.receive(host,"match"),self.receive(guest,"match"))
+        await asyncio.gather(host.send_json({"type":"ready"}),guest.send_json({"type":"ready"}))
+        await asyncio.gather(self.receive(host,"go"),self.receive(guest,"go"))
+        fixtures=await asyncio.to_thread(actual_fixtures,"party")
+        packet=fixtures[0];packet["ack"]=[0,0]
+        await host.send_json(packet)
+        incoming=await self.receive(guest,"snapshot")
+        self.assertEqual(len(incoming["actors"]),10)
+        self.assertEqual(incoming["scores"],packet["scores"])
 
     async def test_party_full_lobby_host_authority_and_guest_role(self):
         host=await self.connect("test-20",variant="party",limit=15)

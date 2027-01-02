@@ -220,7 +220,7 @@ def make_strike_arena_relay(verify, allowed_origin, *, wait_ttl=WAIT_TTL, ready_
             return web.json_response({"error": "Origin not allowed"}, status=403)
         if len(sockets) >= MAX_SOCKETS:
             return web.json_response({"error": "Duel server busy"}, status=503)
-        ws = web.WebSocketResponse(heartbeat=25, max_msg_size=MAX_PACKET, compress=False)
+        ws = web.WebSocketResponse(heartbeat=25, max_msg_size=MAX_PACKET, compress=True)
         sockets.add(ws)
         uid, room, role, counted = None, None, None, False
         try:
@@ -292,6 +292,7 @@ def make_strike_arena_relay(verify, allowed_origin, *, wait_ttl=WAIT_TTL, ready_
             if not await broadcast_lobby(room):
                 return ws
             window, nmsg, nbyte = now, 0, 0
+            last_ping = -1e9
             while not ws.closed:
                 # Check the room TTL frequently, including phase transitions
                 # initiated by the other peer.
@@ -326,6 +327,13 @@ def make_strike_arena_relay(verify, allowed_origin, *, wait_ttl=WAIT_TTL, ready_
                 kind, phase = p.get("type"), room["phase"]
                 if kind == "leave":
                     break
+                if kind == "ping":
+                    seq = p.get("seq")
+                    if integer(seq, 1, 2147483647) and now-last_ping >= 1:
+                        last_ping = now
+                        if not await send(ws, {"type":"pong","seq":seq}):
+                            return ws
+                    continue
                 # A guest may leave and rejoin before the match starts; after
                 # start all role indices are immutable.
                 role = room["players"].index(member)

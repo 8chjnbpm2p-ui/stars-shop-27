@@ -113,7 +113,7 @@ export class Hud{
     a.arc(x,y,67,me.yaw-Math.PI*.5-.94,me.yaw-Math.PI*.5+.94);a.closePath();a.fill();
     arrow(a,x,y,me.yaw,13,'#edff68');
   }
-  draw(dt,render,events,countdown=0){
+  draw(dt,render,events,countdown=0,network=null){
     this.renderer=render;
     this.onEvents(events);
     const g=this.g,p=g.player,s=slot(p);
@@ -132,7 +132,11 @@ export class Hud{
     text(this.tool,gear(p).name);
     this.aimCtl.classList.toggle('latched',p.aim>.5);this.lowCtl.classList.toggle('latched',p.duck>.5);
     this.fps.hidden=!this.cfg.showfps;
-    if(this.cfg.showfps)text(this.fps,(render.quality.rate?Math.round(render.quality.rate):'—')+' FPS');
+    if(this.cfg.showfps||network){
+      this.fps.hidden=false;
+      const ms=network?.ackDelay,ping=network?.pingMs;
+      text(this.fps,(render.quality.rate?Math.round(render.quality.rate):'—')+' FPS'+(network?' · сервер '+(ping==null?'—':Math.round(ping)+' мс')+(network.role>0?' · отклик '+(ms==null?'—':Math.round(ms)+' мс'):''):''));
+    }
     this.rebirth.hidden=p.alive;
     if(!p.alive)text(this.rebirth.firstElementChild,Math.ceil(p.respawn));
     this.count.hidden=countdown<=0;

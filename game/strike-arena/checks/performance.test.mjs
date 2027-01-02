@@ -48,3 +48,9 @@ test('online host auto reserves pixel headroom without lowering fixed graphics',
   const solo=px();q.onlineHost();assert.ok(px()<solo*.81);
   q.reset('2');const high=px();q.onlineHost();assert.equal(px(),high);
 });
+test('mobile guest starts with substantially fewer pixels; explicit presets unchanged',()=>{
+  const q=new Quality(true),px=()=>q.size(932,430,3).reduce((a,b)=>a*b);
+  const before=px();q.onlineGuest();assert.equal(q.stage,0);assert.ok(px()<before*.62);
+  q.reset('2');const fixed=px();q.onlineGuest();assert.equal(px(),fixed);
+  const desktop=new Quality(false);let stage=desktop.stage;desktop.onlineGuest();assert.equal(desktop.stage,stage);
+});

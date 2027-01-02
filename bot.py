@@ -112,4 +112,43 @@ _src = _src.replace(
     1,
 )
 
+# Isolated STRIKE ARENA friendly online lobby and opt-in game friends.
+_strike_route_needle = (
+    '    web_app.router.add_get(\n'
+    '        "/health",\n'
+    '        health_handler,\n'
+    '    )'
+)
+_strike_route_repl = (
+    "    from strike_arena_online import make_strike_arena_relay\n"
+    "    from strike_arena_friends import install_strike_friends\n"
+    "    strike_relay = make_strike_arena_relay(verify_telegram_init_data, SHOP_ORIGIN)\n"
+    '    web_app.router.add_get("/api/game/strike-arena/relay", strike_relay)\n'
+    "    install_strike_friends(web_app, verify_telegram_init_data, SHOP_ORIGIN, strike_relay.room_info)\n"
+    + _strike_route_needle
+)
+if _src.count(_strike_route_needle) != 1:
+    raise RuntimeError("bot bootstrap: STRIKE ARENA route hook changed")
+_src = _src.replace(_strike_route_needle, _strike_route_repl, 1)
+
+# Mirrors the existing Night Run invitation flow through the private bot.
+_strike_invite_needle = '    nr_match = re.fullmatch(r"nr_(NR[0-9A-F]{8})", payload, re.IGNORECASE)\n'
+_strike_invite_repl = (
+    '    sa_match = re.fullmatch(r"sa_(SA[0-9A-F]{24})", payload, re.IGNORECASE)\n'
+    '    if sa_match and update.effective_chat.type == "private":\n'
+    '        room = sa_match.group(1).upper()\n'
+    '        join_url = f"{SHOP_URL}?sa_room={room}"\n'
+    '        await update.effective_message.reply_text(\n'
+    '            "STRIKE ARENA\\nПриглашение в дружеский матч",\n'
+    '            reply_markup=InlineKeyboardMarkup([[\n'
+    '                InlineKeyboardButton("Войти в лобби", web_app=WebAppInfo(url=join_url))\n'
+    '            ]]),\n'
+    '        )\n'
+    '        return\n'
+    + _strike_invite_needle
+)
+if _src.count(_strike_invite_needle) != 1:
+    raise RuntimeError("bot bootstrap: STRIKE ARENA invite hook changed")
+_src = _src.replace(_strike_invite_needle, _strike_invite_repl, 1)
+
 exec(compile(_src, __file__, "exec"), globals())

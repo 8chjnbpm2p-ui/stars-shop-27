@@ -50,3 +50,11 @@ test('guest acknowledgement diagnostics measure acknowledged inputs without chan
   n.noteSnapshot({ack:[0,2]},280);assert.equal(n.ackDelay,100);
   n.noteSnapshot({ack:[0,3]},350);assert.equal(n.ackDelay,122.5);assert.equal(n.inputTimes.length,0);
 });
+test('compact wire arrays preserve all game state and shrink JSON without WebSocket extensions',async()=>{
+  const {packSnapshot,unpackSnapshot}=await import('../src/online.js');
+  const {n,packets}=connection(),g=hostGame(cfg,{});for(let i=0;i<120;i++)g.step({z:1,turn:.002,fire:true});
+  const before=snapshot(g,n.remote,[],true),p=packSnapshot(before),u=unpackSnapshot(p);
+  assert.deepEqual(u.actors,before.actors);assert.deepEqual(u.events,before.events);assert.ok(JSON.stringify(p).length<JSON.stringify(before).length*.55);
+  assert.equal(unpackSnapshot({...p,actors:[[1]]}),null);
+  n.pack=true;assert.equal(n.state(g,[]),true);assert.equal(packets[0].pack,1);assert.equal(unpackSnapshot(packets[0]).actors.length,g.actors.length);
+});

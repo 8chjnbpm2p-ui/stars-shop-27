@@ -8,7 +8,7 @@ import unittest
 from aiohttp import web
 from aiohttp.test_utils import TestClient, TestServer
 
-from strike_arena_online import make_strike_arena_relay, snapshot_packet, ROOM
+from strike_arena_online import make_strike_arena_relay, snapshot_packet, pack_snapshot, unpack_snapshot, ROOM
 
 ORIGIN = "https://game.example.test"
 GAME = Path(__file__).resolve().parents[1] / "game/strike-arena"
@@ -41,11 +41,11 @@ class RelayedDuels(unittest.IsolatedAsyncioTestCase):
         await asyncio.gather(*(w.close() for w in self.sockets), return_exceptions=True)
         await self.client.close()
 
-    async def connect(self, uid, mode="create", variant="duel", code="", limit=5, compress=0):
+    async def connect(self, uid, mode="create", variant="duel", code="", limit=5, compress=0, pack=0):
         ws = await self.client.ws_connect("/api/game/strike-arena/relay", headers={"Origin": ORIGIN}, compress=compress)
         self.sockets.append(ws)
         await ws.send_json({"type": "auth", "initData": uid, "mode": mode, "variant": variant,
-                            "code": code, "limit": limit, "difficulty": 2, "primary": 3, "autoFire": False})
+                            "code": code, "limit": limit, "pack": pack, "difficulty": 2, "primary": 3, "autoFire": False})
         return ws
 
     async def receive(self, ws, kind):
@@ -108,6 +108,28 @@ class RelayedDuels(unittest.IsolatedAsyncioTestCase):
         incoming=await self.receive(guest,"snapshot")
         self.assertEqual(len(incoming["actors"]),10)
         self.assertEqual(incoming["scores"],packet["scores"])
+
+    async def test_compact_and_legacy_clients_in_one_party(self):
+        host=await self.connect("test-50",variant="party",limit=15,pack=1)
+        code=(await self.receive(host,"lobby"))["code"]
+        old=await self.connect("test-51","join",code=code)
+        await asyncio.gather(self.receive(host,"lobby"),self.receive(old,"lobby"))
+        new=await self.connect("test-52","join",code=code,pack=1)
+        roster=[host,old,new]
+        await asyncio.gather(*(self.receive(x,"lobby") for x in roster))
+        await host.send_json({"type":"start"})
+        m=await asyncio.gather(*(self.receive(x,"match") for x in roster))
+        self.assertEqual([x["pack"] for x in m],[1,0,1])
+        await asyncio.gather(*(x.send_json({"type":"ready"}) for x in roster))
+        await asyncio.gather(*(self.receive(x,"go") for x in roster))
+        packet=(await asyncio.to_thread(actual_fixtures,"party"))[0];packet["ack"]=[0,0,0]
+        packed=pack_snapshot(packet)
+        self.assertLess(len(json.dumps(packed,separators=(",",":"))),len(json.dumps(packet,separators=(",",":")))*.55)
+        await host.send_json(packed)
+        a,b=await asyncio.gather(self.receive(old,"snapshot"),self.receive(new,"snapshot"))
+        self.assertNotIn("pack",a);self.assertEqual(b["pack"],1)
+        self.assertEqual(a["actors"],unpack_snapshot(b)["actors"])
+        self.assertEqual(a["scores"],b["scores"])
 
     async def test_party_full_lobby_host_authority_and_guest_role(self):
         host=await self.connect("test-20",variant="party",limit=15)

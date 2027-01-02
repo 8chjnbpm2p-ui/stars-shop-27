@@ -47,6 +47,15 @@ function actor(a,compact=false){
   for(const k of FIELDS)s[k]=compact&&WIRE_POSE.has(k)?roundPose(a[k]):a[k];
   s.slots=a.slots.map(m=>({id:m.id,left:m.left,reserve:m.reserve}));return s;
 }
+export function packSnapshot(packet){
+  return {...packet,pack:1,actors:packet.actors.map(a=>[...FIELDS.map(k=>a[k]),a.slots.map(m=>[m.id,m.left,m.reserve])])};
+}
+export function unpackSnapshot(packet){
+  if(packet?.pack!==1)return packet;
+  if(!Array.isArray(packet.actors)||packet.actors.length>10||packet.actors.some(a=>!Array.isArray(a)||a.length!==FIELDS.length+1||!Array.isArray(a.at(-1))||a.at(-1).length!==2||a.at(-1).some(m=>!Array.isArray(m)||m.length!==3)))return null;
+  const actors=packet.actors.map(a=>({...Object.fromEntries(FIELDS.map((k,i)=>[k,a[i]])),slots:a.at(-1).map(m=>({id:m[0],left:m[1],reserve:m[2]}))}));
+  return {...packet,actors};
+}
 export function snapshot(g,remote,events,compact=false){
   return {type:'snapshot',ack:remote.map(r=>r?.ack||0),t:g.t,remaining:g.remaining,scores:[...g.scores],
     actors:g.actors.map(a=>actor(a,compact)),events:events.slice(-64),finished:g.finished,winner:g.winner};
@@ -187,9 +196,9 @@ export class Replica{
 export class DuelConnection{
   constructor({api,variant,code='',limit,difficulty,primary,autoFire,onEvent,onError,Socket=WebSocket,url=URL}){
     this.api=api;this.onEvent=onEvent;this.onError=onError;this.waitingCode='';this.role=-1;this.seq=0;this.closed=false;this.phase='connecting';
-    this.remote=[];this.lastStateAt=0;this.inputTimes=[];this.pingMs=null;this.pingSent=null;this.pingSeq=0;this.nextPing=0;this.ackDelay=null;this.snapshotGap=null;this.lastAck=0;this.roomMode=variant;this.lobby=null;
+    this.remote=[];this.pack=false;this.lastStateAt=0;this.inputTimes=[];this.pingMs=null;this.pingSent=null;this.pingSeq=0;this.nextPing=0;this.ackDelay=null;this.snapshotGap=null;this.lastAck=0;this.roomMode=variant;this.lobby=null;
     if(!api?.initData){queueMicrotask(()=>this.fail('Открой STRIKE ARENA через Telegram для онлайн-матча.'));return}
-    const auth={type:'auth',initData:api.initData,mode:code?'join':'create',variant,code,limit,difficulty,primary,autoFire};
+    const auth={type:'auth',pack:1,initData:api.initData,mode:code?'join':'create',variant,code,limit,difficulty,primary,autoFire};
     this.ws=new Socket(url);
     this.helloTimer=setTimeout(()=>this.fail('Сервер не ответил. Попробуй снова.'),50000);
     this.ws.addEventListener('open',()=>this.send(auth));
@@ -207,13 +216,13 @@ export class DuelConnection{
       if(p.type==='lobby'&&ROOM.test(p.code)&&Array.isArray(p.players)){
         clearTimeout(this.helloTimer);this.phase='waiting';this.waitingCode=p.code;this.lobby=p;this.roomMode=p.mode;
       }else if(p.type==='match'&&Array.isArray(p.players)&&Number.isInteger(p.role)&&p.role>=0&&p.role<p.players.length){
-        this.phase='prepare';this.waitingCode='';this.role=p.role;this.remote=p.players.map((_,i)=>i===0?null:new RemoteInput());
+        this.phase='prepare';this.waitingCode='';this.role=p.role;this.pack=p.pack===1;this.remote=p.players.map((_,i)=>i===0?null:new RemoteInput());
       }else if(p.type==='go'&&this.phase==='prepare'){
         this.phase='play';this.lastStateAt=performance.now();
       }else if(p.type==='input'&&this.phase==='play'&&this.role===0){
         this.remote[p.role]?.push(p.seq,p.input);return;
       }else if(p.type==='snapshot'&&this.role>0&&(this.phase==='play'||this.phase==='result')){
-        this.noteSnapshot(p);if(p.finished)this.phase='result';
+        p=unpackSnapshot(p);if(!p)return;this.noteSnapshot(p);if(p.finished)this.phase='result';
       }else return;
       this.onEvent?.(p,this);
     });
@@ -258,7 +267,8 @@ export class DuelConnection{
     if(this.role!==0||this.phase!=='play')return false;
     const urgent=game.finished||events.length>=EVENT_BATCH_LIMIT;
     if(!this.writable(urgent?TRANSPORT_LIMIT:SNAPSHOT_SOFT_LIMIT))return false;
-    const ok=this.send(snapshot(game,this.remote,events,true));
+    const packet=snapshot(game,this.remote,events,true);
+    const ok=this.send(this.pack?packSnapshot(packet):packet);
     if(ok&&game.finished)this.phase='result';return ok;
   }
   stale(){return this.role>0&&this.phase==='play'&&performance.now()-this.lastStateAt>9000}

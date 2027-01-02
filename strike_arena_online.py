@@ -38,6 +38,9 @@ ACTOR_INT = {
     "shots": (0, 3000), "hits": (0, 3000), "streak": (0, 40), "bestStreak": (0, 40),
     "active": (0, 1),
 }
+# Protocol 1: fixed-order arrays instead of repeating 35 field names
+# for every actor at 20 Hz. Validated identically to the legacy JSON format.
+PACK_FIELDS = tuple("x z y yaw pitch vx vz vy duck aim pace lean traveled respawn hp shield cooldown reload change recovery kick flash pain protection score falls helps damage shots hits streak bestStreak active alive grounded".split())
 INPUT_BOOLS = ("aim", "duck", "fire", "firePressed", "swap", "jump", "reload", "autoFire")
 EVENT_KINDS = frozenset(("change", "load", "ready", "jump", "land", "step", "pulse", "hit", "point", "spawn", "end"))
 
@@ -148,7 +151,33 @@ def event_packet(p, actor_count):
     return q
 
 
+def pack_snapshot(p):
+    return {**p, "pack": 1, "actors": [
+        [*(a[k] for k in PACK_FIELDS), [[m[k] for k in ("id", "left", "reserve")] for m in a["slots"]]]
+        for a in p["actors"]
+    ]}
+
+
+def unpack_snapshot(p):
+    actors = p.get("actors")
+    if not isinstance(actors, list) or len(actors) > 10:
+        return None
+    out = []
+    for row in actors:
+        if not isinstance(row, list) or len(row) != len(PACK_FIELDS) + 1:
+            return None
+        slots = row[-1]
+        if not isinstance(slots, list) or len(slots) != 2 or any(not isinstance(m, list) or len(m) != 3 for m in slots):
+            return None
+        out.append({**dict(zip(PACK_FIELDS, row[:-1])), "slots": [dict(zip(("id", "left", "reserve"), m)) for m in slots]})
+    return {**p, "actors": out}
+
+
 def snapshot_packet(p, room):
+    if p.get("pack") == 1:
+        p = unpack_snapshot(p)
+        if p is None:
+            return None
     ack = p.get("ack")
     t, remaining = p.get("t"), p.get("remaining")
     scores, actors, events = p.get("scores"), p.get("actors"), p.get("events")
@@ -259,7 +288,7 @@ def make_strike_arena_relay(verify, allowed_origin, *, wait_ttl=WAIT_TTL, ready_
                 return ws
             q.append(now)
             mode = raw.get("mode")
-            member = {"ws": ws, "uid": uid, "identity": identity(user, raw), "ready": False}
+            member = {"ws": ws, "uid": uid, "identity": identity(user, raw), "ready": False, "pack": type(raw.get("pack")) is int and raw["pack"] == 1}
             if mode == "create":
                 limit = raw.get("limit")
                 variant = raw.get("variant", "duel")
@@ -344,7 +373,7 @@ def make_strike_arena_relay(verify, allowed_origin, *, wait_ttl=WAIT_TTL, ready_
                     room["seq"] = [0 for _ in room["players"]]
                     packet = {"type": "match", "seed": secrets.randbits(32), "players": [p["identity"] for p in room["players"]],
                               "limit": room["limit"], "seconds": SECONDS, "mode": room["mode"], "difficulty": room["difficulty"]}
-                    if not await broadcast(room, packet, per_peer=lambda i:{"role": i}):
+                    if not await broadcast(room, packet, per_peer=lambda i:{"role": i, "pack": 1 if room["players"][i]["pack"] else 0}):
                         return ws
                 elif kind == "ready" and phase == "prepare":
                     member["ready"] = True
@@ -360,13 +389,16 @@ def make_strike_arena_relay(verify, allowed_origin, *, wait_ttl=WAIT_TTL, ready_
                     if not await send(room["players"][0]["ws"], {**p, "role": role}):
                         return ws
                 elif phase == "play" and kind == "snapshot" and role == 0:
+                    if p.get("pack") == 1 and not member["pack"]:
+                        continue
                     p = snapshot_packet(p, room)
                     if p is None:
                         continue
                     room["last_t"], room["scores"] = p["t"], p["scores"]
                     if p["finished"]:
                         room["phase"], room["until"] = "result", now + 90
-                    if not all(await asyncio.gather(*(send(v["ws"], p) for v in room["players"][1:]))):
+                    packed = pack_snapshot(p) if any(v["pack"] for v in room["players"][1:]) else None
+                    if not all(await asyncio.gather(*(send(v["ws"], packed if v["pack"] else p) for v in room["players"][1:]))):
                         return ws
         except (asyncio.TimeoutError, ConnectionError):
             pass

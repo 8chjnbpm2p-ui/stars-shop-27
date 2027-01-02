@@ -62,7 +62,7 @@
       style.textContent='html.strike-arena-open,html.strike-arena-open body{background:#090f17!important;overflow:hidden!important;overscroll-behavior:none!important}html.strike-arena-open body>.app,html.strike-arena-open body>.bottom-nav{visibility:hidden!important}html.strike-arena-open body::before,html.strike-arena-open body::after{visibility:hidden!important}';document.head.append(style);
     }
     document.documentElement.classList.add('strike-arena-open');document.body.style.overflow='hidden';
-    frame=document.createElement('iframe');frame.id='strikeArenaFrame';frame.title='STRIKE ARENA';frame.allow='fullscreen; autoplay; gyroscope; accelerometer';const link=new URL('dist/Strike-Arena.html?v=12tg',base);if(/^SA[0-9A-F]{24}$/.test(room))link.searchParams.set('sa_room',room);frame.src=link.href;
+    frame=document.createElement('iframe');frame.id='strikeArenaFrame';frame.title='STRIKE ARENA';frame.allow='fullscreen; autoplay; gyroscope; accelerometer';const link=new URL('dist/Strike-Arena.html?v=13tg',base);if(/^SA[0-9A-F]{24}$/.test(room))link.searchParams.set('sa_room',room);frame.src=link.href;
     frame.style.cssText='display:block!important;position:fixed!important;inset:0 auto auto 0!important;width:100vw;height:100dvh;min-width:0!important;min-height:0!important;max-width:none!important;max-height:none!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;transform:none!important;z-index:2147483646;background:#090f17;box-sizing:border-box';
     frame.onload=()=>{sync();try{frame?.contentWindow?.focus()}catch{}};
     document.body.appendChild(frame);sync();

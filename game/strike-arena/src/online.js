@@ -1,5 +1,5 @@
 import {Session} from './simulation.js';
-import {angle,clamp} from './arena.js';
+import {angle,clamp,damp,free} from './arena.js';
 
 export const ROOM=/^SA[0-9A-F]{24}$/;
 const URL='wss://starsshopbot27.onrender.com/api/game/strike-arena/relay';
@@ -52,6 +52,15 @@ export const hostGame=(cfg,settings)=>authGame(cfg,settings);
 // Guest renders authoritative state, with local camera prediction for a
 // responsive view. Only the host steps hit/score/physics/AI. Guest local actor
 // stays id/index 0 so HUD, sound and renderer still identify the viewer.
+const POSE=['x','y','z','yaw','pitch','duck','aim','pace','lean','traveled'];
+const CORRECTION=['x','y','z','yaw','pitch'];
+const pose=a=>Object.fromEntries([...POSE,'alive'].map(k=>[k,a[k]]));
+const delta=(k,a,b)=>k==='yaw'?angle(a-b):a-b;
+function interpolate(a,b,f){
+  if(a.alive!==b.alive||Math.hypot(a.x-b.x,a.z-b.z)>5)return f<1?a:b;
+  const p={alive:a.alive};for(const k of POSE)p[k]=a[k]+delta(k,b[k],a[k])*f;
+  p.yaw=angle(p.yaw);return p;
+}
 export class Replica{
   constructor(cfg,settings){
     const g=authGame(cfg,settings),r=cfg.role;
@@ -60,6 +69,8 @@ export class Replica{
     g.actors.forEach((a,i)=>a.id=i);g.player=g.actors[0];
     this.pending=[];this.events=[];this.at=0;
     this.predictedAlive=g.player.alive;
+    this.samples=[];this.cursor=null;this.arrival=null;this.jitter=0;
+    this.correction=Object.fromEntries(CORRECTION.map(k=>[k,0]));
   }
   id(n){return n===this.role?0:n===0?this.role:n}
   predict(seq,keys){
@@ -74,15 +85,21 @@ export class Replica{
     p.yaw=angle(p.yaw+u.turn);p.pitch=clamp(p.pitch+u.look,-1.38,1.38);
     const x=u.x,z=u.z,L=Math.max(1,Math.hypot(x,z)),sin=Math.sin(p.yaw),cos=Math.cos(p.yaw);
     p.recovery=Math.max(0,p.recovery-1/60);
+    // ADS responds to local input without waiting for the host snapshot.
+    // Reload/change still come from authoritative state.
+    const busy=p.reload>0||p.change>0||u.reload||u.swap;
+    if(busy)p.aimNeedsRelease=!!u.aim;
+    else if(!u.aim)p.aimNeedsRelease=false;
+    p.aim=damp(p.aim,u.aim&&!busy&&!p.aimNeedsRelease?1:0,14,1/60);
     g.move(p,(cos*x+sin*z)/L,(sin*x-cos*z)/L,u.duck,u.jump,z>.86&&!u.fire&&!u.aim&&!u.duck);
     // Prediction is visual only, never plays a shot or commits match events.
     g.takeEvents();
   }
-  apply(packet){
+  apply(packet,now=performance.now()){
     if(!packet||packet.type!=='snapshot'||!Array.isArray(packet.actors)||packet.actors.length!==this.g.actors.length||
         !Array.isArray(packet.ack)||!Number.isFinite(packet.ack[this.role])||!(packet.t>=this.g.t-.002)||
         !Array.isArray(packet.events)||!Array.isArray(packet.scores)||packet.scores.length!==2)return false;
-    const g=this.g;
+    const g=this.g,old=pose(g.player);
     for(let i=0;i<packet.actors.length;i++){
       const src=packet.actors[i],dest=g.actors[this.id(i)];
       if(!src||!Array.isArray(src.slots)||src.slots.length!==2||src.slots.some(m=>!m||![0,1,2,3].includes(m.id)))return false;
@@ -91,8 +108,32 @@ export class Replica{
     }
     const p=g.player;
     this.pending=this.pending.filter(([seq])=>seq>packet.ack[this.role]);
-    if(!p.alive||packet.events.some(e=>e.kind==='spawn'&&e.id===this.role))this.pending=[];
+    const reset=!p.alive||old.alive!==p.alive||packet.events.some(e=>e.kind==='spawn'&&e.id===this.role);
+    if(reset)this.pending=[];
+    if(reset)p.aimNeedsRelease=false;
+    // Retain remote poses before replaying local input. Interpolate only the
+    // remote avatars; the predicted player is never rendered in the past.
+    const latest=this.samples.at(-1),sample={t:packet.t,actors:g.actors.map(pose)};
+    if(latest)for(let i=1;i<sample.actors.length;i++){
+      const a=sample.actors[i],b=latest.actors[i];
+      if(a.alive&&!b.alive||packet.events.some(e=>e.kind==='spawn'&&this.id(e.id)===i)){
+        for(const previous of this.samples)previous.actors[i]=a;
+      }
+    }
+    if(latest&&sample.t>latest.t&&this.arrival!==null){
+      const spacing=(now-this.arrival)/1000,expected=sample.t-latest.t;
+      this.jitter=.9*this.jitter+.1*Math.min(.25,Math.abs(spacing-expected));
+    }
+    if(latest&&sample.t===latest.t)this.samples[this.samples.length-1]=sample;
+    else this.samples.push(sample);
+    if(this.samples.length>20)this.samples.shift();
+    this.arrival=now;
     for(const [,u] of this.pending)this.move(u);
+    // Reconciliation is still immediate for authoritative physics. Keep a
+    // short-lived visual offset only for small corrections, then decay it.
+    // Don't smooth across death, respawn or an actual discontinuity.
+    const hard=reset||Math.hypot(old.x-p.x,old.z-p.z)>2||Math.abs(old.y-p.y)>1.5||Math.abs(angle(old.yaw-p.yaw))>.6;
+    for(const k of CORRECTION)this.correction[k]=hard?0:clamp(this.correction[k]+delta(k,old[k],p[k]),k==='yaw'||k==='pitch'?-.35:-1.35,k==='yaw'||k==='pitch'?.35:1.35);
     g.t=packet.t;g.remaining=packet.remaining;g.scores=packet.scores.slice();g.finished=packet.finished;g.winner=packet.winner;
     const events=packet.events.map(e=>{
       const o={...e};for(const k of ['id','victim','hit'])if(Number.isInteger(o[k])&&o[k]>=0)o[k]=this.id(o[k]);return o;
@@ -100,8 +141,36 @@ export class Replica{
     if(events.some(e=>e.kind==='spawn'&&e.id===0))this.pending=[];
     this.events.push(...events);
     if(this.events.length>128)this.events.splice(0,this.events.length-128);
-    this.at=performance.now();
+    this.at=now;
     return true;
+  }
+  // Render/HUD-only presentation. Canonical actors are restored even if
+  // the callback fails. No score, hits, input history or physics is delayed.
+  present(dt,draw){
+    dt=clamp(Number.isFinite(dt)?dt:0,0,.1);
+    const g=this.g,p=g.player,restore=[];
+    for(const k of CORRECTION)this.correction[k]*=Math.exp(-dt*12);
+    const last=this.samples.at(-1),first=this.samples[0];
+    if(last){
+      const delay=clamp(.10+2*this.jitter,.10,.20),goal=Math.max(first.t,last.t-delay);
+      if(this.cursor===null||this.cursor<first.t)this.cursor=goal;
+      else this.cursor=clamp(this.cursor+dt*clamp(1+(goal-this.cursor)*6,.65,1.35),first.t,last.t);
+      while(this.samples.length>2&&this.samples[1].t<=this.cursor)this.samples.shift();
+      const a=this.samples[0],b=this.samples[1]||a;
+      const f=clamp((this.cursor-a.t)/Math.max(.000001,b.t-a.t),0,1);
+      for(let i=1;i<g.actors.length;i++){
+        const dst=g.actors[i],v=interpolate(a.actors[i],b.actors[i],f);
+        restore.push([dst,pose(dst)]);
+        if(dst.alive===v.alive)for(const k of POSE)dst[k]=v[k];
+      }
+    }
+    const orig=pose(p);restore.push([p,orig]);
+    // Never place the camera inside a wall while hiding a small correction.
+    if(free(g.map,p.x+this.correction.x,p.z+this.correction.z)){
+      p.x+=this.correction.x;p.z+=this.correction.z;
+    }else{this.correction.x=0;this.correction.z=0}
+    p.y+=this.correction.y;p.yaw=angle(p.yaw+this.correction.yaw);p.pitch=clamp(p.pitch+this.correction.pitch,-1.38,1.38);
+    try{return draw()}finally{for(const [a,old] of restore)Object.assign(a,old)}
   }
   takeEvents(){const e=this.events;this.events=[];return e}
 }

@@ -278,8 +278,8 @@ function onlineStep(dt,shown){
   if(shown)sound.process(events,g);
   if(g.finished){s.networkRunning=false;finish();return}
   if(shown){
-    renderer.draw(g,dt,events,profile.skins[slot(g.player).id],yaw,tilt);
-    hud.draw(dt,renderer,events,count);
+    const paint=()=>{renderer.draw(g,dt,events,profile.skins[slot(g.player).id],yaw,tilt);hud.draw(dt,renderer,events,count)};
+    if(n.role>0)s.replica.present(dt,paint);else paint();
   }
 }
 function finish(){

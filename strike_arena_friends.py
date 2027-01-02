@@ -95,13 +95,19 @@ class FriendsStore:
         return conn
 
     def _sql(self, text):
-        return text.replace("?", "%s") if self.dsn else text
+        if not self.dsn:
+            return text
+        # The production role has only DML access to the separately
+        # provisioned private game schema; never rely on its search_path.
+        for table in (PROFILES, EDGES):
+            text = re.sub(r"\b" + table + r"\b", "strike_arena_private." + table, text)
+        return text.replace("?", "%s")
 
     def _run(self, fn):
         conn = self._connect()
         try:
             with conn:
-                if not self._schema_ready:
+                if not self.dsn and not self._schema_ready:
                     for stmt in SCHEMA:
                         conn.execute(stmt)
                 result = fn(lambda q, p=(): conn.execute(self._sql(q), p))

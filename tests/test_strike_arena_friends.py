@@ -167,4 +167,17 @@ class FriendsTest(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(result['friends'][0]['code'],codes[2])
             self.assertEqual(result['friends'][0]['status'],'offline')
         finally:await other.close()
+class PostgresScopeTest(unittest.TestCase):
+    def test_postgres_does_not_create_tables_and_qualifies_queries(self):
+        from unittest.mock import MagicMock
+        store=FriendsStore(dsn="test")
+        conn=MagicMock()
+        with patch.object(store,"_connect",return_value=conn):
+            store.refresh("1","Alpha","alpha_1")
+            queries=[c.args[0] for c in conn.execute.call_args_list]
+            self.assertTrue(queries)
+            self.assertTrue(all("strike_arena_private.strike_arena_friend_profiles_v1" in q for q in queries))
+            self.assertTrue(all("CREATE" not in q and "?" not in q for q in queries))
+            self.assertTrue(all("%s" in q for q in queries))
+
 if __name__=="__main__":unittest.main()

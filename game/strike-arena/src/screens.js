@@ -130,6 +130,7 @@ export function settings(s){
      <div class="device">${icon('level')}<span>В режиме «Авто» разрешение и детализация зависят от времени кадра.</span></div>`,
     `${range('sensitivity','Чувствительность',cfg.sensitivity,.25,2.5,.05)}
      ${toggle(cfg,'assist','Помощь в прицеливании')}${toggle(cfg,'autoFire','Автоогонь по цели')}
+     ${s.touch?toggle(cfg,'leftFire','Кнопка огня слева')+toggle(cfg,'floatingStick','Плавающий джойстик'):''}
      ${s.touch?button('layout','phone','Расположение кнопок','wideLink'):`<div class="keys"><span>WASD · движение &nbsp; Пробел · прыжок &nbsp; C · присесть &nbsp; R · зарядка</span><span>ЛКМ · огонь &nbsp; ПКМ · прицел &nbsp; Q · смена &nbsp; Tab · счёт &nbsp; Esc · пауза</span></div>`}`,
     `${toggle(cfg,'music','Музыка меню')}${toggle(cfg,'sfx','Звуки матча')}${toggle(cfg,'vibration','Вибрация')}
      <div class="device">${icon('waves')}<span>Звук и вибрация зависят от настроек устройства.</span></div>`

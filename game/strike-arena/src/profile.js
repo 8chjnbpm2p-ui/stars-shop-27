@@ -2,7 +2,7 @@ import {clamp} from './arena.js';
 
 const copy=o=>JSON.parse(JSON.stringify(o));
 export const DEFAULTS={
-  quality:'auto',fps:60,sensitivity:1,music:true,sfx:true,vibration:true,showfps:false,scale:1,opacity:.67,positions:{},assist:true,autoFire:false
+  quality:'auto',fps:60,sensitivity:1,music:true,sfx:true,vibration:true,showfps:false,scale:1,opacity:.67,positions:{},assist:true,autoFire:false,leftFire:true,floatingStick:false
 };
 export const level=profile=>1+Math.floor(profile.xp/300);
 export const rank=profile=>['Кадет','Разведчик','Пилот','Лидер','Мастер'][clamp(Math.floor((profile.rating-800)/150),0,4)];
@@ -33,7 +33,7 @@ export function loadProfile(user,storage,touch){
   if(!['auto','0','1','2'].includes(settings.quality))settings.quality='auto';
   if(![30,60,120].includes(settings.fps))settings.fps=60;
   const savedPositions=settings.positions;settings.positions={};
-  for(const key of ['stick','fire','aim','jump','duck','swap','reload']){
+  for(const key of ['stick','leftfire','fire','aim','jump','duck','swap','reload']){
     const pair=savedPositions?.[key];
     if(Array.isArray(pair)&&pair.length===2&&pair.every(Number.isFinite)){
       settings.positions[key]=pair.map(v=>clamp(v,0,1));

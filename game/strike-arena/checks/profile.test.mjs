@@ -35,6 +35,18 @@ test('guest and Telegram display profiles stay separate, with no identity fields
   assert.equal(db.data.size,2);
 });
 
+test('mobile control migration preserves progress and custom controls',()=>{
+  const db=local(),key='strike-arena:v1:guest';
+  db.setItem(key,JSON.stringify({xp:1200,games:8,rating:932,primary:2,settings:{autoFire:true,scale:1.2,positions:{aim:[.8,.4]}}}));
+  const a=loadProfile(identity(),db,true);
+  assert.equal(a.profile.xp,1200);assert.equal(a.profile.games,8);assert.equal(a.profile.primary,2);
+  assert.equal(a.profile.settings.autoFire,true);assert.equal(a.profile.settings.leftFire,true);
+  assert.equal(a.profile.settings.floatingStick,false);assert.deepEqual(a.profile.settings.positions,{aim:[.8,.4]});
+  a.profile.settings.autoFire=true;a.profile.settings.leftFire=false;a.save();
+  assert.equal(loadProfile(identity(),db,true).profile.settings.autoFire,true);
+  assert.equal(loadProfile(identity(),db,true).profile.settings.leftFire,false);
+});
+
 test('corrupt or disabled local storage keeps controls usable',()=>{
   const db=local(),key='strike-arena:v1:guest';
   db.setItem(key,'{bad');

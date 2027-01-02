@@ -211,7 +211,8 @@ def controls(w,folder):
     tap(w,'fps',30)
     tap(w,'toggle','showfps')
     tap(w,'pref',1)
-    tap(w,'toggle','autoFire')
+    if w.locator('[data-act="toggle"][data-key="autoFire"]').get_attribute('aria-pressed')=='true':
+        tap(w,'toggle','autoFire')
     tap(w,'layout')
     chromium=w.context.browser.browser_type.name=='chromium'
     # Chromium exposes real multi-contact dispatch. Playwright WebKit can tap,
@@ -256,7 +257,7 @@ def controls(w,folder):
     tap(w,'practice')
     wait(w,'run')
     assert w.evaluate("document.elementFromPoint(513,168).id==='pads'")
-    assert w.locator('.action:visible').count()==7
+    assert w.locator('.action:visible').count()==8
     for b in w.locator('button:visible').all():
         rect=b.bounding_box()
         assert rect['x']>=58 and rect['y']>=-1 and rect['x']+rect['width']<=874 and rect['y']+rect['height']<=410, rect
@@ -286,6 +287,11 @@ def controls(w,folder):
     assert after[0]>before[0]+2 and after[1]<before[1]-3
     screenshot(w,folder,'multi')
     touch('End')
+    assert not held(w)
+    leftfire=center(w,'leftfire',15)
+    touch('Start',leftfire)
+    assert held(w)=={'leftfire'}
+    touch('Cancel')
     assert not held(w)
     touch('Start',stick)
     touch('Start',stick,fire)

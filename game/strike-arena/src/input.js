@@ -1,13 +1,16 @@
 import {clamp} from './arena.js';
 import {icon} from './symbols.js';
+// Thumb-friendly layout: movement on the lower left, independent left fire,
+ // right fire and ADS above jump/crouch, utility actions at the lower edge.
 export const ACTIONS=[
-  ['stick','',.127,.693,149,'Движение'],
-  ['fire','fire',.891,.625,95,'Огонь'],
-  ['aim','target',.921,.396,59,'Прицел'],
-  ['jump','jump',.771,.563,66,'Прыжок'],
-  ['duck','duck',.672,.755,62,'Приседание'],
-  ['swap','swap',.901,.861,60,'Сменить бластер'],
-  ['reload','load',.785,.788,62,'Перезарядка']
+  ['stick','',.135,.755,154,'Движение'],
+  ['leftfire','fire',.205,.365,67,'Огонь слева'],
+  ['fire','fire',.884,.495,86,'Огонь справа'],
+  ['aim','target',.923,.273,56,'Прицел'],
+  ['jump','jump',.946,.714,61,'Прыжок'],
+  ['duck','duck',.839,.835,59,'Приседание'],
+  ['reload','load',.724,.852,58,'Перезарядка'],
+  ['swap','swap',.625,.773,56,'Сменить бластер']
 ];
 export function controlsMarkup(){
   return ACTIONS.map(([key,svg,x,y,s,label])=>'<button aria-label="'+label+'" class="action '+key+'" data-pad="'+key+'">'+(svg?icon(svg):'<i></i><b></b>')+'</button>').join('');
@@ -19,7 +22,8 @@ export function placePads(root,cfg){
     const b=root.querySelector('[data-pad="'+id+'"]');
     const d=Math.max(size>=140?84:38,Math.min(unit*size*cfg.scale,h*.49));
     const pos=cfg.positions[id]||[x,y];
-    const l=clamp((+pos[0]||x)*w,d*.5+3,w-d*.5-3),t=clamp((+pos[1]||y)*h,d*.5+3,h-d*.5-3);
+    b.hidden=id==='leftfire'&&cfg.leftFire===false;
+    const l=clamp((Number.isFinite(+pos[0])?+pos[0]:x)*w,d*.5+3,w-d*.5-3),t=clamp((Number.isFinite(+pos[1])?+pos[1]:y)*h,d*.5+3,h-d*.5-3);
     Object.assign(b.style,{width:d+'px',height:d+'px',left:l+'px',top:t+'px',opacity:cfg.opacity});
   }
 }
@@ -66,21 +70,27 @@ export class Input{
         return;
       }
       const box=root.getBoundingClientRect();
-      if(tag==='look'&&e.clientX<box.x+box.width*.4&&!this.down('stick'))tag='stick';
+      // A fixed joystick only owns its enlarged lower-left hit area.
+      // Floating mode instead owns the lower-left portion of the display.
+      const stick=root.querySelector('[data-pad="stick"]'),sr=stick.getBoundingClientRect();
+      const nearStick=Math.hypot(e.clientX-(sr.x+sr.width/2),e.clientY-(sr.y+sr.height/2))<=sr.width*.67;
+      if(tag==='look'&&!this.down('stick')&&(this.cfg.floatingStick?
+        e.clientX<box.x+box.width*.36&&e.clientY>box.y+box.height*.4:nearStick))tag='stick';
       if(tag==='stick'&&this.down('stick'))return;
       const node=root.querySelector('[data-pad="'+tag+'"]');
       node?.classList.add('held');
       const rec={tag,node,x:e.clientX,y:e.clientY};
       if(tag==='stick'){
         const a=node.getBoundingClientRect(),d=a.width;
-        rec.r=d*.34;rec.cx=a.x+d/2;rec.cy=a.y+d/2;
-        if(!e.target.closest('.stick')){
+        rec.r=d*.37;rec.cx=a.x+d/2;rec.cy=a.y+d/2;
+        if(this.cfg.floatingStick&&!e.target.closest('.stick')){
           rec.cx=clamp(e.clientX,box.x+d*.5,box.right-d*.5);rec.cy=clamp(e.clientY,box.y+d*.5,box.bottom-d*.5);
           node.style.left=rec.cx-box.x+'px';node.style.top=rec.cy-box.y+'px';
         }
         this.analog(rec,e);
       }else if(tag==='aim')this.toggleAim=!this.toggleAim;
       else if(tag==='duck')this.toggleDuck=!this.toggleDuck;
+      else if(tag==='leftfire')this.shots.fire=true;
       else if(tag!== 'look')this.shots[tag]=true;
       this.pointers.set(e.pointerId,rec);
       try{root.setPointerCapture(e.pointerId)}catch{}
@@ -101,7 +111,10 @@ export class Input{
       }
       const rec=this.pointers.get(e.pointerId);if(!rec)return;
       if(rec.tag==='stick')this.analog(rec,e);
-      if(rec.tag==='look'||rec.tag==='fire'||rec.tag==='aim')this.rotate(e.clientX-rec.x,e.clientY-rec.y,true);
+      // One contact owns camera movement at a time, so holding a second
+      // fire button cannot double the turn. A fire-button drag aims only
+      // when no independent camera swipe is active.
+      if(this.cameraOwner()===rec)this.rotate(e.clientX-rec.x,e.clientY-rec.y,true);
       rec.x=e.clientX;rec.y=e.clientY;
     },opts);
     const up=e=>{
@@ -153,6 +166,10 @@ export class Input{
     },opts);
   }
   down(key){for(const rec of this.pointers.values())if(rec.tag===key)return true;return false}
+  cameraOwner(){
+    const contacts=[...this.pointers.values()];
+    return contacts.find(r=>r.tag==='look')||contacts.find(r=>r.tag==='fire'||r.tag==='aim');
+  }
   lock(){
     if(!this.root.requestPointerLock||document.pointerLockElement)return;
     try{this.root.requestPointerLock()?.catch(()=>{})}catch{}
@@ -163,8 +180,10 @@ export class Input{
   }
   analog(rec,e){
     const dx=(e.clientX-rec.cx)/rec.r,dz=(rec.cy-e.clientY)/rec.r;
-    const norm=Math.max(1,Math.hypot(dx,dz));
-    this.jx=dx/norm;this.jz=dz/norm;
+    const length=Math.hypot(dx,dz);
+    // Small motions inside the centre dead zone do not make the avatar creep.
+    const force=length>.10?Math.min(1,(length-.10)/.90):0;
+    this.jx=length?dx/length*force:0;this.jz=length?dz/length*force:0;
     rec.node.style.setProperty('--sx',this.jx*rec.r+'px');
     rec.node.style.setProperty('--sy',-this.jz*rec.r+'px');
   }
@@ -187,7 +206,7 @@ export class Input{
     const duck=this.toggleDuck||held('KeyC')||held('ControlLeft')||held('ControlRight');
     const o={x,z,aim,duck,turn:this.rx*(1-.53*p.aim)+.038*(held('ArrowRight')-held('ArrowLeft')),
       look:this.ry*(1-.53*p.aim)+.028*(held('ArrowUp')-held('ArrowDown')),
-      fire:this.down('fire')||held('Mouse0')||held('Enter')||!!tap.fire,swap:!!tap.swap||(tap.index!=null&&tap.index!==p.active),
+      fire:this.down('fire')||this.down('leftfire')||held('Mouse0')||held('Enter')||!!tap.fire,swap:!!tap.swap||(tap.index!=null&&tap.index!==p.active),
       jump:!!tap.jump,reload:!!tap.reload};
     this.rx=this.ry=0;this.shots={};return o;
   }

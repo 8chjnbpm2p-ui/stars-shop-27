@@ -205,13 +205,25 @@ em{font-style:normal}
 .keys,.device{margin-top:21rem;font-size:14rem;color:#9db4c6;display:flex;align-items:center;gap:13rem;line-height:1.5}
 .keys{display:grid;gap:5rem}
 .wideLink{justify-content:flex-start;color:var(--lime);border:0}
+.controlsPrefs{justify-content:flex-start}
+.controlsPrefs>.range,.controlsPrefs>.toggle,.controlsPrefs>.wideLink{height:auto;min-height:48rem;max-height:none}
+.controlsPrefs>.range>span{min-width:38%;max-width:45%}
+.controlsPrefs>.range input{min-width:0}
 .edit{background:linear-gradient(#111e2cad,#030810cb);pointer-events:auto}
-.layoutOptions{position:absolute;left:50%;transform:translateX(-50%);top:calc(var(--st) + 12rem);width:490rem;background:#08121eed;padding:14rem 21rem;border:1px solid var(--line);border-radius:7rem}
+.layoutOptions{position:absolute;left:50%;transform:translateX(-50%);top:calc(var(--st) + 12rem);width:548rem;max-width:calc(100% - var(--sl) - var(--sr) - 16px);z-index:20;background:#08121eed;padding:14rem 21rem;border:1px solid var(--line);border-radius:7rem}
 .layoutOptions>div{display:flex;align-items:center;gap:15rem}
 .layoutOptions>div>span{font-weight:650;margin-right:auto}
 .layoutOptions .done{color:var(--ink);background:var(--lime);height:39rem;padding:0 10rem}
 .layoutOptions .reset{font-size:14rem;color:#bdccdd}
 .layoutOptions .range{height:46rem;min-height:0;font-size:14rem}
+.layoutOptions .padSizeRow{gap:12rem}
+.padSizeRow select{flex:0 0 39%;min-width:0;height:max(35rem,32px);padding:0 6rem;background:#1b2c3b;border:1px solid var(--line);border-radius:5rem;color:#fff;font:650 15rem UI,sans-serif;touch-action:manipulation}
+.padSizeRow select:focus-visible{outline:2px solid var(--lime)}
+.layoutOptions .padSizeRow>.range{flex:1;min-width:0;height:46rem;border:0;gap:6rem}
+.padSizeRow .range>span{min-width:auto;white-space:nowrap}
+.padSizeRow .range input{width:100%;min-width:35px}
+.padSizeRow .range output{width:34rem;min-width:30px}
+#arrange .action.selectedPad{z-index:4;outline:2px solid var(--lime);outline-offset:2px;border-color:var(--lime);opacity:1!important}
 .layoutOptions .square{width:32rem;height:37rem}
 .layoutOptions .icon{width:17rem;height:17rem}
 #arrange .action{cursor:move}

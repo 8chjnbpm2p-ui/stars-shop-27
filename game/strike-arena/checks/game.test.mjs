@@ -104,3 +104,39 @@ test('timer tie and practice session without time pressure',()=>{
   const p=new Session({practice:true,seconds:.5});for(let i=0;i<180;i++)p.step();
   assert.ok(!p.finished);assert.equal(p.player.hp,100);assert.equal(p.player.shield,40);
 });
+
+
+test('automatic fire shoots only a visible opponent and obeys the setting',()=>{
+  const g=new Session({seed:18,autoFire:true});
+  const p=g.player,q=g.actors[5];
+  for(const a of g.actors)a.alive=a===p||a===q;
+  Object.assign(p,{x:0,z:3,y:1.55,protection:0,yaw:0,pitch:0});
+  Object.assign(q,{x:0,z:-3,y:1.55,protection:0});
+  g.control(p,{});
+  assert.equal(p.shots,0,'cover blocks auto fire');
+  p.x=q.x=2.35;p.z=1.5;q.z=-1.5;
+  p.y=1.55;q.y=1.55;
+  p.cooldown=0;g.autoFire=false;g.control(p,{});
+  assert.equal(p.shots,0,'option off');
+  p.cooldown=0;g.autoFire=true;g.control(p,{});
+  assert.equal(p.shots,1,'no fire button required');
+  p.cooldown=0;p.yaw=Math.PI;g.control(p,{});
+  assert.equal(p.shots,1,'look away');
+});
+
+
+test('automatic fire never moves the sight, even with former assist preference',()=>{
+  const g=new Session({seed:18,practice:true,autoFire:true,assist:true});
+  const p=g.player;
+  // Target 2 is straight ahead; nudge the sight just off it but inside
+  // the former magnetic assistance cone. No steering or pulse is allowed.
+  p.yaw=.055;p.pitch=.001;
+  const old=[p.yaw,p.pitch];
+  assert.ok(!g.trace(p,p.yaw,p.pitch).target);
+  for(let i=0;i<30;i++)g.control(p,{aim:true});
+  assert.ok(Math.abs(p.yaw-old[0])<1e-12&&Math.abs(p.pitch-old[1])<1e-12);
+  assert.equal(p.shots,0);
+  g.control(p,{aim:true,turn:-old[0],look:-old[1]});
+  assert.ok(Math.abs(p.yaw)<1e-12&&Math.abs(p.pitch)<1e-12);
+  assert.equal(p.shots,1);
+});

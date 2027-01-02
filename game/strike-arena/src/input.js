@@ -1,5 +1,6 @@
 import {clamp} from './arena.js';
 import {icon} from './symbols.js';
+import {padScale} from './profile.js';
 // Thumb-friendly layout: movement on the lower left, independent left fire,
  // right fire and ADS above jump/crouch, utility actions at the lower edge.
 export const ACTIONS=[
@@ -15,23 +16,24 @@ export const ACTIONS=[
 export function controlsMarkup(){
   return ACTIONS.map(([key,svg,x,y,s,label])=>'<button aria-label="'+label+'" class="action '+key+'" data-pad="'+key+'">'+(svg?icon(svg):'<i></i><b></b>')+'</button>').join('');
 }
-export function placePads(root,cfg){
+export function placePads(root,cfg,editing=root.id==='arrange'){
   const w=root.clientWidth,h=root.clientHeight;
   const unit=Math.min(w/930,h/446,1.48);
   for(const [id,_,x,y,size] of ACTIONS){
     const b=root.querySelector('[data-pad="'+id+'"]');
-    const d=Math.max(size>=140?84:38,Math.min(unit*size*cfg.scale,h*.49));
+    const d=Math.max(size>=140?84:38,Math.min(unit*size*padScale(cfg,id),h*.49));
     const pos=cfg.positions[id]||[x,y];
-    b.hidden=id==='leftfire'&&cfg.leftFire===false;
+    b.hidden=!editing&&id==='leftfire'&&cfg.leftFire===false;
     const l=clamp((Number.isFinite(+pos[0])?+pos[0]:x)*w,d*.5+3,w-d*.5-3),t=clamp((Number.isFinite(+pos[1])?+pos[1]:y)*h,d*.5+3,h-d*.5-3);
     Object.assign(b.style,{width:d+'px',height:d+'px',left:l+'px',top:t+'px',opacity:cfg.opacity});
   }
 }
-export function editLayout(root,cfg){
+export function editLayout(root,cfg,onSelect=()=>{}){
   let node=null,pointer=-1,shift={};
   root.onpointerdown=e=>{
     const b=e.target.closest('[data-pad]');if(!b||node)return;
-    pointer=e.pointerId;node=b;node.setPointerCapture(pointer);
+    pointer=e.pointerId;node=b;onSelect(b.dataset.pad);
+    try{node.setPointerCapture(pointer)}catch{}
     const r=node.getBoundingClientRect();shift={x:r.left+r.width*.5-e.clientX,y:r.top+r.height*.5-e.clientY};
     node.classList.add('held');e.preventDefault();
   };
@@ -44,6 +46,8 @@ export function editLayout(root,cfg){
     if(e.pointerId!==pointer)return;
     node?.classList.remove('held');node=null;pointer=-1;
   };
+  root.onclick=e=>{const b=e.target.closest('[data-pad]');if(b)onSelect(b.dataset.pad)};
+  root.onfocusin=e=>{const b=e.target.closest('[data-pad]');if(b)onSelect(b.dataset.pad)};
   placePads(root,cfg);
 }
 export class Input{
@@ -175,7 +179,7 @@ export class Input{
     try{this.root.requestPointerLock()?.catch(()=>{})}catch{}
   }
   rotate(x,y,touch){
-    const factor=this.cfg.sensitivity*(touch?2.72/Math.max(this.root.clientWidth*.74,400):.00236);
+    const factor=touch?2.72/Math.max(this.root.clientWidth*.74,400):.00236;
     this.rx+=x*factor;this.ry-=y*factor*(touch?.86:1);
   }
   analog(rec,e){
@@ -204,8 +208,11 @@ export class Input{
     const aim=this.toggleAim||held('Mouse2')||held('KeyF');
     if(tap.jump)this.toggleDuck=false;
     const duck=this.toggleDuck||held('KeyC')||held('ControlLeft')||held('ControlRight');
-    const o={x,z,aim,duck,turn:this.rx*(1-.53*p.aim)+.038*(held('ArrowRight')-held('ArrowLeft')),
-      look:this.ry*(1-.53*p.aim)+.028*(held('ArrowUp')-held('ArrowDown')),
+    // Blend independent look/ADS multipliers through the existing aim transition.
+    // Defaults reproduce the old aiming slowdown; mobile and mouse share it.
+    const aimMix=clamp(p.aim,0,1),sense=this.cfg.sensitivity*(1-aimMix)+this.cfg.aimSensitivity*aimMix;
+    const o={x,z,aim,duck,turn:this.rx*sense+.038*(held('ArrowRight')-held('ArrowLeft')),
+      look:this.ry*sense+.028*(held('ArrowUp')-held('ArrowDown')),
       fire:this.down('fire')||this.down('leftfire')||held('Mouse0')||held('Enter')||!!tap.fire,swap:!!tap.swap||(tap.index!=null&&tap.index!==p.active),
       jump:!!tap.jump,reload:!!tap.reload};
     this.rx=this.ry=0;this.shots={};return o;

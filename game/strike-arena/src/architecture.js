@@ -332,6 +332,18 @@ function glowTexture(){
   c.fillStyle=gradient;c.fillRect(0,0,64,64);
   return new T.CanvasTexture(canvas);
 }
+// The pad measures 2.66 x 1.84 m, aligned to the X/Z axes. A constant
+// height is guaranteed only if the whole footprint is on a flat region.
+export function flatShadowHeight(map,x,z){
+  let height=0;
+  for(const p of map.hills){
+    const dx=Math.abs(x-p.x),dz=Math.abs(z-p.z);
+    if(dx-1.33>=p.w+p.rx||dz-.92>=p.d+p.rz)continue;
+    if(dx+1.33<=p.w&&dz+.92<=p.d)height=Math.max(height,p.h);
+    else return null;
+  }
+  return height;
+}
 export class ArenaArt{
   constructor(map){
     this.map=map;this.scene=new T.Scene();this.detail=[];
@@ -340,9 +352,11 @@ export class ArenaArt{
     this.scene.add(sky());
     const floor=new Batch(),high=new Batch(),horizon=new Batch();
     terraces(floor,map);trusses(high,map);skyline(horizon,map);
-    add(floor);add(high);this.city=add(horizon);
+    // Opaque covers/pilots render first. Large background layers follow so
+    // depth rejection skips obscured floor and horizon fragments.
+    add(floor).renderOrder=10;add(high).renderOrder=6;this.city=add(horizon);this.city.renderOrder=12;
     for(const [nx,nz] of [[1,0],[-1,0],[0,1],[0,-1]]){
-      const B=new Batch();wall(B,map,nx,nz);add(B);
+      const B=new Batch();wall(B,map,nx,nz);add(B).renderOrder=11;
     }
     for(const sx of [-1,1])for(const sz of [-1,1]){
       const basic=new Batch(),detail=new Batch();
@@ -370,17 +384,26 @@ export class ArenaArt{
     const shader=new T.MeshBasicMaterial({color:0x071324,map:this.halos,transparent:true,opacity:.81,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1});
     for(let i=0;i<10;i++){
       const mesh=new T.Mesh(new T.PlaneGeometry(2.66,1.84,4,3),shader);
-      mesh.rotation.x=-Math.PI*.5;mesh.visible=false;mesh.renderOrder=1;this.scene.add(mesh);this.shadows.push(mesh);
+      mesh.rotation.x=-Math.PI*.5;mesh.visible=false;mesh.renderOrder=1;mesh.frustumCulled=false;
+      mesh.userData.flat=true;this.scene.add(mesh);this.shadows.push(mesh);
     }
   }
   shadow(i,p,show){
     const mesh=this.shadows[i];
     if(!show){mesh.visible=false;return}
-    mesh.visible=true;mesh.position.set(p.x,0,p.z);
-    const pos=mesh.geometry.attributes.position;
-    for(let i=0;i<pos.count;i++)pos.setZ(i,ground(this.map,p.x+pos.getX(i),p.z-pos.getY(i))+.022);
-    pos.needsUpdate=true;
-    mesh.frustumCulled=false;
+    mesh.visible=true;
+    // Flat decks and the tops of plateaus need only a model translation.
+    // Keep exact per-vertex terrain following for genuinely sloped shadows.
+    const flat=flatShadowHeight(this.map,p.x,p.z),pos=mesh.geometry.attributes.position;
+    if(flat!==null){
+      mesh.position.set(p.x,flat+.022,p.z);
+      if(!mesh.userData.flat){for(let j=0;j<pos.count;j++)pos.setZ(j,0);pos.needsUpdate=true}
+    }else if(mesh.userData.flat||mesh.position.x!==p.x||mesh.position.z!==p.z){
+      mesh.position.set(p.x,0,p.z);
+      for(let j=0;j<pos.count;j++)pos.setZ(j,ground(this.map,p.x+pos.getX(j),p.z-pos.getY(j))+.022);
+      pos.needsUpdate=true;
+    }
+    mesh.userData.flat=flat!==null;
   }
   update(t,camera,quality){
     this.material.uniforms.grade.value=quality;

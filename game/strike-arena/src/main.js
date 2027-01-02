@@ -1,10 +1,10 @@
 import {Session,STEP,slot} from './simulation.js';
 import {Renderer} from './renderer.js';
-import {Input,editLayout,placePads} from './input.js';
+import {Input,editLayout,placePads,ACTIONS} from './input.js';
 import {Hud,matchMarkup} from './hud.js';
 import {AudioBus} from './audio.js';
 import {COATS} from './rigs.js';
-import {telegram,identity,loadProfile,layoutInsets,level,applyResult,DEFAULTS} from './profile.js';
+import {telegram,identity,loadProfile,layoutInsets,level,applyResult,DEFAULTS,padScale} from './profile.js';
 import {icon} from './symbols.js';
 import * as ui from './screens.js';
 
@@ -66,7 +66,23 @@ function switchMenu(name){
   const fn=menuMap[name];
   if(!fn)throw Error('Screen '+name);
   root.innerHTML=fn(s);
-  if(name==='layout')editLayout($('arrange'),s.draft);
+  if(name==='layout'){
+    const arrange=$('arrange'),selector=$('layoutPad'),slider=root.querySelector('[data-setting="padSize"]');
+    const selectPad=id=>{
+      if(!ACTIONS.some(a=>a[0]===id))return;
+      s.selectedPad=id;selector.value=id;
+      slider.value=padScale(s.draft,id);
+      slider.nextElementSibling.textContent=Math.round(Number(slider.value)*100)+'%';
+      for(const node of arrange.querySelectorAll('[data-pad]')){
+        const selected=node.dataset.pad===id;
+        node.classList.toggle('selectedPad',selected);
+        node.setAttribute('aria-pressed',String(selected));
+      }
+    };
+    selector.addEventListener('change',()=>selectPad(selector.value));
+    editLayout(arrange,s.draft,selectPad);
+    selectPad(s.selectedPad||'stick');
+  }
   const spin=root.querySelector('[data-spin]');
   if(spin){
     let drag=null;
@@ -94,7 +110,7 @@ function pause(board=false){
 function resume(){
   if(!s.game||s.game.finished)return;
   const g=s.game;
-  g.autoFire=cfg.autoFire;g.assist=cfg.assist;
+  g.autoFire=cfg.autoFire;
   mode(count>0?'count':'run');
   root.innerHTML=matchMarkup(touch);
   hud=new Hud(g,cfg,touch);
@@ -115,7 +131,7 @@ async function start(practice){
   try{
     await nextPaint();
     s.game=new Session({team:s.team,practice,profile:user.name,primary:profile.primary,difficulty:s.difficulty,
-      limit:s.target,assist:cfg.assist,autoFire:cfg.autoFire});
+      limit:s.target,autoFire:cfg.autoFire});
     progress(54,practice?'ПОЛИГОН':'НЕОНОВЫЙ ТЕРМИНАЛ');
     renderer.turn=renderer.yaw=renderer.pitch=0;
     renderer.enter(s.game);count=practice?.84:3;
@@ -183,12 +199,12 @@ function act(action,key,node){
       if(current!=='layout')s.settingsBack=current==='pause'?'pause':'home';
       return switchMenu('settings');
     case 'layout':
-      s.draft=JSON.parse(JSON.stringify(cfg));return switchMenu('layout');
+      s.draft=JSON.parse(JSON.stringify(cfg));s.selectedPad='stick';return switchMenu('layout');
     case 'applyLayout':
       Object.assign(cfg,s.draft);commitSettings();return switchMenu('settings');
     case 'cancelLayout':return switchMenu('settings');
     case 'resetLayout':
-      Object.assign(s.draft,{positions:{},scale:DEFAULTS.scale,opacity:DEFAULTS.opacity});return switchMenu('layout');
+      Object.assign(s.draft,{positions:{},sizes:{},scale:DEFAULTS.scale,opacity:DEFAULTS.opacity});return switchMenu('layout');
     case 'pref':s.pref=n;return switchMenu('settings');
     case 'quality':cfg.quality=key;commitSettings(true);return switchMenu('settings');
     case 'fps':
@@ -315,7 +331,11 @@ function wire(){
     const key=e.target.dataset.setting;if(!key)return;
     const val=parseFloat(e.target.value);
     e.target.nextElementSibling.textContent=Math.round(val*100)+'%';
-    if(s.screen==='layout'){s.draft[key]=val;placePads($('arrange'),s.draft)}
+    if(s.screen==='layout'){
+      if(key==='padSize')s.draft.sizes[s.selectedPad]=val;
+      else s.draft[key]=val;
+      placePads($('arrange'),s.draft);
+    }
     else{cfg[key]=val;commitSettings()}
   });
   document.addEventListener('keydown',e=>{

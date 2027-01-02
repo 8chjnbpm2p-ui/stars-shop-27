@@ -58,7 +58,9 @@ export class Hud{
   resize(){
     const c=this.response,r=c.getBoundingClientRect();this.w=r.width;this.h=r.height;
     this.unit=clamp(this.h/470,.8,1.85);
-    const dpr=Math.min(1.75,window.devicePixelRatio||1);
+    // World rendering and HUD composition are separate canvases. The HUD
+    // contains vector markers, not textures, so 1.35x is plenty on touch.
+    const dpr=Math.min(this.touch?1.35:1.75,window.devicePixelRatio||1);
     c.width=Math.round(this.w*dpr);c.height=Math.round(this.h*dpr);this.ctx.setTransform(dpr,0,0,dpr,0,0);
     placePads(this.pads,this.cfg);
   }

@@ -1,8 +1,8 @@
 export class Quality{
-  constructor(){this.reset('auto')}
+  constructor(mobile=false){this.mobile=mobile;this.reset('auto')}
   reset(q){
     this.rate=0;this.preset=q;this.stage=q==='auto'?1:+q;
-    this.factor=1;this.high=0;this.bad=0;this.newWindow();
+    this.factor=q==='auto'&&this.mobile?.92:1;this.high=0;this.bad=0;this.newWindow();
   }
   newWindow(){this.time=0;this.frames=0;this.late=0;this.skip=0}
   observe(dt,cap){
@@ -14,20 +14,21 @@ export class Quality{
     this.frames++;this.time+=dt;
     const goal=Math.min(60,cap);
     if(dt>1.6/goal)this.late++;
-    if(this.time<1.25||this.frames<3)return false;
+    if(this.time<(this.mobile?.8:1.25)||this.frames<3)return false;
     this.rate=this.frames/this.time;
-    const slow=this.rate<.78*goal||this.late>this.frames*.25,fast=this.rate>goal*.935&&this.late<.06*this.frames;
+    const slow=this.rate<(this.mobile?.9:.78)*goal||this.late>this.frames*.25,fast=this.rate>goal*.935&&this.late<.06*this.frames;
     this.bad=slow?this.bad+1:0;this.high=fast?this.high+1:0;
     const before=this.factor,stage=this.stage;
     if(this.preset==='auto'){
-      if(this.bad>=2||this.rate<goal*.57){
+      if(this.bad>=2||this.rate<goal*(this.mobile?.77:.57)){
         if(this.rate<goal*.27){
           this.stage=0;
           this.factor=Math.max(.64,Math.min(this.factor-.135,.815));
-        }else if(this.factor>.721)this.factor=Math.max(.72,this.factor-.145);
+        }else if(this.factor>.721)this.factor=Math.max(.72,this.mobile?this.factor*Math.min(.93,Math.sqrt(this.rate/goal)) :this.factor-.145);
         else if(this.stage>0){this.stage--;this.factor=.91}
+        else if(this.mobile)this.factor=Math.max(.64,this.factor*.92);
         this.bad=0;
-      }else if(this.high>=4){
+      }else if(this.high>=(this.mobile?6:4)){
         if(this.factor<.99)this.factor=Math.min(1,this.factor+.085);
         else if(this.stage<2&&this.rate>=54){this.stage++;this.factor=.88}
         this.high=0;

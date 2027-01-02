@@ -7,7 +7,7 @@ import {createMap,eye,distance,damp,clamp,visible} from './arena.js';
 import {gear,slot} from './simulation.js';
 import {heroModel,Hands,KEYS,coatFor,repaint,animatePilot,pilotModel} from './rigs.js';
 const Y=new T.Vector3(0,1,0);
-const frustum=new T.Frustum(),vp=new T.Matrix4(),bounds=new T.Sphere(new T.Vector3(),1.54);
+const frustum=new T.Frustum(),vp=new T.Matrix4(),bounds=new T.Sphere(new T.Vector3(),1.54),labelPoint=new T.Vector3();
 const teamColor=[0x46e6ff,0xff6446];
 const fov=(aspect,f=69)=>Math.max(52,Math.min(79,2*180/Math.PI*Math.atan(Math.tan(f/360*Math.PI)*1.63/aspect)));
 function freeMeshes(group){
@@ -27,10 +27,14 @@ class Effects{
       const flare=new T.Sprite(flashMat[0]);flare.visible=false;this.root.add(flare);
       this.shots.push({mesh,flare,age:1});
     }
-    for(let i=0;i<100;i++){
-      const mesh=new T.Mesh(sparks,sparkMat[0]);mesh.visible=false;this.root.add(mesh);
-      this.particles.push({mesh,velocity:new T.Vector3(),ttl:0});
-    }
+    // Two shared opaque instance batches replace up to 100 draw calls and
+    // scene nodes during simultaneous impacts. Preserve every spark's pose.
+    this.sparkBatches=sparkMat.map(material=>{
+      const mesh=new T.InstancedMesh(sparks,material,100);
+      mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
+      mesh.count=0;mesh.visible=false;mesh.frustumCulled=false;this.root.add(mesh);return mesh;
+    });
+    for(let i=0;i<100;i++)this.particles.push({pose:new T.Object3D(),velocity:new T.Vector3(),ttl:0,side:0});
     Object.assign(this,{mat,sparkMat,flashMat,next:0,spark:0});
   }
   pop(pos,side,num,big){
@@ -39,8 +43,8 @@ class Effects{
       s.ttl=s.start=(.125+Math.random()*.24)*(big?1.85:1);
       const k=big?4.4:2.68;
       s.velocity.set((Math.random()-.5)*k,Math.random()*k,(Math.random()-.5)*k);
-      s.mesh.position.copy(pos);s.mesh.material=this.sparkMat[side];s.mesh.visible=true;
-      s.mesh.scale.setScalar(big?2.8:1);
+      s.pose.position.copy(pos);s.side=side;
+      s.pose.scale.setScalar(big?2.8:1);
     }
   }
   pulse(e,p,camera,tip,quality){
@@ -68,22 +72,36 @@ class Effects{
       s.flare.visible=s.age<.134;
     }
     for(const s of this.particles)if(s.ttl>0){
-      s.ttl-=dt;s.velocity.y-=dt*7;s.mesh.position.addScaledVector(s.velocity,dt);
-      s.mesh.rotation.x+=dt*9;s.mesh.rotation.z+=dt*11;
-      s.mesh.visible=s.ttl>0;s.mesh.scale.multiplyScalar(Math.exp(-dt*2.6));
+      s.ttl-=dt;s.velocity.y-=dt*7;s.pose.position.addScaledVector(s.velocity,dt);
+      s.pose.rotation.x+=dt*9;s.pose.rotation.z+=dt*11;
+      s.pose.scale.multiplyScalar(Math.exp(-dt*2.6));
+    }
+  }
+  sync(){
+    const count=[0,0];
+    for(const s of this.particles)if(s.ttl>0){
+      s.pose.updateMatrix();this.sparkBatches[s.side].setMatrixAt(count[s.side]++,s.pose.matrix);
+    }
+    for(let i=0;i<2;i++){
+      const m=this.sparkBatches[i];m.count=count[i];m.visible=m.count>0;
+      if(m.count){m.instanceMatrix.clearUpdateRanges();m.instanceMatrix.addUpdateRange(0,m.count*16);m.instanceMatrix.needsUpdate=true}
     }
   }
   clear(){
     for(const s of this.shots){s.age=1;s.mesh.visible=s.flare.visible=false}
-    for(const s of this.particles){s.ttl=0;s.mesh.visible=false}
+    for(const s of this.particles)s.ttl=0;
+    this.sync();
   }
 }
 export class Renderer{
   constructor(canvas){
     this.canvas=canvas;
-    this.r=new T.WebGLRenderer({canvas,alpha:true,antialias:true,depth:true,stencil:false,powerPreference:'high-performance',preserveDrawingBuffer:false});
+    // High-density touch screens already supersample the viewport. Avoid the
+    // extra per-frame multisample resolve on mobile; retain desktop MSAA.
+    this.mobile=!!window.matchMedia?.('(pointer: coarse)').matches;
+    this.r=new T.WebGLRenderer({canvas,alpha:true,antialias:!this.mobile,depth:true,stencil:false,powerPreference:'high-performance',preserveDrawingBuffer:false});
     this.r.autoClear=false;this.r.setClearColor(0,0);this.r.info.autoReset=false;
-    this.library=new Library();this.quality=new Quality();
+    this.library=new Library();this.quality=new Quality(this.mobile);
     this.arts=new Map();this.view='menu';this.models=[];this.labels=[];
     this.camera=new T.PerspectiveCamera(65,2,.055,180);
     this.displayCamera=new T.PerspectiveCamera(31,2,.02,12);
@@ -240,7 +258,7 @@ export class Renderer{
         m.geometry=this.library.get(d>[10,16,23][q]?'pilot-far':'pilot');
         animatePilot(m,a,g.t);
         if(d<32&&visible(g.map,p,a,.84)){
-          const pt=new T.Vector3(a.x,a.y+2.18-a.duck*.54,a.z).project(cam);
+          const pt=labelPoint.set(a.x,a.y+2.18-a.duck*.54,a.z).project(cam);
           if(pt.z<1&&Math.abs(pt.x)<1&&Math.abs(pt.y)<1)this.labels.push({id:a.id,x:.5+pt.x*.5,y:.5-pt.y*.5,d});
         }
       }
@@ -253,6 +271,7 @@ export class Renderer{
         const a=g.actors[e.victim];art.effects.pop(new T.Vector3(a.x,a.y+1,a.z),a.team,12+q*6,true);
       }
     }
+    art.effects.sync();
     r.info.reset();r.clear();r.render(art.scene,cam);
     if(p.alive&&!(slot(p).id===2&&p.aim>.89)){r.clearDepth();r.render(this.hands.scene,this.hands.camera)}
   }

@@ -1,8 +1,8 @@
 import {icon,logo,safe,initials,timeText} from './symbols.js';
-import {level,rank} from './profile.js';
+import {level,rank,padScale,PAD_SIZE_MIN,PAD_SIZE_MAX} from './profile.js';
 import {TEAM,TINT,GEAR,DIFFICULTIES} from './simulation.js';
 import {COATS} from './rigs.js';
-import {controlsMarkup} from './input.js';
+import {controlsMarkup,ACTIONS} from './input.js';
 
 export const button=(act,img,label,css='',opts='')=>`<button data-act="${act}" class="${css}" ${opts}>${img?icon(img):''}${label?`<span>${label}</span>`:''}</button>`;
 const iconButton=(act,img,label,css='square')=>button(act,img,'',css,`aria-label="${label}" title="${label}"`);
@@ -128,8 +128,9 @@ export function settings(s){
      <div class="formline"><b>Лимит кадров</b>${controls('fps',[[30,'30'],[60,'60'],...(s.fast?[[120,'120']]:[])],Math.min(cfg.fps,s.fast?120:60))}</div>
      ${toggle(cfg,'showfps','Счётчик FPS')}
      <div class="device">${icon('level')}<span>В режиме «Авто» разрешение и детализация зависят от времени кадра.</span></div>`,
-    `${range('sensitivity','Чувствительность',cfg.sensitivity,.25,2.5,.05)}
-     ${toggle(cfg,'assist','Помощь в прицеливании')}${toggle(cfg,'autoFire','Автоогонь по цели')}
+    `${range('sensitivity','Чувствительность обзора',cfg.sensitivity,.25,2.5,.05)}
+     ${range('aimSensitivity','Чувствительность прицела',cfg.aimSensitivity,.1,2.5,.01)}
+     ${toggle(cfg,'autoFire','Автострельба по цели')}
      ${s.touch?toggle(cfg,'leftFire','Кнопка огня слева')+toggle(cfg,'floatingStick','Плавающий джойстик'):''}
      ${s.touch?button('layout','phone','Расположение кнопок','wideLink'):`<div class="keys"><span>WASD · движение &nbsp; Пробел · прыжок &nbsp; C · присесть &nbsp; R · зарядка</span><span>ЛКМ · огонь &nbsp; ПКМ · прицел &nbsp; Q · смена &nbsp; Tab · счёт &nbsp; Esc · пауза</span></div>`}`,
     `${toggle(cfg,'music','Музыка меню')}${toggle(cfg,'sfx','Звуки матча')}${toggle(cfg,'vibration','Вибрация')}
@@ -138,16 +139,18 @@ export function settings(s){
   return `<section class="layer dim screen"><div class="safezone shell">
     ${heading('Настройки',s.settingsBack)}
     <div class="settingsGrid"><aside>${['Изображение','Управление','Звук'].map((t,i)=>button('pref',['level','target','waves'][i],t,i===tab?'chosen':'',`data-key="${i}"`)).join('')}</aside>
-     <div class="prefBody scroller">${content}</div></div>
+     <div class="prefBody scroller${tab===1?' controlsPrefs':''}">${content}</div></div>
   </div></section>`;
 }
 export function layout(s){
   const cfg=s.draft;
   return `<section class="layer screen edit"><div class="pads safezone isTouch" id="arrange">${controlsMarkup()}</div>
    <div class="layoutOptions">
-    <div><span>Перетащи кнопки</span>${button('resetLayout','refresh','Сбросить','reset')}${iconButton('cancelLayout','close','Отмена')}${button('applyLayout','check','Готово','done')}</div>
-    ${range('scale','Размер',cfg.scale,.72,1.34,.02)}
-    ${range('opacity','Видимость',cfg.opacity,.24,1,.02)}
+    <div><span>Выбери или перетащи кнопку</span>${button('resetLayout','refresh','Сбросить','reset')}${iconButton('cancelLayout','close','Отмена')}${button('applyLayout','check','Готово','done')}</div>
+    <div class="padSizeRow"><select id="layoutPad" aria-label="Выбрать кнопку">
+      ${ACTIONS.map(([id,,,,,label])=>`<option value="${id}"${id===s.selectedPad?' selected':''}>${label}</option>`).join('')}
+    </select>${range('padSize','Размер кнопки',padScale(cfg,s.selectedPad),PAD_SIZE_MIN,PAD_SIZE_MAX,.01)}</div>
+    ${range('opacity','Видимость всех',cfg.opacity,.24,1,.02)}
    </div></section>`;
 }
 export function pause(s){

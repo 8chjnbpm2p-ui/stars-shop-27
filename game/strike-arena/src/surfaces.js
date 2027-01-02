@@ -161,10 +161,11 @@ float rand(vec2 co){
 float strip(float v,float w){return 1.-smoothstep(w,w*1.7,abs(v));}
 void main(){
   vec3 n=normalize(vN);
-  vec3 v=normalize(cameraPosition-vP);
+  vec3 eyeDelta=cameraPosition-vP;
+  float eyeDistance2=dot(eyeDelta,eyeDelta);
+  vec3 v=eyeDelta*inversesqrt(max(eyeDistance2,.000001));
   vec3 r=reflect(-v,n);
   int k=int(mode+.5);
-  float distanceToEye=length(cameraPosition-vP);
   vec3 col=vC;
   float daylight=.5+.5*dot(n,normalize(vec3(.46,.83,.61)));
   vec3 lighting=mix(vec3(.43,.51,.70),vec3(1.04,1.,.97),daylight);
@@ -178,9 +179,13 @@ void main(){
     float edges=max(strip(at.x-11.76,.078)*step(3.7,at.y),strip(at.y-8.78,.078)*step(at.x,9.1));
     edges=max(edges,strip(at.x-3.25,.092)*step(13.6,at.y));
     float dash=step(.55,fract(vP.z*.42))*strip(at.x-12.03,.039);
-    float ring=strip(length(vP.xz)-3.36,.07);
+    float radius=length(vP.xz);
+    float ring=strip(radius-3.36,.07);
     float rail=strip(at.x-16.25,.072)*step(at.y,14.);
-    float tick=step(.43,fract((atan(vP.x,vP.z)+3.14159)*6.366))*strip(length(vP.xz)-3.66,.15);
+    float tick=0.;
+    // Angular tick marks exist only in this narrow annulus. Don't evaluate
+    // atan on the rest of the floor; the discarded result is exactly zero.
+    if(abs(radius-3.66)<.255)tick=step(.43,fract((atan(vP.x,vP.z)+3.14159)*6.366))*strip(radius-3.66,.15);
     vec3 paint=mix(vec3(.28,.34,.422),vec3(.48,.54,.61),smoothstep(.12,2.,vP.y));
     paint=mix(paint,vec3(.76,.82,.87),step(17.4,at.x)*.36);
     vec3 lane=mix(vec3(.96,.63,.23),vec3(.96,.89,.51),step(0.,vP.z));
@@ -189,7 +194,7 @@ void main(){
     col*=pavement*sh*lighting*1.30;
     float sheen=pow(1.-clamp(dot(n,v),0.,1.),3.);
     col+=sheen*vec3(.14,.16,.19)*sh;
-    col+=vec3(.06,.26,.34)*pow(max(0.,1.-length(vP.xz)*.225),2.);
+    col+=vec3(.06,.26,.34)*pow(max(0.,1.-radius*.225),2.);
     if(grade>.5){
       float g=sin(vP.z*4.+vP.x)+sin(vP.z*13.+vP.x*21.);
       vec2 f=at+g*.041;
@@ -236,7 +241,7 @@ void main(){
     col+=roof*.09*max(0.,n.x*.6-n.y*.46);
     if(grade>.5)col+=(rand(floor(vP.xy*340.+vP.z*117.))-.5)*.019;
   }
-  float fog=1.-exp(-.000075*distanceToEye*distanceToEye);
+  float fog=1.-exp(-.000075*eyeDistance2);
   if(k==5)fog=min(.86,fog+.13);
   gl_FragColor=vec4(mix(col,mix(vec3(.34,.49,.68),vec3(.66,.56,.75),smoothstep(0.,27.,vP.y)),fog),1.);
 }`;

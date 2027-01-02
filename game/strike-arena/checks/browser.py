@@ -151,7 +151,7 @@ def setup(browser, case, dpr, folder=None, name='chromium'):
     w.on('request',lambda r:failure('network '+r.url[:100]) if r.url.startswith(('http:', 'https:')) else None)
     try:
         load(w)
-        cases={'match':match,'controls':controls,'desktop':desktop,'timing':timing,'host':host}
+        cases={'match':match,'controls':controls,'customization':customization,'desktop':desktop,'timing':timing,'host':host}
         cases[case](w,folder)
         assert not errors, errors
         print("PASS",case,name,browser.version,'no console errors or network requests',flush=True)
@@ -328,6 +328,79 @@ def controls(w,folder):
     assert saved==record(w)['settings'] and record(w)['games']==0
 
 
+
+def customization(w,folder):
+    tap(w,'settings')
+    tap(w,'quality',0)
+    tap(w,'fps',30)
+    tap(w,'pref',1)
+    slider=lambda key:w.locator('[data-setting="'+key+'"]')
+    slider('sensitivity').fill('1.35')
+    slider('aimSensitivity').fill('0.78')
+    auto=w.locator('[data-act="toggle"][data-key="autoFire"]')
+    assert 'Автострельба' in auto.text_content()
+    assert w.locator('[data-act="toggle"][data-key="assist"]').count()==0
+    if auto.get_attribute('aria-pressed')=='true':
+        tap(w,'toggle','autoFire')
+    screenshot(w,folder,'sensitivity')
+    tap(w,'layout')
+    pad=lambda k:w.locator('[data-pad="'+k+'"]')
+    sizes=lambda: w.locator('[data-pad]').evaluate_all('(nodes)=>Object.fromEntries(nodes.map(n=>[n.dataset.pad,parseFloat(n.style.width)]))')
+    start=sizes()
+    pad('fire').tap()
+    assert w.locator('#layoutPad').input_value()=='fire'
+    slider('padSize').fill('1.3')
+    first=sizes()
+    assert first['fire']>start['fire'] and all(first[k]==v for k,v in start.items() if k!='fire')
+    pad('aim').tap()
+    assert w.locator('#layoutPad').input_value()=='aim' and slider('padSize').input_value()=='1'
+    slider('padSize').fill('0.82')
+    second=sizes()
+    assert second['aim']<first['aim'] and all(second[k]==v for k,v in first.items() if k!='aim')
+    w.locator('#layoutPad').select_option('stick')
+    slider('padSize').fill('1.16')
+    final=sizes()
+    assert final['stick']>second['stick'] and all(final[k]==v for k,v in second.items() if k!='stick')
+    screenshot(w,folder,'individual_sizes')
+    tap(w,'applyLayout')
+    saved=record(w)['settings']
+    assert saved['sizes']=={'fire':1.3,'aim':.82,'stick':1.16} and saved['scale']==1
+    assert saved['sensitivity']==1.35 and saved['aimSensitivity']==.78 and not saved['autoFire']
+    # Reset is preview-only until the Done button. Cancelling restores all settings.
+    tap(w,'layout')
+    tap(w,'resetLayout')
+    assert sizes()==start
+    tap(w,'cancelLayout')
+    assert record(w)['settings']==saved
+    tap(w,'home')
+    w.reload()
+    wait(w,'home')
+    assert record(w)['settings']==saved
+    tap(w,'practice')
+    wait(w,'run')
+    assert sizes()==final
+    w.wait_for_function("document.getElementById('timer').textContent>='00:01'")
+    assert w.locator('#rounds').text_content()=='24'
+    tap(w,'pause')
+    tap(w,'settings')
+    tap(w,'pref',1)
+    tap(w,'toggle','autoFire')
+    assert record(w)['settings']['autoFire'] is True
+    tap(w,'pause')
+    tap(w,'resume')
+    wait(w,'run')
+    w.wait_for_function("Number(document.querySelector('#rounds').textContent)<24")
+    screenshot(w,folder,'auto_fire')
+    tap(w,'pause')
+    tap(w,'settings')
+    tap(w,'layout')
+    tap(w,'resetLayout')
+    tap(w,'applyLayout')
+    reset=record(w)['settings']
+    assert reset['sizes']=={} and reset['scale']==1 and reset['sensitivity']==1.35 and reset['aimSensitivity']==.78
+    print("individual sizes persist; ADS and look independently saved; automatic fire verified off/on",flush=True)
+
+
 def desktop(w,folder):
     click=lambda action:tap(w,action,touch=False)
     click('practice')
@@ -467,7 +540,7 @@ def host(w,folder):
 def main():
     p=argparse.ArgumentParser()
     p.add_argument('--browser', choices=['chromium','webkit'],default='chromium')
-    p.add_argument('--case', choices=['match','timing','desktop','controls','host'],default='match')
+    p.add_argument('--case', choices=['match','timing','desktop','controls','customization','host'],default='match')
     p.add_argument('--dpr',type=float,default=1)
     p.add_argument('--shots',type=Path)
     args=p.parse_args()

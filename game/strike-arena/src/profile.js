@@ -1,8 +1,17 @@
 import {clamp} from './arena.js';
 
 const copy=o=>JSON.parse(JSON.stringify(o));
+export const PAD_SIZE_MIN=.55,PAD_SIZE_MAX=1.75;
+export const PAD_IDS=['stick','leftfire','fire','aim','jump','duck','swap','reload'];
+// Older versions saved one scale for every control. An individual setting
+// is absolute, with the old scale as the fallback until that control is edited.
+export function padScale(cfg,id){
+  const value=cfg.sizes?.[id];
+  if(Number.isFinite(value))return clamp(value,PAD_SIZE_MIN,PAD_SIZE_MAX);
+  return Number.isFinite(cfg.scale)?clamp(cfg.scale,.72,1.34):1;
+}
 export const DEFAULTS={
-  quality:'auto',fps:60,sensitivity:1,music:true,sfx:true,vibration:true,showfps:false,scale:1,opacity:.67,positions:{},assist:true,autoFire:false,leftFire:true,floatingStick:false
+  quality:'auto',fps:60,sensitivity:1,aimSensitivity:.47,music:true,sfx:true,vibration:true,showfps:false,scale:1,opacity:.67,positions:{},sizes:{},autoFire:false,leftFire:true,floatingStick:false
 };
 export const level=profile=>1+Math.floor(profile.xp/300);
 export const rank=profile=>['Кадет','Разведчик','Пилот','Лидер','Мастер'][clamp(Math.floor((profile.rating-800)/150),0,4)];
@@ -33,7 +42,10 @@ export function loadProfile(user,storage,touch){
   if(!['auto','0','1','2'].includes(settings.quality))settings.quality='auto';
   if(![30,60,120].includes(settings.fps))settings.fps=60;
   const savedPositions=settings.positions;settings.positions={};
-  for(const key of ['stick','leftfire','fire','aim','jump','duck','swap','reload']){
+  const savedSizes=settings.sizes;settings.sizes={};
+  for(const key of PAD_IDS){
+    const size=savedSizes?.[key];
+    if(Number.isFinite(size))settings.sizes[key]=clamp(size,PAD_SIZE_MIN,PAD_SIZE_MAX);
     const pair=savedPositions?.[key];
     if(Array.isArray(pair)&&pair.length===2&&pair.every(Number.isFinite)){
       settings.positions[key]=pair.map(v=>clamp(v,0,1));
@@ -42,6 +54,8 @@ export function loadProfile(user,storage,touch){
   for(const [key,low,high] of [['sensitivity',.25,2.5],['scale',.72,1.34],['opacity',.24,1]]){
     settings[key]=Number.isFinite(settings[key])?clamp(settings[key],low,high):DEFAULTS[key];
   }
+  const savedAim=data.settings?.aimSensitivity;
+  settings.aimSensitivity=Number.isFinite(savedAim)?clamp(savedAim,.1,2.5):settings.sensitivity*.47;
   function num(k,fallback=0){return Number.isSafeInteger(data[k])?Math.max(0,data[k]):fallback}
   const profile={settings,primary:clamp(num('primary'),0,3),skins:[0,1,2,3].map(i=>clamp(Number(data.skins?.[i])|0,0,3)),
     xp:num('xp'),rating:num('rating',850),wins:num('wins'),games:num('games'),points:num('points'),falls:num('falls'),best:num('best'),

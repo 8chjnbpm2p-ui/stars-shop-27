@@ -22,9 +22,9 @@ function participant(id,team,name,type){
     x:0,z:0,y:0,yaw:0,pitch:0,duck:0,vx:0,vz:0,vy:0,traveled:0,goal:null,memory:null,lastSeen:-20,respawn:0};
 }
 export class Session{
-  constructor({team=0,practice=false,profile='Гость',primary=0,difficulty=1,limit=25,seconds=180,seed=Date.now(),assist=true,autoFire=false}={}){
+  constructor({team=0,practice=false,profile='Гость',primary=0,difficulty=1,limit=25,seconds=180,seed=Date.now(),autoFire=false}={}){
     this.map=createMap(practice);this.nav=practice?null:new Nav(this.map);this.rnd=random(seed);
-    this.practice=practice;this.assist=assist;this.autoFire=autoFire;this.t=0;this.limit=limit;
+    this.practice=practice;this.autoFire=autoFire;this.t=0;this.limit=limit;
     this.remaining=seconds;this.scores=[0,0];this.events=[];this.finished=false;this.winner=null;
     this.difficulty=difficulty;this.nextScan=0;
     const offset=Math.floor(this.rnd()*tags.length);
@@ -192,21 +192,8 @@ export class Session{
     const L=Math.max(1,Math.hypot(lateral,advance));
     const s=Math.sin(p.yaw),c=Math.cos(p.yaw);
     this.move(p,(c*lateral+s*advance)/L,(s*lateral-c*advance)/L,u.duck,u.jump,advance>.86&&!u.fire&&!u.aim&&!u.duck);
-    if(this.assist&&(u.fire||u.aim||this.autoFire)){
-      let lock=.084;
-      let chosen=null;
-      for(const a of this.actors){
-        if(!a.alive||a.team===p.team||a.protection>0)continue;
-        const l=distance(a,p);
-        const dx=angle(Math.atan2(a.x-p.x,p.z-a.z)-p.yaw);
-        const dy=Math.atan2(a.y+(HEIGHT-a.duck*.56)*.67-eye(p),l)-p.pitch;
-        const delta=Math.hypot(dx,dy);
-        if(delta<lock&&visible(this.map,p,a,.67)){chosen={dx,dy};lock=delta}
-      }
-      if(chosen){
-        p.yaw+=chosen.dx*.092;p.pitch+=chosen.dy*.092;
-      }
-    }
+    // Aim is entirely manual. Optional automatic fire only triggers when
+    // the unassisted sight line actually intersects a visible opponent.
     if(u.fire||(this.autoFire&&this.trace(p,p.yaw,p.pitch).target))this.fire(p);
   }
   scan(p){

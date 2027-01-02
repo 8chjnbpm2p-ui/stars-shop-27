@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {Session} from '../src/simulation.js';
-import {identity,loadProfile,applyResult,level,DEFAULTS} from '../src/profile.js';
+import {identity,loadProfile,applyResult,level,DEFAULTS,padScale} from '../src/profile.js';
 import {Quality} from '../src/quality.js';
 import {safe} from '../src/symbols.js';
 
@@ -37,12 +37,20 @@ test('guest and Telegram display profiles stay separate, with no identity fields
 
 test('mobile control migration preserves progress and custom controls',()=>{
   const db=local(),key='strike-arena:v1:guest';
-  db.setItem(key,JSON.stringify({xp:1200,games:8,rating:932,primary:2,settings:{autoFire:true,scale:1.2,positions:{aim:[.8,.4]}}}));
+  db.setItem(key,JSON.stringify({xp:1200,games:8,rating:932,primary:2,settings:{autoFire:true,assist:true,scale:1.2,sensitivity:1.4,positions:{aim:[.8,.4]}}}));
   const a=loadProfile(identity(),db,true);
   assert.equal(a.profile.xp,1200);assert.equal(a.profile.games,8);assert.equal(a.profile.primary,2);
   assert.equal(a.profile.settings.autoFire,true);assert.equal(a.profile.settings.leftFire,true);
   assert.equal(a.profile.settings.floatingStick,false);assert.deepEqual(a.profile.settings.positions,{aim:[.8,.4]});
+  assert.equal(padScale(a.profile.settings,'fire'),1.2);
+  assert.ok(!Object.hasOwn(a.profile.settings,'assist'));
+  assert.ok(Math.abs(a.profile.settings.aimSensitivity-1.4*.47)<1e-10);
+  a.profile.settings.sizes.fire=1.65;
+  a.profile.settings.aimSensitivity=.89;
   a.profile.settings.autoFire=true;a.profile.settings.leftFire=false;a.save();
+  const restored=loadProfile(identity(),db,true).profile.settings;
+  assert.equal(padScale(restored,'fire'),1.65);assert.equal(padScale(restored,'jump'),1.2);
+  assert.equal(restored.aimSensitivity,.89);assert.equal(restored.sensitivity,1.4);
   assert.equal(loadProfile(identity(),db,true).profile.settings.autoFire,true);
   assert.equal(loadProfile(identity(),db,true).profile.settings.leftFire,false);
 });
@@ -52,11 +60,12 @@ test('corrupt or disabled local storage keeps controls usable',()=>{
   db.setItem(key,'{bad');
   const fresh=loadProfile(identity(),db,false);
   assert.equal(fresh.persisted,false);assert.equal(fresh.save(),true);
-  db.setItem(key,JSON.stringify({settings:{autoFire:'true',quality:'4',sfx:'">',fps:999,scale:9,sensitivity:-3,positions:{stick:[-2,4],fire:17,other:[.1,.2]}},skins:[-1,52,1,3],history:[{},null],primary:5}));
+  db.setItem(key,JSON.stringify({settings:{autoFire:'true',quality:'4',sfx:'">',fps:999,scale:9,sensitivity:-3,aimSensitivity:9,sizes:{stick:-2,fire:9,aim:'1',other:1},positions:{stick:[-2,4],fire:17,other:[.1,.2]}},skins:[-1,52,1,3],history:[{},null],primary:5}));
   const p=loadProfile(identity(),db,false).profile;
   assert.equal(p.primary,3);assert.equal(p.settings.autoFire,false);assert.equal(p.settings.quality,'auto');
   assert.equal(p.settings.sfx,true);assert.equal(p.settings.fps,60);
-  assert.equal(p.settings.sensitivity,.25);assert.equal(p.settings.scale,1.34);
+  assert.equal(p.settings.sensitivity,.25);assert.equal(p.settings.scale,1.34);assert.equal(p.settings.aimSensitivity,2.5);
+  assert.deepEqual(p.settings.sizes,{stick:.55,fire:1.75});
   assert.deepEqual(p.settings.positions,{stick:[0,1]});assert.deepEqual(p.history,[]);
   assert.deepEqual(DEFAULTS.positions,{});
   const mem=loadProfile(identity(),undefined,true);
